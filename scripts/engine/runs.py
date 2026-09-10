@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""Runs are small simulations. Switch a part off, and see if the run still ends."""
+
+from dataclasses import dataclass
+
+WORKS, CHANGED, STOPS, UNKNOWN = "works", "works differently", "stops", "not known"
+
+
+@dataclass
+class Outcome:
+    """How one run ends when some parts are off."""
+
+    result: str
+    skipped: dict[int, str]
+    end: int | None = None
+    say: str = ""
+    missing: str | None = None
+
+
+def touches(step, drawing):
+    """The ids of the parts that a step needs."""
+    if step.part:
+        return [step.part]
+    link = drawing.links[step.link]
+    return [link.end, link.start] if step.back else [link.start, link.end]
+
+
+def walk(run, drawing, off=()):
+    """Follow a run while the parts in `off` don't work.
+
+    It never guesses. When the data doesn't say what happens, the answer is "not known".
+    """
+    skipped = {}
+    for index, step in enumerate(run.steps):
+        broken = [id_ for id_ in touches(step, drawing) if id_ in off]
+        if not broken:
+            continue
+        unanswered = next((id_ for id_ in broken if id_ not in step.without), None)
+        if unanswered:
+            return Outcome(UNKNOWN, skipped, index, missing=unanswered)
+        stop = next((step.without[id_] for id_ in broken if step.without[id_][0] == "stop"), None)
+        if stop:
+            return Outcome(STOPS, skipped, index, stop[1])
+        skipped[index] = step.without[broken[0]][1]
+    return Outcome(CHANGED if skipped else WORKS, skipped)
+
+
+def open_questions(drawing):
+    """Every "what if this stops?" that the data can't answer yet: (run, step number, part)."""
+    found = []
+    for run in drawing.runs.values():
+        parts = dict.fromkeys(id_ for step in run.steps for id_ in touches(step, drawing))
+        for id_ in parts:
+            outcome = walk(run, drawing, {id_})
+            if outcome.result == UNKNOWN:
+                found.append((run, outcome.end + 1, drawing.parts[id_]))
+    return found
