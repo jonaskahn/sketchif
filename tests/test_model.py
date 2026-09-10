@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+
+from engine.model import DrawingError, build, time_ms
+
+
+def small(**more):
+    return {"parts": {"a": "App", "b": {"name": "Data", "is": "store"}}, "links": {"a > b": "SQL"}, **more}
+
+
+class ShortForms(unittest.TestCase):
+    def test_a_name_is_enough(self):
+        drawing = build(small())
+        self.assertEqual(drawing.parts["a"].name, "App")
+        self.assertEqual((drawing.links["a > b"].start, drawing.links["a > b"].end), ("a", "b"))
+
+    def test_a_fact_keeps_its_source(self):
+        data = small()
+        data["parts"]["a"] = {"facts": {"Owner": ["Web team", "README.md"], "Runs on": None, "Port": 80}}
+        owner, runs_on, port = build(data).parts["a"].facts
+        self.assertEqual((owner.value, owner.source), ("Web team", "README.md"))
+        self.assertIsNone(runs_on.value)
+        self.assertEqual((port.value, port.source), ("80", None))
+
+    def test_a_step_can_go_back_or_stay_inside(self):
+        steps = [{"on": "a > b", "say": "asks"}, {"on": "b", "say": "looks"}, {"on": "a < b", "say": "answers"}]
+        run = build(small(runs={"r": {"steps": steps}})).runs["r"]
+        self.assertEqual([(s.link, s.part, s.back) for s in run.steps],
+                         [("a > b", None, False), (None, "b", False), ("a > b", None, True)])
+
+    def test_a_step_needs_a_real_link(self):
+        with self.assertRaises(DrawingError):
+            build(small(runs={"r": {"steps": [{"on": "b > a", "say": "wrong way"}]}}))
+
+    def test_times(self):
+        self.assertEqual(time_ms("40 ms"), 40)
+        self.assertEqual(time_ms("1.5 s"), 1500)
+        self.assertEqual(time_ms("2 days"), 172_800_000)
+        self.assertEqual(time_ms("1 month"), 2_592_000_000)
+        with self.assertRaises(ValueError):
+            time_ms("soon")
+
+
+class Problems(unittest.TestCase):
+    def test_every_problem_is_listed_at_once(self):
+        with self.assertRaises(DrawingError) as caught:
+            build({"parts": {"A B": "x", "c": {"in": "none"}}, "links": {"c > d": "", "c-d": ""}})
+        self.assertEqual(len(caught.exception.problems), 4)
+
+    def test_without_needs_a_clear_answer(self):
+        data = small(runs={"r": {"steps": [{"on": "a > b", "say": "saves", "without": {"b": "maybe"}}]}})
+        with self.assertRaises(DrawingError):
+            build(data)
+
+    def test_groups_cannot_be_inside_themselves(self):
+        with self.assertRaises(DrawingError):
+            build(small(groups={"x": {"in": "y"}, "y": {"in": "x"}}))
+
+
+if __name__ == "__main__":
+    unittest.main()

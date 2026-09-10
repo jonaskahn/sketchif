@@ -1,0 +1,303 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""The drawing as plain data: parts, links, groups, runs and a look.
+
+People and the AI write short forms. This module turns them into one full form
+and refuses anything that it can't understand.
+"""
+
+import json
+import re
+from dataclasses import dataclass, field
+
+FORMAT = 1
+PART_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+LINK_KEY = re.compile(r"^(\S+) > (\S+?)(?: #(\S+))?$")
+STEP_ON = re.compile(r"^(\S+) ([<>]) (\S+?)(?: #(\S+))?$")
+WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
+MARKS = ("work", "store", "person")
+TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
+TIME_MS = {
+    "ms": 1, "s": 1000, "min": 60_000, "h": 3_600_000, "day": 86_400_000,
+    "week": 604_800_000, "month": 2_592_000_000,
+}
+
+
+class DrawingError(ValueError):
+    """The data can't be read. `problems` holds one plain sentence for each reason."""
+
+    def __init__(self, problems):
+        self.problems = list(problems)
+        super().__init__("\n".join(self.problems))
+
+
+@dataclass
+class Fact:
+    """One thing we know about a part or a link, and where it comes from."""
+
+    name: str
+    value: str | None
+    source: str | None
+
+
+@dataclass
+class Part:
+    """A box in the drawing: a program, a place that keeps things, or a person."""
+
+    id: str
+    name: str
+    kind: str = ""
+    mark: str = "work"
+    outside: bool = False
+    group: str | None = None
+    icon: str | None = None
+    facts: list[Fact] = field(default_factory=list)
+
+
+@dataclass
+class Link:
+    """An arrow from one part to another."""
+
+    key: str
+    start: str
+    end: str
+    name: str = ""
+    facts: list[Fact] = field(default_factory=list)
+
+
+@dataclass
+class Group:
+    """A border around parts that belong together."""
+
+    id: str
+    name: str
+    group: str | None = None
+
+
+@dataclass
+class Step:
+    """One moment in a run. It happens on a link or inside one part."""
+
+    say: str
+    link: str | None = None
+    back: bool = False
+    part: str | None = None
+    takes: float | None = None
+    seconds: float | None = None
+    without: dict[str, tuple[str, str]] = field(default_factory=dict)
+
+
+@dataclass
+class Run:
+    """Something that the system does from start to end."""
+
+    id: str
+    name: str
+    steps: list[Step]
+    seconds: float | None = None
+    start: str = "click"
+    repeat: bool = False
+
+
+@dataclass
+class Drawing:
+    """The full form of one drawing. `source` keeps the short form as it was written."""
+
+    title: str
+    question: str
+    parts: dict[str, Part]
+    links: dict[str, Link]
+    groups: dict[str, Group]
+    runs: dict[str, Run]
+    look: dict
+    places: dict[str, list]
+    source: dict
+
+
+def read(text):
+    """Read a drawing from JSON text."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise DrawingError([f"Line {error.lineno}: this isn't valid JSON ({error.msg})."]) from error
+    return build(data)
+
+
+def build(data):
+    """Turn the short form into a Drawing, or raise DrawingError with every problem found."""
+    if not isinstance(data, dict):
+        raise DrawingError(["The drawing must be one JSON object."])
+    problems = []
+    if data.get("format", FORMAT) != FORMAT:
+        problems.append(f"This file has format {data['format']}, and this version reads format {FORMAT}.")
+    groups = _groups(_table(data, "groups", problems), problems)
+    parts = _parts(_table(data, "parts", problems), groups, problems)
+    links = _links(_table(data, "links", problems), parts, problems)
+    runs = _runs(_table(data, "runs", problems), parts, links, problems)
+    if not parts:
+        problems.append("There are no parts, so there is nothing to draw.")
+    if problems:
+        raise DrawingError(problems)
+    return Drawing(
+        title=str(data.get("title") or "Untitled"),
+        question=str(data.get("question") or ""),
+        parts=parts, links=links, groups=groups, runs=runs,
+        look=data.get("look") or {},
+        places={k: v for k, v in (data.get("places") or {}).items() if k in parts},
+        source=data,
+    )
+
+
+def time_ms(text):
+    """Read a time like "40 ms" or "2 days". The answer is in milliseconds."""
+    found = TIME.match(str(text).strip())
+    if not found:
+        raise ValueError(text)
+    return float(found[1]) * TIME_MS[found[2].rstrip("s") if len(found[2]) > 2 else found[2]]
+
+
+def _table(data, name, problems):
+    table = data.get(name) or {}
+    if isinstance(table, dict):
+        return table
+    problems.append(f'"{name}" must be an object with one entry for each id.')
+    return {}
+
+
+def _entry(value, where, problems):
+    if isinstance(value, str):
+        return {"name": value}
+    if isinstance(value, dict):
+        return value
+    problems.append(f"{where} must be a name or an object.")
+    return {}
+
+
+def _facts(entry, where, problems):
+    table = entry.get("facts") or {}
+    if not isinstance(table, dict):
+        problems.append(f"The facts of {where} must be an object.")
+        return []
+    facts = []
+    for name, value in table.items():
+        value, source = (list(value) + [None, None])[:2] if isinstance(value, list) else (value, None)
+        facts.append(Fact(name, None if value in (None, "") else str(value), source and str(source)))
+    return facts
+
+
+def _groups(table, problems):
+    groups = {}
+    for id_, value in table.items():
+        entry = _entry(value, f'Group "{id_}"', problems)
+        groups[id_] = Group(id_, str(entry.get("name") or id_), entry.get("in"))
+    for group in groups.values():
+        seen, up = {group.id}, group.group
+        while up is not None:
+            if up not in groups:
+                problems.append(f'Group "{group.id}" is in "{up}", but that group doesn\'t exist.')
+                break
+            if up in seen:
+                problems.append(f'Group "{group.id}" is inside itself.')
+                break
+            seen.add(up)
+            up = groups[up].group
+    return groups
+
+
+def _parts(table, groups, problems):
+    parts = {}
+    for id_, value in table.items():
+        if not PART_ID.match(id_):
+            problems.append(f'Part id "{id_}" may only use a-z, 0-9, "-" and "_".')
+        entry = _entry(value, f'Part "{id_}"', problems)
+        mark = entry.get("is", "work")
+        if mark not in MARKS:
+            problems.append(f'Part "{id_}" is "{mark}". Use one of: {", ".join(MARKS)}.')
+        if entry.get("in") is not None and entry["in"] not in groups:
+            problems.append(f'Part "{id_}" is in group "{entry["in"]}", but that group doesn\'t exist.')
+        parts[id_] = Part(
+            id_, str(entry.get("name") or id_), str(entry.get("kind") or ""), mark,
+            bool(entry.get("outside")), entry.get("in"), entry.get("icon"),
+            _facts(entry, f'part "{id_}"', problems),
+        )
+    return parts
+
+
+def _links(table, parts, problems):
+    links = {}
+    for key, value in table.items():
+        found = LINK_KEY.match(key)
+        if not found:
+            problems.append(f'Link "{key}" must look like "a > b".')
+            continue
+        start, end = found[1], found[2]
+        for id_ in dict.fromkeys((start, end)):
+            if id_ not in parts:
+                problems.append(f'Link "{key}" uses "{id_}", but that part doesn\'t exist.')
+        if start == end:
+            problems.append(f'Link "{key}" goes back to the same part. Write a run step inside the part instead.')
+        entry = _entry(value, f'Link "{key}"', problems)
+        links[key] = Link(key, start, end, str(entry.get("name") or ""), _facts(entry, f'link "{key}"', problems))
+    return links
+
+
+def _runs(table, parts, links, problems):
+    runs = {}
+    for id_, value in table.items():
+        entry = _entry(value, f'Run "{id_}"', problems)
+        steps = [
+            _step(raw, f'Run "{id_}", step {n}', parts, links, problems)
+            for n, raw in enumerate(entry.get("steps") or [], 1)
+        ]
+        if not steps:
+            problems.append(f'Run "{id_}" has no steps.')
+        if entry.get("start", "click") not in ("click", "auto"):
+            problems.append(f'Run "{id_}" can start on "click" or "auto".')
+        runs[id_] = Run(
+            id_, str(entry.get("name") or id_), steps, _seconds(entry, f'Run "{id_}"', problems),
+            entry.get("start", "click"), bool(entry.get("repeat")),
+        )
+    return runs
+
+
+def _step(raw, where, parts, links, problems):
+    if not isinstance(raw, dict):
+        problems.append(f"{where} must be an object.")
+        return Step("")
+    step = Step(str(raw.get("say") or ""), seconds=_seconds(raw, where, problems))
+    on = str(raw.get("on") or "")
+    if found := STEP_ON.match(on):
+        a, way, b, extra = found.groups()
+        step.link, step.back = f"{a} > {b}" + (f" #{extra}" if extra else ""), way == "<"
+        if step.link not in links:
+            problems.append(f'{where} happens on "{on}", but that link doesn\'t exist.')
+    elif on in parts:
+        step.part = on
+    else:
+        problems.append(f'{where} needs "on": a part, a link like "a > b", or its answer "a < b".')
+    if not step.say:
+        problems.append(f'{where} needs "say": one short sentence.')
+    if raw.get("takes") is not None:
+        try:
+            step.takes = time_ms(raw["takes"])
+        except ValueError:
+            problems.append(f'{where} takes "{raw["takes"]}". Write it like "40 ms", "1.5 s" or "2 days".')
+    for id_, answer in (raw.get("without") or {}).items():
+        found = WITHOUT.match(str(answer))
+        if id_ not in parts:
+            problems.append(f'{where} says what happens without "{id_}", but that part doesn\'t exist.')
+        elif not found:
+            problems.append(f'{where}, without "{id_}": start with "stop" or "go on", like "go on: the email waits".')
+        else:
+            step.without[id_] = (found[1], found[2] or "")
+    return step
+
+
+def _seconds(entry, where, problems):
+    value = entry.get("seconds")
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 3600:
+        problems.append(f'{where} has "seconds": {json.dumps(value)}. Use a number from 1 to 3600.')
+        return None
+    return float(value)
