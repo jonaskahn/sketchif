@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""Checks on the finished drawing. They measure the result again and trust no other module."""
+
+from itertools import combinations
+
+from .look import look_problems
+from .place import KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_text
+from .runs import open_questions, touches
+from .text import width
+
+
+def problems(drawing, sheet):
+    """What is wrong and must be fixed before anyone sees the drawing."""
+    return [*_boxes(drawing, sheet), *_lines(drawing, sheet), *_labels(drawing, sheet), *look_problems(drawing.look)]
+
+
+def notes(drawing):
+    """What the drawing doesn't know yet. Nothing here is an error."""
+    found = []
+    facts = [(owner, f) for owner in (*drawing.parts.values(), *drawing.links.values()) for f in owner.facts]
+    unknown = [f"{getattr(o, 'name', '') or o.key}: {f.name}" for o, f in facts if f.value is None]
+    unsourced = [f"{getattr(o, 'name', '') or o.key}: {f.name}" for o, f in facts if f.value and not f.source]
+    if unknown:
+        found.append(f"Not known: {_short(unknown)}.")
+    if unsourced:
+        found.append(f"No source: {_short(unsourced)}.")
+    questions = [f"{run.name}, step {n}, without {part.name}" for run, n, part in open_questions(drawing)]
+    if questions:
+        found.append(f"Nobody said what happens: {_short(questions)}.")
+    for run in drawing.runs.values():
+        found += _jumps(run, drawing)
+    if len(drawing.parts) > 25:
+        found.append(f"{len(drawing.parts)} parts are a lot. One overview and a drawing for each group is easier to read.")
+    return found
+
+
+def _short(items):
+    return "; ".join(items[:5]) + (f"; and {len(items) - 5} more" if len(items) > 5 else "")
+
+
+def _jumps(run, drawing):
+    seen, found = set(touches(run.steps[0], drawing)), []
+    for number, step in enumerate(run.steps[1:], 2):
+        ends = touches(step, drawing)
+        if ends[0] not in seen:
+            found.append(f"{run.name}: step {number} starts at {drawing.parts[ends[0]].name}, but the run hasn't been there yet.")
+        seen.update(ends)
+    return found
+
+
+def _boxes(drawing, sheet):
+    found = [
+        f"{drawing.parts[a].name} covers {drawing.parts[b].name}."
+        for (a, one), (b, two) in combinations(sheet.boxes.items(), 2) if one.hits(two)
+    ]
+    for id_, box in sheet.boxes.items():
+        names, kinds = part_text(drawing.parts[id_])
+        widest = max([width(t, NAME_SIZE) for t in names] + [width(t, KIND_SIZE) for t in kinds])
+        if widest > box.w - MARK_ROOM - PAD + 1:
+            found.append(f"The text of {drawing.parts[id_].name} is wider than its box.")
+    return found
+
+
+def _lines(drawing, sheet):
+    found = [f'No way found for the arrow "{key}".' for key in drawing.links if key not in sheet.lines]
+    pieces = {key: list(zip(line, line[1:])) for key, line in sheet.lines.items()}
+    for key, line in sheet.lines.items():
+        link = drawing.links[key]
+        for id_, point in ((link.start, line[0]), (link.end, line[-1])):
+            if not _on_edge(sheet.boxes[id_], point):
+                found.append(f'The arrow "{key}" doesn\'t touch {drawing.parts[id_].name}.')
+        for id_, box in sheet.boxes.items():
+            if any(_enters(box, a, b) for a, b in pieces[key]):
+                found.append(f'The arrow "{key}" goes through {drawing.parts[id_].name}.')
+    for one, two in combinations(pieces, 2):
+        if any(_share(a, b) for a in pieces[one] for b in pieces[two]):
+            found.append(f'The arrows "{one}" and "{two}" share a piece of line.')
+    return found
+
+
+def _labels(drawing, sheet):
+    found = [f'No free spot for the words on "{key}".' for key, link in drawing.links.items()
+             if link.name and key in sheet.lines and key not in sheet.labels]
+    for key, box in sheet.labels.items():
+        for other, line in sheet.lines.items():
+            if other != key and any(_enters(box, a, b) for a, b in zip(line, line[1:])):
+                found.append(f'The words on "{key}" cover the arrow "{other}".')
+        found += [f'The words on "{key}" cover {drawing.parts[id_].name}.' for id_, part in sheet.boxes.items()
+                  if part.hits(box)]
+    found += [f'The words on "{a}" and "{b}" cover each other.'
+              for (a, one), (b, two) in combinations(sheet.labels.items(), 2) if one.hits(two)]
+    return found
+
+
+def _on_edge(box, point):
+    x, y = point
+    return (x in (box.x, box.right) and box.y < y < box.bottom) or (y in (box.y, box.bottom) and box.x < x < box.right)
+
+
+def _enters(box, a, b):
+    return (max(a[0], b[0]) > box.x and min(a[0], b[0]) < box.right
+            and max(a[1], b[1]) > box.y and min(a[1], b[1]) < box.bottom)
+
+
+def _share(one, two):
+    for axis in (0, 1):
+        other = 1 - axis
+        if one[0][axis] == one[1][axis] == two[0][axis] == two[1][axis]:
+            low = max(min(one[0][other], one[1][other]), min(two[0][other], two[1][other]))
+            high = min(max(one[0][other], one[1][other]), max(two[0][other], two[1][other]))
+            return high >= low
+    return False
