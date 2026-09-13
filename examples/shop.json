@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "title": "Online shop",
+  "question": "Can a customer still order when something breaks?",
+  "groups": { "own": "Our network" },
+  "parts": {
+    "app": { "name": "Customer app", "kind": "mobile app", "facts": { "Owner": ["App team", "made up"] } },
+    "support": { "name": "Support site", "kind": "web app", "is": "work", "facts": { "Owner": ["Support team", "made up"] } },
+    "api": { "name": "Shop API", "kind": "service", "in": "own", "facts": { "Owner": ["Shop team", "made up"], "Runs on": ["3 servers", "made up"] } },
+    "db": { "name": "Orders", "kind": "SQL database", "is": "store", "in": "own", "facts": { "Owner": ["Shop team", "made up"], "Backup": ["Every night", "made up"] } },
+    "queue": { "name": "Mail queue", "kind": "message queue", "is": "store", "in": "own", "facts": { "Owner": null } },
+    "mail": { "name": "Email sender", "kind": "service", "in": "own", "facts": { "Owner": ["Shop team", "made up"] } },
+    "pay": { "name": "Card company", "kind": "outside service", "outside": true, "facts": { "Owner": ["Another company", "made up"], "Contract ends": null } }
+  },
+  "links": {
+    "app > api": { "name": "HTTPS", "facts": { "Login": ["Token", "made up"] } },
+    "support > api": "HTTPS",
+    "api > db": "SQL",
+    "api > pay": { "name": "HTTPS", "facts": { "Personal data": ["Card number, never saved", "made up"] } },
+    "api > queue": "new order",
+    "queue > mail": "reads"
+  },
+  "runs": {
+    "order": {
+      "name": "A customer orders",
+      "seconds": 18,
+      "steps": [
+        { "on": "app > api", "say": "The customer sends the order.", "takes": "60 ms", "without": { "api": "stop: the app shows an error" } },
+        { "on": "api > pay", "say": "The card company takes the money.", "takes": "900 ms", "seconds": 5, "without": { "pay": "stop: the customer can't pay" } },
+        { "on": "api > db", "say": "The API saves the order.", "takes": "20 ms" },
+        { "on": "api > queue", "say": "A mail job goes into the queue.", "takes": "5 ms", "without": { "queue": "go on: the customer gets no email" } },
+        { "on": "app < api", "say": "The app says thank you.", "takes": "60 ms" }
+      ]
+    },
+    "email": {
+      "name": "The email goes out",
+      "steps": [
+        { "on": "queue > mail", "say": "The email sender takes the next job.", "takes": "2 s", "without": { "mail": "go on: the job waits in the queue" } },
+        { "on": "mail", "say": "It writes and sends the email.", "takes": "400 ms", "without": { "mail": "stop: the email goes out later" } }
+      ]
+    }
+  }
+}
