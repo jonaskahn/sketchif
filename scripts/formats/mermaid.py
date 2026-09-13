@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""Mermaid text: names, arrows and groups. Places and facts can't travel in this format."""
+
+SHAPES = {"work": ('["', '"]'), "store": ('[("', '")]'), "person": ('(["', '"])')}
+
+
+def to_mermaid(drawing):
+    """Write the drawing as a Mermaid flowchart."""
+    ids = {id_: f"n{index}" for index, id_ in enumerate(drawing.parts, 1)}
+    out = ["flowchart LR"]
+
+    def scope(group, indent):
+        pad = "  " * indent
+        for part in drawing.parts.values():
+            if part.group == group:
+                before, after = SHAPES[part.mark]
+                name = _safe(part.name) + (f"<br>{_safe(part.kind)}" if part.kind else "")
+                out.append(f"{pad}{ids[part.id]}{before}{name}{after}")
+        for index, inner in enumerate(drawing.groups.values(), 1):
+            if inner.group == group:
+                out.append(f'{pad}subgraph g{index}["{_safe(inner.name)}"]')
+                scope(inner.id, indent + 1)
+                out.append(f"{pad}end")
+
+    scope(None, 1)
+    for link in drawing.links.values():
+        words = f'|"{_safe(link.name)}"|' if link.name else ""
+        out.append(f"  {ids[link.start]} -->{words} {ids[link.end]}")
+    return "\n".join(out) + "\n"
+
+
+def _safe(text):
+    text = " ".join(text.split())
+    codes = {"#": "#35;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;"}
+    return "".join(codes.get(char, char) for char in text)
