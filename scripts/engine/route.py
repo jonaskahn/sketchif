@@ -7,14 +7,15 @@ a box. When there is no such way, `draw_lines` leaves the link out and the calle
 for more room.
 """
 
+import math
 from heapq import heappop, heappush
 
-from .place import GROUP_PAD, KIND_SIZE, UNIT
+from .place import GROUP_PAD, KIND_SIZE, LABEL_SIZE, UNIT
 from .text import width
 
 BEND, CROSS, ALONG_BORDER, TOO_CLOSE, OFF_CENTRE = 9, 7, 3, 2, 2
 OUT = {"right": (1, 0), "left": (-1, 0), "down": (0, 1), "up": (0, -1)}
-STUB = 2
+STUB, WORDS_REACH, HURRY = 2, 8, 1.1
 
 
 def draw_lines(drawing, boxes, borders, first=()):
@@ -38,6 +39,10 @@ class _Board:
             (x, y) for left, top, right, bottom in self.cells.values()
             for x in range(left - 1, right + 2) for y in range(top - 1, bottom + 2)
         }
+        self.room = {}
+        for left, top, right, bottom in self.cells.values():
+            for y in range(top, bottom + 1):
+                _leave_room(self.room, left, right, y)
         self.rims = {"h": set(), "v": set()}
         for id_, border in borders.items():
             left, top, right, bottom = (v // UNIT for v in (border.x, border.y, border.right, border.bottom))
@@ -68,6 +73,34 @@ class _Board:
                 yield spot, OUT[side], away + abs(index - best) * OFF_CENTRE
 
 
+class _Taken:
+    """The cells that lines already use, and how much room is left around them."""
+
+    def __init__(self, board):
+        self.cells = {}
+        self.beside = {"h": set(), "v": set()}
+        self.room = dict(board.room)
+
+    def add(self, line):
+        corners = _corners(line)
+        for (x1, y1), (x2, y2) in zip(corners, corners[1:]):
+            axis = "h" if y1 == y2 else "v"
+            for x in range(min(x1, x2), max(x1, x2) + 1):
+                for y in range(min(y1, y2), max(y1, y2) + 1):
+                    self.cells[x, y] = "x" if (x, y) in self.cells else axis
+                    self.beside[axis] |= {(x, y - 1), (x, y + 1)} if axis == "h" else {(x - 1, y), (x + 1, y)}
+                    if axis == "v":
+                        _leave_room(self.room, x, x, y)
+        for corner in corners:
+            self.cells[corner] = "x"
+
+
+def _leave_room(room, left, right, y):
+    for far in range(1, WORDS_REACH + 1):
+        for x in (left - far, right + far):
+            room[x, y] = min(far, room.get((x, y), far))
+
+
 def _distance(a, b):
     return abs(a.middle[0] - b.middle[0]) + abs(a.middle[1] - b.middle[1])
 
@@ -76,12 +109,12 @@ def _route_all(board, links, wanted):
     order = list(links)
     best = {}
     for _ in range(4):
-        used, lines, failed = {}, {}, []
+        used, lines, failed = _Taken(board), {}, []
         for link in order:
             line = _search(board, used, link, wanted)
             if line:
                 lines[link.key] = _corners(line)
-                _occupy(used, line)
+                used.add(line)
             else:
                 failed.append(link)
         if len(lines) > len(best):
@@ -92,7 +125,8 @@ def _route_all(board, links, wanted):
     return best
 
 
-def _search(board, used, link, wanted):
+def _search(board, taken, link, wanted):
+    used, beside, room = taken.cells, taken.beside, taken.room
     goals = {}
     for port, out, extra in board.ports(link.end, wanted.get((link.key, "end"))):
         gate = _gate(board, used, port, out)
@@ -107,7 +141,7 @@ def _search(board, used, link, wanted):
     left, top, right, bottom = left - STUB, top - STUB, right + STUB, bottom + STUB
 
     def remaining(cell):
-        return max(left - cell[0], 0, cell[0] - right) + max(top - cell[1], 0, cell[1] - bottom)
+        return HURRY * (max(left - cell[0], 0, cell[0] - right) + max(top - cell[1], 0, cell[1] - bottom))
 
     queue, cost, before = [], {}, {}
     for port, out, extra in board.ports(link.start, wanted.get((link.key, "start"))):
@@ -116,6 +150,7 @@ def _search(board, used, link, wanted):
             cost[gate, out], before[gate, out] = extra, port
             heappush(queue, (extra + remaining(gate), extra, gate, out))
     low_x, low_y, high_x, high_y = board.limits
+    words = 1 + math.ceil((width(link.name, LABEL_SIZE) / 2 + 10) / UNIT) if link.name else 0
     best = None
     while queue:
         guess, so_far, cell, way = heappop(queue)
@@ -140,11 +175,11 @@ def _search(board, used, link, wanted):
             if not (low_x <= ahead[0] <= high_x and low_y <= ahead[1] <= high_y) or ahead in board.walls:
                 continue
             axis = "h" if step[0] else "v"
-            taken = used.get(ahead)
-            if taken and (taken == "x" or taken == axis):
+            other = used.get(ahead)
+            if other and (other == "x" or other == axis):
                 continue
-            price = so_far + 1 + BEND * turning + CROSS * bool(taken) + ALONG_BORDER * (ahead in board.rims[axis])
-            price += TOO_CLOSE * _crowded(used, ahead, axis)
+            price = so_far + 1 + BEND * turning + CROSS * bool(other) + ALONG_BORDER * (ahead in board.rims[axis])
+            price += TOO_CLOSE * (ahead in beside[axis]) + (axis == "v" and room.get(ahead, words) < words)
             if price < cost.get((ahead, step), 1e9):
                 cost[ahead, step], before[ahead, step] = price, (cell, way)
                 heappush(queue, (price + remaining(ahead), price, ahead, step))
@@ -157,29 +192,12 @@ def _search(board, used, link, wanted):
     return [state, *reversed(line)]
 
 
-def _crowded(used, cell, axis):
-    x, y = cell
-    sides = ((x, y - 1), (x, y + 1)) if axis == "h" else ((x - 1, y), (x + 1, y))
-    return sum(used.get(side) == axis for side in sides)
-
-
 def _gate(board, used, port, out):
     first = port[0] + out[0], port[1] + out[1]
     gate = port[0] + STUB * out[0], port[1] + STUB * out[1]
     if port in used or first in used or gate in board.walls or gate in used:
         return None
     return gate
-
-
-def _occupy(used, line):
-    corners = _corners(line)
-    for (x1, y1), (x2, y2) in zip(corners, corners[1:]):
-        axis = "h" if y1 == y2 else "v"
-        for x in range(min(x1, x2), max(x1, x2) + 1):
-            for y in range(min(y1, y2), max(y1, y2) + 1):
-                used[x, y] = "x" if (x, y) in used else axis
-    for corner in corners:
-        used[corner] = "x"
 
 
 def _corners(line):

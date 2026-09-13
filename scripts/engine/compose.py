@@ -9,6 +9,7 @@ from .place import Box, arrange, group_boxes
 from .route import draw_lines
 
 MARGIN = 36
+TRIES = (3, 2, 1)
 
 
 @dataclass
@@ -33,11 +34,11 @@ class Sheet:
 def compose(drawing):
     """Draw with the least room that works. Saved places are never moved to win room."""
     best = None
-    for room in range(1 if drawing.places else 3):
+    for room, tries in enumerate(TRIES[:1] if drawing.places else TRIES):
         boxes = arrange(drawing, room)
         borders = group_boxes(drawing, boxes)
         first = set()
-        for _ in range(3):
+        for _ in range(tries):
             lines = draw_lines(drawing, boxes, borders, first)
             sheet = Sheet(boxes, borders, lines, put_labels(drawing, boxes, borders, lines))
             lost = set(drawing.links) - set(lines)
