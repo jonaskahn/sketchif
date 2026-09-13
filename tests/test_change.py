@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+import copy
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from engine.change import change, piece
+from engine.model import build
+
+SHOP = json.loads((ROOT / "examples" / "shop.json").read_text())
+
+
+class Changes(unittest.TestCase):
+    def test_one_fact(self):
+        after, said = change(SHOP, {"parts": {"queue": {"facts": {"Owner": ["Mail team", "chat"]}}}})
+        self.assertEqual(said, ["parts: changed queue"])
+        self.assertEqual(after["parts"]["queue"]["facts"]["Owner"], ["Mail team", "chat"])
+        self.assertEqual(after["parts"]["queue"]["name"], "Mail queue")
+
+    def test_the_old_data_stays_as_it_was(self):
+        copy_ = copy.deepcopy(SHOP)
+        change(SHOP, {"parts": {"mail": None}})
+        self.assertEqual(SHOP, copy_)
+
+    def test_removing_a_part_removes_what_hangs_on_it(self):
+        after, said = change(SHOP, {"parts": {"queue": None}})
+        build(after)
+        self.assertNotIn("api > queue", after["links"])
+        self.assertNotIn("queue > mail", after["links"])
+        self.assertEqual(len(after["runs"]["order"]["steps"]), 4)
+        self.assertIn("parts: removed queue", said)
+        self.assertIn('run "order": 1 steps removed with their part or link', said)
+
+    def test_a_short_link_can_get_a_fact(self):
+        after, _ = change(SHOP, {"links": {"api > db": {"facts": {"Port": "5432"}}}})
+        self.assertEqual(after["links"]["api > db"], {"name": "SQL", "facts": {"Port": "5432"}})
+
+    def test_add_a_part_and_a_link(self):
+        after, said = change(SHOP, {"parts": {"cache": "Cache"}, "links": {"api > cache": "reads"}})
+        self.assertEqual(said, ["parts: added cache", "links: added api > cache"])
+        build(after)
+
+
+    def test_a_new_part_keeps_its_unknown_facts(self):
+        after, _ = change(SHOP, {"parts": {"cache": {"name": "Cache", "facts": {"Owner": None}}}})
+        self.assertEqual(after["parts"]["cache"]["facts"], {"Owner": None})
+
+    def test_an_empty_list_means_not_known(self):
+        after, _ = change(SHOP, {"parts": {"api": {"facts": {"Owner": []}}}})
+        self.assertIsNone(build(after).parts["api"].facts[0].value)
+
+
+class Pieces(unittest.TestCase):
+    def test_a_part_comes_with_its_links(self):
+        self.assertEqual(set(piece(SHOP, "queue")["links"]), {"api > queue", "queue > mail"})
+
+    def test_unknown_id(self):
+        with self.assertRaises(KeyError):
+            piece(SHOP, "nothing")
+
+
+if __name__ == "__main__":
+    unittest.main()
