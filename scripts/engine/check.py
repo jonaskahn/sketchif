@@ -80,7 +80,7 @@ def _lines(drawing, sheet):
 
 
 def _labels(drawing, sheet):
-    found = [f'No free spot for the words on "{key}".' for key, link in drawing.links.items()
+    found = [f'No free spot for the words on "{key}". Make them shorter.' for key, link in drawing.links.items()
              if link.name and key in sheet.lines and key not in sheet.labels]
     for key, box in sheet.labels.items():
         for other, line in sheet.lines.items():

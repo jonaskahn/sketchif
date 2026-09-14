@@ -27,7 +27,7 @@ def change(data, patch):
             for part in gone & set(step.get("without") or {}):
                 del step["without"][part]
         if len(kept) < len(steps):
-            said.append(f'run "{id_}": {len(steps) - len(kept)} steps removed with their part or link')
+            said.append(f'run "{id_}": steps removed with their part or link: {len(steps) - len(kept)}')
             run["steps"] = kept
             if not kept:
                 del after["runs"][id_]

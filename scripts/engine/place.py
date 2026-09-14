@@ -312,11 +312,14 @@ def _free_spot(drawing, id_, size, boxes):
         _mean([b.middle[0] for b in around], 0), _mean([b.middle[1] for b in around], 0))
     left, top = min(b.x for b in boxes.values()), min(b.y for b in boxes.values())
     right, bottom = max(b.right for b in boxes.values()), max(b.bottom for b in boxes.values())
+    words = max((width(l.name, LABEL_SIZE) for l in drawing.links.values() if id_ in (l.start, l.end)), default=0)
+    aside = max(0, _up(words + 2 * GROUP_PAD, UNIT) - 48)
     best = None
     for x in range(left - size[0] - 96, right + 97, 2 * UNIT):
         for y in range(top - size[1] - 96, bottom + 97, 2 * UNIT):
             box = Box(x, y, *size)
-            if any(box.grow(48).hits(other) for other in boxes.values()):
+            wide = Box(x - aside, y, size[0] + 2 * aside, size[1])
+            if any(box.grow(48).hits(b) for b in boxes.values()) or any(wide.grow(48).hits(b) for b in friends):
                 continue
             cost = _reach(box, aim) + sum(_reach(box, f.middle) for f in friends) / max(len(friends), 1)
             cost += 2 * (max(0, left - x) + max(0, box.right - right) + max(0, top - y) + max(0, box.bottom - bottom))

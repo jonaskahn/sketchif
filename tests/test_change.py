@@ -34,7 +34,7 @@ class Changes(unittest.TestCase):
         self.assertNotIn("queue > mail", after["links"])
         self.assertEqual(len(after["runs"]["order"]["steps"]), 4)
         self.assertIn("parts: removed queue", said)
-        self.assertIn('run "order": 1 steps removed with their part or link', said)
+        self.assertIn('run "order": steps removed with their part or link: 1', said)
 
     def test_a_short_link_can_get_a_fact(self):
         after, _ = change(SHOP, {"links": {"api > db": {"facts": {"Port": "5432"}}}})
