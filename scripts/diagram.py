@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+#!/usr/bin/env python3
+"""The one command of diagram-engine. It needs Python 3.10 or newer and nothing else.
+
+  diagram.py make DATA.json [-o PAGE.html]     draw the page from the data
+  diagram.py show FILE [ID]                    print the data, or only one part, link or run
+  diagram.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
+  diagram.py without FILE ID [ID ...]          say which runs still work without these parts
+  diagram.py check FILE                        check the drawing, list what isn't known
+  diagram.py export FILE svg|drawio|mermaid|json [-o OUT]
+
+FILE is a page or a data file. A page holds its own data.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from engine.change import change, piece
+from engine.check import notes, problems
+from engine.compose import compose
+from engine.look import full_look, look_problems
+from engine.model import DrawingError, read
+from engine.paint import paint
+from engine.runs import walk
+from formats.drawio import to_drawio
+from formats.mermaid import to_mermaid
+from formats.page import data_of, to_page
+
+ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
+
+
+def main(words=None):
+    """Run one command. The answer is 0 when all is well and 1 when something must be fixed."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("make", "show", "change", "without", "check", "export"):
+        one = commands.add_parser(name)
+        one.add_argument("file", type=Path)
+        if name in ("make", "export"):
+            one.add_argument("-o", "--out", type=Path)
+    commands.choices["show"].add_argument("id", nargs="?")
+    commands.choices["change"].add_argument("patch")
+    commands.choices["change"].add_argument("--dry", action="store_true", help="only say what would change")
+    commands.choices["without"].add_argument("ids", nargs="+")
+    commands.choices["export"].add_argument("format", choices=ENDINGS)
+    asked = parser.parse_args(words)
+    try:
+        return globals()[f"_{asked.command}"](asked) or 0
+    except DrawingError as error:
+        return _fail(error.problems)
+    except (OSError, UnicodeDecodeError) as error:
+        return _fail([f"Can't use this file: {error}"])
+
+
+def _make(asked):
+    out = asked.out or asked.file.with_suffix(".html")
+    return _draw(read(_text(asked.file)), out)
+
+
+def _show(asked):
+    data = read(_text(asked.file)).source
+    try:
+        print(json.dumps(piece(data, asked.id), ensure_ascii=False, separators=(",", ":")))
+    except KeyError:
+        return _fail([f'There is no "{asked.id}". The parts are: {", ".join(data["parts"])}.'])
+
+
+def _change(asked):
+    try:
+        patch = json.loads(asked.patch)
+    except json.JSONDecodeError as error:
+        return _fail([f"The change isn't valid JSON ({error.msg}, character {error.pos})."])
+    if not isinstance(patch, dict):
+        return _fail(['The change must be an object, like {"parts": {"api": {"name": "Shop API"}}}.'])
+    before = read(_text(asked.file))
+    data, said = change(before.source, patch)
+    after = read(json.dumps(data))
+    if not said:
+        print("Nothing changed.")
+        return 0
+    print("\n".join(said))
+    if asked.dry:
+        return 0
+    if asked.file.suffix == ".json":
+        _save(asked.file, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+        return 0
+    return _draw(after, asked.file)
+
+
+def _without(asked):
+    drawing = read(_text(asked.file))
+    wrong = [id_ for id_ in asked.ids if id_ not in drawing.parts]
+    if wrong:
+        return _fail([f'There is no part "{id_}".' for id_ in wrong])
+    for run in drawing.runs.values():
+        end = walk(run, drawing, set(asked.ids))
+        more = f" at step {end.end + 1}" if end.end is not None else ""
+        why = end.say or "; ".join(filter(None, end.skipped.values()))
+        print(f"{run.name}: {end.result}{more}" + (f" ({why})" if why else ""))
+    if not drawing.runs:
+        print("There are no runs in this drawing yet.")
+
+
+def _check(asked):
+    drawing = read(_text(asked.file))
+    return _report(drawing, problems(drawing, compose(drawing)))
+
+
+def _export(asked):
+    drawing = read(_text(asked.file))
+    out = asked.out or asked.file.with_suffix(f".{ENDINGS[asked.format]}")
+    if asked.format == "json":
+        text = json.dumps(drawing.source, ensure_ascii=False, indent=2) + "\n"
+    elif asked.format == "mermaid":
+        text = to_mermaid(drawing)
+    else:
+        found = look_problems(drawing.look)
+        if found:
+            return _fail(found)
+        look, sheet = full_look(drawing.look), compose(drawing)
+        text = paint(drawing, sheet, look) if asked.format == "svg" else to_drawio(drawing, sheet, look)
+    _save(out, text)
+    print(f"Saved {out}")
+
+
+def _draw(drawing, out):
+    unsafe = look_problems(drawing.look)
+    if unsafe:
+        return _fail(unsafe)
+    sheet = compose(drawing)
+    by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}
+    drawing.source["places"] = {
+        id_: [box.x, box.y, *(["you"] if id_ in by_hand else [])] for id_, box in sheet.boxes.items()}
+    _save(out, to_page(drawing, sheet, full_look(drawing.look)))
+    print(f"Saved {out}")
+    return _report(drawing, problems(drawing, sheet))
+
+
+def _report(drawing, found):
+    for line in found:
+        print(f"Fix: {line}")
+    if not found:
+        print("All checks passed.")
+    for line in notes(drawing):
+        print(line)
+    return 1 if found else 0
+
+
+def _text(path):
+    text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() not in (".html", ".htm"):
+        return text
+    data = data_of(text)
+    if data is None:
+        raise DrawingError([f"{path} isn't a page from diagram-engine."])
+    return data
+
+
+def _save(path, text):
+    draft = path.with_name(path.name + ".part")
+    draft.write_text(text, encoding="utf-8")
+    draft.replace(path)
+
+
+def _fail(lines):
+    print("\n".join(f"Fix: {line}" for line in lines), file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+import contextlib
+import io
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from diagram import main
+from formats.page import data_of
+
+
+class Command(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder)
+        self.page = self.folder / "shop.html"
+        self.run_(0, "make", str(ROOT / "examples" / "shop.json"), "-o", str(self.page))
+
+    def run_(self, answer, *words):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(main(list(words)), answer, out.getvalue())
+        return out.getvalue()
+
+    def data(self):
+        return json.loads(data_of(self.page.read_text(encoding="utf-8")))
+
+    def test_the_page_is_its_own_source(self):
+        shop = json.loads((ROOT / "examples" / "shop.json").read_text())
+        data = self.data()
+        self.assertEqual({k: v for k, v in data.items() if k != "places"}, shop)
+        self.assertEqual(set(data["places"]), set(shop["parts"]))
+
+    def test_a_change_keeps_every_place(self):
+        before = self.data()["places"]
+        said = self.run_(0, "change", str(self.page),
+                         '{"parts":{"cache":{"name":"Cache","is":"store","in":"own"}},"links":{"api > cache":"reads"}}')
+        self.assertIn("parts: added cache", said)
+        after = self.data()["places"]
+        self.assertEqual({id_: after[id_] for id_ in before}, before)
+        self.assertIn("cache", after)
+
+    def test_a_bad_change_leaves_the_page_alone(self):
+        before = self.page.read_text(encoding="utf-8")
+        self.run_(1, "change", str(self.page), '{"links":{"api > nowhere":"x"}}')
+        self.run_(1, "change", str(self.page), "not json")
+        self.run_(1, "change", str(self.page), '{"look":{"font":"</style><script>"}}')
+        self.assertEqual(self.page.read_text(encoding="utf-8"), before)
+
+    def test_without(self):
+        said = self.run_(0, "without", str(self.page), "pay")
+        self.assertIn("A customer orders: stops at step 2 (the customer can't pay)", said)
+        self.assertIn("The email goes out: works", said)
+
+    def test_every_export(self):
+        for kind, ending in (("svg", "svg"), ("drawio", "drawio"), ("mermaid", "mmd"), ("json", "json")):
+            self.run_(0, "export", str(self.page), kind)
+            self.assertGreater((self.folder / f"shop.{ending}").stat().st_size, 200)
+
+    def test_words_in_the_data_cannot_close_the_script(self):
+        self.run_(0, "change", str(self.page), json.dumps({"title": "</script><script>alert(1)</script>"}))
+        self.assertNotIn("<script>alert(1)", self.page.read_text(encoding="utf-8"))
+        self.assertEqual(self.data()["title"], "</script><script>alert(1)</script>")
+
+    def test_other_pages_are_refused(self):
+        other = self.folder / "other.html"
+        other.write_text("<p>Hello</p>")
+        self.assertIn("isn't a page from diagram-engine", self.run_(1, "show", str(other)))
+
+
+if __name__ == "__main__":
+    unittest.main()
