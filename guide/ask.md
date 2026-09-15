@@ -1,0 +1,37 @@
+# Before you draw
+
+## What to find out
+
+- **Who reads it, and what do they want to know?** This is the `question` of the drawing.
+- **Which parts?** Take only the ones that help to answer it. 25 is a lot.
+- **What does it do?** One to three runs, from start to end, in the user's own words.
+- **What if a part stops?** For each step, what happens without each part it needs?
+
+Read the user's files first. Ask only what they don't answer: one message, three
+questions at most, each with the answer that you'd pick. All clear? Ask nothing.
+
+## Where names and facts come from
+
+Stop at the first place that answers:
+
+1. The user's own words.
+2. The project's files: package files, compose files, infrastructure code, docs.
+3. What you already know about a product. This is good for names and kinds, never for
+   how this project uses it.
+4. The product's official page, if you have web access.
+5. Nobody knows: write the fact as `null`. The page then shows "not known".
+
+There is no list of frameworks, clouds or products in this skill, because such a list
+is old on the day it's written.
+
+## Runs people care about
+
+A run is a promise that the system makes: "a customer orders", "a new teammate gets
+access". Not "service A calls service B".
+
+- Start with the person or event that begins it, and end with what they get.
+- `takes` is the real time. Take it from logs, a plan or the user. Leave it out if
+  nobody knows. Hours and days are fine: an approval can take "2 days".
+- `without` says what happens when a part is off. Only write what someone told you or
+  what the code shows. An empty answer is useful, because the page shows it as an open
+  question for the owner.

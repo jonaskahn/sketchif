@@ -1,0 +1,74 @@
+# The data
+
+One JSON object. Every table uses ids as keys, so a change can be very small.
+
+```json
+{
+  "format": 1,
+  "title": "Online shop",
+  "question": "Can a customer still order when something breaks?",
+  "groups": { "own": "Our network" },
+  "parts": {
+    "app": "Customer app",
+    "api": { "name": "Shop API", "kind": "service", "in": "own",
+             "facts": { "Owner": ["Shop team", "README.md"], "Runs on": null } },
+    "db":  { "name": "Orders", "kind": "SQL database", "is": "store", "in": "own" }
+  },
+  "links": {
+    "app > api": "HTTPS",
+    "api > db": { "name": "SQL", "facts": { "Port": ["5432", "docker-compose.yml"] } }
+  },
+  "runs": {
+    "order": {
+      "name": "A customer orders",
+      "steps": [
+        { "on": "app > api", "say": "The customer sends the order.", "takes": "60 ms" },
+        { "on": "api > db", "say": "The API saves it.", "takes": "20 ms",
+          "without": { "db": "stop: the customer sees an error" } },
+        { "on": "app < api", "say": "The app says thank you." }
+      ]
+    }
+  }
+}
+```
+
+Only a name? Write the text alone, like `"app": "Customer app"`.
+
+## Parts
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `kind` | Free words. The kind is what it is: "SQL database", "team", "paper form" |
+| `is` | `work` does something (the default), `store` keeps something, `person` is people |
+| `outside` | `true` when somebody else controls it. The border is dashed |
+| `in` | The group around it. A group can be `in` another group |
+| `icon` | The name of an icon in the look |
+| `facts` | `"Name": ["value", "source"]`. `null` means not known |
+
+Ids use a-z, 0-9, `-` and `_`. Never change an id, because people save links to it.
+
+## Links
+
+The key is `"from > to"`. A second link between the same parts is `"from > to #2"`.
+Keep the name to one to three words.
+
+## Runs
+
+| Field | Meaning |
+| --- | --- |
+| `on` | A link, `"a > b"`. Its answer, `"a < b"`. Or one part, `"b"`, when something happens inside it |
+| `say` | One short sentence |
+| `takes` | The real time: `40 ms`, `1.5 s`, `3 min`, `2 h`, `2 days`, `1 week`, `1 month` |
+| `without` | For each part: `"stop"`, `"stop: why"` or `"go on: what is different"` |
+| `seconds` | How long this step stays on the screen |
+
+On the run itself: `seconds` for the whole run, `start` is `click` (default) or `auto`,
+and `repeat` is `true` or `false`.
+
+Steps with their own `seconds` keep them. The others share the rest of the total, and a
+step that is slow in real life stays longer. No automatic step is shorter than two seconds.
+
+## Places
+
+The script writes `places`. Leave it alone. When a user wants a box somewhere, write
+`"places": { "api": [240, 120, "you"] }`. The script then never moves that box.
