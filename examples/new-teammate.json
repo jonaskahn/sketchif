@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "title": "A new teammate starts",
+  "question": "Who can hold up the first day?",
+  "groups": { "company": "Our company" },
+  "parts": {
+    "lead": { "name": "Team lead", "kind": "person", "is": "person", "in": "company" },
+    "people": { "name": "People team", "kind": "team", "is": "person", "in": "company", "facts": { "Away": ["Dec 24 to Jan 2", "made up"] } },
+    "it": { "name": "IT desk", "kind": "team", "is": "person", "in": "company" },
+    "accounts": { "name": "Accounts", "kind": "staff directory", "is": "store", "in": "company", "facts": { "Owner": null } },
+    "shop": { "name": "Laptop shop", "kind": "supplier", "outside": true },
+    "new": { "name": "New teammate", "kind": "person", "is": "person", "outside": true }
+  },
+  "links": {
+    "lead > people": "start date",
+    "people > new": "contract",
+    "people > it": "request",
+    "it > shop": "order",
+    "it > accounts": "new account",
+    "it > new": "laptop"
+  },
+  "runs": {
+    "start": {
+      "name": "From yes to the first day",
+      "seconds": 24,
+      "steps": [
+        { "on": "lead > people", "say": "The lead gives the start date.", "takes": "1 day", "without": { "people": "stop: nobody writes the contract" } },
+        { "on": "people > new", "say": "The new teammate signs the contract.", "takes": "3 days" },
+        { "on": "people > it", "say": "The people team asks for a laptop and an account.", "takes": "2 h" },
+        { "on": "it > shop", "say": "IT orders the laptop.", "takes": "1 week", "without": { "shop": "go on: the teammate starts with an old laptop" } },
+        { "on": "it > accounts", "say": "IT makes the account.", "takes": "30 min" },
+        { "on": "it > new", "say": "The new teammate gets the laptop and starts.", "takes": "1 day" }
+      ]
+    }
+  }
+}
