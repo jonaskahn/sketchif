@@ -1,0 +1,120 @@
+# Milestones
+
+The skill grows in two ways. **Engine** milestones add a new way to draw. **Industry**
+milestones prove that it works for real people in that field.
+
+The industries follow the 22 sections of
+[ISIC Revision 5](https://unstats.un.org/unsd/classifications/Econ/isic), the United
+Nations' list of all economic activities. So nobody is forgotten. The order and the
+examples are our own.
+
+## Engine
+
+| | Milestone | Done when |
+| --- | --- | --- |
+| E1 | **Map and runs**: what connects to what, run it, switch parts off | 200 random systems pass, both examples open |
+| E2 | **Come back from draw.io**: people move boxes there, and the page learns it | Ids, places and facts survive a real edit in draw.io |
+| E3 | **Lanes**: who does what, with the basic BPMN symbols | A process with five roles passes the same checks |
+| E4 | **Time**: what happens when, with sequences, incidents and plans | A sequence and a two-year plan both read well |
+| E5 | **Trees and counts**: causes, decisions, ownership, and how many are left at each step | Numbers that don't add up are found |
+| E6 | **Many languages**: the words of the page follow the reader | Vietnamese, German, Japanese and Arabic pages are read by a native speaker |
+
+- [x] E1
+- [ ] E2
+- [ ] E3
+- [ ] E4
+- [ ] E5
+- [ ] E6
+
+## What every industry milestone needs
+
+An industry is done when all of these are true:
+
+1. Three examples from real work, checked by someone from that field.
+2. At least one run for each example, with real times and with an answer for every part
+   that can stop.
+3. The official guide or rule for each drawing is named, and the example follows it.
+4. The limits are written down: what this skill must not draw there.
+5. No product list, no fixed icons and no special code. If a field needs new code, it
+   becomes an engine milestone, so everybody gets it.
+
+**Explain only** means that the drawing may teach or start a talk. People must never
+follow it for work where a mistake can hurt someone.
+
+## Industries
+
+### Wave 1: IT, where we start
+
+| | Industry | First drawings | What if … stops? | Guide to follow | Needs |
+| --- | --- | --- | --- | --- | --- |
+| K | Telecommunications, programming, consultancy, computing infrastructure | System map, network, data flow, AI agent flow, database tables, use cases | the payment company, the database, one region | C4, UML 2.5.1, BPMN 2.0.2 | E1, E3, E4 |
+
+- [ ] K
+
+### Wave 2: IT's friends
+
+| | Industry | First drawings | What if … stops? | Guide to follow | Needs |
+| --- | --- | --- | --- | --- | --- |
+| J | Publishing, broadcasting, content | From idea to publication, rights and versions | the editor, the rights owner | To find | E1, E3 |
+| L | Finance and insurance | A claim, money between parties, who owns what | the approver, the bank link | To find for each country. An expert must check | E1, E3, E5 |
+| G | Wholesale and retail trade | Order to delivery, returns, stock | the supplier, the shop's till | Service blueprint guides | E1, E3 |
+| H | Transport and storage | The way of a parcel, a warehouse day | a hub, the scanner | SCOR DS for supply chains | E1, E4 |
+| O | Administration and support services | New teammate, call centre, travel booking | the approver, the phone system | BPMN 2.0.2 | E1, E3 |
+
+- [ ] J
+- [ ] L
+- [ ] G
+- [ ] H
+- [ ] O
+
+### Wave 3: work with many people and papers
+
+| | Industry | First drawings | What if … stops? | Guide to follow | Needs |
+| --- | --- | --- | --- | --- | --- |
+| C | Manufacturing | Value stream, causes of a fault, supplier network | a machine, a supplier | ISO 22468 for value streams | E1, E3, E5 |
+| N | Professional, scientific and technical work | How many people stay in a study, case timeline, project plan | a lab, a missing paper | CONSORT 2025, PRISMA 2020. A lawyer checks case drawings | E4, E5 |
+| P | Public administration and defence | Who can get help, the way of a request | an office, a missing form | The law text decides, and the drawing says so. No military planning | E3, E5 |
+| Q | Education | Concept map, joining a course, exam process | the exam system, a teacher | Concept map guides: words on every link | E1, E3 |
+| I | Hotels and food | From booking to check-out, a kitchen's day | the booking site, a fridge | Food safety flow charts are a draft until someone walks through the kitchen | E1, E3 |
+| M | Real estate | From offer to keys, repairs in a building | the bank, the notary | To find for each country | E3, E4 |
+
+- [ ] C
+- [ ] N
+- [ ] P
+- [ ] Q
+- [ ] I
+- [ ] M
+
+### Wave 4: where a mistake can hurt someone
+
+These come late on purpose. Each one needs an expert from the first day.
+
+| | Industry | First drawings | What if … stops? | Never draw | Needs |
+| --- | --- | --- | --- | --- | --- |
+| R | Health and social work | The way of an appointment, a referral, an insurance paper | the booking system, a missing letter | Treatment steps, doses, triage | E1, E3 |
+| F | Construction | Project schedule, permits, who tells whom | a permit, a supplier | Plans that people build from | E3, E4 |
+| D | Electricity, gas and steam | How an outage is reported, how a customer switches supplier | the call centre, the meter data | Circuits and switching orders | E1, E3 |
+| E | Water, waste and clean-up | The way of waste, how a sample is tested | the lab, a truck | Pipes, valves and chemical doses | E1, E3 |
+| A | Farming, forestry and fishing | From harvest to market, a season's plan | the cold store, the buyer | Chemical mixing | E1, E4 |
+| B | Mining and quarrying | From the pit to the ship, permits | the train, the port | Blasting, air and escape plans | E1, E4 |
+
+- [ ] R
+- [ ] F
+- [ ] D
+- [ ] E
+- [ ] A
+- [ ] B
+
+### Wave 5: everyday life and the wide world
+
+| | Industry | First drawings | What if … stops? | Guide to follow | Needs |
+| --- | --- | --- | --- | --- | --- |
+| S | Arts, sports and recreation | The day of an event, a season, a tour | the ticket gate, the weather | To find. No crowd safety plans | E1, E4 |
+| T | Other services | The way of a repair, a club's year | a spare part, a volunteer | To find | E1, E3 |
+| U | Households | A move, a trip, who does what at home | the car, one person | None needed | E1, E4 |
+| V | International organisations | The way of a decision, who pays for a project | a vote, a donor | The organisation's own rules | E3, E5 |
+
+- [ ] S
+- [ ] T
+- [ ] U
+- [ ] V
