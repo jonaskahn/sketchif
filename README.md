@@ -1,7 +1,7 @@
-# diagram-engine
+# sketchif
 
 A drawing that you can run. Press a part for its facts, follow what the system does, and
-switch a part off to see what still works.
+switch a part off to see what still works. The name is **sketch** plus **what if**.
 
 It's an Agent Skill: you ask in your own words, the AI writes small JSON, and a script
 draws and checks the page.
@@ -12,10 +12,10 @@ Open [examples/shop.html](examples/shop.html) in a browser. Press **Card company
 **What if this stops?**
 
 ```sh
-python3 scripts/diagram.py make examples/shop.json -o shop.html
-python3 scripts/diagram.py without shop.html pay
-python3 scripts/diagram.py change shop.html '{"parts":{"queue":{"facts":{"Owner":["Mail team","you said"]}}}}'
-python3 scripts/diagram.py export shop.html drawio
+python3 scripts/sketchif.py make examples/shop.json -o shop.html
+python3 scripts/sketchif.py without shop.html pay
+python3 scripts/sketchif.py change shop.html '{"parts":{"queue":{"facts":{"Owner":["Mail team","you said"]}}}}'
+python3 scripts/sketchif.py export shop.html drawio
 ```
 
 It needs Python 3.10 or newer. There is nothing to install.

@@ -1,10 +1,10 @@
 ---
-name: diagram-engine
+name: sketchif
 description: Draw, update or question diagrams of systems and the work around them. Use it when someone wants to see what connects to what, follow what happens step by step, or ask what still works when a part stops. Makes one offline page that people can press and run, plus SVG, PNG, draw.io and Mermaid from the same small data. Not for charts from numbers, app screens or decoration.
 license: GPL-3.0-only
 ---
 
-# diagram-engine
+# sketchif
 
 A drawing here is a small model. People press a part for its facts, run what the
 system does, and switch a part off to see what still works.
@@ -12,7 +12,7 @@ system does, and switch a part off to see what still works.
 You write small JSON. The script places, draws and checks. Never write SVG, HTML
 or positions by hand, and never read a finished page back.
 
-`S` below means `python3 scripts/diagram.py`, from this folder.
+`S` below means `python3 scripts/sketchif.py`, from this folder.
 
 ## Start
 

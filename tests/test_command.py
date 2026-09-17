@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from diagram import main
+from sketchif import main
 from formats.page import data_of
 
 
@@ -72,7 +72,7 @@ class Command(unittest.TestCase):
     def test_other_pages_are_refused(self):
         other = self.folder / "other.html"
         other.write_text("<p>Hello</p>")
-        self.assertIn("isn't a page from diagram-engine", self.run_(1, "show", str(other)))
+        self.assertIn("isn't a page from sketchif", self.run_(1, "show", str(other)))
 
 
 if __name__ == "__main__":

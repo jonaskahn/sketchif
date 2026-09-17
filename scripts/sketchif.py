@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
 #!/usr/bin/env python3
-"""The one command of diagram-engine. It needs Python 3.10 or newer and nothing else.
+"""The one command of sketchif. It needs Python 3.10 or newer and nothing else.
 
-  diagram.py make DATA.json [-o PAGE.html]     draw the page from the data
-  diagram.py show FILE [ID]                    print the data, or only one part, link or run
-  diagram.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
-  diagram.py without FILE ID [ID ...]          say which runs still work without these parts
-  diagram.py check FILE                        check the drawing, list what isn't known
-  diagram.py export FILE svg|drawio|mermaid|json [-o OUT]
+  sketchif.py make DATA.json [-o PAGE.html]     draw the page from the data
+  sketchif.py show FILE [ID]                    print the data, or only one part, link or run
+  sketchif.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
+  sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
+  sketchif.py check FILE                        check the drawing, list what isn't known
+  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT]
 
 FILE is a page or a data file. A page holds its own data.
 """
@@ -157,7 +157,7 @@ def _text(path):
         return text
     data = data_of(text)
     if data is None:
-        raise DrawingError([f"{path} isn't a page from diagram-engine."])
+        raise DrawingError([f"{path} isn't a page from sketchif."])
     return data
 
 

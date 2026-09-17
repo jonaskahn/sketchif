@@ -12,7 +12,7 @@ RESERVED = {"id", "label", "placeholders", "tooltip", "link"}
 def to_drawio(drawing, sheet, look):
     """Write the drawing as an uncompressed draw.io file."""
     ink, frame = look["day"], sheet.frame
-    file = xml.Element("mxfile", host="diagram-engine")
+    file = xml.Element("mxfile", host="sketchif")
     page = xml.SubElement(file, "diagram", id="drawing", name=drawing.title[:60])
     model = xml.SubElement(page, "mxGraphModel", grid="1", gridSize="12", page="0", background=ink["page"])
     root = xml.SubElement(model, "root")

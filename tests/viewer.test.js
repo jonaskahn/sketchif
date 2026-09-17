@@ -15,7 +15,7 @@ const shop = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/shop.json"), "
 test("the page and the script agree on what happens when a part is off", () => {
   const { runs, parts } = viewer.open(shop);
   for (const id of parts.keys()) {
-    const said = execFileSync("python3", [path.join(ROOT, "scripts/diagram.py"), "without", path.join(ROOT, "examples/shop.json"), id], { encoding: "utf8" });
+    const said = execFileSync("python3", [path.join(ROOT, "scripts/sketchif.py"), "without", path.join(ROOT, "examples/shop.json"), id], { encoding: "utf8" });
     for (const run of runs.values()) {
       const line = said.split("\n").find((one) => one.startsWith(`${run.name}: `));
       assert.ok(line.startsWith(`${run.name}: ${viewer.walk(run, new Set([id])).result}`), `${id}: ${line}`);
