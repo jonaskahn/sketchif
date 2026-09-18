@@ -1,15 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "skills" / "sketchif" / "scripts"))
-sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.model import build
 from engine.place import UNIT, arrange, group_boxes
-from samples import random_system
+from tests.support import random_system
 
 
 def saved(data, boxes):

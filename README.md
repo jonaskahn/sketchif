@@ -37,9 +37,9 @@ It needs Python 3.10 or newer. There is nothing to install.
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests
-node --test tests/viewer.test.js
-SYSTEMS=24:200 python3 -m unittest tests.test_drawing
+python3 -m unittest discover -s workshop/tests -t workshop
+node --test workshop/tests/viewer.test.js
+cd workshop && SYSTEMS=24:200 python3 -m unittest tests.test_drawing
 ```
 
 ## Licence

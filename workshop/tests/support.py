@@ -1,12 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""Made-up systems for the tests. The same seed always gives the same system."""
+"""What the tests share: the repo, its examples, and made-up systems.
 
+The same seed always gives the same system.
+"""
+
+import json
 import random
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
 
 NAMES = ("API", "Orders database", "Customer mobile app", "Payment service", "Search", "Staff identity provider")
 KINDS = ("", "web app", "SQL database", "message queue", "outside payment company")
 WORDS = ("HTTPS", "SQL", "Queue", "", "gRPC", "orders.created")
+
+
+def example(name):
+    """The data of one drawing in `examples/`."""
+    return json.loads((ROOT / "examples" / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def random_system(seed, size=None):

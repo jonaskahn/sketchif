@@ -4,16 +4,13 @@ import contextlib
 import io
 import json
 import shutil
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(ROOT / "skills" / "sketchif" / "scripts"))
-
-from sketchif import main
 from formats.page import data_of
+from sketchif import main
+from tests.support import ROOT, example
 
 
 class Command(unittest.TestCase):
@@ -33,7 +30,7 @@ class Command(unittest.TestCase):
         return json.loads(data_of(self.page.read_text(encoding="utf-8")))
 
     def test_the_page_is_its_own_source(self):
-        shop = json.loads((ROOT / "examples" / "shop.json").read_text())
+        shop = example("shop")
         data = self.data()
         self.assertEqual({k: v for k, v in data.items() if k != "places"}, shop)
         self.assertEqual(set(data["places"]), set(shop["parts"]))

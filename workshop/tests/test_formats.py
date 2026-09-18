@@ -1,23 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-import json
-import sys
 import unittest
 import xml.etree.ElementTree as xml
-from pathlib import Path
-
-ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(ROOT / "skills" / "sketchif" / "scripts"))
 
 from engine.compose import compose
 from engine.look import full_look
 from engine.model import build
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
+from tests.support import example
 
 
 def shop():
-    return build(json.loads((ROOT / "examples" / "shop.json").read_text()))
+    return build(example("shop"))
 
 
 class Drawio(unittest.TestCase):

@@ -2,26 +2,21 @@
 # Copyright (C) 2026 jonaskahn
 import os
 import re
-import sys
 import unittest
 import xml.etree.ElementTree as xml
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "skills" / "sketchif" / "scripts"))
-sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.check import problems
 from engine.compose import compose
 from engine.look import PLAIN, full_look
 from engine.model import build
 from engine.paint import paint
-from samples import random_system
+from tests.support import random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
 
 
 class RandomSystems(unittest.TestCase):
-    """`SYSTEMS=0:200 python3 -m unittest tests.test_drawing` checks more of them."""
+    """`make test.wide` checks more of them."""
 
     def test_nothing_is_covered_crossed_out_or_lost(self):
         crowded = 0

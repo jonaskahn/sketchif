@@ -1,18 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
 import copy
-import json
-import sys
 import unittest
-from pathlib import Path
-
-ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(ROOT / "skills" / "sketchif" / "scripts"))
 
 from engine.change import change, piece
 from engine.model import build
+from tests.support import example
 
-SHOP = json.loads((ROOT / "examples" / "shop.json").read_text())
+SHOP = example("shop")
 
 
 class Changes(unittest.TestCase):

@@ -7,9 +7,9 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const viewer = require("../skills/sketchif/assets/viewer.js");
+const viewer = require("../../skills/sketchif/assets/viewer.js");
 
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "..");
 const shop = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/shop.json"), "utf8"));
 
 test("the page and the script agree on what happens when a part is off", () => {
