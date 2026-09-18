@@ -7,7 +7,7 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const viewer = require("../assets/viewer.js");
+const viewer = require("../skills/sketchif/assets/viewer.js");
 
 const ROOT = path.join(__dirname, "..");
 const shop = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/shop.json"), "utf8"));
@@ -15,7 +15,7 @@ const shop = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/shop.json"), "
 test("the page and the script agree on what happens when a part is off", () => {
   const { runs, parts } = viewer.open(shop);
   for (const id of parts.keys()) {
-    const said = execFileSync("python3", [path.join(ROOT, "scripts/sketchif.py"), "without", path.join(ROOT, "examples/shop.json"), id], { encoding: "utf8" });
+    const said = execFileSync("python3", [path.join(ROOT, "skills/sketchif/scripts/sketchif.py"), "without", path.join(ROOT, "examples/shop.json"), id], { encoding: "utf8" });
     for (const run of runs.values()) {
       const line = said.split("\n").find((one) => one.startsWith(`${run.name}: `));
       assert.ok(line.startsWith(`${run.name}: ${viewer.walk(run, new Set([id])).result}`), `${id}: ${line}`);

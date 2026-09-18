@@ -12,10 +12,10 @@ Open [examples/shop.html](examples/shop.html) in a browser. Press **Card company
 **What if this stops?**
 
 ```sh
-python3 scripts/sketchif.py make examples/shop.json -o shop.html
-python3 scripts/sketchif.py without shop.html pay
-python3 scripts/sketchif.py change shop.html '{"parts":{"queue":{"facts":{"Owner":["Mail team","you said"]}}}}'
-python3 scripts/sketchif.py export shop.html drawio
+python3 skills/sketchif/scripts/sketchif.py make examples/shop.json -o shop.html
+python3 skills/sketchif/scripts/sketchif.py without shop.html pay
+python3 skills/sketchif/scripts/sketchif.py change shop.html '{"parts":{"queue":{"facts":{"Owner":["Mail team","you said"]}}}}'
+python3 skills/sketchif/scripts/sketchif.py export shop.html drawio
 ```
 
 It needs Python 3.10 or newer. There is nothing to install.
@@ -31,8 +31,8 @@ It needs Python 3.10 or newer. There is nothing to install.
 
 - [The idea](docs/idea.md)
 - [Milestones, with every industry](docs/milestones.md)
-- [The data](guide/data.md)
-- [Looks and icons](guide/look.md)
+- [The data](skills/sketchif/references/data.md)
+- [Looks and icons](skills/sketchif/references/look.md)
 
 ## Tests
 

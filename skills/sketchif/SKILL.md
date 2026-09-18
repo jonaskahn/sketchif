@@ -19,13 +19,13 @@ or positions by hand, and never read a finished page back.
 1. No request yet: ask in one line what to draw. Read nothing more.
 2. A page or data file exists: this is an update. Go to **Update**.
 3. Someone asks "is this right?" or "what if this stops?": go to **Question**.
-4. Otherwise read `guide/ask.md`, then go to **Draw**.
+4. Otherwise read `references/ask.md`, then go to **Draw**.
 
 ## Draw
 
-1. Collect the parts, links and facts as `guide/ask.md` says.
-2. Write the data as `guide/data.md` says.
-3. Look: read `guide/look.md` only when the project has its own style, or the user
+1. Collect the parts, links and facts as `references/ask.md` says.
+2. Write the data as `references/data.md` says.
+3. Look: read `references/look.md` only when the project has its own style, or the user
    asks for a style or for icons. Otherwise the plain look is used.
 4. `S make drawing.json -o drawing.html`
 5. A line starts with `Fix:`: change the data and run it again. "Not known" and
