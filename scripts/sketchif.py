@@ -1,6 +1,6 @@
+#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-#!/usr/bin/env python3
 """The one command of sketchif. It needs Python 3.10 or newer and nothing else.
 
   sketchif.py make DATA.json [-o PAGE.html]     draw the page from the data
