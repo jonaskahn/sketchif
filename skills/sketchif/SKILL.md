@@ -1,7 +1,6 @@
 ---
 name: sketchif
-description: Draw, update or question diagrams of systems and the work around them. Use it when someone wants to see what connects to what, follow what happens step by step, or ask what still works when a part stops. Makes one offline page that people can press and run, plus SVG, PNG, draw.io and Mermaid from the same small data. Not for charts from numbers, app screens or decoration.
-license: GPL-3.0-only
+description: Draws, updates and questions diagrams of systems and the work around them. From one small data file it makes an offline page that people can press and run, plus SVG, PNG, draw.io and Mermaid. Use when someone wants to see what connects to what, follow what happens step by step, or ask what still works when a part stops ("draw our checkout", "what if the queue is down?", "add a cache to this diagram"). Do NOT use for charts from numbers, app screens, logos or decoration.
 ---
 
 # sketchif
@@ -9,10 +8,13 @@ license: GPL-3.0-only
 A drawing here is a small model. People press a part for its facts, run what the
 system does, and switch a part off to see what still works.
 
+Paths: every path here is inside this skill's own folder, the one that holds this
+SKILL.md. Never look for them in the user's project. `S` below means
+`python3 <skill folder>/scripts/sketchif.py`. Run it from the user's project, so the
+drawings are saved there. It needs Python 3.10 and no packages.
+
 You write small JSON. The script places, draws and checks. Never write SVG, HTML
 or positions by hand, and never read a finished page back.
-
-`S` below means `python3 scripts/sketchif.py`, from this folder.
 
 ## Start
 
@@ -54,3 +56,12 @@ or positions by hand, and never read a finished page back.
 - No passwords, keys or tokens in the data. Write only the kind, like "API key".
 - No drawing that people would follow for wiring, pipes, medicine or escape routes.
 - The script can't run here: write Mermaid by hand, and say that nothing was checked.
+
+## Load only when
+
+| Need | File |
+| --- | --- |
+| A new drawing: what to ask, and where facts come from | references/ask.md |
+| The shape of the data, with an example | references/data.md |
+| The user's own style, or icons | references/look.md |
+| A command that you don't know | `S --help` |
