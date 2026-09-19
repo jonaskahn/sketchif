@@ -6,7 +6,11 @@ from engine.model import DrawingError, build, time_ms
 
 
 def small(**more):
-    return {"parts": {"a": "App", "b": {"name": "Data", "is": "store"}}, "links": {"a > b": "SQL"}, **more}
+    return {
+        "parts": {"a": "App", "b": {"name": "Data", "is": "store"}},
+        "links": {"a > b": "SQL"},
+        **more,
+    }
 
 
 class ShortForms(unittest.TestCase):
@@ -17,17 +21,25 @@ class ShortForms(unittest.TestCase):
 
     def test_a_fact_keeps_its_source(self):
         data = small()
-        data["parts"]["a"] = {"facts": {"Owner": ["Web team", "README.md"], "Runs on": None, "Port": 80}}
+        data["parts"]["a"] = {
+            "facts": {"Owner": ["Web team", "README.md"], "Runs on": None, "Port": 80}
+        }
         owner, runs_on, port = build(data).parts["a"].facts
         self.assertEqual((owner.value, owner.source), ("Web team", "README.md"))
         self.assertIsNone(runs_on.value)
         self.assertEqual((port.value, port.source), ("80", None))
 
     def test_a_step_can_go_back_or_stay_inside(self):
-        steps = [{"on": "a > b", "say": "asks"}, {"on": "b", "say": "looks"}, {"on": "a < b", "say": "answers"}]
+        steps = [
+            {"on": "a > b", "say": "asks"},
+            {"on": "b", "say": "looks"},
+            {"on": "a < b", "say": "answers"},
+        ]
         run = build(small(runs={"r": {"steps": steps}})).runs["r"]
-        self.assertEqual([(s.link, s.part, s.back) for s in run.steps],
-                         [("a > b", None, False), (None, "b", False), ("a > b", None, True)])
+        self.assertEqual(
+            [(s.link, s.part, s.back) for s in run.steps],
+            [("a > b", None, False), (None, "b", False), ("a > b", None, True)],
+        )
 
     def test_a_step_needs_a_real_link(self):
         with self.assertRaises(DrawingError):
@@ -49,7 +61,9 @@ class Problems(unittest.TestCase):
         self.assertEqual(len(caught.exception.problems), 4)
 
     def test_without_needs_a_clear_answer(self):
-        data = small(runs={"r": {"steps": [{"on": "a > b", "say": "saves", "without": {"b": "maybe"}}]}})
+        data = small(
+            runs={"r": {"steps": [{"on": "a > b", "say": "saves", "without": {"b": "maybe"}}]}}
+        )
         with self.assertRaises(DrawingError):
             build(data)
 

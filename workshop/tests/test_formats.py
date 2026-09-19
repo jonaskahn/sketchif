@@ -18,12 +18,18 @@ def shop():
 class Drawio(unittest.TestCase):
     def setUp(self):
         self.drawing = shop()
-        self.root = xml.fromstring(to_drawio(self.drawing, compose(self.drawing), full_look({}))).find(".//root")
+        self.root = xml.fromstring(
+            to_drawio(self.drawing, compose(self.drawing), full_look({}))
+        ).find(".//root")
 
     def test_every_id_is_there_once(self):
         ids = [item.get("id") for item in self.root]
         self.assertEqual(len(ids), len(set(ids)))
-        for name, table in (("part", self.drawing.parts), ("link", self.drawing.links), ("group", self.drawing.groups)):
+        for name, table in (
+            ("part", self.drawing.parts),
+            ("link", self.drawing.links),
+            ("group", self.drawing.groups),
+        ):
             for id_ in table:
                 self.assertIn(f"{name}:{id_}", ids)
 

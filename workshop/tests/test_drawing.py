@@ -44,7 +44,9 @@ class RandomSystems(unittest.TestCase):
 class Svg(unittest.TestCase):
     def test_words_cannot_break_out(self):
         nasty = '<script>alert("x")</script>&'
-        drawing = build({"title": nasty, "parts": {"a": nasty, "b": "B"}, "links": {"a > b": nasty}})
+        drawing = build(
+            {"title": nasty, "parts": {"a": nasty, "b": "B"}, "links": {"a > b": nasty}}
+        )
         svg = paint(drawing, compose(drawing), full_look({}))
         self.assertNotIn("<script", svg)
         xml.fromstring(svg)
@@ -69,7 +71,7 @@ class Look(unittest.TestCase):
         self.assertTrue(self.looks({"day": {**PLAIN["day"], "ink": "#BBBBBB"}}))
 
     def test_a_look_cannot_carry_code(self):
-        self.assertTrue(self.looks({"font": "x\"><script>"}))
+        self.assertTrue(self.looks({"font": 'x"><script>'}))
         self.assertTrue(self.looks({"icons": {"db": 'M0 0"/><script>'}}))
         self.assertTrue(self.looks({"day": {"page": "red;}"}}))
 

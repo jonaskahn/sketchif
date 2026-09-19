@@ -5,9 +5,17 @@
 import unicodedata
 
 WIDTHS = {
-    0.30: "Iijl", 0.35: " !',.:;`t", 0.40: "()/[]\\fr|", 0.50: "-{}", 0.60: "17J^_aceksvxyz\"*",
-    0.65: "#$235689?FLZbdghnopqu", 0.70: "+04<=>EPST~", 0.80: "&ABCDGHKNOQRUVXY", 0.90: "mw",
-    1.00: "M%", 1.05: "@W",
+    0.30: "Iijl",
+    0.35: " !',.:;`t",
+    0.40: "()/[]\\fr|",
+    0.50: "-{}",
+    0.60: '17J^_aceksvxyz"*',
+    0.65: "#$235689?FLZbdghnopqu",
+    0.70: "+04<=>EPST~",
+    0.80: "&ABCDGHKNOQRUVXY",
+    0.90: "mw",
+    1.00: "M%",
+    1.05: "@W",
 }
 WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
 

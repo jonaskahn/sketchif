@@ -1,0 +1,23 @@
+[project]
+name = "sketchif"
+version = "0.1.0"
+description = "Draws diagrams of systems that people can press, run and question: what still works when a part stops? One small data file gives an offline page, SVG, PNG, draw.io and Mermaid."
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-only" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["engine", "formats", "sketchif", "tests", "package", "validate", "verify_package"]
+
+[tool.ruff.lint.per-file-ignores]
+# The command finds its own modules before it imports them.
+"skills/sketchif/scripts/sketchif.py" = ["E402"]
+# These two hold SVG and HTML, which reads better on one long line.
+"skills/sketchif/scripts/engine/paint.py" = ["E501"]
+"skills/sketchif/scripts/formats/page.py" = ["E501"]

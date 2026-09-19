@@ -4,7 +4,16 @@
 
 from html import escape
 
-from .place import GROUP_PAD, KIND_LINE, KIND_SIZE, LABEL_SIZE, MARK_ROOM, NAME_LINE, NAME_SIZE, part_text
+from .place import (
+    GROUP_PAD,
+    KIND_LINE,
+    KIND_SIZE,
+    LABEL_SIZE,
+    MARK_ROOM,
+    NAME_LINE,
+    NAME_SIZE,
+    part_text,
+)
 
 MARKS = {
     "work": "M5 5h14v14h-14z",
@@ -22,10 +31,14 @@ def paint(drawing, sheet, look, colours=None):
         f'width="{frame.w}" height="{frame.h}" role="img" aria-labelledby="t d" font-family="{escape(look["font"])}">',
         f'<title id="t">{escape(drawing.title)}</title><desc id="d">{escape(describe(drawing))}</desc>',
         f'<rect class="page" x="{frame.x}" y="{frame.y}" width="{frame.w}" height="{frame.h}" fill="{ink["page"]}"/>',
-        '<g class="groups">', *(_group(drawing.groups[id_], box, look, ink) for id_, box in sheet.borders.items()),
-        '</g><g class="links">', *(_link(drawing.links[k], line, look, ink) for k, line in sheet.lines.items()),
-        '</g><g class="labels">', *(_label(drawing.links[k], box, ink) for k, box in sheet.labels.items()),
-        '</g><g class="parts">', *(_part(drawing.parts[id_], box, look, ink) for id_, box in sheet.boxes.items()),
+        '<g class="groups">',
+        *(_group(drawing.groups[id_], box, look, ink) for id_, box in sheet.borders.items()),
+        '</g><g class="links">',
+        *(_link(drawing.links[k], line, look, ink) for k, line in sheet.lines.items()),
+        '</g><g class="labels">',
+        *(_label(drawing.links[k], box, ink) for k, box in sheet.labels.items()),
+        '</g><g class="parts">',
+        *(_part(drawing.parts[id_], box, look, ink) for id_, box in sheet.boxes.items()),
         "</g></svg>",
     ]
     return "".join(out)
@@ -34,8 +47,13 @@ def paint(drawing, sheet, look, colours=None):
 def describe(drawing):
     """The drawing in words, for people who can't see it."""
     names = {id_: part.name for id_, part in drawing.parts.items()}
-    links = [f"{names[l.start]} to {names[l.end]}" + (f" ({l.name})" if l.name else "") for l in drawing.links.values()]
-    return f"{len(names)} parts: {', '.join(names.values())}. {len(links)} links: {'; '.join(links)}."
+    links = [
+        f"{names[link.start]} to {names[link.end]}" + (f" ({link.name})" if link.name else "")
+        for link in drawing.links.values()
+    ]
+    return (
+        f"{len(names)} parts: {', '.join(names.values())}. {len(links)} links: {'; '.join(links)}."
+    )
 
 
 def _group(group, box, look, ink):
@@ -49,7 +67,7 @@ def _group(group, box, look, ink):
 def _link(link, line, look, ink):
     corner = min(look["corner"], 8)
     path = [f"M{line[0][0]} {line[0][1]}"]
-    for before, here, after in zip(line, line[1:], line[2:]):
+    for before, here, after in zip(line, line[1:], line[2:], strict=False):
         a, b = _toward(here, before, corner), _toward(here, after, corner)
         path.append(f"L{a[0]:g} {a[1]:g}Q{here[0]} {here[1]} {b[0]:g} {b[1]:g}")
     tip, last = line[-1], line[-2]
@@ -81,14 +99,24 @@ def _part(part, box, look, ink):
         f'height="{box.h}" rx="{look["corner"]}" fill="{ink["box"]}" stroke="{ink["line"]}" '
         f'stroke-width="{look["line"]}"{dash}/>',
         f'<path class="mark" transform="translate({box.x + 14} {box.y + box.h / 2 - 11:g}) scale(.92)" '
-        + (f'd="{icon}" fill="none" stroke="{ink["ink"]}" stroke-width="1.6" stroke-linecap="round" '
-           f'stroke-linejoin="round"/>' if icon else f'd="{MARKS[part.mark]}" fill="{ink["ink"]}"/>'),
+        + (
+            f'd="{icon}" fill="none" stroke="{ink["ink"]}" stroke-width="1.6" stroke-linecap="round" '
+            f'stroke-linejoin="round"/>'
+            if icon
+            else f'd="{MARKS[part.mark]}" fill="{ink["ink"]}"/>'
+        ),
     ]
     for index, line in enumerate(names):
-        out.append(_text(box.x + MARK_ROOM, top + index * NAME_LINE + 14, NAME_SIZE, 600, ink["ink"], line))
+        out.append(
+            _text(box.x + MARK_ROOM, top + index * NAME_LINE + 14, NAME_SIZE, 600, ink["ink"], line)
+        )
     top += len(names) * NAME_LINE
     for index, line in enumerate(kinds):
-        out.append(_text(box.x + MARK_ROOM, top + index * KIND_LINE + 12, KIND_SIZE, 400, ink["quiet"], line))
+        out.append(
+            _text(
+                box.x + MARK_ROOM, top + index * KIND_LINE + 12, KIND_SIZE, 400, ink["quiet"], line
+            )
+        )
     return "".join(out) + "</g>"
 
 

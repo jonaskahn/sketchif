@@ -46,18 +46,27 @@ class Box:
 
     def hits(self, other):
         """True when two boxes share some area."""
-        return self.x < other.right and other.x < self.right and self.y < other.bottom and other.y < self.bottom
+        return (
+            self.x < other.right
+            and other.x < self.right
+            and self.y < other.bottom
+            and other.y < self.bottom
+        )
 
 
 def part_text(part):
     """The lines of a part: its name, then its kind."""
-    return wrap(part.name, NAME_SIZE, TEXT_LIMIT), wrap(part.kind, KIND_SIZE, TEXT_LIMIT) if part.kind else []
+    return wrap(part.name, NAME_SIZE, TEXT_LIMIT), wrap(
+        part.kind, KIND_SIZE, TEXT_LIMIT
+    ) if part.kind else []
 
 
 def part_size(part):
     """The size that a part needs for its text."""
     names, kinds = part_text(part)
-    text = max([width(line, NAME_SIZE) for line in names] + [width(line, KIND_SIZE) for line in kinds])
+    text = max(
+        [width(line, NAME_SIZE) for line in names] + [width(line, KIND_SIZE) for line in kinds]
+    )
     tall = 2 * PAD + len(names) * NAME_LINE + len(kinds) * KIND_LINE
     return _up(max(144, MARK_ROOM + text + PAD), 24), _up(max(72, tall), 24)
 
@@ -85,7 +94,10 @@ def group_boxes(drawing, boxes):
         if not inside:
             return None
         x, y = min(b.x for b in inside) - GROUP_PAD, min(b.y for b in inside) - GROUP_TITLE
-        right, bottom = max(b.right for b in inside) + GROUP_PAD, max(b.bottom for b in inside) + GROUP_PAD
+        right, bottom = (
+            max(b.right for b in inside) + GROUP_PAD,
+            max(b.bottom for b in inside) + GROUP_PAD,
+        )
         title = _up(width(drawing.groups[id_].name, KIND_SIZE) + 2 * GROUP_PAD, UNIT)
         found[id_] = Box(x, y, max(right - x, title), bottom - y)
         return found[id_]
@@ -125,7 +137,10 @@ def _nest(drawing, sizes, flow, room):
             if spots:
                 title = width(drawing.groups[id_].name, KIND_SIZE) + 2 * GROUP_PAD
                 nested[id_] = spots
-                items[id_] = (_up(max(w + 2 * GROUP_PAD, title), 24), _up(h + GROUP_TITLE + GROUP_PAD, 24))
+                items[id_] = (
+                    _up(max(w + 2 * GROUP_PAD, title), 24),
+                    _up(h + GROUP_TITLE + GROUP_PAD, 24),
+                )
         ties = []
         for link in drawing.links.values():
             a, b = chain(link.start), chain(link.end)
@@ -137,7 +152,12 @@ def _nest(drawing, sizes, flow, room):
         flat = {}
         for id_, (x, y) in spots.items():
             if id_ in nested:
-                flat.update({p: (x + GROUP_PAD + a, y + GROUP_TITLE + b) for p, (a, b) in nested[id_].items()})
+                flat.update(
+                    {
+                        p: (x + GROUP_PAD + a, y + GROUP_TITLE + b)
+                        for p, (a, b) in nested[id_].items()
+                    }
+                )
             else:
                 flat[id_] = (x, y)
         wide = max((x + items[id_][0] for id_, (x, _) in spots.items()), default=0)
@@ -231,7 +251,9 @@ def _untangle(rows, near):
         total = 0
         for row in order:
             pairs = [(seat[n], seat[m]) for n in row for m in near[n][1]]
-            total += sum((a - c) * (b - d) < 0 for i, (a, b) in enumerate(pairs) for c, d in pairs[:i])
+            total += sum(
+                (a - c) * (b - d) < 0 for i, (a, b) in enumerate(pairs) for c, d in pairs[:i]
+            )
         return total
 
     best, order = [list(row) for row in rows], [list(row) for row in rows]
@@ -300,29 +322,56 @@ def _keep(drawing, sizes):
 
 
 def _friends(drawing, id_):
-    return {l.end if l.start == id_ else l.start for l in drawing.links.values() if id_ in (l.start, l.end)}
+    return {
+        link.end if link.start == id_ else link.start
+        for link in drawing.links.values()
+        if id_ in (link.start, link.end)
+    }
 
 
 def _free_spot(drawing, id_, size, boxes):
     friends = [boxes[n] for n in _friends(drawing, id_) if n in boxes]
-    home = [boxes[p.id] for p in drawing.parts.values() if p.id in boxes and p.group == drawing.parts[id_].group]
+    home = [
+        boxes[p.id]
+        for p in drawing.parts.values()
+        if p.id in boxes and p.group == drawing.parts[id_].group
+    ]
     old = drawing.places.get(id_)
     around = friends or home or list(boxes.values())
-    aim = (old[0] + size[0] / 2, old[1] + size[1] / 2) if old else (
-        _mean([b.middle[0] for b in around], 0), _mean([b.middle[1] for b in around], 0))
+    aim = (
+        (old[0] + size[0] / 2, old[1] + size[1] / 2)
+        if old
+        else (_mean([b.middle[0] for b in around], 0), _mean([b.middle[1] for b in around], 0))
+    )
     left, top = min(b.x for b in boxes.values()), min(b.y for b in boxes.values())
     right, bottom = max(b.right for b in boxes.values()), max(b.bottom for b in boxes.values())
-    words = max((width(l.name, LABEL_SIZE) for l in drawing.links.values() if id_ in (l.start, l.end)), default=0)
+    words = max(
+        (
+            width(link.name, LABEL_SIZE)
+            for link in drawing.links.values()
+            if id_ in (link.start, link.end)
+        ),
+        default=0,
+    )
     aside = max(0, _up(words + 2 * GROUP_PAD, UNIT) - 48)
     best = None
     for x in range(left - size[0] - 96, right + 97, 2 * UNIT):
         for y in range(top - size[1] - 96, bottom + 97, 2 * UNIT):
             box = Box(x, y, *size)
             wide = Box(x - aside, y, size[0] + 2 * aside, size[1])
-            if any(box.grow(48).hits(b) for b in boxes.values()) or any(wide.grow(48).hits(b) for b in friends):
+            if any(box.grow(48).hits(b) for b in boxes.values()) or any(
+                wide.grow(48).hits(b) for b in friends
+            ):
                 continue
-            cost = _reach(box, aim) + sum(_reach(box, f.middle) for f in friends) / max(len(friends), 1)
-            cost += 2 * (max(0, left - x) + max(0, box.right - right) + max(0, top - y) + max(0, box.bottom - bottom))
+            cost = _reach(box, aim) + sum(_reach(box, f.middle) for f in friends) / max(
+                len(friends), 1
+            )
+            cost += 2 * (
+                max(0, left - x)
+                + max(0, box.right - right)
+                + max(0, top - y)
+                + max(0, box.bottom - bottom)
+            )
             if (best is None or cost < best[0]) and _borders_ok(drawing, id_, {**boxes, id_: box}):
                 best = cost, box
     return best[1] if best else Box(right + 96, top, *size)
@@ -346,6 +395,11 @@ def _borders_ok(drawing, id_, boxes):
             if group not in above[drawing.parts[other].group] and border.hits(boxes[other]):
                 return False
         for name, box in borders.items():
-            if name != group and group not in above[name] and name not in above[group] and border.hits(box):
+            if (
+                name != group
+                and group not in above[name]
+                and name not in above[group]
+                and border.hits(box)
+            ):
                 return False
     return True

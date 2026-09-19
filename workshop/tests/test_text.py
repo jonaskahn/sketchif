@@ -13,12 +13,19 @@ class Text(unittest.TestCase):
         self.assertGreater(width("注文", 14), 28)
 
     def test_every_line_fits(self):
-        for text in ("Payment service for very large customers", "Donaudampfschifffahrtsgesellschaft", "注文を保存するデータベース"):
+        for text in (
+            "Payment service for very large customers",
+            "Donaudampfschifffahrtsgesellschaft",
+            "注文を保存するデータベース",
+        ):
             for line in wrap(text, 14, 120):
                 self.assertLessEqual(width(line, 14), 120)
 
     def test_nothing_is_lost(self):
-        self.assertEqual("".join(wrap("Donaudampfschifffahrtsgesellschaft", 14, 90)), "Donaudampfschifffahrtsgesellschaft")
+        self.assertEqual(
+            "".join(wrap("Donaudampfschifffahrtsgesellschaft", 14, 90)),
+            "Donaudampfschifffahrtsgesellschaft",
+        )
 
     def test_empty(self):
         self.assertEqual(wrap("", 14, 100), [""])

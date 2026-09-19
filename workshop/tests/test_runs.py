@@ -7,16 +7,30 @@ from engine.model import build
 
 
 def shop():
-    return build({
-        "parts": {"app": "App", "api": "API", "db": "Data", "mail": "Email"},
-        "links": {"app > api": "", "api > db": "", "api > mail": ""},
-        "runs": {"order": {"steps": [
-            {"on": "app > api", "say": "sends"},
-            {"on": "api > db", "say": "saves", "without": {"db": "stop: the customer sees an error"}},
-            {"on": "api > mail", "say": "mails", "without": {"mail": "go on: the email waits"}},
-            {"on": "app < api", "say": "answers"},
-        ]}},
-    })
+    return build(
+        {
+            "parts": {"app": "App", "api": "API", "db": "Data", "mail": "Email"},
+            "links": {"app > api": "", "api > db": "", "api > mail": ""},
+            "runs": {
+                "order": {
+                    "steps": [
+                        {"on": "app > api", "say": "sends"},
+                        {
+                            "on": "api > db",
+                            "say": "saves",
+                            "without": {"db": "stop: the customer sees an error"},
+                        },
+                        {
+                            "on": "api > mail",
+                            "say": "mails",
+                            "without": {"mail": "go on: the email waits"},
+                        },
+                        {"on": "app < api", "say": "answers"},
+                    ]
+                }
+            },
+        }
+    )
 
 
 class Walk(unittest.TestCase):
@@ -29,7 +43,10 @@ class Walk(unittest.TestCase):
 
     def test_a_stop_ends_the_run_there(self):
         outcome = self.outcome("db")
-        self.assertEqual((outcome.result, outcome.end, outcome.say), (runs.STOPS, 1, "the customer sees an error"))
+        self.assertEqual(
+            (outcome.result, outcome.end, outcome.say),
+            (runs.STOPS, 1, "the customer sees an error"),
+        )
 
     def test_go_on_skips_one_step(self):
         outcome = self.outcome("mail")
@@ -43,7 +60,9 @@ class Walk(unittest.TestCase):
         self.assertEqual(self.outcome("mail", "db").result, runs.STOPS)
 
     def test_open_questions(self):
-        self.assertEqual([(n, part.id) for _, n, part in runs.open_questions(shop())], [(1, "app"), (1, "api")])
+        self.assertEqual(
+            [(n, part.id) for _, n, part in runs.open_questions(shop())], [(1, "app"), (1, "api")]
+        )
 
 
 if __name__ == "__main__":

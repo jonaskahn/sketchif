@@ -25,8 +25,12 @@ class Sheet:
     def frame(self):
         """The smallest box around everything, with a margin."""
         shapes = [*self.boxes.values(), *self.borders.values(), *self.labels.values()]
-        xs = [v for b in shapes for v in (b.x, b.right)] + [x for line in self.lines.values() for x, _ in line]
-        ys = [v for b in shapes for v in (b.y, b.bottom)] + [y for line in self.lines.values() for _, y in line]
+        xs = [v for b in shapes for v in (b.x, b.right)] + [
+            x for line in self.lines.values() for x, _ in line
+        ]
+        ys = [v for b in shapes for v in (b.y, b.bottom)] + [
+            y for line in self.lines.values() for _, y in line
+        ]
         x, y = min(xs) - MARGIN, min(ys) - MARGIN
         return Box(x, y, max(xs) + MARGIN - x, max(ys) + MARGIN - y)
 

@@ -36,7 +36,9 @@ ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
 
 def main(words=None):
     """Run one command. The answer is 0 when all is well and 1 when something must be fixed."""
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("make", "show", "change", "without", "check", "export"):
         one = commands.add_parser(name)
@@ -45,7 +47,9 @@ def main(words=None):
             one.add_argument("-o", "--out", type=Path)
     commands.choices["show"].add_argument("id", nargs="?")
     commands.choices["change"].add_argument("patch")
-    commands.choices["change"].add_argument("--dry", action="store_true", help="only say what would change")
+    commands.choices["change"].add_argument(
+        "--dry", action="store_true", help="only say what would change"
+    )
     commands.choices["without"].add_argument("ids", nargs="+")
     commands.choices["export"].add_argument("format", choices=ENDINGS)
     asked = parser.parse_args(words)
@@ -76,7 +80,9 @@ def _change(asked):
     except json.JSONDecodeError as error:
         return _fail([f"The change isn't valid JSON ({error.msg}, character {error.pos})."])
     if not isinstance(patch, dict):
-        return _fail(['The change must be an object, like {"parts": {"api": {"name": "Shop API"}}}.'])
+        return _fail(
+            ['The change must be an object, like {"parts": {"api": {"name": "Shop API"}}}.']
+        )
     before = read(_text(asked.file))
     data, said = change(before.source, patch)
     after = read(json.dumps(data))
@@ -123,7 +129,11 @@ def _export(asked):
         if found:
             return _fail(found)
         look, sheet = full_look(drawing.look), compose(drawing)
-        text = paint(drawing, sheet, look) if asked.format == "svg" else to_drawio(drawing, sheet, look)
+        text = (
+            paint(drawing, sheet, look)
+            if asked.format == "svg"
+            else to_drawio(drawing, sheet, look)
+        )
     _save(out, text)
     print(f"Saved {out}")
 
@@ -135,7 +145,9 @@ def _draw(drawing, out):
     sheet = compose(drawing)
     by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}
     drawing.source["places"] = {
-        id_: [box.x, box.y, *(["you"] if id_ in by_hand else [])] for id_, box in sheet.boxes.items()}
+        id_: [box.x, box.y, *(["you"] if id_ in by_hand else [])]
+        for id_, box in sheet.boxes.items()
+    }
     _save(out, to_page(drawing, sheet, full_look(drawing.look)))
     print(f"Saved {out}")
     return _report(drawing, problems(drawing, sheet))

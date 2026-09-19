@@ -17,15 +17,22 @@ from .mermaid import to_mermaid
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
-SAVES = (("png", "PNG picture"), ("svg", "SVG picture"), ("drawio", "draw.io file"), ("mmd", "Mermaid text"),
-         ("json", "The data"))
+SAVES = (
+    ("png", "PNG picture"),
+    ("svg", "SVG picture"),
+    ("drawio", "draw.io file"),
+    ("mmd", "Mermaid text"),
+    ("json", "The data"),
+)
 
 
 def to_page(drawing, sheet, look):
     """Write the page. The SVG inside it uses the page's colours, so day and night both work."""
     names = {name: f"var(--{name})" for name in look["day"]}
     svg = paint(drawing, sheet, look, names)
-    saves = "".join(f'<button type="button" data-save="{kind}">{text}</button>' for kind, text in SAVES)
+    saves = "".join(
+        f'<button type="button" data-save="{kind}">{text}</button>' for kind, text in SAVES
+    )
     question = f"<p>{escape(drawing.question)}</p>" if drawing.question else ""
     return f"""<!doctype html>
 <html lang="en" data-time="day">
@@ -89,5 +96,7 @@ def _colours(look):
     def block(time):
         return "".join(f"--{name}:{value};" for name, value in look[time].items())
 
-    return (f':root{{{block("day")}--font:{look["font"]};--round:{look["corner"]}px;color-scheme:light}}\n'
-            f':root[data-time=night]{{{block("night")}color-scheme:dark}}')
+    return (
+        f":root{{{block('day')}--font:{look['font']};--round:{look['corner']}px;color-scheme:light}}\n"
+        f":root[data-time=night]{{{block('night')}color-scheme:dark}}"
+    )

@@ -37,8 +37,13 @@ class Command(unittest.TestCase):
 
     def test_a_change_keeps_every_place(self):
         before = self.data()["places"]
-        said = self.run_(0, "change", str(self.page),
-                         '{"parts":{"cache":{"name":"Cache","is":"store","in":"own"}},"links":{"api > cache":"reads"}}')
+        said = self.run_(
+            0,
+            "change",
+            str(self.page),
+            '{"parts":{"cache":{"name":"Cache","is":"store","in":"own"}},'
+            '"links":{"api > cache":"reads"}}',
+        )
         self.assertIn("parts: added cache", said)
         after = self.data()["places"]
         self.assertEqual({id_: after[id_] for id_ in before}, before)
@@ -57,12 +62,19 @@ class Command(unittest.TestCase):
         self.assertIn("The email goes out: works", said)
 
     def test_every_export(self):
-        for kind, ending in (("svg", "svg"), ("drawio", "drawio"), ("mermaid", "mmd"), ("json", "json")):
+        for kind, ending in (
+            ("svg", "svg"),
+            ("drawio", "drawio"),
+            ("mermaid", "mmd"),
+            ("json", "json"),
+        ):
             self.run_(0, "export", str(self.page), kind)
             self.assertGreater((self.folder / f"shop.{ending}").stat().st_size, 200)
 
     def test_words_in_the_data_cannot_close_the_script(self):
-        self.run_(0, "change", str(self.page), json.dumps({"title": "</script><script>alert(1)</script>"}))
+        self.run_(
+            0, "change", str(self.page), json.dumps({"title": "</script><script>alert(1)</script>"})
+        )
         self.assertNotIn("<script>alert(1)", self.page.read_text(encoding="utf-8"))
         self.assertEqual(self.data()["title"], "</script><script>alert(1)</script>")
 

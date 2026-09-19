@@ -9,6 +9,7 @@ for more room.
 
 import math
 from heapq import heappop, heappush
+from itertools import pairwise
 
 from .place import GROUP_PAD, KIND_SIZE, LABEL_SIZE, UNIT
 from .text import width
@@ -24,8 +25,10 @@ def draw_lines(drawing, boxes, borders, first=()):
     The links in `first` choose their way before the others, so they get the clearest one.
     """
     board = _Board(drawing, boxes, borders)
-    links = sorted(drawing.links.values(), key=lambda l: (
-        l.key not in first, _distance(boxes[l.start], boxes[l.end])))
+    links = sorted(
+        drawing.links.values(),
+        key=lambda link: (link.key not in first, _distance(boxes[link.start], boxes[link.end])),
+    )
     draft = _route_all(board, links, {})
     final = _route_all(board, links, _spread(draft, links, boxes))
     chosen = final if len(final) >= len(draft) else draft
@@ -34,10 +37,15 @@ def draw_lines(drawing, boxes, borders, first=()):
 
 class _Board:
     def __init__(self, drawing, boxes, borders):
-        self.cells = {id_: (b.x // UNIT, b.y // UNIT, b.right // UNIT, b.bottom // UNIT) for id_, b in boxes.items()}
+        self.cells = {
+            id_: (b.x // UNIT, b.y // UNIT, b.right // UNIT, b.bottom // UNIT)
+            for id_, b in boxes.items()
+        }
         self.walls = {
-            (x, y) for left, top, right, bottom in self.cells.values()
-            for x in range(left - 1, right + 2) for y in range(top - 1, bottom + 2)
+            (x, y)
+            for left, top, right, bottom in self.cells.values()
+            for x in range(left - 1, right + 2)
+            for y in range(top - 1, bottom + 2)
         }
         self.room = {}
         for left, top, right, bottom in self.cells.values():
@@ -45,15 +53,21 @@ class _Board:
                 _leave_room(self.room, left, right, y)
         self.rims = {"h": set(), "v": set()}
         for id_, border in borders.items():
-            left, top, right, bottom = (v // UNIT for v in (border.x, border.y, border.right, border.bottom))
+            left, top, right, bottom = (
+                v // UNIT for v in (border.x, border.y, border.right, border.bottom)
+            )
             self.rims["h"] |= {(x, y) for x in range(left, right + 1) for y in (top, bottom)}
             self.rims["v"] |= {(x, y) for y in range(top, bottom + 1) for x in (left, right)}
             title = int((GROUP_PAD + width(drawing.groups[id_].name, KIND_SIZE)) // UNIT) + 1
-            self.walls |= {(x, y) for x in range(left + 1, left + title + 1) for y in (top + 1, top + 2)}
+            self.walls |= {
+                (x, y) for x in range(left + 1, left + title + 1) for y in (top + 1, top + 2)
+            }
         every = self.cells.values()
         self.limits = (
-            min(c[0] for c in every) - 8, min(c[1] for c in every) - 8,
-            max(c[2] for c in every) + 8, max(c[3] for c in every) + 8,
+            min(c[0] for c in every) - 8,
+            min(c[1] for c in every) - 8,
+            max(c[2] for c in every) + 8,
+            max(c[3] for c in every) + 8,
         )
 
     def ports(self, id_, wanted):
@@ -83,12 +97,14 @@ class _Taken:
 
     def add(self, line):
         corners = _corners(line)
-        for (x1, y1), (x2, y2) in zip(corners, corners[1:]):
+        for (x1, y1), (x2, y2) in pairwise(corners):
             axis = "h" if y1 == y2 else "v"
             for x in range(min(x1, x2), max(x1, x2) + 1):
                 for y in range(min(y1, y2), max(y1, y2) + 1):
                     self.cells[x, y] = "x" if (x, y) in self.cells else axis
-                    self.beside[axis] |= {(x, y - 1), (x, y + 1)} if axis == "h" else {(x - 1, y), (x + 1, y)}
+                    self.beside[axis] |= (
+                        {(x, y - 1), (x, y + 1)} if axis == "h" else {(x - 1, y), (x + 1, y)}
+                    )
                     if axis == "v":
                         _leave_room(self.room, x, x, y)
         for corner in corners:
@@ -141,7 +157,9 @@ def _search(board, taken, link, wanted):
     left, top, right, bottom = left - STUB, top - STUB, right + STUB, bottom + STUB
 
     def remaining(cell):
-        return HURRY * (max(left - cell[0], 0, cell[0] - right) + max(top - cell[1], 0, cell[1] - bottom))
+        return HURRY * (
+            max(left - cell[0], 0, cell[0] - right) + max(top - cell[1], 0, cell[1] - bottom)
+        )
 
     queue, cost, before = [], {}, {}
     for port, out, extra in board.ports(link.start, wanted.get((link.key, "start"))):
@@ -172,14 +190,25 @@ def _search(board, taken, link, wanted):
             if turning and cell in used:
                 continue
             ahead = cell[0] + step[0], cell[1] + step[1]
-            if not (low_x <= ahead[0] <= high_x and low_y <= ahead[1] <= high_y) or ahead in board.walls:
+            if (
+                not (low_x <= ahead[0] <= high_x and low_y <= ahead[1] <= high_y)
+                or ahead in board.walls
+            ):
                 continue
             axis = "h" if step[0] else "v"
             other = used.get(ahead)
             if other and (other == "x" or other == axis):
                 continue
-            price = so_far + 1 + BEND * turning + CROSS * bool(other) + ALONG_BORDER * (ahead in board.rims[axis])
-            price += TOO_CLOSE * (ahead in beside[axis]) + (axis == "v" and room.get(ahead, words) < words)
+            price = (
+                so_far
+                + 1
+                + BEND * turning
+                + CROSS * bool(other)
+                + ALONG_BORDER * (ahead in board.rims[axis])
+            )
+            price += TOO_CLOSE * (ahead in beside[axis]) + (
+                axis == "v" and room.get(ahead, words) < words
+            )
             if price < cost.get((ahead, step), 1e9):
                 cost[ahead, step], before[ahead, step] = price, (cell, way)
                 heappush(queue, (price + remaining(ahead), price, ahead, step))
@@ -202,10 +231,12 @@ def _gate(board, used, port, out):
 
 def _corners(line):
     kept = [line[0]]
-    for before, here, after in zip(line, line[1:], line[2:]):
+    for before, here, after in zip(line, line[1:], line[2:], strict=False):
         if here == before:
             continue
-        if (before[0] == here[0]) != (here[0] == after[0]) or (before[1] == here[1]) != (here[1] == after[1]):
+        if (before[0] == here[0]) != (here[0] == after[0]) or (before[1] == here[1]) != (
+            here[1] == after[1]
+        ):
             kept.append(here)
     return [*kept, line[-1]]
 
@@ -217,9 +248,13 @@ def _spread(lines, links, boxes):
             continue
         line = lines[link.key]
         for end, id_, port, next_, other in (
-            ("start", link.start, line[0], line[1], link.end), ("end", link.end, line[-1], line[-2], link.start),
+            ("start", link.start, line[0], line[1], link.end),
+            ("end", link.end, line[-1], line[-2], link.start),
         ):
-            step = (next_[0] > port[0]) - (next_[0] < port[0]), (next_[1] > port[1]) - (next_[1] < port[1])
+            step = (
+                (next_[0] > port[0]) - (next_[0] < port[0]),
+                (next_[1] > port[1]) - (next_[1] < port[1]),
+            )
             side = next(name for name, way in OUT.items() if way == step)
             along = 1 if side in ("left", "right") else 0
             sides.setdefault((id_, side), []).append((boxes[other].middle[along], link.key, end))

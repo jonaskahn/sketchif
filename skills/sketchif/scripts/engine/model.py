@@ -18,8 +18,13 @@ WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
 MARKS = ("work", "store", "person")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
-    "ms": 1, "s": 1000, "min": 60_000, "h": 3_600_000, "day": 86_400_000,
-    "week": 604_800_000, "month": 2_592_000_000,
+    "ms": 1,
+    "s": 1000,
+    "min": 60_000,
+    "h": 3_600_000,
+    "day": 86_400_000,
+    "week": 604_800_000,
+    "month": 2_592_000_000,
 }
 
 
@@ -119,7 +124,9 @@ def read(text):
     try:
         data = json.loads(text)
     except json.JSONDecodeError as error:
-        raise DrawingError([f"Line {error.lineno}: this isn't valid JSON ({error.msg})."]) from error
+        raise DrawingError(
+            [f"Line {error.lineno}: this isn't valid JSON ({error.msg})."]
+        ) from error
     return build(data)
 
 
@@ -129,7 +136,9 @@ def build(data):
         raise DrawingError(["The drawing must be one JSON object."])
     problems = []
     if data.get("format", FORMAT) != FORMAT:
-        problems.append(f"This file has format {data['format']}, and this version reads format {FORMAT}.")
+        problems.append(
+            f"This file has format {data['format']}, and this version reads format {FORMAT}."
+        )
     groups = _groups(_table(data, "groups", problems), problems)
     parts = _parts(_table(data, "parts", problems), groups, problems)
     links = _links(_table(data, "links", problems), parts, problems)
@@ -141,7 +150,10 @@ def build(data):
     return Drawing(
         title=str(data.get("title") or "Untitled"),
         question=str(data.get("question") or ""),
-        parts=parts, links=links, groups=groups, runs=runs,
+        parts=parts,
+        links=links,
+        groups=groups,
+        runs=runs,
         look=data.get("look") or {},
         places={k: v for k, v in (data.get("places") or {}).items() if k in parts},
         source=data,
@@ -180,8 +192,12 @@ def _facts(entry, where, problems):
         return []
     facts = []
     for name, value in table.items():
-        value, source = (list(value) + [None, None])[:2] if isinstance(value, list) else (value, None)
-        facts.append(Fact(name, None if value in (None, "") else str(value), source and str(source)))
+        value, source = (
+            (list(value) + [None, None])[:2] if isinstance(value, list) else (value, None)
+        )
+        facts.append(
+            Fact(name, None if value in (None, "") else str(value), source and str(source))
+        )
     return facts
 
 
@@ -214,10 +230,17 @@ def _parts(table, groups, problems):
         if mark not in MARKS:
             problems.append(f'Part "{id_}" is "{mark}". Use one of: {", ".join(MARKS)}.')
         if entry.get("in") is not None and entry["in"] not in groups:
-            problems.append(f'Part "{id_}" is in group "{entry["in"]}", but that group doesn\'t exist.')
+            problems.append(
+                f'Part "{id_}" is in group "{entry["in"]}", but that group doesn\'t exist.'
+            )
         parts[id_] = Part(
-            id_, str(entry.get("name") or id_), str(entry.get("kind") or ""), mark,
-            bool(entry.get("outside")), entry.get("in"), entry.get("icon"),
+            id_,
+            str(entry.get("name") or id_),
+            str(entry.get("kind") or ""),
+            mark,
+            bool(entry.get("outside")),
+            entry.get("in"),
+            entry.get("icon"),
             _facts(entry, f'part "{id_}"', problems),
         )
     return parts
@@ -235,9 +258,14 @@ def _links(table, parts, problems):
             if id_ not in parts:
                 problems.append(f'Link "{key}" uses "{id_}", but that part doesn\'t exist.')
         if start == end:
-            problems.append(f'Link "{key}" goes back to the same part. Write a run step inside the part instead.')
+            problems.append(
+                f'Link "{key}" goes back to the same part. '
+                "Write a run step inside the part instead."
+            )
         entry = _entry(value, f'Link "{key}"', problems)
-        links[key] = Link(key, start, end, str(entry.get("name") or ""), _facts(entry, f'link "{key}"', problems))
+        links[key] = Link(
+            key, start, end, str(entry.get("name") or ""), _facts(entry, f'link "{key}"', problems)
+        )
     return links
 
 
@@ -254,8 +282,12 @@ def _runs(table, parts, links, problems):
         if entry.get("start", "click") not in ("click", "auto"):
             problems.append(f'Run "{id_}" can start on "click" or "auto".')
         runs[id_] = Run(
-            id_, str(entry.get("name") or id_), steps, _seconds(entry, f'Run "{id_}"', problems),
-            entry.get("start", "click"), bool(entry.get("repeat")),
+            id_,
+            str(entry.get("name") or id_),
+            steps,
+            _seconds(entry, f'Run "{id_}"', problems),
+            entry.get("start", "click"),
+            bool(entry.get("repeat")),
         )
     return runs
 
@@ -281,13 +313,20 @@ def _step(raw, where, parts, links, problems):
         try:
             step.takes = time_ms(raw["takes"])
         except ValueError:
-            problems.append(f'{where} takes "{raw["takes"]}". Write it like "40 ms", "1.5 s" or "2 days".')
+            problems.append(
+                f'{where} takes "{raw["takes"]}". Write it like "40 ms", "1.5 s" or "2 days".'
+            )
     for id_, answer in (raw.get("without") or {}).items():
         found = WITHOUT.match(str(answer))
         if id_ not in parts:
-            problems.append(f'{where} says what happens without "{id_}", but that part doesn\'t exist.')
+            problems.append(
+                f'{where} says what happens without "{id_}", but that part doesn\'t exist.'
+            )
         elif not found:
-            problems.append(f'{where}, without "{id_}": start with "stop" or "go on", like "go on: the email waits".')
+            problems.append(
+                f'{where}, without "{id_}": start with "stop" or "go on", '
+                'like "go on: the email waits".'
+            )
         else:
             step.without[id_] = (found[1], found[2] or "")
     return step

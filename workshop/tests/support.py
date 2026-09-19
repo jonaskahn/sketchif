@@ -11,7 +11,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-NAMES = ("API", "Orders database", "Customer mobile app", "Payment service", "Search", "Staff identity provider")
+NAMES = (
+    "API",
+    "Orders database",
+    "Customer mobile app",
+    "Payment service",
+    "Search",
+    "Staff identity provider",
+)
 KINDS = ("", "web app", "SQL database", "message queue", "outside payment company")
 WORDS = ("HTTPS", "SQL", "Queue", "", "gRPC", "orders.created")
 
@@ -25,8 +32,13 @@ def random_system(seed, size=None):
     """A connected system with 6 to 25 parts, some extra links and sometimes groups."""
     pick = random.Random(seed)
     size = size or pick.randint(6, 25)
-    parts = {f"p{i}": {"name": f"{pick.choice(NAMES)} {i}", "kind": pick.choice(KINDS)} for i in range(size)}
-    links = {f"p{pick.randrange(max(0, i - 6), i)} > p{i}": pick.choice(WORDS) for i in range(1, size)}
+    parts = {
+        f"p{i}": {"name": f"{pick.choice(NAMES)} {i}", "kind": pick.choice(KINDS)}
+        for i in range(size)
+    }
+    links = {
+        f"p{pick.randrange(max(0, i - 6), i)} > p{i}": pick.choice(WORDS) for i in range(1, size)
+    }
     for _ in range(pick.randint(0, size // 3)):
         a, b = pick.sample(range(size), 2)
         links.setdefault(f"p{a} > p{b}", pick.choice(WORDS))

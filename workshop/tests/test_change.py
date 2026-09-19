@@ -12,7 +12,9 @@ SHOP = example("shop")
 
 class Changes(unittest.TestCase):
     def test_one_fact(self):
-        after, said = change(SHOP, {"parts": {"queue": {"facts": {"Owner": ["Mail team", "chat"]}}}})
+        after, said = change(
+            SHOP, {"parts": {"queue": {"facts": {"Owner": ["Mail team", "chat"]}}}}
+        )
         self.assertEqual(said, ["parts: changed queue"])
         self.assertEqual(after["parts"]["queue"]["facts"]["Owner"], ["Mail team", "chat"])
         self.assertEqual(after["parts"]["queue"]["name"], "Mail queue")
@@ -39,7 +41,6 @@ class Changes(unittest.TestCase):
         after, said = change(SHOP, {"parts": {"cache": "Cache"}, "links": {"api > cache": "reads"}})
         self.assertEqual(said, ["parts: added cache", "links: added api > cache"])
         build(after)
-
 
     def test_a_new_part_keeps_its_unknown_facts(self):
         after, _ = change(SHOP, {"parts": {"cache": {"name": "Cache", "facts": {"Owner": None}}}})
