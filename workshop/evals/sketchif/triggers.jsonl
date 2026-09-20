@@ -1,0 +1,18 @@
+{"query": "/sketchif draw our checkout", "should_trigger": true}
+{"query": "draw how the web shop, the payment company and the mail queue are connected", "should_trigger": true}
+{"query": "make a diagram of this docker-compose file that I can click", "should_trigger": true}
+{"query": "what still works in our system if the queue is down?", "should_trigger": true}
+{"query": "add a Redis cache between the API and the database in shop.html", "should_trigger": true}
+{"query": "show step by step what happens when a customer orders, and how long each step takes", "should_trigger": true}
+{"query": "I need an architecture picture that I can open in draw.io", "should_trigger": true}
+{"query": "is this diagram still right? compare it with the code", "should_trigger": true}
+{"query": "vẽ sơ đồ hệ thống đặt hàng của tôi", "should_trigger": true}
+{"query": "draw how a new teammate gets a laptop and access, and who does what", "should_trigger": true}
+{"query": "make a bar chart of our sales by month", "should_trigger": false}
+{"query": "design a login screen for the app", "should_trigger": false}
+{"query": "draw a logo for my coffee shop", "should_trigger": false}
+{"query": "make a picture of a cat on a bicycle", "should_trigger": false}
+{"query": "write the README for this repository", "should_trigger": false}
+{"query": "why does this SQL query run slowly?", "should_trigger": false}
+{"query": "make ten slides about our plans for next year", "should_trigger": false}
+{"query": "draw the wiring that I should follow to connect my new oven", "should_trigger": false}
