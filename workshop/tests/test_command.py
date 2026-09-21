@@ -78,6 +78,13 @@ class Command(unittest.TestCase):
         self.assertNotIn("<script>alert(1)", self.page.read_text(encoding="utf-8"))
         self.assertEqual(self.data()["title"], "</script><script>alert(1)</script>")
 
+    def test_the_examples_are_up_to_date(self):
+        for name in ("shop", "new-teammate"):
+            fresh = self.folder / f"{name}.html"
+            self.run_(0, "make", str(ROOT / "examples" / f"{name}.json"), "-o", str(fresh))
+            kept = ROOT / "examples" / f"{name}.html"
+            self.assertEqual(fresh.read_text(), kept.read_text(), "run make examples")
+
     def test_other_pages_are_refused(self):
         other = self.folder / "other.html"
         other.write_text("<p>Hello</p>")
