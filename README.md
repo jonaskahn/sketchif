@@ -1,48 +1,118 @@
-# sketchif
+<h1 align="center">sketchif</h1>
+<p align="center">
+  <strong>A drawing that you can run.</strong><br />
+  Press a part for its facts, follow what the system does, and switch a part off to see what still works.
+</p>
 
-A drawing that you can run. Press a part for its facts, follow what the system does, and
-switch a part off to see what still works. The name is **sketch** plus **what if**.
+<p align="center">
+  <img src="docs/diagrams/shop.svg" alt="An online shop: the customer app and the support site talk to the shop API, which saves orders, asks the card company, and leaves emails in a queue." width="330" />
+</p>
 
-It's an Agent Skill: you ask in your own words, the AI writes small JSON, and a script
-draws and checks the page.
+## Why
 
-## Try it
+Most drawings of systems are pictures. You look at them, nod, and nobody can say if the system really
+works that way. sketchif makes a small model instead. The name is **sketch** plus **what if**.
+
+It's a skill for your AI agent. You ask in your own words, the agent writes a small data file, and a
+script draws the page and checks it. Where nobody knows an answer, the page says "not known". It never
+guesses.
+
+## Install
+
+```sh
+# macOS and Linux
+curl -fsSL https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.sh | sh
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.ps1 | iex
+```
+
+```sh
+# Skills CLI (Node)
+npx skills add jonaskahn/sketchif -g
+```
+
+It needs Python 3.10 or newer, and no packages. Plugins, uploads and one-project installs are in
+[installation options](docs/install.md).
+
+## Use cases
+
+The lines below are examples. Your own words work too.
+
+### See what connects to what
+
+```text
+draw what docker-compose.yml describes
+```
+
+You get one HTML file. It works offline, by day and by night, with a mouse or a keyboard. Press a box or
+an arrow for its facts, and see where each fact comes from.
+
+### Ask what still works
+
+```text
+what if the card company is down?
+```
+
+The page says which runs still work, which ones stop and where. A gap in the answer is a question for the
+owner of that part.
+
+### Follow it step by step
+
+```text
+show what happens when a customer orders, in 20 seconds
+```
+
+Each step shows how long it really takes, from milliseconds to months. Slow steps stay longer on the
+screen.
+
+### Change a small thing
+
+```text
+add a cache between the API and the database
+```
+
+Only the piece that changes is written. Every old box keeps its place.
+
+### Use it somewhere else
+
+```text
+give me this for draw.io
+```
+
+SVG, PNG, draw.io, Mermaid and JSON come from the same data.
+
+### Try it without an agent
 
 Open [examples/shop.html](examples/shop.html) in a browser. Press **Card company**, then
-**What if this stops?**
+**What if this stops?** Or use the script:
 
 ```sh
 python3 skills/sketchif/scripts/sketchif.py make examples/shop.json -o shop.html
 python3 skills/sketchif/scripts/sketchif.py without shop.html pay
-python3 skills/sketchif/scripts/sketchif.py change shop.html '{"parts":{"queue":{"facts":{"Owner":["Mail team","you said"]}}}}'
-python3 skills/sketchif/scripts/sketchif.py export shop.html drawio
 ```
 
-It needs Python 3.10 or newer. There is nothing to install.
+## The repository
 
-## What you get
-
-- One HTML file that works offline, by day and by night, with a mouse or a keyboard.
-- SVG, PNG, draw.io and Mermaid from the same data.
-- Updates that keep every box in its place.
-- "Not known" where nobody knows, never a guess.
+```text
+skills/sketchif/   the skill: SKILL.md, references, scripts, assets
+workshop/          tests, evals and tools; nobody installs these
+examples/          two drawings and their data
+docs/              the idea, the milestones, installing, developing
+.claude-plugin/    the plugin and its marketplace
+```
 
 ## Read more
 
 - [The idea](docs/idea.md)
 - [Milestones, with every industry](docs/milestones.md)
-- [The data](skills/sketchif/references/data.md)
-- [Looks and icons](skills/sketchif/references/look.md)
-
-## Tests
-
-```sh
-python3 -m unittest discover -s workshop/tests -t workshop
-node --test workshop/tests/viewer.test.js
-cd workshop && SYSTEMS=24:200 python3 -m unittest tests.test_drawing
-```
+- [Installation options](docs/install.md)
+- [Develop](docs/develop.md)
+- [Changelog](CHANGELOG.md)
 
 ## Licence
 
-GPL-3.0-only. See [LICENSE](LICENSE). Each page that you make contains the viewer, and
-the viewer is under this licence too. Your own data and words stay yours.
+GPL-3.0-only. See [LICENSE](LICENSE). Each page that you make contains the viewer, and the viewer is
+under this licence too. Your own data and words stay yours.
