@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""Checks on the finished drawing. They measure the result again and trust no other module."""
+"""Checks on the finished drawing. They measure the result again, whoever made it."""
 
 from itertools import combinations, pairwise
 
 from .look import look_problems
+from .measure import crossings
 from .place import KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_text
 from .runs import open_questions, touches
 from .text import width
@@ -20,9 +21,13 @@ def problems(drawing, sheet):
     ]
 
 
-def notes(drawing):
-    """What the drawing doesn't know yet. Nothing here is an error."""
+def notes(drawing, sheet):
+    """What the drawing doesn't know yet, and what is hard to read. Nothing here is an error."""
     found = []
+    if crossed := len(crossings(sheet.lines)):
+        found.append(
+            "One arrow crosses another." if crossed == 1 else f"Arrows cross in {crossed} places."
+        )
     facts = [
         (owner, f)
         for owner in (*drawing.parts.values(), *drawing.links.values())

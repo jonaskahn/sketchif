@@ -114,7 +114,7 @@ def _without(asked):
 
 def _check(asked):
     drawing = read(_text(asked.file))
-    return _report(drawing, problems(drawing, compose(drawing)))
+    return _report(drawing, compose(drawing))
 
 
 def _export(asked):
@@ -150,15 +150,16 @@ def _draw(drawing, out):
     }
     _save(out, to_page(drawing, sheet, full_look(drawing.look)))
     print(f"Saved {out}")
-    return _report(drawing, problems(drawing, sheet))
+    return _report(drawing, sheet)
 
 
-def _report(drawing, found):
+def _report(drawing, sheet):
+    found = problems(drawing, sheet)
     for line in found:
         print(f"Fix: {line}")
     if not found:
         print("All checks passed.")
-    for line in notes(drawing):
+    for line in notes(drawing, sheet):
         print(line)
     return 1 if found else 0
 

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""Numbers that say how calm a finished drawing is."""
+
+from itertools import combinations, pairwise
+
+
+def crossings(lines):
+    """Every place where two arrows cross: [(link, other link, (x, y))]."""
+    flat, upright = {}, {}
+    for key, line in lines.items():
+        for a, b in pairwise(line):
+            across = a[1] == b[1]
+            low, high = sorted((a[0], b[0]) if across else (a[1], b[1]))
+            (flat if across else upright).setdefault(key, []).append(
+                (a[1 if across else 0], low, high)
+            )
+    return [
+        (one, two, (x, y))
+        for one, two in combinations(lines, 2)
+        for level, stand in ((one, two), (two, one))
+        for y, left, right in flat.get(level, ())
+        for x, top, bottom in upright.get(stand, ())
+        if left < x < right and top < y < bottom
+    ]
