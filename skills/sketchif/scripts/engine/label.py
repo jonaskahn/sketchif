@@ -7,6 +7,7 @@ A label sits on its own line, so nobody has to guess whose it is.
 
 from itertools import pairwise
 
+from .measure import length
 from .place import GROUP_PAD, KIND_SIZE, LABEL_SIZE, UNIT, Box
 from .text import width
 
@@ -19,32 +20,20 @@ def put_labels(drawing, boxes, borders, lines):
     for id_, border in borders.items():
         title = int(width(drawing.groups[id_].name, KIND_SIZE)) + 12
         solid.append(Box(border.x + GROUP_PAD - 6, border.y + 8, title, 22))
-    pieces = [(key, _strip(a, b)) for key, line in lines.items() for a, b in pairwise(line)]
-    tips = [_tip(line) for line in lines.values()]
+    solid += [_tip(line) for line in lines.values()]
+    pieces = {key: [_strip(a, b) for a, b in pairwise(line)] for key, line in lines.items()}
     rims = [strip for b in borders.values() for strip in _rim(b)]
-    free = {
-        key: sorted(
-            (
-                spot
-                for spot in _candidates(
-                    line, int(width(drawing.links[key].name, LABEL_SIZE)) + 2 * SIDE
-                )
-                if not any(spot.hits(box) for box in solid)
-                and not any(spot.hits(tip) for tip in tips)
-                and not any(spot.hits(strip) for owner, strip in pieces if owner != key)
-            ),
-            key=lambda spot: any(spot.hits(rim) for rim in rims),
-        )
-        for key, line in lines.items()
-        if drawing.links[key].name
-    }
+    free = {}
+    for key, line in lines.items():
+        if name := drawing.links[key].name:
+            others = [strip for owner in pieces if owner != key for strip in pieces[owner]]
+            free[key] = _free(line, label_width(name), solid + others, rims)
     order, best = sorted(free, key=lambda key: len(free[key])), {}
     for _ in range(6):
         spots = {}
         for key in order:
-            spot = next(
-                (s for s in free[key] if not any(s.hits(o.grow(3)) for o in spots.values())), None
-            )
+            taken = [spot.grow(3) for spot in spots.values()]
+            spot = next((s for s in free[key] if not any(s.hits(o) for o in taken)), None)
             if spot:
                 spots[key] = spot
         if len(spots) > len(best) or not best:
@@ -54,6 +43,11 @@ def put_labels(drawing, boxes, borders, lines):
             break
         order = missed + [key for key in order if key in spots]
     return best
+
+
+def label_width(name):
+    """The room that the words on an arrow take."""
+    return int(width(name, LABEL_SIZE)) + 2 * SIDE
 
 
 def _strip(a, b):
@@ -81,22 +75,25 @@ def _tip(line):
     )
 
 
-def _length(line):
-    return sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in pairwise(line))
-
-
-def _candidates(line, wide):
-    whole, walked, found = _length(line), 0, []
+def _free(line, wide, taken, rims):
+    """The free spots on one line. The best is flat, near the middle and on no group border."""
+    whole, walked, found = length(line), 0, []
     for a, b in pairwise(line):
         long = abs(a[0] - b[0]) + abs(a[1] - b[1])
         flat = a[1] == b[1]
         dx, dy = (b[0] > a[0]) - (b[0] < a[0]), (b[1] > a[1]) - (b[1] < a[1])
         need = (wide if flat else TALL) / 2 + CORNER
-        for step in range(0, long + 1, UNIT // 2):
-            if need <= step <= long - need:
-                off = abs(walked + step - whole / 2) / whole
-                middle = a[0] + dx * step, a[1] + dy * step
-                found.append((off + (0 if flat else 0.25), middle))
+        steps = [s for s in range(0, long + 1, UNIT // 2) if need <= s <= long - need]
+        if steps:
+            low_x, low_y = min(a[0], b[0]) - wide / 2 - 1, min(a[1], b[1]) - TALL / 2
+            around = Box(low_x, low_y, abs(a[0] - b[0]) + wide + 2, abs(a[1] - b[1]) + TALL)
+            near = [box for box in taken if box.hits(around)]
+            borders = [box for box in rims if box.hits(around)]
+        for step in steps:
+            x, y = a[0] + dx * step, a[1] + dy * step
+            spot = Box(int(x - wide / 2), int(y - TALL / 2), wide, TALL)
+            if not any(spot.hits(box) for box in near):
+                off = abs(walked + step - whole / 2) / whole + (0 if flat else 0.25)
+                found.append((any(spot.hits(box) for box in borders), off, x, y, spot))
         walked += long
-    for _, (x, y) in sorted(found):
-        yield Box(int(x - wide / 2), int(y - TALL / 2), wide, TALL)
+    return [spot for *_, spot in sorted(found, key=lambda one: one[:4])]

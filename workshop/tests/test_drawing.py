@@ -41,6 +41,18 @@ class RandomSystems(unittest.TestCase):
             self.assertEqual([p for p in problems(drawing, sheet) if "No free spot" not in p], [])
 
 
+class Groups(unittest.TestCase):
+    def test_many_groups_inside_each_other(self):
+        groups = {f"g{i}": {"name": f"Level {i}", "in": f"g{i - 1}"} for i in range(1, 7)}
+        data = {
+            "groups": {"g0": "Level 0", **groups},
+            "parts": {"a": {"name": "A", "in": "g6"}, "b": {"name": "B", "in": "g3"}, "c": "C"},
+            "links": {"a > b": "asks", "c > a": "reads", "b > c": "writes"},
+        }
+        drawing = build(data)
+        self.assertEqual(problems(drawing, compose(drawing)), [])
+
+
 class Svg(unittest.TestCase):
     def test_words_cannot_break_out(self):
         nasty = '<script>alert("x")</script>&'

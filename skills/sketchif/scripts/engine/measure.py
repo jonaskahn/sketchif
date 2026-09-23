@@ -23,3 +23,8 @@ def crossings(lines):
         for x, top, bottom in upright.get(stand, ())
         if left < x < right and top < y < bottom
     ]
+
+
+def length(line):
+    """How long an arrow is."""
+    return sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in pairwise(line))
