@@ -4,8 +4,9 @@
 
 from dataclasses import dataclass
 
+from .arrange import arrange
 from .label import put_labels
-from .place import Box, arrange, group_boxes
+from .place import Box, group_boxes
 from .route import draw_lines
 
 MARGIN = 36

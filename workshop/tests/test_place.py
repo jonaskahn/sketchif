@@ -2,8 +2,9 @@
 # Copyright (C) 2026 jonaskahn
 import unittest
 
+from engine.arrange import arrange
 from engine.model import build
-from engine.place import UNIT, arrange, group_boxes
+from engine.place import UNIT, group_boxes
 from tests.support import random_system
 
 
