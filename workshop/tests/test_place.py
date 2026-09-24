@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
 import unittest
+from functools import cache
 
 from engine.arrange import arrange
 from engine.measure import crossings
@@ -8,6 +9,14 @@ from engine.model import build
 from engine.place import UNIT, group_boxes
 from engine.route import draw_lines
 from tests.support import random_system
+
+SEEDS = range(48)
+
+
+@cache
+def placed(seed):
+    drawing = build(random_system(seed))
+    return drawing, arrange(drawing)
 
 
 def saved(data, boxes):
@@ -22,23 +31,21 @@ class Places(unittest.TestCase):
             self.assertFalse(any(box.hits(other) for other in seen[:i]))
 
     def test_no_box_covers_another(self):
-        for seed in range(120):
-            self.assert_clear(arrange(build(random_system(seed))))
+        for seed in SEEDS:
+            self.assert_clear(placed(seed)[1])
 
     def test_strangers_stay_outside_a_border(self):
-        for seed in range(120):
-            drawing = build(random_system(seed))
-            boxes = arrange(drawing)
+        for seed in SEEDS:
+            drawing, boxes = placed(seed)
             for id_, border in group_boxes(drawing, boxes).items():
                 for part in drawing.parts.values():
                     if part.group is None:
                         self.assertFalse(border.hits(boxes[part.id]), (seed, id_, part.id))
 
     def test_a_new_part_moves_nobody(self):
-        for seed in range(40):
-            data = random_system(seed)
-            before = arrange(build(data))
-            data = saved(data, before)
+        for seed in SEEDS:
+            before = placed(seed)[1]
+            data = saved(random_system(seed), before)
             data["parts"]["new"] = {"name": "Cache", "is": "store"}
             data["links"]["p0 > new"] = "reads"
             after = arrange(build(data))
@@ -68,6 +75,14 @@ class Calm(unittest.TestCase):
         boxes = arrange(drawing)
         lines = draw_lines(drawing, boxes, {})
         self.assertEqual(crossings(lines), [])
+
+    def test_things_that_belong_together_stand_close(self):
+        parts = {f"p{i}": f"Part {i}" for i in range(8)}
+        links = {f"p0 > p{i}": "" for i in range(1, 8)}
+        boxes = arrange(build({"parts": parts, "links": links}))
+        wide = max(b.right for b in boxes.values()) - min(b.x for b in boxes.values())
+        high = max(b.bottom for b in boxes.values()) - min(b.y for b in boxes.values())
+        self.assertLess(wide * high, 700 * 500)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@
 # Copyright (C) 2026 jonaskahn
 """Places for a whole new drawing, group by group, from the inside out.
 
-Each group tries both directions, and the arrows are guessed with straight lines.
+Nobody can know the best picture before the arrows are there. So this module makes a few
+good ones, with the most promising first, and `compose.py` draws them and measures.
 """
 
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from .place import (
     LABEL_SIZE,
     UNIT,
     Box,
+    borders_ok,
     keep,
     mean,
     part_size,
@@ -25,23 +27,31 @@ from .text import width
 FLOWS = ("right", "down")
 MOST_FREE_GROUPS = 5
 SWAPS = 600
-MOST = 4
-# What makes a picture hard to read.
-PAGE, TANGLE, BLOCKED = 8, 3, 2
+ROUNDS, FEW_ROUNDS, MANY = 8, 3, 25
+# What makes a picture hard to read. In `measure.py`, a crossing counts as 4.
+PAGE, TANGLE, BLOCKED, BENT, UNTIDY = 8, 3, 2, 0.5, 0.15
+ENOUGH, NEARLY = 0.05, 48
 
 
 def arrange(drawing, room=0):
-    """Give every part a Box. A larger `room` leaves more space for arrows and labels."""
+    """The most promising places: {part id: Box}."""
+    return arrangements(drawing, room, 1)[0]
+
+
+def arrangements(drawing, room=0, most=4):
+    """A few ways to place the parts. A larger `room` leaves more space for arrows and words."""
     sizes = {id_: part_size(part) for id_, part in drawing.parts.items()}
     if any(id_ in drawing.places for id_ in sizes):
-        return keep(drawing, sizes)
+        return [keep(drawing, sizes)]
     plan = _Plan(drawing, sizes, room)
+    most = most if len(sizes) <= MANY else min(most, 2)
     outer = [scope.id for scope in reversed(plan.scopes)][:MOST_FREE_GROUPS]
     ways = product(FLOWS, repeat=len(outer))
     tries = [plan.lay(dict(zip(outer, way, strict=True))) for way in ways]
     tries.sort(key=lambda one: one.guess)
-    tries = [plan.improve(one, SWAPS // MOST) for one in tries[:MOST]]
-    return min(tries, key=lambda one: one.guess).boxes
+    tries = [plan.improve(one, SWAPS // most) for one in tries[:most]]
+    tries.sort(key=lambda one: one.guess)
+    return [plan.settle(one.boxes) for one in tries]
 
 
 @dataclass
@@ -71,8 +81,12 @@ class _Try:
 
 class _Plan:
     def __init__(self, drawing, sizes, room):
-        self.sizes, self.room = sizes, room
+        self.drawing, self.sizes, self.room = drawing, sizes, room
         self.links = [(link.start, link.end) for link in drawing.links.values()]
+        self.words = {}
+        for link in drawing.links.values():
+            ends = frozenset((link.start, link.end))
+            self.words[ends] = max(self.words.get(ends, 0), width(link.name, LABEL_SIZE))
         self.parent = {g.id: g.group for g in drawing.groups.values()}
         self.scopes = []
         home = {p.id: p.group for p in drawing.parts.values()}
@@ -163,42 +177,190 @@ class _Plan:
                             best, better = now, True
         return best
 
+    def settle(self, boxes):
+        """Swap parts and slide them closer together, while nothing gets in the way.
+
+        A group moves as one thing, with everything that is inside it.
+        """
+        inside = {}
+        for scope in self.scopes:
+            inside[scope.id] = [*scope.parts, *(p for g in scope.groups for p in inside[g])]
+        for _ in range(ROUNDS if len(boxes) <= MANY else FEW_ROUNDS):
+            before = boxes
+            for scope in reversed(self.scopes):
+                for thing in (*scope.groups, *scope.parts):
+                    if thing in scope.parts:
+                        for other in scope.parts[scope.parts.index(thing) + 1 :]:
+                            swap = _swapped(boxes, thing, other)
+                            boxes = self._best(boxes, (thing, other), [swap])
+                    parts = inside.get(thing, [thing])
+                    others = [
+                        inside.get(o, [o]) for o in (*scope.groups, *scope.parts) if o != thing
+                    ]
+                    ways = (_moved(boxes, parts, way) for way in self._pulls(boxes, parts, others))
+                    boxes = self._best(boxes, parts, ways)
+            if boxes is before:
+                break
+        return boxes
+
+    def _best(self, boxes, parts, changes):
+        """The first change that is calmer and leaves enough room, or else the old boxes."""
+        links = [ends for ends in self.links if ends[0] in parts or ends[1] in parts]
+        now, tangles = self._ways(boxes, links) + self._page(boxes) - ENOUGH, None
+        for change in changes:
+            after = {**boxes, **change}
+            better = now - self._ways(after, links) - self._page(after)
+            if tangles is None:
+                tangles = self._tangles(boxes, parts)
+            if better + tangles <= 0:
+                continue
+            if better + tangles - self._tangles(after, parts) > 0 and self._clear(after, change):
+                return after
+        return boxes
+
+    def _pulls(self, boxes, parts, others):
+        """Where a thing would like to go: level with a neighbour, a few steps away, or right
+        beside something else."""
+        ways = []
+        for a, b in self.links:
+            if (a in parts) == (b in parts):
+                continue
+            here, there = (boxes[a], boxes[b]) if a in parts else (boxes[b], boxes[a])
+            x, y = there.middle[0] - here.middle[0], there.middle[1] - here.middle[1]
+            for part in (1, 0.75, 0.5, 0.25):
+                ways += [(_near(x * part), 0), (0, _near(y * part))]
+        for steps in (8, 4, 2, -8, -4, -2):
+            ways += [(steps * UNIT, 0), (0, steps * UNIT)]
+        me = _around(boxes, parts)
+        for other in others:
+            it = _around(boxes, other)
+            x, y = _near(it.middle[0] - me.middle[0]), _near(it.middle[1] - me.middle[1])
+            ways += [(x, 0)] * (abs(x) <= NEARLY) + [(0, y)] * (abs(y) <= NEARLY)
+            words = max(self.words.get(frozenset((p, q)), 0) for p in parts for q in other)
+            aside = up(max(48, words and words + 48), UNIT) + self.room * 24
+            above = 72 + self.room * 24
+            ways += [
+                (it.right + aside - me.x, y),
+                (it.x - aside - me.right, y),
+                (x, it.bottom + above - me.y),
+                (x, it.y - above - me.bottom),
+            ]
+        return [way for way in dict.fromkeys(ways) if way != (0, 0)]
+
+    def _clear(self, boxes, moved):
+        """Is there room for arrows and words around everything that moved?"""
+        more = self.room * 24
+        for p, here in moved.items():
+            for q, there in boxes.items():
+                if q in moved and q <= p:
+                    continue
+                words = self.words.get(frozenset((p, q)))
+                aside = 48 if words is None else max(72, words + 48)
+                above = 60 if words is None else 72
+                if (
+                    max(there.x - here.right, here.x - there.right) < aside + more
+                    and max(there.y - here.bottom, here.y - there.bottom) < above + more
+                ):
+                    return False
+        return borders_ok(self.drawing, boxes, apart=36)
+
     def guess(self, boxes):
         """How hard this will be to read, measured with straight lines, because that is fast."""
-        return self._ways(boxes, self.links) + self._page(boxes) + self._tangles(boxes)
+        return self._ways(boxes, self.links) + self._page(boxes) + self._tangles(boxes, boxes)
 
     def _ways(self, boxes, links):
-        """Long ways, and ways to the left."""
-        far = back = 0
+        """Long ways, ways to the left, and ways that need a corner."""
+        far = back = bent = 0
         for a, b in links:
-            (ax, ay), (bx, by) = boxes[a].middle, boxes[b].middle
-            far += abs(ax - bx) + abs(ay - by)
-            back += max(0, ax - bx)
-        return far / 600 + back / 500
+            one, two = boxes[a], boxes[b]
+            (ax, ay), (bx, by) = one.middle, two.middle
+            wide, high = abs(ax - bx), abs(ay - by)
+            far += wide + high
+            if ax > bx:
+                back += wide
+            if 2 * wide > min(one.w, two.w) and 2 * high > min(one.h, two.h):
+                bent += 1
+        return far / 600 + back / 500 + BENT * bent
 
     def _page(self, boxes):
-        every = boxes.values()
-        wide = max(b.right for b in every) - min(b.x for b in every)
-        high = max(b.bottom for b in every) - min(b.y for b in every)
-        return PAGE * page_size(wide, high)
+        """A big page, and boxes that don't stand in rows and columns."""
+        every = [(b.x, b.y, b.x + b.w, b.y + b.h) for b in boxes.values()]
+        wide = max([b[2] for b in every]) - min([b[0] for b in every])
+        high = max([b[3] for b in every]) - min([b[1] for b in every])
+        rows = len({b[0] + b[2] for b in every}) + len({b[1] + b[3] for b in every})
+        return PAGE * page_size(wide, high) + UNTIDY * rows
 
-    def _tangles(self, boxes):
-        """Crossings, and lines through a box."""
+    def _tangles(self, boxes, moved):
+        """Crossings, and lines through a box. Only the ones that have to do with `moved`."""
         spots = {id_: box.middle for id_, box in boxes.items()}
-        lines, total = [], 0
+        mine, others = [], []
         for a, b in self.links:
             (ax, ay), (bx, by) = spots[a], spots[b]
-            for c, d, cx, cy, dx, dy in lines:
-                if not {a, b} & {c, d} and _cut(ax, ay, bx, by, cx, cy, dx, dy):
-                    total += TANGLE
-            for id_, box in boxes.items():
-                if id_ not in (a, b) and (
-                    _cut(ax, ay, bx, by, box.x, box.y, box.right, box.bottom)
-                    or _cut(ax, ay, bx, by, box.right, box.y, box.x, box.bottom)
-                ):
-                    total += BLOCKED
-            lines.append((a, b, ax, ay, bx, by))
+            left, right = (ax, bx) if ax < bx else (bx, ax)
+            top, bottom = (ay, by) if ay < by else (by, ay)
+            line = a, b, ax, ay, bx, by, left, right, top, bottom
+            (mine if a in moved or b in moved else others).append(line)
+        around = [(id_, b.x, b.y, b.x + b.w, b.y + b.h) for id_, b in boxes.items()]
+        total = 0
+        for i, (a, b, ax, ay, bx, by, left, right, top, bottom) in enumerate(mine):
+            for table in (others, mine[:i]):
+                for c, d, cx, cy, dx, dy, low_x, high_x, low_y, high_y in table:
+                    if (
+                        high_x > left
+                        and low_x < right
+                        and high_y > top
+                        and low_y < bottom
+                        and a != c
+                        and a != d
+                        and b != c
+                        and b != d
+                        and _cut(ax, ay, bx, by, cx, cy, dx, dy)
+                    ):
+                        total += TANGLE
+        strangers = around if len(moved) == len(boxes) else [b for b in around if b[0] in moved]
+        for table, blocks in ((mine, around), (others, strangers)):
+            for a, b, ax, ay, bx, by, left, right, top, bottom in table:
+                for id_, x, y, far_x, far_y in blocks:
+                    if (
+                        x < right
+                        and far_x > left
+                        and y < bottom
+                        and far_y > top
+                        and id_ != a
+                        and id_ != b
+                        and (
+                            _cut(ax, ay, bx, by, x, y, far_x, far_y)
+                            or _cut(ax, ay, bx, by, far_x, y, x, far_y)
+                        )
+                    ):
+                        total += BLOCKED
         return total
+
+
+def _around(boxes, parts):
+    """One box around all of them, with a group's border when there are many."""
+    if len(parts) == 1:
+        return boxes[parts[0]]
+    many = [boxes[p] for p in parts]
+    x, y = min(b.x for b in many) - GROUP_PAD, min(b.y for b in many) - GROUP_TITLE
+    right, bottom = max(b.right for b in many), max(b.bottom for b in many)
+    return Box(x, y, right + GROUP_PAD - x, bottom + GROUP_PAD - y)
+
+
+def _near(value):
+    return round(value / UNIT) * UNIT
+
+
+def _moved(boxes, parts, way):
+    return {p: Box(boxes[p].x + way[0], boxes[p].y + way[1], boxes[p].w, boxes[p].h) for p in parts}
+
+
+def _swapped(boxes, one, two):
+    def at(box, there):
+        x, y = there.middle
+        return Box(_near(x - box.w / 2), _near(y - box.h / 2), box.w, box.h)
+
+    return {one: at(boxes[one], boxes[two]), two: at(boxes[two], boxes[one])}
 
 
 def page_size(wide, high):

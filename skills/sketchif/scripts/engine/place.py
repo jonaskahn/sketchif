@@ -188,7 +188,7 @@ def _reach(box, point):
     return abs(box.middle[0] - point[0]) + abs(box.middle[1] - point[1])
 
 
-def borders_ok(drawing, boxes):
+def borders_ok(drawing, boxes, apart=0):
     """True when no stranger and no other group is inside a group's border."""
     borders = group_boxes(drawing, boxes)
     above = {None: set()}
@@ -199,15 +199,16 @@ def borders_ok(drawing, boxes):
             up_ = drawing.groups[up_].group
         above[group] = seen
     for group, border in borders.items():
+        wide = border.grow(apart)
         for part, box in boxes.items():
-            if group not in above[drawing.parts[part].group] and border.hits(box):
+            if group not in above[drawing.parts[part].group] and wide.hits(box):
                 return False
         for name, box in borders.items():
             if (
                 name != group
                 and group not in above[name]
                 and name not in above[group]
-                and border.hits(box)
+                and wide.hits(box)
             ):
                 return False
     return True

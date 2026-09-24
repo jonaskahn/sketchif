@@ -4,7 +4,7 @@
 
 from dataclasses import dataclass
 
-from .arrange import arrange
+from .arrange import arrangements
 from .label import put_labels
 from .place import Box, group_boxes
 from .route import draw_lines
@@ -40,7 +40,7 @@ def compose(drawing):
     """Draw with the least room that works. Saved places are never moved to win room."""
     best = None
     for room, tries in enumerate(TRIES[:1] if drawing.places else TRIES):
-        boxes = arrange(drawing, room)
+        boxes = arrangements(drawing, room)[0]
         borders = group_boxes(drawing, boxes)
         first = set()
         for _ in range(tries):
