@@ -24,6 +24,8 @@ from .text import width
 
 FLOWS = ("right", "down")
 MOST_FREE_GROUPS = 5
+SWAPS = 600
+MOST = 4
 # What makes a picture hard to read.
 PAGE, TANGLE, BLOCKED = 8, 3, 2
 
@@ -36,8 +38,10 @@ def arrange(drawing, room=0):
     plan = _Plan(drawing, sizes, room)
     outer = [scope.id for scope in reversed(plan.scopes)][:MOST_FREE_GROUPS]
     ways = product(FLOWS, repeat=len(outer))
-    tries = (plan.lay(dict(zip(outer, way, strict=True))) for way in ways)
-    return min(tries, key=plan.guess)
+    tries = [plan.lay(dict(zip(outer, way, strict=True))) for way in ways]
+    tries.sort(key=lambda one: one.guess)
+    tries = [plan.improve(one, SWAPS // MOST) for one in tries[:MOST]]
+    return min(tries, key=lambda one: one.guess).boxes
 
 
 @dataclass
@@ -52,6 +56,17 @@ class _Scope:
     near: dict
     rows: list
     title: float
+
+
+@dataclass
+class _Try:
+    """One way to place everything. `spots` has the size and the inside of each scope."""
+
+    flows: dict
+    rows: dict
+    spots: dict
+    boxes: dict[str, Box]
+    guess: float
 
 
 class _Plan:
@@ -96,12 +111,18 @@ class _Plan:
 
         visit(None)
 
-    def lay(self, flows):
-        """Place everything, the inner groups first."""
-        spots = {}
-        for scope in self.scopes:
-            spots[scope.id] = self._place(scope, flows.get(scope.id, "down"), scope.rows, spots)
-        return {id_: Box(x, y, *self.sizes[id_]) for id_, (x, y) in spots[None][0].items()}
+    def lay(self, flows, rows=None, old=None, scope=None):
+        """Place everything. With `old`, only `scope` and what is around it is placed again."""
+        rows = rows or {one.id: one.rows for one in self.scopes}
+        spots, again = {}, {scope}
+        for one in self.scopes:
+            if old and one.id not in again:
+                spots[one.id] = old.spots[one.id]
+                continue
+            again.add(self.parent.get(one.id))
+            spots[one.id] = self._place(one, flows.get(one.id, "down"), rows[one.id], spots)
+        boxes = {id_: Box(x, y, *self.sizes[id_]) for id_, (x, y) in spots[None][0].items()}
+        return _Try(flows, rows, spots, boxes, self.guess(boxes))
 
     def _place(self, scope, flow, rows, spots):
         items = {id_: self.sizes[id_] for id_ in scope.parts}
@@ -121,6 +142,26 @@ class _Plan:
         if scope.id is None:
             return flat, wide, high
         return flat, max(wide + 2 * GROUP_PAD, scope.title), high + GROUP_TITLE + GROUP_PAD
+
+    def improve(self, best, budget):
+        """Swap two neighbours in a row as long as the picture gets calmer."""
+        better = True
+        while better:
+            better = False
+            for scope in self.scopes:
+                for level, row in enumerate(scope.rows):
+                    for i in range(len(row) - 1):
+                        if budget <= 0:
+                            return best
+                        budget -= 1
+                        order = list(best.rows[scope.id][level])
+                        order[i], order[i + 1] = order[i + 1], order[i]
+                        rows = {**best.rows, scope.id: list(best.rows[scope.id])}
+                        rows[scope.id][level] = order
+                        now = self.lay(best.flows, rows, best, scope.id)
+                        if now.guess < best.guess - 1e-9:
+                            best, better = now, True
+        return best
 
     def guess(self, boxes):
         """How hard this will be to read, measured with straight lines, because that is fast."""

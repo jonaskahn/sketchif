@@ -3,8 +3,10 @@
 import unittest
 
 from engine.arrange import arrange
+from engine.measure import crossings
 from engine.model import build
 from engine.place import UNIT, group_boxes
+from engine.route import draw_lines
 from tests.support import random_system
 
 
@@ -49,6 +51,23 @@ class Places(unittest.TestCase):
         boxes = arrange(build(data))
         self.assertEqual((boxes["a"].x, boxes["a"].y), (0, 0))
         self.assert_clear(boxes)
+
+
+class Calm(unittest.TestCase):
+    def test_the_same_data_gives_the_same_picture(self):
+        data = random_system(12)
+        self.assertEqual(arrange(build(data)), arrange(build(data)))
+
+    def test_neighbours_swap_when_their_arrows_cross(self):
+        ends = {"a": "z", "b": "y", "c": "x"}
+        data = {
+            "parts": {id_: id_ for id_ in "abcxyz"},
+            "links": {f"{a} > {b}": "" for a, b in ends.items()},
+        }
+        drawing = build(data)
+        boxes = arrange(drawing)
+        lines = draw_lines(drawing, boxes, {})
+        self.assertEqual(crossings(lines), [])
 
 
 if __name__ == "__main__":
