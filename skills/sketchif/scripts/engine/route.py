@@ -22,7 +22,7 @@ WAYS = {"right": 0, "left": 1, "down": 2, "up": 3}
 FAR = 1 << 40
 
 
-def draw_lines(drawing, boxes, borders, first=()):
+def draw_lines(drawing, boxes, borders, first=(), draft=False):
     """Find a line for every link: {link key: [(x, y), ...]}. The last point is the arrow's tip.
 
     The links in `first` choose their way before the others, so they get the clearest one.
@@ -32,9 +32,10 @@ def draw_lines(drawing, boxes, borders, first=()):
         drawing.links.values(),
         key=lambda link: (link.key not in first, _distance(boxes[link.start], boxes[link.end])),
     )
-    draft = _route_all(board, links, {})
-    final = _route_all(board, links, _spread(draft, links, boxes))
-    chosen = final if len(final) >= len(draft) else draft
+    chosen = _route_all(board, links, {})
+    if not draft:
+        final = _route_all(board, links, _spread(chosen, links, boxes))
+        chosen = final if len(final) >= len(chosen) else chosen
     return {key: [(x * UNIT, y * UNIT) for x, y in line] for key, line in chosen.items()}
 
 

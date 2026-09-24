@@ -4,6 +4,10 @@
 
 from itertools import combinations, pairwise
 
+from .arrange import PAGE, page_size
+
+CROSSING, CORNER, FAR = 4, 0.7, 400
+
 
 def crossings(lines):
     """Every place where two arrows cross: [(link, other link, (x, y))]."""
@@ -28,3 +32,15 @@ def crossings(lines):
 def length(line):
     """How long an arrow is."""
     return sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in pairwise(line))
+
+
+def unrest(lines, frame):
+    """How hard the eye has to work: crossings, corners, long ways and a big page."""
+    corners = sum(len(line) - 2 for line in lines.values())
+    far = sum(map(length, lines.values()))
+    return (
+        CROSSING * len(crossings(lines))
+        + CORNER * corners
+        + far / FAR
+        + PAGE * page_size(frame.w, frame.h)
+    )

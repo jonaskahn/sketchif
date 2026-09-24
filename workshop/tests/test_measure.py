@@ -2,7 +2,8 @@
 # Copyright (C) 2026 jonaskahn
 import unittest
 
-from engine.measure import crossings
+from engine.measure import crossings, unrest
+from engine.place import Box
 
 
 class Crossings(unittest.TestCase):
@@ -22,6 +23,17 @@ class Crossings(unittest.TestCase):
             "past": [(120, 0), (120, 90)],
         }
         self.assertEqual(crossings(lines), [])
+
+
+class Unrest(unittest.TestCase):
+    def test_a_crossing_a_corner_and_a_bigger_page_all_cost_something(self):
+        page = Box(0, 0, 600, 400)
+        calm = {"a": [(0, 50), (100, 50)], "b": [(0, 90), (100, 90)]}
+        crossed = {"a": [(0, 50), (100, 50)], "b": [(40, 0), (40, 100)]}
+        bent = {"a": [(0, 50), (100, 50)], "b": [(0, 90), (50, 90), (50, 140)]}
+        self.assertLess(unrest(calm, page), unrest(bent, page))
+        self.assertLess(unrest(bent, page), unrest(crossed, page))
+        self.assertLess(unrest(calm, page), unrest(calm, Box(0, 0, 1800, 1200)))
 
 
 if __name__ == "__main__":
