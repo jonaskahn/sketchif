@@ -7,16 +7,20 @@ drawn, and the calmest one stays. Saved places are never moved to win room.
 """
 
 from dataclasses import dataclass, field
+from itertools import pairwise
 
 from .arrange import arrangements
 from .label import put_labels
 from .measure import unrest
-from .place import Box, group_boxes
+from .place import GROUP_TITLE, UNIT, Box, group_boxes
 from .route import draw_lines
+from .runs import touches
 
 MARGIN = 36
 ROOMS, DRAFTS, FINALS = 3, 4, 2
+LONGEST_GAP = 4
 LOST = 1000
+TURNED = 4
 
 
 @dataclass
@@ -50,12 +54,12 @@ def compose(drawing):
     best = None
     for room in range(ROOMS):
         for boxes in _promising(drawing, room):
-            now = _fill(drawing, boxes, ROOMS - room)
+            now = _tighter(drawing, *_fill(drawing, boxes, ROOMS - room))
             if best is None or _score(*now) < _score(*best):
                 best = now
         if not best[0]:
             break
-    return best[1]
+    return _facing_right(drawing, *best)
 
 
 def _promising(drawing, room):
@@ -63,7 +67,7 @@ def _promising(drawing, room):
     found = []
     for boxes in arrangements(drawing, room, DRAFTS):
         borders = group_boxes(drawing, boxes)
-        sheet = Sheet(boxes, borders, draw_lines(drawing, boxes, borders, draft=True))
+        sheet = _squeezed(Sheet(boxes, borders, draw_lines(drawing, boxes, borders, draft=True)))
         found.append((_score(len(drawing.links) - len(sheet.lines), sheet), len(found), boxes))
     return [boxes for *_, boxes in sorted(found, key=lambda one: one[:2])[:FINALS]]
 
@@ -87,3 +91,62 @@ def _fill(drawing, boxes, tries):
             break
         first |= silent | lost
     return best
+
+
+def _facing_right(drawing, missing, sheet):
+    """People read from the left. Turn the drawing around when most arrows go the other way."""
+    middle = {id_: box.middle[0] for id_, box in sheet.boxes.items()}
+    lean = sum(middle[link.end] - middle[link.start] for link in drawing.links.values())
+    if drawing.runs:
+        first = touches(next(iter(drawing.runs.values())).steps[0], drawing)[0]
+        lean = sum(middle.values()) / len(middle) - middle[first]
+    if lean >= 0:
+        return sheet
+    wide = max(box.right for box in sheet.boxes.values())
+    turned = {id_: Box(wide - b.right, b.y, b.w, b.h) for id_, b in sheet.boxes.items()}
+    lost, other = _tighter(drawing, *_fill(drawing, turned, ROOMS))
+    return other if _score(lost, other) <= _score(missing, sheet) + TURNED else sheet
+
+
+def _tighter(drawing, missing, sheet):
+    """The same drawing without its empty stripes, when every label still finds a spot."""
+    tight = _squeezed(sheet)
+    tight.labels = put_labels(drawing, tight.boxes, tight.borders, tight.lines)
+    return missing, tight if len(tight.labels) >= len(sheet.labels) else sheet
+
+
+def _squeezed(sheet):
+    """Take out empty stripes. Nothing changes its order, so no new crossing can appear."""
+    across = _cuts(
+        [(b.x, b.right) for b in sheet.boxes.values()]
+        + [(b.x, b.x + GROUP_TITLE) for b in sheet.borders.values()]
+        + [(b.right, b.right) for b in sheet.borders.values()]
+        + [(a[0], b[0]) for li in sheet.lines.values() for a, b in pairwise(li) if a[0] == b[0]]
+    )
+    down = _cuts(
+        [(b.y, b.bottom) for b in sheet.boxes.values()]
+        + [(b.y, b.y + GROUP_TITLE) for b in sheet.borders.values()]
+        + [(b.bottom, b.bottom) for b in sheet.borders.values()]
+        + [(a[1], b[1]) for li in sheet.lines.values() for a, b in pairwise(li) if a[1] == b[1]]
+    )
+
+    def shift(b):
+        x, y = across[b.x], down[b.y]
+        return Box(x, y, across[b.right] - x, down[b.bottom] - y)
+
+    return Sheet(
+        {id_: shift(box) for id_, box in sheet.boxes.items()},
+        {id_: shift(box) for id_, box in sheet.borders.items()},
+        {key: [(across[x], down[y]) for x, y in line] for key, line in sheet.lines.items()},
+    )
+
+
+def _cuts(busy):
+    """The new place of every grid line, when no empty stripe is longer than LONGEST_GAP."""
+    full = {cell for low, high in busy for cell in range(low // UNIT, high // UNIT + 1)}
+    moved, gone, empty = {}, 0, 0
+    for cell in range(min(full), max(full) + 1):
+        empty = 0 if cell in full else empty + 1
+        gone += empty > LONGEST_GAP
+        moved[cell * UNIT] = (cell - gone - min(full)) * UNIT
+    return moved

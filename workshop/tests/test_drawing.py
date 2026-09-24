@@ -4,12 +4,14 @@ import os
 import re
 import unittest
 import xml.etree.ElementTree as xml
+from itertools import pairwise
 
 from engine.check import problems
-from engine.compose import compose
+from engine.compose import LONGEST_GAP, compose
 from engine.look import PLAIN, full_look
 from engine.model import build
 from engine.paint import paint
+from engine.place import UNIT
 from tests.support import random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
@@ -39,6 +41,34 @@ class RandomSystems(unittest.TestCase):
             sheet = compose(drawing)
             self.assertEqual({id_: sheet.boxes[id_] for id_ in before}, before)
             self.assertEqual([p for p in problems(drawing, sheet) if "No free spot" not in p], [])
+
+
+class Calm(unittest.TestCase):
+    def test_no_empty_stripe_is_left(self):
+        sheet = compose(build(random_system(7)))
+        for side, end in (("x", "right"), ("y", "bottom")):
+            axis = 0 if side == "x" else 1
+            shapes = [*sheet.boxes.values(), *sheet.borders.values()]
+            busy = sorted((getattr(b, side), getattr(b, end)) for b in shapes)
+            busy += [
+                (a[axis], b[axis])
+                for line in sheet.lines.values()
+                for a, b in pairwise(line)
+                if a[axis] == b[axis]
+            ]
+            reached = min(busy)[0]
+            for low, high in sorted(busy):
+                self.assertLessEqual(low - reached, (LONGEST_GAP + 1) * UNIT)
+                reached = max(reached, high)
+
+    def test_the_run_starts_on_the_left(self):
+        parts = {id_: id_ for id_ in "abcde"}
+        links = {"b > a": "", "c > b": "", "d > c": "", "e > d": ""}
+        steps = [{"on": "e > d", "say": "starts"}]
+        data = {"parts": parts, "links": links, "runs": {"r": {"steps": steps}}}
+        boxes = compose(build(data)).boxes
+        middle = sum(box.middle[0] for box in boxes.values()) / len(boxes)
+        self.assertLessEqual(boxes["e"].middle[0], middle)
 
 
 class Groups(unittest.TestCase):
