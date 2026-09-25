@@ -6,6 +6,11 @@ import xml.etree.ElementTree as xml
 
 from engine.place import KIND_SIZE, LABEL_SIZE, NAME_SIZE
 
+SHAPES = {
+    "store": {"shape": "cylinder3", "size": 8},
+    "queue": {"shape": "cylinder3", "size": 8, "direction": "south"},
+    "door": {"shape": "process", "size": 0.06},
+}
 RESERVED = {"id", "label", "placeholders", "tooltip", "link"}
 
 
@@ -65,7 +70,7 @@ def to_drawio(drawing, sheet, look):
                 fontColor=ink["ink"],
                 fontSize=NAME_SIZE,
                 dashed=int(part.outside),
-                **({"shape": "cylinder3", "size": 8} if part.mark == "store" else {}),
+                **SHAPES.get(part.mark, {}),
             ),
         )
     for key, line in sheet.lines.items():

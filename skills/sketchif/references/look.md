@@ -29,8 +29,7 @@ The script refuses a look with weak contrast and says which pair is wrong.
 
 ## Icons
 
-Without an icon, a part gets a plain mark: a square works, bars keep things, a circle
-is people. Add icons only when they help to recognise a part. Use them for all parts of
+Without an icon, a part gets a plain mark for what it does. Add icons only when they help to recognise a part. Use them for all parts of
 one kind or for none.
 
 An icon is one line path on a 24 by 24 grid. Put it in the look and name it in the part:

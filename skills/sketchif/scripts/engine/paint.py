@@ -19,6 +19,9 @@ from .text import wrap
 
 MARKS = {
     "work": "M5 5h14v14h-14z",
+    "screen": "M3 4h18v13h-18z M9 19h6v2h-6z",
+    "door": "M4 3h16v18h-4v-14h-8v14h-4z",
+    "queue": "M4 5h3v14h-3z M9 5h3v14h-3z M14 7l6 5l-6 5z",
     "store": "M4 5h16v4h-16z M4 10h16v4h-16z M4 15h16v4h-16z",
     "person": "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0 -16z",
 }

@@ -2,7 +2,14 @@
 # Copyright (C) 2026 jonaskahn
 """Mermaid text: names, arrows and groups. Places and facts can't travel in this format."""
 
-SHAPES = {"work": ('["', '"]'), "store": ('[("', '")]'), "person": ('(["', '"])')}
+SHAPES = {
+    "work": ('["', '"]'),
+    "screen": ('[/"', '"/]'),
+    "door": ('{{"', '"}}'),
+    "queue": ('[["', '"]]'),
+    "store": ('[("', '")]'),
+    "person": ('(["', '"])'),
+}
 
 
 def to_mermaid(drawing):

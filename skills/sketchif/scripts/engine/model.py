@@ -15,7 +15,7 @@ PART_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 LINK_KEY = re.compile(r"^(\S+) > (\S+?)(?: #(\S+))?$")
 STEP_ON = re.compile(r"^(\S+) ([<>]) (\S+?)(?: #(\S+))?$")
 WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
-MARKS = ("work", "store", "person")
+MARKS = ("work", "screen", "door", "queue", "store", "person")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
     "ms": 1,
@@ -47,7 +47,7 @@ class Fact:
 
 @dataclass
 class Part:
-    """A box in the drawing: a program, a place that keeps things, or a person."""
+    """A box in the drawing: something that works, lets in, passes on or keeps, or a person."""
 
     id: str
     name: str

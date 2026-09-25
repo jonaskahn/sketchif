@@ -4,11 +4,11 @@
   "question": "Can a customer still order when something breaks?",
   "groups": { "own": "Our network" },
   "parts": {
-    "app": { "name": "Customer app", "kind": "mobile app", "facts": { "Owner": ["App team", "made up"] } },
-    "support": { "name": "Support site", "kind": "web app", "is": "work", "facts": { "Owner": ["Support team", "made up"] } },
+    "app": { "name": "Customer app", "kind": "mobile app", "is": "screen", "facts": { "Owner": ["App team", "made up"] } },
+    "support": { "name": "Support site", "kind": "web app", "is": "screen", "facts": { "Owner": ["Support team", "made up"] } },
     "api": { "name": "Shop API", "kind": "service", "in": "own", "facts": { "Owner": ["Shop team", "made up"], "Runs on": ["3 servers", "made up"] } },
     "db": { "name": "Orders", "kind": "SQL database", "is": "store", "in": "own", "facts": { "Owner": ["Shop team", "made up"], "Backup": ["Every night", "made up"] } },
-    "queue": { "name": "Mail queue", "kind": "message queue", "is": "store", "in": "own", "facts": { "Owner": null } },
+    "queue": { "name": "Mail queue", "kind": "message queue", "is": "queue", "in": "own", "facts": { "Owner": null } },
     "mail": { "name": "Email sender", "kind": "service", "in": "own", "facts": { "Owner": ["Shop team", "made up"] } },
     "pay": { "name": "Card company", "kind": "outside service", "outside": true, "facts": { "Owner": ["Another company", "made up"], "Contract ends": null } }
   },

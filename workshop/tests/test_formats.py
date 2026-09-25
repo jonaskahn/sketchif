@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
+import re
 import unittest
 import xml.etree.ElementTree as xml
 
 from engine.compose import compose
 from engine.look import full_look
-from engine.model import build
+from engine.model import MARKS, build
+from engine.paint import paint
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from tests.support import example
@@ -45,6 +47,17 @@ class Drawio(unittest.TestCase):
         api = next(item for item in self.root if item.get("id") == "part:api")
         self.assertEqual(queue.get("Owner"), "not known")
         self.assertEqual(api.get("Runs_on"), "3 servers (from: made up)")
+
+
+class Roles(unittest.TestCase):
+    def test_every_role_in_every_format(self):
+        drawing = build({"parts": {role: {"name": role, "is": role} for role in MARKS}})
+        sheet, look = compose(drawing), full_look({})
+        marks = re.findall(r'class="mark"[^>]* d="([^"]+)"', paint(drawing, sheet, look))
+        self.assertEqual(len(set(marks)), len(MARKS))
+        xml.fromstring(to_drawio(drawing, sheet, look))
+        shapes = [line.split('"')[0] for line in to_mermaid(drawing).splitlines()[1:]]
+        self.assertEqual(len({shape.lstrip(" n0123456789") for shape in shapes}), len(MARKS))
 
 
 class Mermaid(unittest.TestCase):
