@@ -12,10 +12,14 @@ from .place import GROUP_PAD, KIND_SIZE, LABEL_SIZE, UNIT, Box
 from .text import width
 
 TALL, SIDE, TIP, CORNER = 20, 7, 16, 8
+LETTER = 24
 
 
-def put_labels(drawing, boxes, borders, lines):
-    """Find a free spot for every label: {link key: Box}. No free spot: the label is left out."""
+def put_labels(drawing, boxes, borders, lines, short=()):
+    """Find a free spot for every label: {link key: Box}. No free spot: the label is left out.
+
+    A link in `short` shows only one letter.
+    """
     solid = [box.grow(3) for box in boxes.values()]
     for id_, border in borders.items():
         title = int(width(drawing.groups[id_].name, KIND_SIZE)) + 12
@@ -26,8 +30,9 @@ def put_labels(drawing, boxes, borders, lines):
     free = {}
     for key, line in lines.items():
         if name := drawing.links[key].name:
+            wide = LETTER if key in short else label_width(name)
             others = [strip for owner in pieces if owner != key for strip in pieces[owner]]
-            free[key] = _free(line, label_width(name), solid + others, rims)
+            free[key] = _free(line, wide, solid + others, rims)
     order, best = sorted(free, key=lambda key: len(free[key])), {}
     for _ in range(6):
         spots = {}

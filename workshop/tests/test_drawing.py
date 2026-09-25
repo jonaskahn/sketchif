@@ -21,14 +21,9 @@ class RandomSystems(unittest.TestCase):
     """`make test.wide` checks more of them."""
 
     def test_nothing_is_covered_crossed_out_or_lost(self):
-        crowded = 0
         for seed in range(FIRST, LAST):
             drawing = build(random_system(seed))
-            found = problems(drawing, compose(drawing))
-            words = [p for p in found if p.startswith("No free spot for the words")]
-            self.assertEqual([p for p in found if p not in words], [], f"system {seed}")
-            crowded += len(words)
-        self.assertLessEqual(crowded, 0.1 * (LAST - FIRST))
+            self.assertEqual(problems(drawing, compose(drawing)), [], f"system {seed}")
 
     def test_an_added_part_leaves_the_old_ones_alone(self):
         for seed in range(FIRST, min(LAST, FIRST + 8)):
@@ -40,7 +35,7 @@ class RandomSystems(unittest.TestCase):
             drawing = build(data)
             sheet = compose(drawing)
             self.assertEqual({id_: sheet.boxes[id_] for id_ in before}, before)
-            self.assertEqual([p for p in problems(drawing, sheet) if "No free spot" not in p], [])
+            self.assertEqual(problems(drawing, sheet), [])
 
 
 class Calm(unittest.TestCase):
@@ -69,6 +64,27 @@ class Calm(unittest.TestCase):
         boxes = compose(build(data)).boxes
         middle = sum(box.middle[0] for box in boxes.values()) / len(boxes)
         self.assertLessEqual(boxes["e"].middle[0], middle)
+
+
+class Words(unittest.TestCase):
+    def test_words_without_room_stand_below(self):
+        data = {
+            "parts": {"a": "A", "b": "B"},
+            "links": {"a > b": "a very long text for such a short arrow"},
+            "places": {"a": [0, 0, "you"], "b": [216, 0, "you"]},
+        }
+        drawing = build(data)
+        sheet = compose(drawing)
+        self.assertEqual(sheet.keys, {"a > b": "A"})
+        self.assertEqual(problems(drawing, sheet), [])
+        self.assertIn(">A: a very long text", paint(drawing, sheet, full_look({})))
+
+    def test_no_room_even_for_a_letter(self):
+        drawing = build({"parts": {"a": "One", "b": "Two"}, "links": {"a > b": "asks"}})
+        sheet = compose(drawing)
+        sheet.labels, sheet.keys = {}, {"a > b": ""}
+        self.assertEqual(problems(drawing, sheet), [])
+        self.assertIn(">One to Two: asks", paint(drawing, sheet, full_look({})))
 
 
 class Groups(unittest.TestCase):

@@ -8,6 +8,7 @@ drawn, and the calmest one stays. Saved places are never moved to win room.
 
 from dataclasses import dataclass, field
 from itertools import pairwise
+from string import ascii_uppercase
 
 from .arrange import arrangements
 from .label import put_labels
@@ -25,12 +26,16 @@ TURNED = 4
 
 @dataclass
 class Sheet:
-    """A finished drawing: every shape has its place."""
+    """A finished drawing: every shape has its place.
+
+    Words that fit nowhere on their arrow have a letter in `keys`, or none, and stand below.
+    """
 
     boxes: dict[str, Box]
     borders: dict[str, Box]
     lines: dict[str, list]
     labels: dict[str, Box] = field(default_factory=dict)
+    keys: dict[str, str] = field(default_factory=dict)
 
     @property
     def frame(self):
@@ -50,7 +55,7 @@ def compose(drawing):
     """The calmest drawing that shows every arrow."""
     if drawing.places:
         [boxes] = arrangements(drawing)
-        return _fill(drawing, boxes, ROOMS)[1]
+        return _with_letters(drawing, _fill(drawing, boxes, ROOMS)[1])
     best = None
     for room in range(ROOMS):
         for boxes in _promising(drawing, room):
@@ -59,7 +64,7 @@ def compose(drawing):
                 best = now
         if not best[0]:
             break
-    return _facing_right(drawing, *best)
+    return _with_letters(drawing, _facing_right(drawing, *best))
 
 
 def _promising(drawing, room):
@@ -83,7 +88,7 @@ def _fill(drawing, boxes, tries):
         lines = draw_lines(drawing, boxes, borders, first)
         sheet = Sheet(boxes, borders, lines, put_labels(drawing, boxes, borders, lines))
         lost = set(drawing.links) - set(lines)
-        silent = {key for key in lines if drawing.links[key].name and key not in sheet.labels}
+        silent = set(_silent(drawing, sheet))
         missing = 10 * len(lost) + len(silent)
         if best is None or missing < best[0]:
             best = missing, sheet
@@ -91,6 +96,23 @@ def _fill(drawing, boxes, tries):
             break
         first |= silent | lost
     return best
+
+
+def _silent(drawing, sheet):
+    return [k for k in sheet.lines if drawing.links[k].name and k not in sheet.labels]
+
+
+def _with_letters(drawing, sheet):
+    """Words that have no room on their arrow become a letter. Not even that: no label at all."""
+    short = []
+    while more := [key for key in _silent(drawing, sheet) if key not in short]:
+        short += more
+        sheet.labels = put_labels(drawing, sheet.boxes, sheet.borders, sheet.lines, short)
+    seen = [key for key in short if key in sheet.labels]
+    sheet.keys = {key: "" for key in short} | {
+        key: ascii_uppercase[i % 26] * (i // 26 + 1) for i, key in enumerate(seen)
+    }
+    return sheet
 
 
 def _facing_right(drawing, missing, sheet):

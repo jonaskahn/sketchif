@@ -12,8 +12,10 @@ from .place import (
     MARK_ROOM,
     NAME_LINE,
     NAME_SIZE,
+    Box,
     part_text,
 )
+from .text import wrap
 
 MARKS = {
     "work": "M5 5h14v14h-14z",
@@ -26,6 +28,8 @@ def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
     frame = sheet.frame
+    words, tall = _below(drawing, sheet, ink)
+    frame = Box(frame.x, frame.y, frame.w, frame.h + tall)
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{frame.x} {frame.y} {frame.w} {frame.h}" '
         f'width="{frame.w}" height="{frame.h}" role="img" aria-labelledby="t d" font-family="{escape(look["font"])}">',
@@ -36,10 +40,10 @@ def paint(drawing, sheet, look, colours=None):
         '</g><g class="links">',
         *(_link(drawing.links[k], line, look, ink) for k, line in sheet.lines.items()),
         '</g><g class="labels">',
-        *(_label(drawing.links[k], box, ink) for k, box in sheet.labels.items()),
+        *(_label(drawing.links[k], box, ink, sheet.keys.get(k)) for k, box in sheet.labels.items()),
         '</g><g class="parts">',
         *(_part(drawing.parts[id_], box, look, ink) for id_, box in sheet.boxes.items()),
-        "</g></svg>",
+        f"</g>{words}</svg>",
     ]
     return "".join(out)
 
@@ -54,6 +58,20 @@ def describe(drawing):
     return (
         f"{len(names)} parts: {', '.join(names.values())}. {len(links)} links: {'; '.join(links)}."
     )
+
+
+def _below(drawing, sheet, ink):
+    """The words that had no room on their arrow, and how much height they need."""
+    if not sheet.keys:
+        return "", 0
+    lines = []
+    for key, letter in sheet.keys.items():
+        link = drawing.links[key]
+        ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
+        lines += wrap(f"{letter or ends}: {link.name}", LABEL_SIZE, sheet.frame.w - 72)
+    x, y = sheet.frame.x + 36, sheet.frame.bottom
+    rows = [_text(x, y + i * 20, LABEL_SIZE, 400, ink["ink"], t) for i, t in enumerate(lines)]
+    return f'<g class="below">{"".join(rows)}</g>', 20 * len(lines)
 
 
 def _group(group, box, look, ink):
@@ -81,11 +99,12 @@ def _link(link, line, look, ink):
     )
 
 
-def _label(link, box, ink):
+def _label(link, box, ink, letter=None):
+    ring = "" if letter is None else f' stroke="{ink["line"]}" stroke-width="1.5"'
     return (
         f'<g class="label" data-link="{escape(link.key)}"><rect x="{box.x}" y="{box.y}" width="{box.w}" height="{box.h}" '
-        f'rx="4" fill="{ink["page"]}"/><text x="{box.x + box.w / 2:g}" y="{box.y + 14}" text-anchor="middle" '
-        f'font-size="{LABEL_SIZE}" fill="{ink["ink"]}">{escape(link.name)}</text></g>'
+        f'rx="{4 if letter is None else 10}" fill="{ink["page"]}"{ring}/><text x="{box.x + box.w / 2:g}" y="{box.y + 14}" text-anchor="middle" '
+        f'font-size="{LABEL_SIZE}" fill="{ink["ink"]}">{escape(letter or link.name)}</text></g>'
     )
 
 

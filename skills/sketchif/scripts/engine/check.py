@@ -28,6 +28,9 @@ def notes(drawing, sheet):
         found.append(
             "One arrow crosses another." if crossed == 1 else f"Arrows cross in {crossed} places."
         )
+    if sheet.keys:
+        moved = [drawing.links[key].name for key in sheet.keys]
+        found.append(f"Too long for their arrow, so they stand below: {_short(moved)}.")
     facts = [
         (owner, f)
         for owner in (*drawing.parts.values(), *drawing.links.values())
@@ -108,9 +111,9 @@ def _lines(drawing, sheet):
 
 def _labels(drawing, sheet):
     found = [
-        f'No free spot for the words on "{key}". Make them shorter.'
+        f'The words on "{key}" are nowhere.'
         for key, link in drawing.links.items()
-        if link.name and key in sheet.lines and key not in sheet.labels
+        if link.name and key in sheet.lines and key not in sheet.labels and key not in sheet.keys
     ]
     for key, box in sheet.labels.items():
         for other, line in sheet.lines.items():
