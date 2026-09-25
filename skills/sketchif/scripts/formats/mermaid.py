@@ -33,7 +33,8 @@ def to_mermaid(drawing):
     scope(None, 1)
     for link in drawing.links.values():
         words = f'|"{_safe(link.name)}"|' if link.name else ""
-        out.append(f"  {ids[link.start]} -->{words} {ids[link.end]}")
+        arrow = "-->" if link.waits else "-.->"
+        out.append(f"  {ids[link.start]} {arrow}{words} {ids[link.end]}")
     return "\n".join(out) + "\n"
 
 

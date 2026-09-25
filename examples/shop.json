@@ -17,7 +17,7 @@
     "support > api": "HTTPS",
     "api > db": "SQL",
     "api > pay": { "name": "HTTPS", "facts": { "Personal data": ["Card number, never saved", "made up"] } },
-    "api > queue": "new order",
+    "api > queue": { "name": "new order", "waits": false },
     "queue > mail": "reads"
   },
   "runs": {

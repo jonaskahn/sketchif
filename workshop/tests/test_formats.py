@@ -60,11 +60,21 @@ class Roles(unittest.TestCase):
         self.assertEqual(len({shape.lstrip(" n0123456789") for shape in shapes}), len(MARKS))
 
 
+class Waiting(unittest.TestCase):
+    def test_a_dashed_arrow_in_every_format(self):
+        links = {"a > b": {"name": "event", "waits": False}, "b > a": "asks"}
+        drawing = build({"parts": {"a": "A", "b": "B"}, "links": links})
+        sheet, look = compose(drawing), full_look({})
+        self.assertEqual(paint(drawing, sheet, look).count('stroke-dasharray="7 5"'), 1)
+        self.assertEqual(to_drawio(drawing, sheet, look).count("endFill=0;dashed=1"), 1)
+        self.assertEqual(to_mermaid(drawing).count("-.->"), 1)
+
+
 class Mermaid(unittest.TestCase):
     def test_every_part_and_arrow(self):
         drawing = shop()
         text = to_mermaid(drawing)
-        self.assertEqual(text.count("-->"), len(drawing.links))
+        self.assertEqual(text.count("-->") + text.count("-.->"), len(drawing.links))
         for part in drawing.parts.values():
             self.assertIn(part.name, text)
 

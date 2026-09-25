@@ -95,10 +95,12 @@ def _link(link, line, look, ink):
     neck = _toward(tip, last, 9)
     path.append(f"L{neck[0]:g} {neck[1]:g}")
     dx, dy = (last[0] > tip[0]) - (last[0] < tip[0]), (last[1] > tip[1]) - (last[1] < tip[1])
+    dash = "" if link.waits else ' stroke-dasharray="7 5"'
     head = f"M{tip[0]} {tip[1]}L{neck[0] + 5 * dy:g} {neck[1] + 5 * dx:g}L{neck[0] - 5 * dy:g} {neck[1] - 5 * dx:g}Z"
     return (
         f'<g class="link" data-link="{escape(link.key)}"><path class="line" d="{"".join(path)}" fill="none" '
-        f'stroke="{ink["line"]}" stroke-width="{look["line"]}"/><path class="head" d="{head}" fill="{ink["line"]}"/></g>'
+        f'stroke="{ink["line"]}" stroke-width="{look["line"]}"{dash}/><path class="head" d="{head}" fill="{ink["line"] if link.waits else ink["page"]}" '
+        f'stroke="{ink["line"]}" stroke-width="{look["line"]}" stroke-linejoin="round"/></g>'
     )
 
 

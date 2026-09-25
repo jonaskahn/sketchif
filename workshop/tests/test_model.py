@@ -45,6 +45,11 @@ class ShortForms(unittest.TestCase):
         with self.assertRaises(DrawingError):
             build(small(runs={"r": {"steps": [{"on": "b > a", "say": "wrong way"}]}}))
 
+    def test_a_sender_waits_unless_the_data_says_no(self):
+        links = {"a > b": {"name": "event", "waits": False}, "b > a": "asks"}
+        drawing = build({"parts": {"a": "A", "b": "B"}, "links": links})
+        self.assertEqual([link.waits for link in drawing.links.values()], [False, True])
+
     def test_times(self):
         self.assertEqual(time_ms("40 ms"), 40)
         self.assertEqual(time_ms("1.5 s"), 1500)

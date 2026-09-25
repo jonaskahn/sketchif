@@ -191,6 +191,7 @@
         box.append(make("section", {}, ...[
           make("h2", { textContent: `${parts.get(link.start).name} to ${parts.get(link.end).name}` }),
           link.name ? make("p", { className: "kind", textContent: link.name }) : null,
+          link.waits === false ? make("p", { textContent: "It sends this and doesn't wait for an answer." }) : null,
           facts(link.facts),
           make("div", { className: "row" }, press(parts.get(link.start).name, () => choose(link.start)),
             press(parts.get(link.end).name, () => choose(link.end))),

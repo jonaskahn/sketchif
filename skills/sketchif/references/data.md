@@ -50,7 +50,8 @@ Ids use a-z, 0-9, `-` and `_`. Never change an id, because people save links to 
 ## Links
 
 The key is `"from > to"`. A second link between the same parts is `"from > to #2"`.
-Keep the name to one to three words.
+Keep the name to one to three words. `"waits": false` means that the sender doesn't wait
+for an answer, as with an email or an event. The arrow is then dashed.
 
 ## Runs
 
