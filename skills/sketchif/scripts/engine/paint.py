@@ -83,8 +83,13 @@ class _Ground:
             return 0 if id_ is None else 1 + depth(drawing.groups[id_].group)
 
         self.page = ink["page"]
-        self.fill = {id_: ink["zone"] if depth(id_) % 2 else ink["page"] for id_ in sheet.borders}
-        self.areas = [(sheet.borders[id_], self.fill[id_]) for id_ in sorted(self.fill, key=depth)]
+        self.fill = {}
+        for n, id_ in enumerate(drawing.groups):
+            own = ink.get(f"zone{n}", ink["zone"])
+            self.fill[id_] = own if depth(id_) % 2 else ink["page"]
+        self.areas = [
+            (sheet.borders[id_], self.fill[id_]) for id_ in sorted(sheet.borders, key=depth)
+        ]
 
     def at(self, x, y):
         colour = self.page
@@ -194,6 +199,7 @@ def _label(link, box, ink, ground, letter=None):
 def _part(drawing, part, box, look, ink, ground):
     names, kinds = part_text(part)
     fact = part_fact(part, drawing.show)
+    number = next((n for n, id_ in enumerate(drawing.groups) if id_ == part.group), None)
     bold, quiet = (ink["page"], ink["pale"]) if filled(part) else (ink["ink"], ink["quiet"])
     tall = len(names) * NAME_LINE + len(kinds) * KIND_LINE
     tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
@@ -201,7 +207,7 @@ def _part(drawing, part, box, look, ink, ground):
     x, y = box.x + MARK_ROOM, box.y + bar + (box.h - bar - tall) / 2
     out = [
         f'<g class="part" data-part="{part.id}">',
-        body(part, box, look, ink, ground.at(*box.middle)),
+        body(part, number, box, look, ink, ground.at(*box.middle)),
     ]
     out += [
         text(x, y + i * NAME_LINE + 14, NAME_SIZE, 700, bold, line) for i, line in enumerate(names)

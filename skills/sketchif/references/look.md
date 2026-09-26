@@ -26,6 +26,9 @@ Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark 
 `quiet` (kinds and notes), `line` (arrows), `rim` (thin lines) and `signal` (the main run,
 and what stops it). The page can't load fonts, so end with a common one.
 
+`"colour": "group"` gives each group its own colour. People then see faster where a part
+belongs, but the red of the main run is less loud. Use it for a big map without a run.
+
 The script refuses a look with weak contrast and says which pair is wrong.
 
 ## Icons

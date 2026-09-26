@@ -129,7 +129,7 @@ def _export(asked):
         found = look_problems(drawing.look)
         if found:
             return _fail(found)
-        look, sheet = full_look(drawing.look), compose(drawing)
+        look, sheet = full_look(drawing.look, drawing.groups), compose(drawing)
         text = (
             paint(drawing, sheet, look)
             if asked.format == "svg"
@@ -152,7 +152,7 @@ def _draw(drawing, out):
     drawing.source["places"] = {
         id_: [*place, *(["you"] if id_ in by_hand else [])] for id_, place in now.items()
     }
-    _save(out, to_page(drawing, sheet, full_look(drawing.look)))
+    _save(out, to_page(drawing, sheet, full_look(drawing.look, drawing.groups)))
     print(f"Saved {out}")
     return _report(drawing, sheet)
 

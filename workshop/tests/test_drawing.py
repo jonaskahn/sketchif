@@ -8,7 +8,7 @@ from itertools import pairwise
 
 from engine.check import notes, problems
 from engine.compose import LONGEST_GAP, compose
-from engine.look import PLAIN, full_look
+from engine.look import PLAIN, contrast, full_look
 from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
@@ -166,6 +166,18 @@ class Look(unittest.TestCase):
 
     def test_weak_contrast_is_found(self):
         self.assertTrue(self.looks({"day": {**PLAIN["day"], "ink": "#BBBBBB"}}))
+
+    def test_every_group_colour_is_readable(self):
+        for count in range(1, 9):
+            look = full_look({"colour": "group"}, range(count))
+            for time in ("day", "night"):
+                ink = look[time]
+                self.assertEqual(len({ink[f"tile{n}"] for n in range(count)}), count)
+                for n in range(count):
+                    self.assertGreater(contrast(ink["ink"], ink[f"zone{n}"]), 4.5)
+                    self.assertGreater(contrast(ink["quiet"], ink[f"zone{n}"]), 4.5)
+                    self.assertGreater(contrast(ink["page"], ink[f"tile{n}"]), 4.5)
+                    self.assertGreater(contrast(ink["pale"], ink[f"tile{n}"]), 4.5)
 
     def test_a_look_cannot_carry_code(self):
         self.assertTrue(self.looks({"font": 'x"><script>'}))

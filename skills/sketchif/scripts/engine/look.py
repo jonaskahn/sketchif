@@ -6,6 +6,7 @@ Nothing here knows a brand or a product. The AI makes a look for each project, a
 module only makes sure that people can read it.
 """
 
+import math
 import re
 
 PLAIN = {
@@ -33,6 +34,7 @@ PLAIN = {
     "font": "Inter, 'Helvetica Neue', Arial, sans-serif",
     "corner": 12,
     "line": 2,
+    "colour": "role",
     "icons": {},
 }
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -51,12 +53,39 @@ RULES = (
 )
 
 
-def full_look(look):
+def full_look(look, groups=()):
     """The project's look with the plain one behind it, and the colours that follow from it."""
     look = _merged(look)
     for time in ("day", "night"):
         look[time] = {**look[time], **_following(look[time])}
+        if look["colour"] == "group":
+            look[time].update(_group_colours(len(groups), time == "day"))
     return look
+
+
+def _group_colours(count, day):
+    """A calm colour for each group. The hues share the circle, without the red of the signal."""
+    found = {}
+    for n in range(count):
+        hue = 70 + 250 * (n / (count - 1) if count > 1 else 0.6)
+        found[f"zone{n}"] = oklch(0.93 if day else 0.25, 0.035, hue)
+        found[f"tile{n}"] = oklch(0.42 if day else 0.82, 0.1, hue)
+    return found
+
+
+def oklch(light, chroma, hue):
+    """A colour that looks as light as `light` says, whatever its hue."""
+    a, b = chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue))
+    x = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    y = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    z = (light - 0.0894841775 * a - 1.291485548 * b) ** 3
+    parts = (
+        4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+        -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+        -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+    )
+    screen = (12.92 * p if p <= 0.0031308 else 1.055 * p ** (1 / 2.4) - 0.055 for p in parts)
+    return "#" + "".join(f"{round(255 * min(1, max(0, p))):02X}" for p in screen)
 
 
 def _merged(look):
@@ -74,7 +103,7 @@ def _following(ink):
     """`pale` is for quiet words on ink, `on` for words on the signal colour, and `alarm` for a
     gap on a box."""
     return {
-        "pale": mix(ink["page"], ink["ink"], 0.2),
+        "pale": mix(ink["page"], ink["ink"], 0.12),
         "on": max((ink["page"], ink["ink"]), key=lambda one: contrast(one, ink["signal"])),
         "alarm": ink["signal"] if contrast(ink["signal"], ink["box"]) >= 4.5 else ink["ink"],
     }
@@ -113,6 +142,8 @@ def look_problems(look):
             or not 0 <= look[name] <= top
         ):
             found.append(f'"{name}" must be a number from 0 to {top}.')
+    if look["colour"] not in ("role", "group"):
+        found.append('"colour" is "role" or "group".')
     for name, path in look["icons"].items():
         found += [f'Icon "{name}" {why}' for why in _icon_problems(path)]
     return found

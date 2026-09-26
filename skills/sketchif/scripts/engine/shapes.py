@@ -32,10 +32,12 @@ def filled(part):
     return part.mark == "store" and not part.outside
 
 
-def body(part, box, look, ink, ground):
-    """The box itself, with the mark of its role on the left. `ground` is the colour behind it."""
+def body(part, part_group, box, look, ink, ground):
+    """The box itself, with the mark of its role on the left. `ground` is the colour behind it,
+    and `part_group` the number of its group, for a look with a colour for each group."""
     x, y, w, h = box.x, box.y, box.w, box.h
-    edge, tile, wide = ink["ink"], ink["ink"], look["line"]
+    edge, wide = ink["ink"], look["line"]
+    tile = ink.get(f"tile{part_group}", edge)
     round_ = max(24, look["corner"]) if part.mark == "person" else look["corner"]
     fill = ground if part.outside else tile if filled(part) else ink["box"]
     out = [
