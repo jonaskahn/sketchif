@@ -3,6 +3,7 @@
 ## What to find out
 
 - **Who reads it, and what do they want to know?** This is the `question` of the drawing.
+- **Which one fact belongs on every box?** Often the owner, the job or the cost.
 - **Which parts?** Take only the ones that help to answer it. 25 is a lot.
 - **What does it do?** One to three runs, from start to end, in the user's own words.
 - **What if a part stops?** For each step, what happens without each part it needs?

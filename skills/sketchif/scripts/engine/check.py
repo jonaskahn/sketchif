@@ -6,7 +6,7 @@ from itertools import combinations, pairwise
 
 from .look import look_problems
 from .measure import crossings
-from .place import KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_text
+from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
 from .runs import open_questions, touches
 from .text import width
 
@@ -31,6 +31,8 @@ def notes(drawing, sheet):
     if sheet.keys:
         moved = [drawing.links[key].name for key in sheet.keys]
         found.append(f"Too long for their arrow, so they stand below: {_short(moved)}.")
+    if drawing.show and not any(part_fact(p, drawing.show) for p in drawing.parts.values()):
+        found.append(f'Every box should show "{drawing.show}", but no part has that fact.')
     facts = [
         (owner, f)
         for owner in (*drawing.parts.values(), *drawing.links.values())
@@ -84,7 +86,12 @@ def _boxes(drawing, sheet):
     ]
     for id_, box in sheet.boxes.items():
         names, kinds = part_text(drawing.parts[id_])
-        widest = max([width(t, NAME_SIZE) for t in names] + [width(t, KIND_SIZE) for t in kinds])
+        fact = part_fact(drawing.parts[id_], drawing.show)
+        widest = max(
+            [width(t, NAME_SIZE) for t in names]
+            + [width(t, KIND_SIZE) for t in kinds]
+            + [width(t, FACT_SIZE) for t in fact]
+        )
         if widest > box.w - MARK_ROOM - PAD + 1:
             found.append(f"The text of {drawing.parts[id_].name} is wider than its box.")
     return found

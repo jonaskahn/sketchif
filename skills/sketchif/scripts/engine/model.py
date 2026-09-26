@@ -117,6 +117,7 @@ class Drawing:
     runs: dict[str, Run]
     look: dict
     places: dict[str, list]
+    show: str
     source: dict
 
 
@@ -157,6 +158,7 @@ def build(data):
         runs=runs,
         look=data.get("look") or {},
         places={k: v for k, v in (data.get("places") or {}).items() if k in parts},
+        show=str(data.get("show") or ""),
         source=data,
     )
 

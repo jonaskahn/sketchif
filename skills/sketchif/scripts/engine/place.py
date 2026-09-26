@@ -16,6 +16,7 @@ UNIT = 12
 NAME_SIZE, KIND_SIZE, LABEL_SIZE = 14, 12, 12
 NAME_LINE, KIND_LINE = 18, 16
 MARK_ROOM, PAD = 44, 14
+FACT_SIZE, FACT_LINE, FACT_GAP, FACT_LINES = 12, 16, 6, 2
 TEXT_LIMIT = 150
 GROUP_PAD, GROUP_TITLE = 24, 36
 
@@ -62,13 +63,31 @@ def part_text(part):
     ) if part.kind else []
 
 
-def part_size(part):
+def part_fact(part, show):
+    """The lines of the one fact that every box shows. A long fact is cut."""
+    fact = next((f for f in part.facts if show and f.name == show), None)
+    if not fact:
+        return []
+    lines = wrap(fact.value or f"{fact.name} not known", FACT_SIZE, TEXT_LIMIT)
+    if len(lines) > FACT_LINES:
+        last = lines[FACT_LINES - 1]
+        while width(f"{last}…", FACT_SIZE) > TEXT_LIMIT:
+            last = last[:-1].rstrip()
+        lines = [*lines[: FACT_LINES - 1], f"{last}…"]
+    return lines
+
+
+def part_size(part, show=""):
     """The size that a part needs for its text."""
     names, kinds = part_text(part)
+    fact = part_fact(part, show)
     text = max(
-        [width(line, NAME_SIZE) for line in names] + [width(line, KIND_SIZE) for line in kinds]
+        [width(line, NAME_SIZE) for line in names]
+        + [width(line, KIND_SIZE) for line in kinds]
+        + [width(line, FACT_SIZE) for line in fact]
     )
     tall = 2 * PAD + len(names) * NAME_LINE + len(kinds) * KIND_LINE
+    tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
     return up(max(144, MARK_ROOM + text + PAD), 24), up(max(72, tall), 24)
 
 

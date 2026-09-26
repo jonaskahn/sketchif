@@ -6,7 +6,7 @@ import unittest
 import xml.etree.ElementTree as xml
 from itertools import pairwise
 
-from engine.check import problems
+from engine.check import notes, problems
 from engine.compose import LONGEST_GAP, compose
 from engine.look import PLAIN, full_look
 from engine.model import build
@@ -85,6 +85,29 @@ class Words(unittest.TestCase):
         sheet.labels, sheet.keys = {}, {"a > b": ""}
         self.assertEqual(problems(drawing, sheet), [])
         self.assertIn(">One to Two: asks", paint(drawing, sheet, full_look({})))
+
+
+class OneFact(unittest.TestCase):
+    def drawn(self, facts, show="Owner"):
+        drawing = build({"show": show, "parts": {"a": {"name": "A", "facts": facts}}})
+        sheet = compose(drawing)
+        self.assertEqual(problems(drawing, sheet), [])
+        return paint(drawing, sheet, full_look({})), notes(drawing, sheet)
+
+    def test_it_stands_on_the_box(self):
+        self.assertIn(">Shop team<", self.drawn({"Owner": "Shop team"})[0])
+
+    def test_a_gap_is_red(self):
+        svg = self.drawn({"Owner": None})[0]
+        self.assertRegex(svg, f'fill="{PLAIN["day"]["signal"]}">Owner not known<')
+
+    def test_a_long_fact_is_cut_after_two_lines(self):
+        svg = self.drawn({"Owner": "the team that looks after every small part of the shop"})[0]
+        self.assertEqual(len(re.findall(r'font-weight="600"[^>]*>[^<]+<', svg)), 3)
+        self.assertIn("…<", svg)
+
+    def test_a_fact_that_nobody_has(self):
+        self.assertIn("no part has that fact", " ".join(self.drawn({"Owner": "x"}, "Cost")[1]))
 
 
 class Groups(unittest.TestCase):

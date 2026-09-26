@@ -7,6 +7,7 @@ One JSON object. Every table uses ids as keys, so a change can be very small.
   "format": 1,
   "title": "Online shop",
   "question": "Can a customer still order when something breaks?",
+  "show": "Owner",
   "groups": { "own": "Our network" },
   "parts": {
     "app": "Customer app",
@@ -44,6 +45,9 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | `in` | The group around it. A group can be `in` another group |
 | `icon` | The name of an icon in the look |
 | `facts` | `"Name": ["value", "source"]`. `null` means not known |
+
+`"show": "Owner"` on top puts that fact on every box, so people see it without a press.
+Pick the one that answers the question best. A gap is red, like "Owner not known".
 
 Ids use a-z, 0-9, `-` and `_`. Never change an id, because people save links to it.
 

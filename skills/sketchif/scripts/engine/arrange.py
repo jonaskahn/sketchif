@@ -40,7 +40,7 @@ def arrange(drawing, room=0):
 
 def arrangements(drawing, room=0, most=4):
     """A few ways to place the parts. A larger `room` leaves more space for arrows and words."""
-    sizes = {id_: part_size(part) for id_, part in drawing.parts.items()}
+    sizes = {id_: part_size(part, drawing.show) for id_, part in drawing.parts.items()}
     if any(id_ in drawing.places for id_ in sizes):
         return [keep(drawing, sizes)]
     plan = _Plan(drawing, sizes, room)

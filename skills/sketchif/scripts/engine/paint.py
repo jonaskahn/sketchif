@@ -5,6 +5,9 @@
 from html import escape
 
 from .place import (
+    FACT_GAP,
+    FACT_LINE,
+    FACT_SIZE,
     GROUP_PAD,
     KIND_LINE,
     KIND_SIZE,
@@ -13,6 +16,7 @@ from .place import (
     NAME_LINE,
     NAME_SIZE,
     Box,
+    part_fact,
     part_text,
 )
 from .text import wrap
@@ -45,7 +49,10 @@ def paint(drawing, sheet, look, colours=None):
         '</g><g class="labels">',
         *(_label(drawing.links[k], box, ink, sheet.keys.get(k)) for k, box in sheet.labels.items()),
         '</g><g class="parts">',
-        *(_part(drawing.parts[id_], box, look, ink) for id_, box in sheet.boxes.items()),
+        *(
+            _part(drawing.parts[id_], drawing.show, box, look, ink)
+            for id_, box in sheet.boxes.items()
+        ),
         f"</g>{words}</svg>",
     ]
     return "".join(out)
@@ -113,9 +120,12 @@ def _label(link, box, ink, letter=None):
     )
 
 
-def _part(part, box, look, ink):
+def _part(part, show, box, look, ink):
     names, kinds = part_text(part)
-    top = box.y + (box.h - len(names) * NAME_LINE - len(kinds) * KIND_LINE) / 2
+    fact = part_fact(part, show)
+    tall = len(names) * NAME_LINE + len(kinds) * KIND_LINE
+    tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
+    top = box.y + (box.h - tall) / 2
     dash = ' stroke-dasharray="5 4"' if part.outside else ""
     icon = look["icons"].get(part.icon) if part.icon else None
     out = [
@@ -141,6 +151,12 @@ def _part(part, box, look, ink):
                 box.x + MARK_ROOM, top + index * KIND_LINE + 12, KIND_SIZE, 400, ink["quiet"], line
             )
         )
+    top += len(kinds) * KIND_LINE + FACT_GAP
+    known = any(f.name == show and f.value for f in part.facts)
+    for index, line in enumerate(fact):
+        y = top + index * FACT_LINE + 12
+        colour = ink["ink"] if known else ink["signal"]
+        out.append(_text(box.x + MARK_ROOM, y, FACT_SIZE, 600, colour, line))
     return "".join(out) + "</g>"
 
 
