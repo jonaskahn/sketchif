@@ -76,10 +76,11 @@ svg .been .line, svg .now .line { stroke: var(--signal); }
 svg .been .head, svg .now .head { fill: var(--signal); stroke: var(--signal); }
 svg .now .line { stroke-width: 3; }
 svg .part.now .box { stroke: var(--signal); stroke-width: 2.5; }
-svg .off .box { stroke: var(--signal); stroke-dasharray: 3 5; fill: var(--page); }
-svg .off .mark, svg .off text { opacity: .5; }
+svg .off .box { stroke: var(--signal); stroke-width: 3.5; stroke-dasharray: 3 5; }
+svg .off > *:not(.badge, .box) { opacity: .4; }
+svg.quiet .bridge:not(.lit) { opacity: 0; }
 svg .badge rect { fill: var(--signal); }
-svg .badge text { fill: var(--page); opacity: 1 !important; }
+svg .badge text { fill: var(--on); }
 #dot { fill: var(--signal); stroke: var(--page); stroke-width: 2; pointer-events: none; }
 
 @media (max-width: 900px) {

@@ -75,5 +75,5 @@ step that is slow in real life stays longer. No automatic step is shorter than t
 
 ## Places
 
-The script writes `places`. Leave it alone. When a user wants a box somewhere, write
+The script writes `places` and `sizes`. Leave them alone. When a user wants a box somewhere, write
 `"places": { "api": [240, 120, "you"] }`. The script then never moves that box.

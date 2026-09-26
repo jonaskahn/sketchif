@@ -11,7 +11,7 @@ import math
 from heapq import heappop, heappush
 from itertools import pairwise
 
-from .place import GROUP_PAD, KIND_SIZE, LABEL_SIZE, UNIT
+from .place import GROUP_PAD, LABEL_SIZE, UNIT, title_width
 from .text import width
 
 # Every price is ten times bigger than it reads, so all of them are whole numbers.
@@ -69,7 +69,7 @@ class _Board:
             for y in range(top, bottom + 1):
                 self.leave_room(self.room, left, right, y)
         for id_, border in borders.items():
-            self._border(border, width(drawing.groups[id_].name, KIND_SIZE))
+            self._border(border, title_width(drawing.groups[id_].name))
 
     def cell(self, x, y):
         return (y - self.top) * self.wide + x - self.left

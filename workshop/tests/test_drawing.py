@@ -71,7 +71,7 @@ class Words(unittest.TestCase):
         data = {
             "parts": {"a": "A", "b": "B"},
             "links": {"a > b": "a very long text for such a short arrow"},
-            "places": {"a": [0, 0, "you"], "b": [216, 0, "you"]},
+            "places": {"a": [0, 0, "you"], "b": [252, 0, "you"]},
         }
         drawing = build(data)
         sheet = compose(drawing)
@@ -102,8 +102,10 @@ class OneFact(unittest.TestCase):
         self.assertRegex(svg, f'fill="{PLAIN["day"]["signal"]}">Owner not known<')
 
     def test_a_long_fact_is_cut_after_two_lines(self):
-        svg = self.drawn({"Owner": "the team that looks after every small part of the shop"})[0]
-        self.assertEqual(len(re.findall(r'font-weight="600"[^>]*>[^<]+<', svg)), 3)
+        svg = self.drawn(
+            {"Owner": "the team that looks after every small part of the shop and all of its data"}
+        )[0]
+        self.assertEqual(len(re.findall(r'font-weight="600"[^>]*>[^<]+<', svg)), 2)
         self.assertIn("…<", svg)
 
     def test_a_fact_that_nobody_has(self):
@@ -138,6 +140,20 @@ class Svg(unittest.TestCase):
         svg = paint(drawing, compose(drawing), full_look({}))
         self.assertEqual(set(re.findall(r'data-part="([^"]+)"', svg)), set(data["parts"]))
         self.assertEqual(len(re.findall(r'class="link"', svg)), len(data["links"]))
+
+
+class Shapes(unittest.TestCase):
+    def test_a_group_inside_a_group_can_be_seen(self):
+        groups = {"out": "Outer", "in": {"name": "Inner", "in": "out"}}
+        drawing = build({"groups": groups, "parts": {"a": {"name": "A", "in": "in"}}})
+        svg = paint(drawing, compose(drawing), full_look({}))
+        fills = re.findall(r'class="group"><rect [^>]*fill="([^"]+)"', svg)
+        self.assertEqual(len(set(fills)), 2)
+
+    def test_the_words_on_a_dark_box_are_light(self):
+        drawing = build({"parts": {"a": {"name": "Orders", "is": "store"}}})
+        svg = paint(drawing, compose(drawing), full_look({}))
+        self.assertRegex(svg, f'fill="{PLAIN["day"]["page"]}">Orders<')
 
 
 class Look(unittest.TestCase):

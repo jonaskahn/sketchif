@@ -12,7 +12,6 @@ from itertools import pairwise, product
 from .place import (
     GROUP_PAD,
     GROUP_TITLE,
-    KIND_SIZE,
     LABEL_SIZE,
     UNIT,
     Box,
@@ -20,6 +19,7 @@ from .place import (
     keep,
     mean,
     part_size,
+    title_width,
     up,
 )
 from .text import width
@@ -117,7 +117,7 @@ class _Plan:
                         ties.append((a, b, words))
             rank, ties = _ranks(items, ties)
             rows, near = _rows(items, ties, rank)
-            title = width(drawing.groups[id_].name, KIND_SIZE) + 2 * GROUP_PAD if id_ else 0
+            title = title_width(drawing.groups[id_].name) + 2 * GROUP_PAD if id_ else 0
             self.scopes.append(
                 _Scope(id_, parts, inner, ties, rank, near, _untangle(rows, near), title)
             )

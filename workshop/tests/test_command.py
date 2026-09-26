@@ -32,7 +32,7 @@ class Command(unittest.TestCase):
     def test_the_page_is_its_own_source(self):
         shop = example("shop")
         data = self.data()
-        self.assertEqual({k: v for k, v in data.items() if k != "places"}, shop)
+        self.assertEqual({k: v for k, v in data.items() if k not in ("places", "sizes")}, shop)
         self.assertEqual(set(data["places"]), set(shop["parts"]))
 
     def test_a_change_keeps_every_place(self):
@@ -48,6 +48,18 @@ class Command(unittest.TestCase):
         after = self.data()["places"]
         self.assertEqual({id_: after[id_] for id_ in before}, before)
         self.assertIn("cache", after)
+
+    def test_a_page_from_before_the_boxes_grew_moves_apart_once(self):
+        shop = example("shop")
+        shop["places"] = {"app": [0, 0], "support": [0, 96], "api": [252, 48], "db": [444, 48]}
+        old = self.folder / "old.json"
+        old.write_text(json.dumps(shop))
+        self.page = self.folder / "old.html"
+        self.assertIn("moved apart once", self.run_(0, "make", str(old)))
+        before = self.data()["places"]
+        said = self.run_(0, "change", str(self.page), '{"title":"New"}')
+        self.assertNotIn("moved apart", said)
+        self.assertEqual(self.data()["places"], before)
 
     def test_a_bad_change_leaves_the_page_alone(self):
         before = self.page.read_text(encoding="utf-8")

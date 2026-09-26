@@ -4,6 +4,7 @@
 
 from html import escape
 
+from .measure import crossings
 from .place import (
     FACT_GAP,
     FACT_LINE,
@@ -15,25 +16,22 @@ from .place import (
     MARK_ROOM,
     NAME_LINE,
     NAME_SIZE,
+    SCREEN_BAR,
+    TITLE_SIZE,
     Box,
     part_fact,
     part_text,
 )
+from .shapes import body, filled, text
 from .text import wrap
 
-MARKS = {
-    "work": "M5 5h14v14h-14z",
-    "screen": "M3 4h18v13h-18z M9 19h6v2h-6z",
-    "door": "M4 3h16v18h-4v-14h-8v14h-4z",
-    "queue": "M4 5h3v14h-3z M9 5h3v14h-3z M14 7l6 5l-6 5z",
-    "store": "M4 5h16v4h-16z M4 10h16v4h-16z M4 15h16v4h-16z",
-    "person": "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0 -16z",
-}
+CORNER = 10
 
 
 def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
+    ground = _Ground(drawing, sheet, ink)
     frame = sheet.frame
     words, tall = _below(drawing, sheet, ink)
     frame = Box(frame.x, frame.y, frame.w, frame.h + tall)
@@ -43,14 +41,21 @@ def paint(drawing, sheet, look, colours=None):
         f'<title id="t">{escape(drawing.title)}</title><desc id="d">{escape(describe(drawing))}</desc>',
         f'<rect class="page" x="{frame.x}" y="{frame.y}" width="{frame.w}" height="{frame.h}" fill="{ink["page"]}"/>',
         '<g class="groups">',
-        *(_group(drawing.groups[id_], box, look, ink) for id_, box in sheet.borders.items()),
+        *(
+            _group(drawing.groups[id_], box, look, ink, ground)
+            for id_, box in sheet.borders.items()
+        ),
         '</g><g class="links">',
-        *(_link(drawing.links[k], line, look, ink) for k, line in sheet.lines.items()),
+        *(_link(drawing.links[k], line, look, ink, ground) for k, line in sheet.lines.items()),
+        *(_bridge(drawing, sheet, look, ink, ground, *one) for one in crossings(sheet.lines)),
         '</g><g class="labels">',
-        *(_label(drawing.links[k], box, ink, sheet.keys.get(k)) for k, box in sheet.labels.items()),
+        *(
+            _label(drawing.links[k], box, ink, ground, sheet.keys.get(k))
+            for k, box in sheet.labels.items()
+        ),
         '</g><g class="parts">',
         *(
-            _part(drawing.parts[id_], drawing.show, box, look, ink)
+            _part(drawing, drawing.parts[id_], box, look, ink, ground)
             for id_, box in sheet.boxes.items()
         ),
         f"</g>{words}</svg>",
@@ -70,6 +75,39 @@ def describe(drawing):
     )
 
 
+class _Ground:
+    """The colour behind a point. A group inside a group is light again, so both can be seen."""
+
+    def __init__(self, drawing, sheet, ink):
+        def depth(id_):
+            return 0 if id_ is None else 1 + depth(drawing.groups[id_].group)
+
+        self.page = ink["page"]
+        self.fill = {id_: ink["zone"] if depth(id_) % 2 else ink["page"] for id_ in sheet.borders}
+        self.areas = [(sheet.borders[id_], self.fill[id_]) for id_ in sorted(self.fill, key=depth)]
+
+    def at(self, x, y):
+        colour = self.page
+        for box, own in self.areas:
+            if box.x < x < box.right and box.y < y < box.bottom:
+                colour = own
+        return colour
+
+    def under(self, box, round_=3):
+        """A patch that hides a line and looks like the ground, also across a group's border."""
+        out = [_rect(box, self.page, round_)]
+        for area, own in self.areas:
+            x, y = max(box.x, area.x), max(box.y, area.y)
+            right, bottom = min(box.right, area.right), min(box.bottom, area.bottom)
+            if x < right and y < bottom:
+                out.append(_rect(Box(x, y, right - x, bottom - y), own))
+        return "".join(out)
+
+
+def _rect(box, fill, round_=0):
+    return f'<rect x="{box.x:g}" y="{box.y:g}" width="{box.w:g}" height="{box.h:g}" rx="{round_}" fill="{fill}"/>'
+
+
 def _below(drawing, sheet, ink):
     """The words that had no room on their arrow, and how much height they need."""
     if not sheet.keys:
@@ -80,23 +118,24 @@ def _below(drawing, sheet, ink):
         ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
         lines += wrap(f"{letter or ends}: {link.name}", LABEL_SIZE, sheet.frame.w - 72)
     x, y = sheet.frame.x + 36, sheet.frame.bottom
-    rows = [_text(x, y + i * 20, LABEL_SIZE, 400, ink["ink"], t) for i, t in enumerate(lines)]
+    rows = [text(x, y + i * 20, LABEL_SIZE, 400, ink["ink"], t) for i, t in enumerate(lines)]
     return f'<g class="below">{"".join(rows)}</g>', 20 * len(lines)
 
 
-def _group(group, box, look, ink):
+def _group(group, box, look, ink, ground):
+    x, y = box.x + GROUP_PAD, box.y + 13
     return (
-        f'<g class="group"><rect x="{box.x}" y="{box.y}" width="{box.w}" height="{box.h}" rx="{look["corner"] * 1.6:g}" '
-        f'fill="none" stroke="{ink["rim"]}" stroke-width="1.25"/><text x="{box.x + GROUP_PAD}" y="{box.y + 23}" '
-        f'font-size="{KIND_SIZE}" font-weight="600" fill="{ink["quiet"]}">{escape(group.name)}</text></g>'
+        f'<g class="group">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4))}'
+        f'<rect x="{x}" y="{y}" width="11" height="11" fill="{ink["ink"]}"/>'
+        + text(x + 19, y + 11, TITLE_SIZE, 700, ink["ink"], group.name)
+        + "</g>"
     )
 
 
-def _link(link, line, look, ink):
-    corner = min(look["corner"], 8)
+def _link(link, line, look, ink, ground):
     path = [f"M{line[0][0]} {line[0][1]}"]
     for before, here, after in zip(line, line[1:], line[2:], strict=False):
-        a, b = _toward(here, before, corner), _toward(here, after, corner)
+        a, b = _toward(here, before, CORNER), _toward(here, after, CORNER)
         path.append(f"L{a[0]:g} {a[1]:g}Q{here[0]} {here[1]} {b[0]:g} {b[1]:g}")
     tip, last = line[-1], line[-2]
     neck = _toward(tip, last, 9)
@@ -104,64 +143,81 @@ def _link(link, line, look, ink):
     dx, dy = (last[0] > tip[0]) - (last[0] < tip[0]), (last[1] > tip[1]) - (last[1] < tip[1])
     dash = "" if link.waits else ' stroke-dasharray="7 5"'
     head = f"M{tip[0]} {tip[1]}L{neck[0] + 5 * dy:g} {neck[1] + 5 * dx:g}L{neck[0] - 5 * dy:g} {neck[1] - 5 * dx:g}Z"
+    inside = ink["line"] if link.waits else ground.at(neck[0] + 3 * dx, neck[1] + 3 * dy)
     return (
         f'<g class="link" data-link="{escape(link.key)}"><path class="line" d="{"".join(path)}" fill="none" '
-        f'stroke="{ink["line"]}" stroke-width="{look["line"]}"{dash}/><path class="head" d="{head}" fill="{ink["line"] if link.waits else ink["page"]}" '
-        f'stroke="{ink["line"]}" stroke-width="{look["line"]}" stroke-linejoin="round"/></g>'
+        f'stroke="{ink["line"]}" stroke-width="{_thick(look):g}"{dash}/><path class="head" d="{head}" fill="{inside}" '
+        f'stroke="{ink["line"]}" stroke-width="1.5" stroke-linejoin="round"/></g>'
     )
 
 
-def _label(link, box, ink, letter=None):
-    ring = "" if letter is None else f' stroke="{ink["line"]}" stroke-width="1.5"'
+def _bridge(drawing, sheet, look, ink, ground, one, two, at):
+    """Where two arrows cross, the upright one goes over the flat one."""
+    x, y = at
+    over = one if _stands(sheet.lines[one], x, y) else two
+    gap = _thick(look) / 2 + 4
     return (
-        f'<g class="label" data-link="{escape(link.key)}"><rect x="{box.x}" y="{box.y}" width="{box.w}" height="{box.h}" '
-        f'rx="{4 if letter is None else 10}" fill="{ink["page"]}"{ring}/><text x="{box.x + box.w / 2:g}" y="{box.y + 14}" text-anchor="middle" '
-        f'font-size="{LABEL_SIZE}" fill="{ink["ink"]}">{escape(letter or link.name)}</text></g>'
+        f'<g class="bridge" data-link="{escape(over)}">{ground.under(Box(x - gap, y - 4, 2 * gap, 8), 0)}'
+        f'<path class="line" d="M{x} {y - 5}V{y + 5}" stroke="{ink["line"]}" stroke-width="{_thick(look):g}"/></g>'
     )
 
 
-def _part(part, show, box, look, ink):
+def _stands(line, x, y):
+    return any(
+        a[0] == b[0] == x and min(a[1], b[1]) < y < max(a[1], b[1])
+        for a, b in zip(line, line[1:], strict=False)
+    )
+
+
+def _thick(look):
+    return max(1, look["line"] * 0.875)
+
+
+def _label(link, box, ink, ground, letter=None):
+    x, y = box.middle
+    ring = f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{ink["page"]}" stroke="{ink["line"]}" stroke-width="1.5"/>'
+    return (
+        f'<g class="label" data-link="{escape(link.key)}">{ground.under(box)}{ring if letter else ""}'
+        + text(
+            x,
+            y + 4.5,
+            LABEL_SIZE,
+            700 if letter else 400,
+            ink["ink"],
+            letter or link.name,
+            "middle",
+        )
+        + "</g>"
+    )
+
+
+def _part(drawing, part, box, look, ink, ground):
     names, kinds = part_text(part)
-    fact = part_fact(part, show)
+    fact = part_fact(part, drawing.show)
+    bold, quiet = (ink["page"], ink["pale"]) if filled(part) else (ink["ink"], ink["quiet"])
     tall = len(names) * NAME_LINE + len(kinds) * KIND_LINE
     tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
-    top = box.y + (box.h - tall) / 2
-    dash = ' stroke-dasharray="5 4"' if part.outside else ""
-    icon = look["icons"].get(part.icon) if part.icon else None
+    bar = SCREEN_BAR if part.mark == "screen" and not part.outside else 0
+    x, y = box.x + MARK_ROOM, box.y + bar + (box.h - bar - tall) / 2
     out = [
-        f'<g class="part" data-part="{part.id}"><rect class="box" x="{box.x}" y="{box.y}" width="{box.w}" '
-        f'height="{box.h}" rx="{look["corner"]}" fill="{ink["box"]}" stroke="{ink["line"]}" '
-        f'stroke-width="{look["line"]}"{dash}/>',
-        f'<path class="mark" transform="translate({box.x + 14} {box.y + box.h / 2 - 11:g}) scale(.92)" '
-        + (
-            f'd="{icon}" fill="none" stroke="{ink["ink"]}" stroke-width="1.6" stroke-linecap="round" '
-            f'stroke-linejoin="round"/>'
-            if icon
-            else f'd="{MARKS[part.mark]}" fill="{ink["ink"]}"/>'
-        ),
+        f'<g class="part" data-part="{part.id}">',
+        body(part, box, look, ink, ground.at(*box.middle)),
     ]
-    for index, line in enumerate(names):
-        out.append(
-            _text(box.x + MARK_ROOM, top + index * NAME_LINE + 14, NAME_SIZE, 600, ink["ink"], line)
-        )
-    top += len(names) * NAME_LINE
-    for index, line in enumerate(kinds):
-        out.append(
-            _text(
-                box.x + MARK_ROOM, top + index * KIND_LINE + 12, KIND_SIZE, 400, ink["quiet"], line
-            )
-        )
-    top += len(kinds) * KIND_LINE + FACT_GAP
-    known = any(f.name == show and f.value for f in part.facts)
-    for index, line in enumerate(fact):
-        y = top + index * FACT_LINE + 12
-        colour = ink["ink"] if known else ink["signal"]
-        out.append(_text(box.x + MARK_ROOM, y, FACT_SIZE, 600, colour, line))
+    out += [
+        text(x, y + i * NAME_LINE + 14, NAME_SIZE, 700, bold, line) for i, line in enumerate(names)
+    ]
+    y += len(names) * NAME_LINE
+    out += [
+        text(x, y + i * KIND_LINE + 12, KIND_SIZE, 400, quiet, line) for i, line in enumerate(kinds)
+    ]
+    y += len(kinds) * KIND_LINE + FACT_GAP
+    known = any(f.name == drawing.show and f.value for f in part.facts)
+    gap = bold if filled(part) else ink["alarm"]
+    out += [
+        text(x, y + i * FACT_LINE + 12, FACT_SIZE, 600, bold if known else gap, line)
+        for i, line in enumerate(fact)
+    ]
     return "".join(out) + "</g>"
-
-
-def _text(x, y, size, weight, colour, line):
-    return f'<text x="{x}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{colour}">{escape(line)}</text>'
 
 
 def _toward(here, there, far):

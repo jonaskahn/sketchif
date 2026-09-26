@@ -9,28 +9,30 @@ module only makes sure that people can read it.
 import re
 
 PLAIN = {
-    "name": "paper",
+    "name": "red and black",
     "day": {
-        "page": "#FBF8F1",
+        "page": "#F6F0E4",
+        "zone": "#EAE1CF",
         "box": "#FFFFFF",
-        "ink": "#17140F",
-        "quiet": "#645D52",
-        "line": "#4A443B",
-        "rim": "#A39A8A",
-        "signal": "#C8281C",
+        "ink": "#141210",
+        "quiet": "#5A5248",
+        "line": "#3B352D",
+        "rim": "#141210",
+        "signal": "#D0021B",
     },
     "night": {
-        "page": "#15130F",
-        "box": "#211E19",
-        "ink": "#F4EFE5",
-        "quiet": "#ACA495",
-        "line": "#C9C1B2",
+        "page": "#12100E",
+        "zone": "#1E1B17",
+        "box": "#2A2620",
+        "ink": "#F6F0E4",
+        "quiet": "#B8AE9D",
+        "line": "#CFC6B6",
         "rim": "#6F675A",
-        "signal": "#FF6A55",
+        "signal": "#FF4B3A",
     },
     "font": "Inter, 'Helvetica Neue', Arial, sans-serif",
-    "corner": 10,
-    "line": 1.5,
+    "corner": 12,
+    "line": 2,
     "icons": {},
 }
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -41,6 +43,8 @@ RULES = (
     ("ink", "box", 4.5),
     ("quiet", "page", 4.5),
     ("quiet", "box", 4.5),
+    ("ink", "zone", 4.5),
+    ("quiet", "zone", 4.5),
     ("line", "page", 3),
     ("signal", "page", 3),
     ("signal", "box", 3),
@@ -48,16 +52,43 @@ RULES = (
 
 
 def full_look(look):
-    """The project's look, with the plain one behind it for everything that is missing."""
+    """The project's look with the plain one behind it, and the colours that follow from it."""
+    look = _merged(look)
+    for time in ("day", "night"):
+        look[time] = {**look[time], **_following(look[time])}
+    return look
+
+
+def _merged(look):
     done = {**PLAIN, **{k: v for k, v in look.items() if k in PLAIN}}
     for time in ("day", "night"):
-        done[time] = {**PLAIN[time], **(look.get(time) or {})}
+        own = look.get(time) or {}
+        done[time] = {**PLAIN[time], **own}
+        ends = str(own.get("page")), str(done[time]["ink"])
+        if "zone" not in own and all(map(HEX.match, ends)):
+            done[time]["zone"] = mix(*ends, 0.06)
     return done
+
+
+def _following(ink):
+    """`pale` is for quiet words on ink, `on` for words on the signal colour, and `alarm` for a
+    gap on a box."""
+    return {
+        "pale": mix(ink["page"], ink["ink"], 0.2),
+        "on": max((ink["page"], ink["ink"]), key=lambda one: contrast(one, ink["signal"])),
+        "alarm": ink["signal"] if contrast(ink["signal"], ink["box"]) >= 4.5 else ink["ink"],
+    }
+
+
+def mix(one, two, part):
+    """A colour between two others. With `part` 0 it's the first one."""
+    pairs = ((int(one[i : i + 2], 16), int(two[i : i + 2], 16)) for i in (1, 3, 5))
+    return "#" + "".join(f"{round(a + (b - a) * part):02X}" for a, b in pairs)
 
 
 def look_problems(look):
     """Why people couldn't read this look, or why it isn't safe to put in a page."""
-    look, found = full_look(look), []
+    look, found = _merged(look), []
     for time in ("day", "night"):
         colours = look[time]
         wrong = [

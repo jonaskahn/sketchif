@@ -7,7 +7,8 @@ A look is small JSON that you make for this project. There is no list to choose 
 1. The project's own style: a design file, theme file or stylesheet.
 2. The user's words, like "dark, for a big screen".
 3. A picture or website that the user shows.
-4. Nothing: leave `look` out. The plain look is used.
+4. Nothing: leave `look` out. The plain look is used: warm paper, black shapes, and red
+   only for what matters most.
 
 Write only what is different from the plain look:
 
@@ -21,9 +22,9 @@ Write only what is different from the plain look:
 }
 ```
 
-Colours: `page`, `box`, `ink` (names), `quiet` (kinds and notes), `line` (arrows and
-box borders), `rim` (group borders) and `signal` (the moving run, and parts that are
-off). The page can't load fonts, so end with a common one.
+Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark shapes),
+`quiet` (kinds and notes), `line` (arrows), `rim` (thin lines) and `signal` (the main run,
+and what stops it). The page can't load fonts, so end with a common one.
 
 The script refuses a look with weak contrast and says which pair is wrong.
 

@@ -9,15 +9,18 @@ new drawing.
 
 import math
 from dataclasses import dataclass
+from itertools import combinations
 
 from .text import width, wrap
 
 UNIT = 12
-NAME_SIZE, KIND_SIZE, LABEL_SIZE = 14, 12, 12
+NAME_SIZE, KIND_SIZE, LABEL_SIZE, TITLE_SIZE = 15, 12.5, 12.5, 14
 NAME_LINE, KIND_LINE = 18, 16
-MARK_ROOM, PAD = 44, 14
+TILE, MARK_ROOM, PAD, SCREEN_BAR = 48, 60, 14, 12
+MORE_ROOM = {"queue": 24, "person": 12}
 FACT_SIZE, FACT_LINE, FACT_GAP, FACT_LINES = 12, 16, 6, 2
-TEXT_LIMIT = 150
+TEXT_LIMIT, FACT_LIMIT = 150, 175
+SIZES = 2  # goes up when boxes get bigger, so that an old page can make room for them once
 GROUP_PAD, GROUP_TITLE = 24, 36
 
 
@@ -68,10 +71,10 @@ def part_fact(part, show):
     fact = next((f for f in part.facts if show and f.name == show), None)
     if not fact:
         return []
-    lines = wrap(fact.value or f"{fact.name} not known", FACT_SIZE, TEXT_LIMIT)
+    lines = wrap(fact.value or f"{fact.name} not known", FACT_SIZE, FACT_LIMIT)
     if len(lines) > FACT_LINES:
         last = lines[FACT_LINES - 1]
-        while width(f"{last}…", FACT_SIZE) > TEXT_LIMIT:
+        while width(f"{last}…", FACT_SIZE) > FACT_LIMIT:
             last = last[:-1].rstrip()
         lines = [*lines[: FACT_LINES - 1], f"{last}…"]
     return lines
@@ -88,7 +91,14 @@ def part_size(part, show=""):
     )
     tall = 2 * PAD + len(names) * NAME_LINE + len(kinds) * KIND_LINE
     tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
-    return up(max(144, MARK_ROOM + text + PAD), 24), up(max(72, tall), 24)
+    tall += SCREEN_BAR if part.mark == "screen" else 0
+    wide = MARK_ROOM + text + PAD + MORE_ROOM.get(part.mark, 0)
+    return up(max(168, wide), 24), up(max(72, tall), 24)
+
+
+def title_width(name):
+    """The room that a group's name needs, with the little square before it."""
+    return 19 + width(name, TITLE_SIZE)
 
 
 def group_boxes(drawing, boxes):
@@ -109,7 +119,7 @@ def group_boxes(drawing, boxes):
             max(b.right for b in inside) + GROUP_PAD,
             max(b.bottom for b in inside) + GROUP_PAD,
         )
-        title = up(width(drawing.groups[id_].name, KIND_SIZE) + 2 * GROUP_PAD, UNIT)
+        title = up(title_width(drawing.groups[id_].name) + 2 * GROUP_PAD, UNIT)
         found[id_] = Box(x, y, max(right - x, title), bottom - y)
         return found[id_]
 
@@ -131,9 +141,10 @@ def mean(values, otherwise):
 def keep(drawing, sizes):
     """Keep every saved place, and find a free spot for each new part."""
     boxes, late = {}, []
+    places = stretched(drawing, sizes)
     by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}
-    for id_ in sorted(drawing.places, key=lambda id_: id_ not in by_hand):
-        x, y = (round(v / UNIT) * UNIT for v in drawing.places[id_][:2])
+    for id_ in sorted(places, key=lambda id_: id_ not in by_hand):
+        x, y = places[id_]
         box = Box(x, y, *sizes[id_])
         if any(box.hits(other) for other in boxes.values()):
             late.append(id_)
@@ -145,6 +156,21 @@ def keep(drawing, sizes):
         waiting.remove(id_)
         boxes[id_] = _free_spot(drawing, id_, sizes[id_], boxes)
     return boxes
+
+
+def stretched(drawing, sizes):
+    """The saved places on the grid. A page from before the boxes grew is stretched once."""
+    factor = 1
+    while True:
+        places = {
+            id_: tuple(round(v * factor / UNIT) * UNIT for v in place[:2])
+            for id_, place in drawing.places.items()
+        }
+        boxes = [Box(*places[id_], *sizes[id_]) for id_ in places]
+        tight = any(a.grow(36).hits(b) for a, b in combinations(boxes, 2))
+        if not tight or drawing.sizes >= SIZES or factor > 3:
+            return places
+        factor += 0.125
 
 
 def _friends(drawing, id_):

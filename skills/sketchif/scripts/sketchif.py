@@ -26,6 +26,7 @@ from engine.compose import compose
 from engine.look import full_look, look_problems
 from engine.model import DrawingError, read
 from engine.paint import paint
+from engine.place import SIZES
 from engine.runs import walk
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
@@ -143,10 +144,13 @@ def _draw(drawing, out):
     if unsafe:
         return _fail(unsafe)
     sheet = compose(drawing)
+    now = {id_: [box.x, box.y] for id_, box in sheet.boxes.items()}
+    if drawing.sizes < SIZES and any(now[k] != at[:2] for k, at in drawing.places.items()):
+        print("The boxes are bigger now, so the old places moved apart once.")
     by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}
+    drawing.source["sizes"] = SIZES
     drawing.source["places"] = {
-        id_: [box.x, box.y, *(["you"] if id_ in by_hand else [])]
-        for id_, box in sheet.boxes.items()
+        id_: [*place, *(["you"] if id_ in by_hand else [])] for id_, place in now.items()
     }
     _save(out, to_page(drawing, sheet, full_look(drawing.look)))
     print(f"Saved {out}")

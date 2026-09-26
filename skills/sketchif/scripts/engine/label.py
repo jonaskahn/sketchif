@@ -8,7 +8,7 @@ A label sits on its own line, so nobody has to guess whose it is.
 from itertools import pairwise
 
 from .measure import length
-from .place import GROUP_PAD, KIND_SIZE, LABEL_SIZE, UNIT, Box
+from .place import GROUP_PAD, LABEL_SIZE, UNIT, Box, title_width
 from .text import width
 
 TALL, SIDE, TIP, CORNER = 20, 7, 16, 8
@@ -22,7 +22,7 @@ def put_labels(drawing, boxes, borders, lines, short=()):
     """
     solid = [box.grow(3) for box in boxes.values()]
     for id_, border in borders.items():
-        title = int(width(drawing.groups[id_].name, KIND_SIZE)) + 12
+        title = int(title_width(drawing.groups[id_].name)) + 12
         solid.append(Box(border.x + GROUP_PAD - 6, border.y + 8, title, 22))
     solid += [_tip(line) for line in lines.values()]
     pieces = {key: [_strip(a, b) for a, b in pairwise(line)] for key, line in lines.items()}

@@ -101,6 +101,7 @@
     const shapes = new Map(all("[data-part]").map((g) => [g.dataset.part, g]));
     const lines = new Map(all(".link").map((g) => [g.dataset.link, g]));
     const words = new Map(all(".label").map((g) => [g.dataset.link, g]));
+    const bridges = all(".bridge");
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
     const off = new Set();
     let chosen = null, run = null, clock = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
@@ -118,6 +119,12 @@
       for (const table of [lines, words]) {
         for (const [key, g] of table) g.classList.toggle("lit", Boolean(linkKeys?.has(key)));
       }
+      follows();
+    }
+
+    /** A bridge is a small piece of its arrow, so it always looks the same. */
+    function follows() {
+      for (const g of bridges) g.setAttribute("class", lines.get(g.dataset.link).getAttribute("class").replace("link", "bridge"));
     }
 
     function facts(table) {
@@ -326,6 +333,7 @@
       step.needs.forEach((id) => seen.add(id));
       if (step.link) used.add(step.link);
       light(seen, used);
+      follows();
       $("say").textContent = told(step, i);
       $("real").textContent = pace(step, i);
     }
@@ -453,7 +461,7 @@
       copy.querySelectorAll(".badge, #dot").forEach((node) => node.remove());
       copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label"].forEach((a) => node.removeAttribute(a)));
       const text = new XMLSerializer().serializeToString(copy);
-      return text.replace(/var\((--[a-z]+)\)/g, (_, key) => style.getPropertyValue(key).trim());
+      return text.replace(/var\((--[\w-]+)\)/g, (_, key) => style.getPropertyValue(key).trim());
     }
 
     for (const [id, g] of shapes) {
