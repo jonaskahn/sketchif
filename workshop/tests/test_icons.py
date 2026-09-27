@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+import contextlib
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine.picture import MOST, PNG, as_copy, copy_problem, why_not
+from sketchif import main
+
+START = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+SAIL = f'{START}<path d="M4 20L12 3l8 17z" fill="#0B6E4F"/></svg>'
+ALLOWED = {"from": "Harbor Pay press page", "rule": "Allowed in diagrams, unchanged"}
+
+
+def svg(inside):
+    return f"{START}{inside}</svg>".encode()
+
+
+class Safe(unittest.TestCase):
+    def test_plain_files_are_fine(self):
+        self.assertIsNone(why_not(SAIL.encode()))
+        self.assertIsNone(why_not(PNG + b"rest"))
+        self.assertIsNone(
+            why_not(svg('<defs><linearGradient id="a"/></defs><rect fill="url(#a)"/>'))
+        )
+
+    def test_code_and_outside_links_are_refused(self):
+        for inside in (
+            "<script>alert(1)</script>",
+            '<path onclick="alert(1)"/>',
+            '<image href="https://example.com/x.png"/>',
+            '<use href="https://example.com/x.svg#a"/>',
+            '<rect fill="url(https://example.com/x)"/>',
+            "<style>@import 'https://example.com/x.css'</style>",
+            "<foreignObject><p>hi</p></foreignObject>",
+            '<p xmlns="http://www.w3.org/1999/xhtml">hi</p>',
+        ):
+            self.assertTrue(why_not(svg(inside)), inside)
+
+    def test_big_broken_and_strange_files_are_refused(self):
+        self.assertIn("limit", why_not(b"x" * (MOST + 1)))
+        for data in (b"", b"<svg", b"<html></html>", b"GIF89a", b"<!DOCTYPE svg><svg/>"):
+            self.assertTrue(why_not(data), data)
+
+    def test_a_copy_is_checked_again(self):
+        self.assertIsNone(copy_problem(as_copy(SAIL.encode())))
+        for bad in ("https://example.com/x.svg", 'data:image/png;base64,AA"/><script>', None):
+            self.assertTrue(copy_problem(bad))
+        self.assertTrue(copy_problem(as_copy(svg("<script/>"))))
+
+
+class Command(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder)
+        (self.folder / "icons").mkdir()
+        self.icon = self.folder / "icons" / "harbor-pay.svg"
+        self.icon.write_text(SAIL)
+        self.data = self.folder / "pay.json"
+        self.page = self.folder / "pay.html"
+
+    def write(self, **icon):
+        icon = {"file": "icons/harbor-pay.svg", **icon}
+        look = {"icons": {"harbor-pay": icon}}
+        parts = {"pay": {"name": "Payments", "kind": "Harbor Pay", "icon": "harbor-pay"}}
+        self.data.write_text(json.dumps({"look": look, "parts": parts}))
+
+    def run_(self, answer, *words):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(main([str(word) for word in words]), answer, out.getvalue())
+        return out.getvalue()
+
+    def test_the_file_goes_into_the_page_unchanged(self):
+        self.write(**ALLOWED)
+        self.run_(0, "make", self.data)
+        self.assertIn(f'href="{as_copy(SAIL.encode())}"', self.page.read_text())
+
+    def test_where_it_comes_from_and_its_rule_are_needed(self):
+        self.write()
+        said = self.run_(1, "make", self.data)
+        self.assertIn('needs "from"', said)
+        self.assertIn('needs "rule"', said)
+
+    def test_an_unsafe_file_stops_the_command(self):
+        self.write(**ALLOWED)
+        self.icon.write_bytes(svg("<script/>"))
+        self.assertIn("<script>", self.run_(1, "make", self.data))
+        self.assertFalse(self.page.exists())
+
+    def test_nothing_outside_the_project_is_read(self):
+        self.write(**ALLOWED, file="../../etc/hostname")
+        self.assertIn("isn't there", self.run_(0, "make", self.data))
+
+    def test_a_missing_file_means_letters(self):
+        self.write(**ALLOWED)
+        self.icon.unlink()
+        self.assertIn("harbor-pay shows letters", self.run_(0, "make", self.data))
+        self.assertIn(">Hp</text>", self.page.read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

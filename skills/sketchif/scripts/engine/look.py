@@ -9,6 +9,8 @@ module only makes sure that people can read it.
 import math
 import re
 
+from .picture import copy_problem
+
 PLAIN = {
     "name": "red and black",
     "day": {
@@ -41,6 +43,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 FONT = re.compile(r"^[\w\s,'-]+$")
 ICON = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]+$")
 LETTERS = re.compile(r"^[^\W_]{1,3}$")
+NEEDED = {"from": "where the file comes from", "rule": "what its owner allows"}
 RULES = (
     ("ink", "page", 4.5),
     ("ink", "box", 4.5),
@@ -146,7 +149,7 @@ def look_problems(look):
     if look["colour"] not in ("role", "group"):
         found.append('"colour" is "role" or "group".')
     for name, icon in look["icons"].items():
-        why = _letter_problems(icon) if isinstance(icon, dict) else _icon_problems(icon)
+        why = _product_problems(icon) if isinstance(icon, dict) else _icon_problems(icon)
         found += [f'Icon "{name}" {one}' for one in why]
     return found
 
@@ -170,10 +173,15 @@ def _brightness(colour):
     return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
 
 
-def _letter_problems(icon):
-    if LETTERS.match(letters_of("ok", icon)):
-        return []
-    return ["may have one to three letters or numbers."]
+def _product_problems(icon):
+    found = []
+    if "file" in icon:
+        found += [f'needs "{name}": {why}.' for name, why in NEEDED.items() if not icon.get(name)]
+    if "copy" in icon and (why := copy_problem(icon["copy"])):
+        found.append(why)
+    if not LETTERS.match(letters_of("ok", icon)):
+        found.append("may have one to three letters or numbers.")
+    return found
 
 
 def _icon_problems(path):

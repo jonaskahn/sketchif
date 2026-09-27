@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from engine.change import change, piece
 from engine.check import notes, problems
 from engine.compose import compose
+from engine.icons import bring_icons
 from engine.look import full_look, look_problems
 from engine.model import DrawingError, read
 from engine.paint import paint
@@ -64,7 +65,7 @@ def main(words=None):
 
 def _make(asked):
     out = asked.out or asked.file.with_suffix(".html")
-    return _draw(read(_text(asked.file)), out)
+    return _draw(_open(asked.file), out)
 
 
 def _show(asked):
@@ -86,7 +87,7 @@ def _change(asked):
         )
     before = read(_text(asked.file))
     data, said = change(before.source, patch)
-    after = read(json.dumps(data))
+    after = _open(asked.file, json.dumps(data))
     if not said:
         print("Nothing changed.")
         return 0
@@ -114,12 +115,12 @@ def _without(asked):
 
 
 def _check(asked):
-    drawing = read(_text(asked.file))
+    drawing = _open(asked.file)
     return _report(drawing, compose(drawing))
 
 
 def _export(asked):
-    drawing = read(_text(asked.file))
+    drawing = _open(asked.file)
     out = asked.out or asked.file.with_suffix(f".{ENDINGS[asked.format]}")
     if asked.format == "json":
         text = json.dumps(drawing.source, ensure_ascii=False, indent=2) + "\n"
@@ -166,6 +167,14 @@ def _report(drawing, sheet):
     for line in notes(drawing, sheet):
         print(line)
     return 1 if found else 0
+
+
+def _open(path, text=None):
+    """The drawing with its icon files. They lie beside the data, or where the command runs."""
+    drawing = read(text or _text(path))
+    for line in bring_icons(drawing, (path.resolve().parent, Path.cwd())):
+        print(line)
+    return drawing
 
 
 def _text(path):

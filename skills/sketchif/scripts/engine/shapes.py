@@ -68,6 +68,11 @@ def body(part, part_group, box, look, ink, ground):
 def mark(part, x, y, look, colour):
     """The icon of the look around this middle, or else the sign of the role."""
     icon = look["icons"].get(part.icon)
+    if isinstance(icon, dict) and "copy" in icon:
+        return (
+            f'<rect class="plate" x="{x - 18:g}" y="{y - 18:g}" width="36" height="36" rx="8" fill="#FFFFFF"/>'
+            f'<image x="{x - 14:g}" y="{y - 14:g}" width="28" height="28" href="{escape(icon["copy"])}"/>'
+        )
     if isinstance(icon, dict):
         letters = letters_of(part.icon, icon)
         size = 21 if len(letters) < 3 else 16
