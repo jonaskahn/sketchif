@@ -4,6 +4,7 @@
 
 from html import escape
 
+from .look import letters_of
 from .place import SCREEN_BAR, TILE
 
 GLYPHS = {
@@ -64,9 +65,19 @@ def body(part, part_group, box, look, ink, ground):
     return "".join(out) + mark(part, x + TILE / 2, y + top / 2 + h / 2, look, glyph)
 
 
-def mark(part, x, y, look, colour, size=1):
-    """The sign of a role, or the icon of the look, around this middle."""
-    path = look["icons"].get(part.icon) or GLYPHS[part.mark]
+def mark(part, x, y, look, colour):
+    """The icon of the look around this middle, or else the sign of the role."""
+    icon = look["icons"].get(part.icon)
+    if isinstance(icon, dict):
+        letters = letters_of(part.icon, icon)
+        size = 21 if len(letters) < 3 else 16
+        return text(x, y + 1, size, 800, colour, letters, "middle") + _line_icon(
+            GLYPHS[part.mark], x, y + 18, colour, 0.62
+        )
+    return _line_icon(icon or GLYPHS[part.mark], x, y, colour, 1)
+
+
+def _line_icon(path, x, y, colour, size):
     return (
         f'<path class="mark" transform="translate({x - 12 * size:g} {y - 12 * size:g}) scale({size})" d="{path}" '
         f'fill="none" stroke="{colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'

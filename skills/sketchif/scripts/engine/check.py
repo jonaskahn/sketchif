@@ -4,7 +4,7 @@
 
 from itertools import combinations, pairwise
 
-from .look import look_problems
+from .look import letters_of, look_problems
 from .measure import crossings
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
 from .runs import open_questions, touches
@@ -18,7 +18,20 @@ def problems(drawing, sheet):
         *_lines(drawing, sheet),
         *_labels(drawing, sheet),
         *look_problems(drawing.look),
+        *_same_letters(drawing),
     ]
+
+
+def _same_letters(drawing):
+    owner, found = {}, []
+    icons = drawing.look.get("icons") or {}
+    for name in dict.fromkeys(p.icon for p in drawing.parts.values()):
+        if isinstance(icons.get(name), dict):
+            letters = letters_of(name, icons[name])
+            if letters in owner:
+                found.append(f'"{owner[letters]}" and "{name}" both show {letters}. Change one.')
+            owner[letters] = name
+    return found
 
 
 def notes(drawing, sheet):
@@ -33,6 +46,10 @@ def notes(drawing, sheet):
         found.append(f"Too long for their arrow, so they stand below: {_short(moved)}.")
     if drawing.show and not any(part_fact(p, drawing.show) for p in drawing.parts.values()):
         found.append(f'Every box should show "{drawing.show}", but no part has that fact.')
+    icons = drawing.look.get("icons") or {}
+    strange = dict.fromkeys(p.icon for p in drawing.parts.values() if p.icon not in (None, *icons))
+    if strange:
+        found.append(f"Icons that nobody added yet: {_short(list(strange))}.")
     facts = [
         (owner, f)
         for owner in (*drawing.parts.values(), *drawing.links.values())

@@ -8,7 +8,7 @@ from itertools import pairwise
 
 from engine.check import notes, problems
 from engine.compose import LONGEST_GAP, compose
-from engine.look import PLAIN, contrast, full_look
+from engine.look import PLAIN, contrast, full_look, letters_of
 from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
@@ -154,6 +154,32 @@ class Shapes(unittest.TestCase):
         drawing = build({"parts": {"a": {"name": "Orders", "is": "store"}}})
         svg = paint(drawing, compose(drawing), full_look({}))
         self.assertRegex(svg, f'fill="{PLAIN["day"]["page"]}">Orders<')
+
+
+class Letters(unittest.TestCase):
+    def drawn(self, **icons):
+        parts = {name: {"name": name, "icon": name} for name in icons}
+        drawing = build({"parts": parts, "look": {"icons": icons}})
+        sheet = compose(drawing)
+        return paint(drawing, sheet, full_look(drawing.look)), problems(drawing, sheet)
+
+    def test_a_product_gets_its_letters_and_keeps_its_role(self):
+        svg, found = self.drawn(redis={"letters": "Re"})
+        self.assertEqual(found, [])
+        self.assertIn(">Re</text>", svg)
+        self.assertIn('class="mark"', svg)
+
+    def test_no_letters_yet_means_the_start_of_the_name(self):
+        self.assertEqual(letters_of("spring-boot", {}), "Sb")
+        self.assertEqual(letters_of("kafka", {}), "Ka")
+
+    def test_the_same_letters_for_two_products(self):
+        found = self.drawn(redis={"letters": "Re"}, react={"letters": "Re"})[1]
+        self.assertEqual(found, ['"redis" and "react" both show Re. Change one.'])
+
+    def test_letters_are_only_letters(self):
+        self.assertTrue(self.drawn(x={"letters": "<b>"})[1])
+        self.assertTrue(self.drawn(x={"letters": "Long"})[1])
 
 
 class Look(unittest.TestCase):

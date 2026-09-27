@@ -40,6 +40,7 @@ PLAIN = {
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 FONT = re.compile(r"^[\w\s,'-]+$")
 ICON = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]+$")
+LETTERS = re.compile(r"^[^\W_]{1,3}$")
 RULES = (
     ("ink", "page", 4.5),
     ("ink", "box", 4.5),
@@ -144,9 +145,17 @@ def look_problems(look):
             found.append(f'"{name}" must be a number from 0 to {top}.')
     if look["colour"] not in ("role", "group"):
         found.append('"colour" is "role" or "group".')
-    for name, path in look["icons"].items():
-        found += [f'Icon "{name}" {why}' for why in _icon_problems(path)]
+    for name, icon in look["icons"].items():
+        why = _letter_problems(icon) if isinstance(icon, dict) else _icon_problems(icon)
+        found += [f'Icon "{name}" {one}' for one in why]
     return found
+
+
+def letters_of(name, icon):
+    """The letters that stand for a product: its own ones, or the start of its name."""
+    words = re.findall(r"[^\W_]+", name) or ["?"]
+    short = "".join(word[0] for word in words[:3]) if len(words) > 1 else words[0][:2]
+    return str(icon.get("letters") or short.capitalize())
 
 
 def contrast(one, two):
@@ -159,6 +168,12 @@ def _brightness(colour):
     parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
     parts = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
     return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+
+def _letter_problems(icon):
+    if LETTERS.match(letters_of("ok", icon)):
+        return []
+    return ["may have one to three letters or numbers."]
 
 
 def _icon_problems(path):
