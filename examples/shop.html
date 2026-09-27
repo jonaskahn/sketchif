@@ -46,6 +46,7 @@ main { display: flex; gap: 28px; align-items: flex-start; }
 #panel dt { font-size: 14px; color: var(--quiet); }
 #panel dd { font-weight: 600; overflow-wrap: anywhere; }
 #panel dd small { display: block; font-size: 13px; font-weight: 400; color: var(--quiet); }
+#panel .note { font-size: 13px; }
 #panel .unknown { font-weight: 400; font-style: italic; }
 #panel ul { list-style: none; display: grid; gap: 6px; }
 #panel li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -280,6 +281,12 @@ svg .badge text { fill: var(--on); }
       }));
     }
 
+    function iconNote(part) {
+      const icon = source.look?.icons?.[part.icon];
+      if (!icon?.copy) return null;
+      return make("p", { className: "note", textContent: `Icon from ${icon.from}. ${icon.rule}${icon.read ? `, read ${icon.read}` : ""}.` });
+    }
+
     function touching(id) {
       const out = [...links.values()].filter((link) => link.start === id);
       const into = [...links.values()].filter((link) => link.end === id);
@@ -328,6 +335,7 @@ svg .badge text { fill: var(--on); }
           make("h2", { textContent: part.name }),
           part.kind || part.outside ? make("p", { className: "kind", textContent: [part.kind, part.outside && "outside our control"].filter(Boolean).join(", ") }) : null,
           facts(part.facts),
+          iconNote(part),
           ...touching(part.id),
           make("div", { className: "row" },
             press("Follow forwards", () => follow("out")), press("Follow back", () => follow("in"))),

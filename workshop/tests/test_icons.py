@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 from engine.picture import MOST, PNG, as_copy, copy_problem, why_not
+from formats.page import data_of
 from sketchif import main
 
 START = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
@@ -95,6 +96,37 @@ class Command(unittest.TestCase):
     def test_nothing_outside_the_project_is_read(self):
         self.write(**ALLOWED, file="../../etc/hostname")
         self.assertIn("isn't there", self.run_(0, "make", self.data))
+
+    def test_the_page_keeps_its_icon_on_a_computer_without_the_file(self):
+        self.write(**ALLOWED)
+        self.run_(0, "make", self.data)
+        shutil.rmtree(self.folder / "icons")
+        self.run_(0, "change", self.page, '{"title": "New"}')
+        page = self.page.read_text()
+        self.assertIn(f'href="{as_copy(SAIL.encode())}"', page)
+        self.assertEqual(
+            json.loads(data_of(page))["look"]["icons"]["harbor-pay"]["from"], ALLOWED["from"]
+        )
+
+    def test_a_copy_that_somebody_changed_is_refused(self):
+        self.write(**ALLOWED)
+        self.run_(0, "make", self.data)
+        self.icon.unlink()
+        bad = as_copy(svg("<script/>"))
+        self.page.write_text(self.page.read_text().replace(as_copy(SAIL.encode()), bad))
+        self.assertIn("<script>", self.run_(1, "change", self.page, '{"title": "New"}'))
+
+    def test_the_project_remembers_a_product(self):
+        self.write(**ALLOWED)
+        data = json.loads(self.data.read_text())
+        icon = data.pop("look")["icons"]["harbor-pay"]
+        self.data.write_text(json.dumps(data))
+        self.assertIn("nobody added yet: harbor-pay", self.run_(0, "make", self.data))
+        (self.folder / "icons" / "icons.json").write_text(
+            json.dumps({"icons": {"harbor-pay": icon}})
+        )
+        self.assertNotIn("nobody added", self.run_(0, "make", self.data))
+        self.assertIn("<image", self.page.read_text())
 
     def test_a_missing_file_means_letters(self):
         self.write(**ALLOWED)

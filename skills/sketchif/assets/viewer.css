@@ -37,6 +37,7 @@ main { display: flex; gap: 28px; align-items: flex-start; }
 #panel dt { font-size: 14px; color: var(--quiet); }
 #panel dd { font-weight: 600; overflow-wrap: anywhere; }
 #panel dd small { display: block; font-size: 13px; font-weight: 400; color: var(--quiet); }
+#panel .note { font-size: 13px; }
 #panel .unknown { font-weight: 400; font-style: italic; }
 #panel ul { list-style: none; display: grid; gap: 6px; }
 #panel li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

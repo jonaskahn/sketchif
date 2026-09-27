@@ -141,6 +141,12 @@
       }));
     }
 
+    function iconNote(part) {
+      const icon = source.look?.icons?.[part.icon];
+      if (!icon?.copy) return null;
+      return make("p", { className: "note", textContent: `Icon from ${icon.from}. ${icon.rule}${icon.read ? `, read ${icon.read}` : ""}.` });
+    }
+
     function touching(id) {
       const out = [...links.values()].filter((link) => link.start === id);
       const into = [...links.values()].filter((link) => link.end === id);
@@ -189,6 +195,7 @@
           make("h2", { textContent: part.name }),
           part.kind || part.outside ? make("p", { className: "kind", textContent: [part.kind, part.outside && "outside our control"].filter(Boolean).join(", ") }) : null,
           facts(part.facts),
+          iconNote(part),
           ...touching(part.id),
           make("div", { className: "row" },
             press("Follow forwards", () => follow("out")), press("Follow back", () => follow("in"))),
