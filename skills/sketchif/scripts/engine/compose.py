@@ -15,10 +15,10 @@ from .label import put_labels
 from .measure import unrest
 from .place import GROUP_TITLE, UNIT, Box, group_boxes
 from .route import draw_lines
-from .runs import touches
+from .runs import numbers, touches
 
 MARGIN = 36
-ROOMS, DRAFTS, FINALS = 3, 4, 2
+ROOMS, TRIES, DRAFTS, FINALS = 2, 3, 6, 3
 LONGEST_GAP = 4
 LOST = 1000
 TURNED = 4
@@ -55,11 +55,11 @@ def compose(drawing):
     """The calmest drawing that shows every arrow."""
     if drawing.places:
         [boxes] = arrangements(drawing)
-        return _with_letters(drawing, _fill(drawing, boxes, ROOMS)[1])
+        return _with_letters(drawing, _fill(drawing, boxes, TRIES)[1])
     best = None
     for room in range(ROOMS):
         for boxes in _promising(drawing, room):
-            now = _tighter(drawing, *_fill(drawing, boxes, ROOMS - room))
+            now = _tighter(drawing, *_fill(drawing, boxes, TRIES - room))
             if best is None or _score(*now) < _score(*best):
                 best = now
         if not best[0]:
@@ -83,7 +83,7 @@ def _score(missing, sheet):
 
 def _fill(drawing, boxes, tries):
     """Arrows and labels for these boxes: (how much is missing, sheet)."""
-    borders, first, best = group_boxes(drawing, boxes), set(), None
+    borders, first, best = group_boxes(drawing, boxes), set(numbers(drawing)), None
     for _ in range(tries):
         lines = draw_lines(drawing, boxes, borders, first)
         sheet = Sheet(boxes, borders, lines, put_labels(drawing, boxes, borders, lines))
@@ -99,7 +99,12 @@ def _fill(drawing, boxes, tries):
 
 
 def _silent(drawing, sheet):
-    return [k for k in sheet.lines if drawing.links[k].name and k not in sheet.labels]
+    steps = numbers(drawing)
+    return [
+        key
+        for key in sheet.lines
+        if (drawing.links[key].name or key in steps) and key not in sheet.labels
+    ]
 
 
 def _with_letters(drawing, sheet):
@@ -108,7 +113,7 @@ def _with_letters(drawing, sheet):
     while more := [key for key in _silent(drawing, sheet) if key not in short]:
         short += more
         sheet.labels = put_labels(drawing, sheet.boxes, sheet.borders, sheet.lines, short)
-    seen = [key for key in short if key in sheet.labels]
+    seen = [key for key in short if key in sheet.labels and drawing.links[key].name]
     sheet.keys = {key: "" for key in short} | {
         key: ascii_uppercase[i % 26] * (i // 26 + 1) for i, key in enumerate(seen)
     }
@@ -126,7 +131,7 @@ def _facing_right(drawing, missing, sheet):
         return sheet
     wide = max(box.right for box in sheet.boxes.values())
     turned = {id_: Box(wide - b.right, b.y, b.w, b.h) for id_, b in sheet.boxes.items()}
-    lost, other = _tighter(drawing, *_fill(drawing, turned, ROOMS))
+    lost, other = _tighter(drawing, *_fill(drawing, turned, TRIES))
     return other if _score(lost, other) <= _score(missing, sheet) + TURNED else sheet
 
 

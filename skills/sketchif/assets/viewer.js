@@ -277,6 +277,7 @@
     function pick(id) {
       halt();
       run = runs.get(id);
+      svg.classList.toggle("other", id !== runs.keys().next().value);
       walked = walk(run, off);
       clock = 0; index = -1;
       $("runs").value = id;

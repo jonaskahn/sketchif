@@ -7,7 +7,7 @@ from itertools import combinations, pairwise
 from .look import letters_of, look_problems
 from .measure import crossings
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
-from .runs import open_questions, touches
+from .runs import numbers, open_questions, touches
 from .text import width
 
 
@@ -42,7 +42,7 @@ def notes(drawing, sheet):
             "One arrow crosses another." if crossed == 1 else f"Arrows cross in {crossed} places."
         )
     if sheet.keys:
-        moved = [drawing.links[key].name for key in sheet.keys]
+        moved = [drawing.links[key].name or key for key in sheet.keys]
         found.append(f"Too long for their arrow, so they stand below: {_short(moved)}.")
     if drawing.show and not any(part_fact(p, drawing.show) for p in drawing.parts.values()):
         found.append(f'Every box should show "{drawing.show}", but no part has that fact.')
@@ -137,7 +137,10 @@ def _labels(drawing, sheet):
     found = [
         f'The words on "{key}" are nowhere.'
         for key, link in drawing.links.items()
-        if link.name and key in sheet.lines and key not in sheet.labels and key not in sheet.keys
+        if (link.name or key in numbers(drawing))
+        and key in sheet.lines
+        and key not in sheet.labels
+        and key not in sheet.keys
     ]
     for key, box in sheet.labels.items():
         for other, line in sheet.lines.items():

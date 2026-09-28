@@ -8,17 +8,17 @@ A label sits on its own line, so nobody has to guess whose it is.
 from itertools import pairwise
 
 from .measure import length
-from .place import GROUP_PAD, LABEL_SIZE, UNIT, Box, title_width
-from .text import width
+from .place import GROUP_PAD, NUMBER, UNIT, Box, label_width, title_width
+from .runs import numbers
 
-TALL, SIDE, TIP, CORNER = 20, 7, 16, 8
+TALL, TIP, CORNER = 20, 16, 8
 LETTER = 24
 
 
 def put_labels(drawing, boxes, borders, lines, short=()):
     """Find a free spot for every label: {link key: Box}. No free spot: the label is left out.
 
-    A link in `short` shows only one letter.
+    A link in `short` shows only one letter. Numbers of the main run stand before the words.
     """
     solid = [box.grow(3) for box in boxes.values()]
     for id_, border in borders.items():
@@ -27,10 +27,13 @@ def put_labels(drawing, boxes, borders, lines, short=()):
     solid += [_tip(line) for line in lines.values()]
     pieces = {key: [_strip(a, b) for a, b in pairwise(line)] for key, line in lines.items()}
     rims = [strip for b in borders.values() for strip in _rim(b)]
-    free = {}
+    free, steps = {}, numbers(drawing)
     for key, line in lines.items():
-        if name := drawing.links[key].name:
-            wide = LETTER if key in short else label_width(name)
+        count = len(steps.get(key, ()))
+        wide = (
+            LETTER + NUMBER * count if key in short else label_width(drawing.links[key].name, count)
+        )
+        if wide:
             others = [strip for owner in pieces if owner != key for strip in pieces[owner]]
             free[key] = _free(line, wide, solid + others, rims)
     order, best = sorted(free, key=lambda key: len(free[key])), {}
@@ -48,11 +51,6 @@ def put_labels(drawing, boxes, borders, lines, short=()):
             break
         order = missed + [key for key in order if key in spots]
     return best
-
-
-def label_width(name):
-    """The room that the words on an arrow take."""
-    return int(width(name, LABEL_SIZE)) + 2 * SIDE
 
 
 def _strip(a, b):

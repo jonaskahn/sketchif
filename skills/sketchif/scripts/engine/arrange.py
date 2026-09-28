@@ -6,28 +6,29 @@ Nobody can know the best picture before the arrows are there. So this module mak
 good ones, with the most promising first, and `compose.py` draws them and measures.
 """
 
+import math
 from dataclasses import dataclass
 from itertools import pairwise, product
 
 from .place import (
     GROUP_PAD,
     GROUP_TITLE,
-    LABEL_SIZE,
     UNIT,
     Box,
     borders_ok,
     keep,
+    label_width,
     mean,
     part_size,
     title_width,
     up,
 )
-from .text import width
+from .runs import numbers
 
 FLOWS = ("right", "down")
 MOST_FREE_GROUPS = 5
 SWAPS = 600
-ROUNDS, FEW_ROUNDS, MANY = 8, 3, 25
+ROUNDS, FEW_ROUNDS, SOME, MANY = 8, 3, 20, 25
 # What makes a picture hard to read. In `measure.py`, a crossing counts as 4.
 PAGE, TANGLE, BLOCKED, BENT, UNTIDY = 8, 3, 2, 0.5, 0.15
 ENOUGH, NEARLY = 0.05, 48
@@ -44,7 +45,7 @@ def arrangements(drawing, room=0, most=4):
     if any(id_ in drawing.places for id_ in sizes):
         return [keep(drawing, sizes)]
     plan = _Plan(drawing, sizes, room)
-    most = most if len(sizes) <= MANY else min(most, 2)
+    most = min(most, 6 if len(sizes) <= SOME else 4 if len(sizes) <= MANY else 2)
     outer = [scope.id for scope in reversed(plan.scopes)][:MOST_FREE_GROUPS]
     ways = product(FLOWS, repeat=len(outer))
     tries = [plan.lay(dict(zip(outer, way, strict=True))) for way in ways]
@@ -83,10 +84,11 @@ class _Plan:
     def __init__(self, drawing, sizes, room):
         self.drawing, self.sizes, self.room = drawing, sizes, room
         self.links = [(link.start, link.end) for link in drawing.links.values()]
-        self.words = {}
+        steps, self.words = numbers(drawing), {}
         for link in drawing.links.values():
             ends = frozenset((link.start, link.end))
-            self.words[ends] = max(self.words.get(ends, 0), width(link.name, LABEL_SIZE))
+            words = label_width(link.name, len(steps.get(link.key, ())))
+            self.words[ends] = max(self.words.get(ends, 0), words)
         self.parent = {g.id: g.group for g in drawing.groups.values()}
         self.scopes = []
         home = {p.id: p.group for p in drawing.parts.values()}
@@ -99,7 +101,11 @@ class _Plan:
             return [*above, None]
 
         chains = [
-            (chain(link.start), chain(link.end), width(link.name, LABEL_SIZE))
+            (
+                chain(link.start),
+                chain(link.end),
+                label_width(link.name, len(steps.get(link.key, ()))),
+            )
             for link in drawing.links.values()
         ]
 
@@ -214,7 +220,8 @@ class _Plan:
                 tangles = self._tangles(boxes, parts)
             if better + tangles <= 0:
                 continue
-            if better + tangles - self._tangles(after, parts) > 0 and self._clear(after, change):
+            limit = better + tangles
+            if self._tangles(after, parts, limit) < limit and self._clear(after, change):
                 return after
         return boxes
 
@@ -290,9 +297,12 @@ class _Plan:
         rows = len({b[0] + b[2] for b in every}) + len({b[1] + b[3] for b in every})
         return PAGE * page_size(wide, high) + UNTIDY * rows
 
-    def _tangles(self, boxes, moved):
-        """Crossings, and lines through a box. Only the ones that have to do with `moved`."""
-        spots = {id_: box.middle for id_, box in boxes.items()}
+    def _tangles(self, boxes, moved, limit=math.inf):
+        """Crossings, and lines through a box. Only the ones that have to do with `moved`.
+
+        It stops counting at `limit`.
+        """
+        spots = {id_: (b.x + b.w / 2, b.y + b.h / 2) for id_, b in boxes.items()}
         mine, others = [], []
         for a, b in self.links:
             (ax, ay), (bx, by) = spots[a], spots[b]
@@ -303,6 +313,8 @@ class _Plan:
         around = [(id_, b.x, b.y, b.x + b.w, b.y + b.h) for id_, b in boxes.items()]
         total = 0
         for i, (a, b, ax, ay, bx, by, left, right, top, bottom) in enumerate(mine):
+            if total >= limit:
+                return total
             for table in (others, mine[:i]):
                 for c, d, cx, cy, dx, dy, low_x, high_x, low_y, high_y in table:
                     if (

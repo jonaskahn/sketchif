@@ -67,6 +67,9 @@ for an answer, as with an email or an event. The arrow is then dashed.
 | `without` | For each part: `"stop"`, `"stop: why"` or `"go on: what is different"` |
 | `seconds` | How long this step stays on the screen |
 
+The first run is the main one. The map always shows it, as a thick red line with the step
+numbers. So put the run that answers the question first.
+
 On the run itself: `seconds` for the whole run, `start` is `click` (default) or `auto`,
 and `repeat` is `true` or `false`.
 

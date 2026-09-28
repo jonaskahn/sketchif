@@ -16,12 +16,14 @@ from .place import (
     MARK_ROOM,
     NAME_LINE,
     NAME_SIZE,
+    NUMBER,
     SCREEN_BAR,
     TITLE_SIZE,
     Box,
     part_fact,
     part_text,
 )
+from .runs import numbers
 from .shapes import body, filled, text
 from .text import wrap
 
@@ -31,7 +33,8 @@ CORNER = 10
 def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
-    ground = _Ground(drawing, sheet, ink)
+    ground, steps = _Ground(drawing, sheet, ink), numbers(drawing)
+    pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     frame = sheet.frame
     words, tall = _below(drawing, sheet, ink)
     frame = Box(frame.x, frame.y, frame.w, frame.h + tall)
@@ -46,11 +49,14 @@ def paint(drawing, sheet, look, colours=None):
             for id_, box in sheet.borders.items()
         ),
         '</g><g class="links">',
-        *(_link(drawing.links[k], line, look, ink, ground) for k, line in sheet.lines.items()),
-        *(_bridge(drawing, sheet, look, ink, ground, *one) for one in crossings(sheet.lines)),
+        *(
+            _link(drawing.links[k], sheet.lines[k], pens[k], ground, k in steps)
+            for k in sorted(sheet.lines, key=lambda k: k in steps)
+        ),
+        *(_bridge(sheet, pens, steps, ground, *one) for one in crossings(sheet.lines)),
         '</g><g class="labels">',
         *(
-            _label(drawing.links[k], box, ink, ground, sheet.keys.get(k))
+            _label(drawing.links[k], box, ink, ground, sheet.keys.get(k), steps.get(k, ()))
             for k, box in sheet.labels.items()
         ),
         '</g><g class="parts">',
@@ -118,10 +124,14 @@ def _below(drawing, sheet, ink):
     if not sheet.keys:
         return "", 0
     lines = []
+    steps = numbers(drawing)
     for key, letter in sheet.keys.items():
         link = drawing.links[key]
         ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
-        lines += wrap(f"{letter or ends}: {link.name}", LABEL_SIZE, sheet.frame.w - 72)
+        lost = [] if key in sheet.labels else [f"step {n}" for n in steps.get(key, ())]
+        words = ", ".join(filter(None, (link.name, *lost)))
+        if words:
+            lines += wrap(f"{letter or ends}: {words}", LABEL_SIZE, sheet.frame.w - 72)
     x, y = sheet.frame.x + 36, sheet.frame.bottom
     rows = [text(x, y + i * 20, LABEL_SIZE, 400, ink["ink"], t) for i, t in enumerate(lines)]
     return f'<g class="below">{"".join(rows)}</g>', 20 * len(lines)
@@ -137,33 +147,46 @@ def _group(group, box, look, ink, ground):
     )
 
 
-def _link(link, line, look, ink, ground):
+def _pen(look, ink, main):
+    """Colour, width and arrow size. The main run is thick and in the signal colour."""
+    if main:
+        return ink["signal"], look["line"] * 1.75, 11
+    return ink["line"], max(1, look["line"] * 0.875), 9
+
+
+def _link(link, line, pen, ground, main):
+    colour, wide, far = pen
     path = [f"M{line[0][0]} {line[0][1]}"]
     for before, here, after in zip(line, line[1:], line[2:], strict=False):
         a, b = _toward(here, before, CORNER), _toward(here, after, CORNER)
         path.append(f"L{a[0]:g} {a[1]:g}Q{here[0]} {here[1]} {b[0]:g} {b[1]:g}")
     tip, last = line[-1], line[-2]
-    neck = _toward(tip, last, 9)
+    neck = _toward(tip, last, far)
     path.append(f"L{neck[0]:g} {neck[1]:g}")
     dx, dy = (last[0] > tip[0]) - (last[0] < tip[0]), (last[1] > tip[1]) - (last[1] < tip[1])
-    dash = "" if link.waits else ' stroke-dasharray="7 5"'
-    head = f"M{tip[0]} {tip[1]}L{neck[0] + 5 * dy:g} {neck[1] + 5 * dx:g}L{neck[0] - 5 * dy:g} {neck[1] - 5 * dx:g}Z"
-    inside = ink["line"] if link.waits else ground.at(neck[0] + 3 * dx, neck[1] + 3 * dy)
+    dash, half = "" if link.waits else ' stroke-dasharray="7 5"', far * 0.57
+    head = f"M{tip[0]} {tip[1]}L{neck[0] + half * dy:g} {neck[1] + half * dx:g}L{neck[0] - half * dy:g} {neck[1] - half * dx:g}Z"
+    inside = colour if link.waits else ground.at(neck[0] + 3 * dx, neck[1] + 3 * dy)
     return (
-        f'<g class="link" data-link="{escape(link.key)}"><path class="line" d="{"".join(path)}" fill="none" '
-        f'stroke="{ink["line"]}" stroke-width="{_thick(look):g}"{dash}/><path class="head" d="{head}" fill="{inside}" '
-        f'stroke="{ink["line"]}" stroke-width="1.5" stroke-linejoin="round"/></g>'
+        f'<g class="link{" main" if main else ""}" data-link="{escape(link.key)}"><path class="line" d="{"".join(path)}" '
+        f'fill="none" stroke="{colour}" stroke-width="{wide:g}"{dash}/><path class="head" d="{head}" fill="{inside}" '
+        f'stroke="{colour}" stroke-width="1.5" stroke-linejoin="round"/></g>'
     )
 
 
-def _bridge(drawing, sheet, look, ink, ground, one, two, at):
-    """Where two arrows cross, the upright one goes over the flat one."""
+def _bridge(sheet, pens, steps, ground, one, two, at):
+    """Where two arrows cross, the main run goes over the other one. Or else the upright one."""
     x, y = at
-    over = one if _stands(sheet.lines[one], x, y) else two
-    gap = _thick(look) / 2 + 4
+    upright = one if _stands(sheet.lines[one], x, y) else two
+    over = upright if (one in steps) == (two in steps) else one if one in steps else two
+    colour, wide, _ = pens[over]
+    gap = wide / 2 + 4
+    patch, way = Box(x - gap, y - 4, 2 * gap, 8), f"M{x} {y - 5}V{y + 5}"
+    if over != upright:
+        patch, way = Box(x - 4, y - gap, 8, 2 * gap), f"M{x - 5} {y}H{x + 5}"
     return (
-        f'<g class="bridge" data-link="{escape(over)}">{ground.under(Box(x - gap, y - 4, 2 * gap, 8), 0)}'
-        f'<path class="line" d="M{x} {y - 5}V{y + 5}" stroke="{ink["line"]}" stroke-width="{_thick(look):g}"/></g>'
+        f'<g class="bridge{" main" if over in steps else ""}" data-link="{escape(over)}">{ground.under(patch, 0)}'
+        f'<path class="line" d="{way}" stroke="{colour}" stroke-width="{wide:g}"/></g>'
     )
 
 
@@ -174,26 +197,26 @@ def _stands(line, x, y):
     )
 
 
-def _thick(look):
-    return max(1, look["line"] * 0.875)
-
-
-def _label(link, box, ink, ground, letter=None):
-    x, y = box.middle
-    ring = f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{ink["page"]}" stroke="{ink["line"]}" stroke-width="1.5"/>'
-    return (
-        f'<g class="label" data-link="{escape(link.key)}">{ground.under(box)}{ring if letter else ""}'
-        + text(
-            x,
-            y + 4.5,
-            LABEL_SIZE,
-            700 if letter else 400,
-            ink["ink"],
-            letter or link.name,
-            "middle",
+def _label(link, box, ink, ground, letter, steps):
+    """The words on an arrow, after the numbers of its steps in the main run."""
+    left, y = box.x + 7, box.y + box.h / 2
+    out = [f'<g class="label" data-link="{escape(link.key)}">{ground.under(box)}']
+    for n in steps:
+        out.append(
+            f'<g class="num"><circle cx="{left + 9:g}" cy="{y:g}" r="10" fill="{ink["signal"]}"/>'
+            + text(left + 9, y + 4.3, 12, 700, ink["on"], n, "middle")
+            + "</g>"
         )
-        + "</g>"
-    )
+        left += NUMBER
+    x = (left + box.right - 7) / 2
+    if letter:
+        out.append(
+            f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{ink["page"]}" stroke="{ink["line"]}" stroke-width="1.5"/>'
+        )
+    bold = 700 if letter else 600 if steps else 400
+    if letter or link.name:
+        out.append(text(x, y + 4.5, LABEL_SIZE, bold, ink["ink"], letter or link.name, "middle"))
+    return "".join(out) + "</g>"
 
 
 def _part(drawing, part, box, look, ink, ground):

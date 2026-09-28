@@ -11,6 +11,7 @@ import math
 from dataclasses import dataclass
 from itertools import combinations
 
+from .runs import numbers
 from .text import width, wrap
 
 UNIT = 12
@@ -21,7 +22,7 @@ MORE_ROOM = {"queue": 24, "person": 12}
 FACT_SIZE, FACT_LINE, FACT_GAP, FACT_LINES = 12, 16, 6, 2
 TEXT_LIMIT, FACT_LIMIT = 150, 175
 SIZES = 2  # goes up when boxes get bigger, so that an old page can make room for them once
-GROUP_PAD, GROUP_TITLE = 24, 36
+GROUP_PAD, GROUP_TITLE, NUMBER = 24, 36, 22
 
 
 @dataclass(frozen=True)
@@ -94,6 +95,11 @@ def part_size(part, show=""):
     tall += SCREEN_BAR if part.mark == "screen" else 0
     wide = MARK_ROOM + text + PAD + MORE_ROOM.get(part.mark, 0)
     return up(max(168, wide), 24), up(max(72, tall), 24)
+
+
+def label_width(name, steps=0):
+    """The room for the words on an arrow, with a number for each step of the main run."""
+    return int(width(name, LABEL_SIZE)) + 14 + NUMBER * steps if name or steps else 0
 
 
 def title_width(name):
@@ -197,9 +203,10 @@ def _free_spot(drawing, id_, size, boxes):
     )
     left, top = min(b.x for b in boxes.values()), min(b.y for b in boxes.values())
     right, bottom = max(b.right for b in boxes.values()), max(b.bottom for b in boxes.values())
+    steps = numbers(drawing)
     words = max(
         (
-            width(link.name, LABEL_SIZE)
+            label_width(link.name, len(steps.get(link.key, ())))
             for link in drawing.links.values()
             if id_ in (link.start, link.end)
         ),

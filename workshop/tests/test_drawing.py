@@ -12,6 +12,7 @@ from engine.look import PLAIN, contrast, full_look, letters_of
 from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
+from engine.runs import numbers
 from tests.support import random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
@@ -140,6 +141,37 @@ class Svg(unittest.TestCase):
         svg = paint(drawing, compose(drawing), full_look({}))
         self.assertEqual(set(re.findall(r'data-part="([^"]+)"', svg)), set(data["parts"]))
         self.assertEqual(len(re.findall(r'class="link"', svg)), len(data["links"]))
+
+
+class MainRun(unittest.TestCase):
+    def setUp(self):
+        steps = [
+            {"on": "a > b", "say": "asks"},
+            {"on": "b > c", "say": "saves"},
+            {"on": "b", "say": "thinks"},
+            {"on": "a < b", "say": "answers"},
+        ]
+        self.drawing = build(
+            {
+                "parts": {id_: id_.upper() for id_ in "abcd"},
+                "links": {"a > b": "HTTPS", "b > c": "", "b > d": "SQL"},
+                "runs": {"first": {"steps": steps}, "second": {"steps": [steps[0]]}},
+            }
+        )
+        self.svg = paint(self.drawing, compose(self.drawing), full_look({}))
+
+    def shown(self, link):
+        group = re.search(rf'class="label" data-link="{link}">(.*?</g>)</g>', self.svg)[1]
+        return re.findall(r">([^<]+)</text>", group)
+
+    def test_the_numbers_are_the_steps(self):
+        self.assertEqual(numbers(self.drawing), {"a > b": [1, 4], "b > c": [2]})
+        self.assertEqual(self.shown("a &gt; b")[:2], ["1", "4"])
+        self.assertEqual(self.shown("b &gt; c"), ["2"])
+
+    def test_only_its_arrows_are_red(self):
+        red = re.findall(r'class="link main" data-link="([^"]+)"', self.svg)
+        self.assertEqual(set(red), {"a &gt; b", "b &gt; c"})
 
 
 class Shapes(unittest.TestCase):

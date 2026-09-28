@@ -11,8 +11,8 @@ import math
 from heapq import heappop, heappush
 from itertools import pairwise
 
-from .place import GROUP_PAD, LABEL_SIZE, UNIT, title_width
-from .text import width
+from .place import GROUP_PAD, UNIT, label_width, title_width
+from .runs import numbers
 
 # Every price is ten times bigger than it reads, so all of them are whole numbers.
 STEP, BEND, CROSS, ALONG_BORDER, TOO_CLOSE, OFF_CENTRE = 10, 90, 70, 30, 20, 20
@@ -51,6 +51,10 @@ class _Board:
             id_: (b.x // UNIT, b.y // UNIT, b.right // UNIT, b.bottom // UNIT)
             for id_, b in boxes.items()
         }
+        steps, self.words = numbers(drawing), {}
+        for key, link in drawing.links.items():
+            wide = label_width(link.name, len(steps.get(key, ())))
+            self.words[key] = 1 + math.ceil((wide / 2 + 3) / UNIT) if wide else 0
         every = self.sides.values()
         edges = [box.grow(AROUND * UNIT) for box in boxes.values()]
         edges += [box.grow(4 * UNIT) for box in borders.values()]
@@ -201,7 +205,7 @@ def _search(board, taken, link, wanted):
             state = 4 * gate + out
             cost[state], before[state] = extra, -port
             heappush(queue, (extra + ahead_x[gate % wide] + ahead_y[gate // wide], state))
-    words = 1 + math.ceil((width(link.name, LABEL_SIZE) / 2 + 10) / UNIT) if link.name else 0
+    words = board.words.get(link.key, 0)
     done, best, end = bytearray(len(cost)), FAR, None
     while queue:
         guess, state = heappop(queue)

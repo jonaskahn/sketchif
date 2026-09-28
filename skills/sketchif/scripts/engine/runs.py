@@ -26,6 +26,20 @@ def touches(step, drawing):
     return [link.end, link.start] if step.back else [link.start, link.end]
 
 
+def main_run(drawing):
+    """The first run is the one that the map shows all the time."""
+    return next(iter(drawing.runs.values()), None)
+
+
+def numbers(drawing):
+    """The step numbers of the main run on each link: {link key: [1, 5]}."""
+    run, found = main_run(drawing), {}
+    for number, step in enumerate(run.steps if run else (), 1):
+        if step.link:
+            found.setdefault(step.link, []).append(number)
+    return found
+
+
 def walk(run, drawing, off=()):
     """Follow a run while the parts in `off` don't work.
 
