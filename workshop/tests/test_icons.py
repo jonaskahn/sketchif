@@ -128,6 +128,12 @@ class Command(unittest.TestCase):
         self.assertNotIn("nobody added", self.run_(0, "make", self.data))
         self.assertIn("<image", self.page.read_text())
 
+    def test_the_icon_travels_in_an_svg(self):
+        self.write(**ALLOWED)
+        self.run_(0, "make", self.data)
+        self.run_(0, "export", self.page, "svg")
+        self.assertIn(as_copy(SAIL.encode()), self.page.with_suffix(".svg").read_text())
+
     def test_a_missing_file_means_letters(self):
         self.write(**ALLOWED)
         self.icon.unlink()

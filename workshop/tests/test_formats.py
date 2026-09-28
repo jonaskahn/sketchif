@@ -8,6 +8,7 @@ from engine.compose import compose
 from engine.look import full_look
 from engine.model import MARKS, build
 from engine.paint import paint
+from engine.picture import as_copy
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from tests.support import example
@@ -41,6 +42,17 @@ class Drawio(unittest.TestCase):
         self.assertEqual(len(arrows), len(self.drawing.links))
         for arrow in arrows:
             self.assertLessEqual({arrow.get("source"), arrow.get("target")}, ids)
+
+    def test_an_icon_moves_with_its_shape(self):
+        copy = as_copy(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"/>')
+        icons = {"x": {"copy": copy}, "y": {"letters": "Yy"}}
+        parts = {id_: {"name": id_, "icon": id_} for id_ in "xy"}
+        drawing = build({"parts": parts, "look": {"icons": icons}})
+        text = to_drawio(drawing, compose(drawing), full_look(drawing.look))
+        cells = {cell.get("id"): cell for cell in xml.fromstring(text).iter("mxCell")}
+        self.assertEqual(cells["icon:x"].get("parent"), "part:x")
+        self.assertIn(f"image={copy.replace(';base64', '')};", cells["icon:x"].get("style"))
+        self.assertEqual(cells["icon:y"].get("value"), "Yy")
 
     def test_facts_travel_with_their_source(self):
         queue = next(item for item in self.root if item.get("id") == "part:queue")

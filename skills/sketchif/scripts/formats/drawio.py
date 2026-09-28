@@ -4,13 +4,16 @@
 
 import xml.etree.ElementTree as xml
 
-from engine.place import KIND_SIZE, LABEL_SIZE, NAME_SIZE
+from engine.look import letters_of
+from engine.place import LABEL_SIZE, NAME_SIZE, TITLE_SIZE, part_fact
+from engine.shapes import filled
 
 SHAPES = {
     "store": {"shape": "cylinder3", "size": 8},
     "queue": {"shape": "cylinder3", "size": 8, "direction": "south"},
     "door": {"shape": "process", "size": 0.06},
 }
+ICON = 28
 RESERVED = {"id", "label", "placeholders", "tooltip", "link"}
 
 
@@ -38,20 +41,23 @@ def to_drawio(drawing, sheet, look):
                 rounded=1,
                 arcSize=16,
                 absoluteArcSize=1,
-                fillColor="none",
-                strokeColor=ink["rim"],
+                fillColor=ink.get(f"zone{list(drawing.groups).index(id_)}", ink["zone"]),
+                strokeColor="none",
                 align="left",
                 verticalAlign="top",
                 spacingLeft=20,
                 spacingTop=6,
                 fontStyle=1,
-                fontSize=KIND_SIZE,
-                fontColor=ink["quiet"],
+                fontSize=TITLE_SIZE,
+                fontColor=ink["ink"],
             ),
         )
     for id_, box in sheet.boxes.items():
         part = drawing.parts[id_]
-        label = part.name + (f"\n{part.kind}" if part.kind else "")
+        fact = " ".join(part_fact(part, drawing.show))
+        label = "\n".join(filter(None, (part.name, part.kind, fact)))
+        icon = look["icons"].get(part.icon)
+        dark = filled(part)
         _shape(
             root,
             f"part:{id_}",
@@ -64,15 +70,18 @@ def to_drawio(drawing, sheet, look):
                 arcSize=box.h if part.mark == "person" else look["corner"] * 2,
                 absoluteArcSize=1,
                 whiteSpace="wrap",
-                fillColor=ink["box"],
-                strokeColor=ink["line"],
+                fillColor="none" if part.outside else ink["ink"] if dark else ink["box"],
+                strokeColor=ink["ink"],
                 strokeWidth=look["line"],
-                fontColor=ink["ink"],
+                fontColor=ink["page"] if dark else ink["ink"],
                 fontSize=NAME_SIZE,
                 dashed=int(part.outside),
+                spacingLeft=ICON + 12 if isinstance(icon, dict) else 4,
                 **SHAPES.get(part.mark, {}),
             ),
         )
+        if isinstance(icon, dict):
+            _icon(root, part, icon, box, ink["page"] if dark else ink["ink"])
     for key, line in sheet.lines.items():
         _arrow(
             root,
@@ -133,6 +142,28 @@ def _shape(root, id_, label, box, move, facts, style):
             "as": "geometry",
         },
     )
+
+
+def _icon(root, part, icon, box, colour):
+    """A small picture or the letters, inside the shape, so that both move together."""
+    if "copy" in icon:
+        # In a draw.io style, ";" ends a value. So its data addresses have no ";base64".
+        picture = icon["copy"].replace(";base64", "")
+        words, style = "", _style(shape="image", aspect="fixed", image=picture)
+    else:
+        words = letters_of(part.icon, icon)
+        style = _style(fillColor="none", strokeColor="none", fontColor=colour, fontStyle=1)
+    cell = xml.SubElement(
+        root,
+        "mxCell",
+        id=f"icon:{part.id}",
+        value=words,
+        style=style,
+        vertex="1",
+        parent=f"part:{part.id}",
+    )
+    size = {"width": str(ICON), "height": str(ICON), "as": "geometry"}
+    xml.SubElement(cell, "mxGeometry", {"x": "10", "y": str((box.h - ICON) // 2), **size})
 
 
 def _arrow(root, link, line, sheet, move, style):

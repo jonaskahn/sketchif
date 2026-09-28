@@ -453,12 +453,14 @@
       const picture = new Blob([still()], { type: "image/svg+xml" });
       if (kind === "svg") return give(picture, kind);
       const image = new Image(), url = URL.createObjectURL(picture);
-      image.onload = () => {
+      const draw = () => {
         const paper = make("canvas", { width: image.width * 2, height: image.height * 2 });
         paper.getContext("2d").drawImage(image, 0, 0, paper.width, paper.height);
         paper.toBlob((blob) => give(blob, "png"));
         URL.revokeObjectURL(url);
       };
+      // Safari says "loaded" before the icons inside the picture are there.
+      image.onload = () => (svg.querySelector("image") ? root.setTimeout(draw, 300) : draw());
       image.src = url;
     }
 
