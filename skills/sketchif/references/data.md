@@ -43,7 +43,7 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | `is` | What it does here: `work` (the default), `screen` is what people see, `door` lets things in, `queue` passes things on, `store` keeps things, `person` is people |
 | `outside` | `true` when somebody else controls it. The border is dashed |
 | `in` | The group around it. A group can be `in` another group |
-| `icon` | The name of an icon in the look |
+| `icon` | The name of a product or of a line icon, like `"harbor-pay"` |
 | `facts` | `"Name": ["value", "source"]`. `null` means not known |
 
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.

@@ -1,4 +1,4 @@
-# Looks and icons
+# Looks
 
 A look is small JSON that you make for this project. There is no list to choose from.
 
@@ -31,20 +31,15 @@ belongs, but the red of the main run is less loud. Use it for a big map without 
 
 The script refuses a look with weak contrast and says which pair is wrong.
 
-## Icons
+## Line icons for general ideas
 
-Without an icon, a part gets a plain mark for what it does. Add icons only when they help to recognise a part. Use them for all parts of
-one kind or for none.
-
-An icon is one line path on a 24 by 24 grid. Put it in the look and name it in the part:
+Every part has a sign for its role. For real products, read `icons.md`. A line icon is for a
+general idea that needs its own sign, like a truck. It's one line path on a 24 by 24 grid:
 
 ```json
-"look": { "icons": { "queue": "M4 6h16M4 12h16M4 18h10" } },
-"parts": { "jobs": { "name": "Jobs", "icon": "queue" } }
+"look": { "icons": { "truck": "M3 7h11v9H3z M14 10h4l3 3v3h-7" } },
+"parts": { "van": { "name": "Delivery", "icon": "truck" } }
 ```
 
-- Use the project's own icons first, then a free set whose licence allows it. Save the
-  source as a fact when it matters.
-- Never draw a company's logo by hand, and never change an official icon.
-- Draw a new one only for a general idea: few lines, no words, nothing outside the grid.
-- Still unclear? Leave it out. The name always says what the part is.
+Use the project's own icons first. Draw a new one with few lines, no words, and nothing outside
+the grid. Still unclear? Leave it out. The name always says what the part is.

@@ -27,8 +27,9 @@ or positions by hand, and never read a finished page back.
 
 1. Collect the parts, links and facts as `references/ask.md` says.
 2. Write the data as `references/data.md` says.
-3. Look: read `references/look.md` only when the project has its own style, or the user
-   asks for a style or for icons. Otherwise the plain look is used.
+3. Known products, like a framework or a database: give them icons as
+   `references/icons.md` says. Look: read `references/look.md` only when the project has its
+   own style, or the user asks for one.
 4. `S make drawing.json -o drawing.html`
 5. A line starts with `Fix:`: change the data and run it again. "Not known" and
    "Nobody said" lines aren't errors. Tell the user about them.
@@ -63,5 +64,6 @@ or positions by hand, and never read a finished page back.
 | --- | --- |
 | A new drawing: what to ask, and where facts come from | references/ask.md |
 | The shape of the data, with an example | references/data.md |
-| The user's own style, or icons | references/look.md |
+| A part is a known product: its icon, or its letters | references/icons.md |
+| The user's own style | references/look.md |
 | A command that you don't know | `S --help` |
