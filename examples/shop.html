@@ -2,7 +2,7 @@
 <html lang="en" data-time="day">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Online shop</title>
 <style>
 :root{--page:#F6F0E4;--zone:#EAE1CF;--box:#FFFFFF;--ink:#141210;--quiet:#5A5248;--line:#3B352D;--rim:#141210;--signal:#D0021B;--pale:#DBD5CB;--on:#F6F0E4;--alarm:#D0021B;--font:Inter, 'Helvetica Neue', Arial, sans-serif;--round:12px;color-scheme:light}
@@ -38,6 +38,7 @@ main { display: flex; gap: 28px; align-items: flex-start; }
 #stage { flex: 1 1 auto; min-width: 0; overflow: auto; border: 1.5px solid var(--rim); border-radius: calc(var(--round) * 1.6); }
 #stage svg { display: block; margin: 0 auto; max-width: none; height: auto; }
 #panel { flex: 0 0 300px; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; padding-bottom: 8px; }
+#size, .close { display: none; }
 #panel section + section { margin-top: 24px; padding-top: 20px; border-top: 1.5px solid var(--rim); }
 #panel h2 { font-size: 20px; line-height: 1.25; }
 #panel h3 { font-size: 14px; margin: 18px 0 6px; }
@@ -98,12 +99,39 @@ svg .badge text { fill: var(--on); }
 #dot { fill: var(--signal); stroke: var(--page); stroke-width: 2; pointer-events: none; }
 
 @media (max-width: 900px) {
-  main { display: block; }
-  #panel { position: static; max-height: none; margin-top: 20px; }
+  body { display: flex; flex-direction: column; padding: 14px 12px 24px; }
+  header { gap: 12px; margin-bottom: 12px; }
+  h1 { font-size: 24px; }
+  .tools { width: 100%; }
+  .tools input { flex: 1; width: auto; min-width: 120px; font-size: 16px; }
+  #size { display: block; }
+  button, summary { min-height: 44px; }
+
+  /* The drawing fits the screen. "Bigger" shows it in full size, and people slide it. */
+  main { display: block; order: 2; }
+  #stage { border: 0; border-radius: 0; margin: 0 -12px; }
+  body:not(.big) #stage { overflow: visible; }
+  body:not(.big) #stage svg { width: 100%; }
+
+  #run { position: static; order: 1; margin: 0 0 12px; padding: 0; border: 0; }
+  #run label { display: none; }
+  #runs { flex: 1; min-width: 160px; font-size: 16px; }
+  #say { font-size: 17px; min-height: 44px; margin: 10px 0 6px; }
   #strip span { display: none; }
-  #strip button { justify-content: center; }
+  #strip button { justify-content: center; padding: 6px 2px; }
+
+  #panel { display: none; }
+  .open #panel {
+    display: block; position: fixed; inset: auto 0 0; z-index: 5; max-height: 55vh; margin: 0;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); overscroll-behavior: contain;
+    background: var(--page); border-top: 2px solid var(--ink); animation: up .2s ease-out;
+  }
+  .open main { padding-bottom: 60vh; }
+  #panel h2 { margin-right: 90px; }
+  .close { display: block; position: absolute; right: 12px; top: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@keyframes up { from { transform: translateY(40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   .tools, #panel, #run { display: none; }
   #stage { border: 0; overflow: visible; }
@@ -116,6 +144,7 @@ svg .badge text { fill: var(--on); }
 <div><h1>Online shop</h1><p>Can a customer still order when something breaks?</p></div>
 <div class="tools">
 <input id="find" type="search" list="names" placeholder="Find a part" aria-label="Find a part"><datalist id="names"></datalist>
+<button type="button" id="size" aria-pressed="false">Bigger</button>
 <button type="button" id="light">Night</button>
 <details><summary>Save</summary><div class="menu"><button type="button" data-save="png">PNG picture</button><button type="button" data-save="svg">SVG picture</button><button type="button" data-save="drawio">draw.io file</button><button type="button" data-save="mmd">Mermaid text</button><button type="button" data-save="json">The data</button></div></details>
 </div>
@@ -246,6 +275,7 @@ svg .badge text { fill: var(--on); }
     const lines = new Map(all(".link").map((g) => [g.dataset.link, g]));
     const words = new Map(all(".label").map((g) => [g.dataset.link, g]));
     const bridges = all(".bridge");
+    const small = root.matchMedia ? root.matchMedia("(max-width: 900px)") : { matches: false };
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
     const off = new Set();
     let chosen = null, run = null, clock = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
@@ -321,6 +351,19 @@ svg .badge text { fill: var(--on); }
       light(new Set([...(link ? [] : [id]), ...near.flatMap((l) => [l.start, l.end])]), new Set(near.map((l) => l.key)));
       if (!quietly) mark(id);
       panel();
+      uncover(link ? link.start : id);
+    }
+
+    /** On a phone the facts slide up from below. Closing them also switches everything on again. */
+    function close() {
+      if (off.size && chosen === null) { off.clear(); refresh(); } else choose(null);
+      page.body.classList.remove("open");
+    }
+
+    /** On a phone the facts cover the lower half, so the pressed part moves above them. */
+    function uncover(id) {
+      const at = shapes.get(id)?.getBoundingClientRect();
+      if (small.matches && at) root.scrollBy?.({ top: at.top - root.innerHeight * 0.2, behavior: calm.matches ? "auto" : "smooth" });
     }
 
     function mark(id) {
@@ -330,7 +373,8 @@ svg .badge text { fill: var(--on); }
 
     function panel() {
       const box = $("panel");
-      box.replaceChildren();
+      page.body.classList.toggle("open", chosen !== null || off.size > 0);
+      box.replaceChildren(press("Close", close, { className: "close" }));
       if (off.size) box.append(outage());
       const part = parts.get(chosen), link = links.get(chosen);
       if (part) {
@@ -657,6 +701,11 @@ svg .badge text { fill: var(--on); }
         choose(id);
         shapes.get(id).scrollIntoView?.({ block: "center", inline: "center" });
       }
+    });
+    $("size").addEventListener("click", () => {
+      const big = page.body.classList.toggle("big");
+      $("size").textContent = big ? "Fit" : "Bigger";
+      $("size").setAttribute("aria-pressed", String(big));
     });
     $("light").addEventListener("click", () => {
       const night = page.documentElement.dataset.time !== "night";

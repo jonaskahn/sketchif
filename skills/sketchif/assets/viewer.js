@@ -102,6 +102,7 @@
     const lines = new Map(all(".link").map((g) => [g.dataset.link, g]));
     const words = new Map(all(".label").map((g) => [g.dataset.link, g]));
     const bridges = all(".bridge");
+    const small = root.matchMedia ? root.matchMedia("(max-width: 900px)") : { matches: false };
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
     const off = new Set();
     let chosen = null, run = null, clock = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
@@ -177,6 +178,19 @@
       light(new Set([...(link ? [] : [id]), ...near.flatMap((l) => [l.start, l.end])]), new Set(near.map((l) => l.key)));
       if (!quietly) mark(id);
       panel();
+      uncover(link ? link.start : id);
+    }
+
+    /** On a phone the facts slide up from below. Closing them also switches everything on again. */
+    function close() {
+      if (off.size && chosen === null) { off.clear(); refresh(); } else choose(null);
+      page.body.classList.remove("open");
+    }
+
+    /** On a phone the facts cover the lower half, so the pressed part moves above them. */
+    function uncover(id) {
+      const at = shapes.get(id)?.getBoundingClientRect();
+      if (small.matches && at) root.scrollBy?.({ top: at.top - root.innerHeight * 0.2, behavior: calm.matches ? "auto" : "smooth" });
     }
 
     function mark(id) {
@@ -186,7 +200,8 @@
 
     function panel() {
       const box = $("panel");
-      box.replaceChildren();
+      page.body.classList.toggle("open", chosen !== null || off.size > 0);
+      box.replaceChildren(press("Close", close, { className: "close" }));
       if (off.size) box.append(outage());
       const part = parts.get(chosen), link = links.get(chosen);
       if (part) {
@@ -513,6 +528,11 @@
         choose(id);
         shapes.get(id).scrollIntoView?.({ block: "center", inline: "center" });
       }
+    });
+    $("size").addEventListener("click", () => {
+      const big = page.body.classList.toggle("big");
+      $("size").textContent = big ? "Fit" : "Bigger";
+      $("size").setAttribute("aria-pressed", String(big));
     });
     $("light").addEventListener("click", () => {
       const night = page.documentElement.dataset.time !== "night";

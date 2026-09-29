@@ -38,7 +38,7 @@ def to_page(drawing, sheet, look):
 <html lang="en" data-time="day">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{escape(drawing.title)}</title>
 <style>
 {_colours(look)}
@@ -49,6 +49,7 @@ def to_page(drawing, sheet, look):
 <div><h1>{escape(drawing.title)}</h1>{question}</div>
 <div class="tools">
 <input id="find" type="search" list="names" placeholder="Find a part" aria-label="Find a part"><datalist id="names"></datalist>
+<button type="button" id="size" aria-pressed="false">Bigger</button>
 <button type="button" id="light">Night</button>
 <details><summary>Save</summary><div class="menu">{saves}</div></details>
 </div>

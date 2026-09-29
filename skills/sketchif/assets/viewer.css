@@ -29,6 +29,7 @@ main { display: flex; gap: 28px; align-items: flex-start; }
 #stage { flex: 1 1 auto; min-width: 0; overflow: auto; border: 1.5px solid var(--rim); border-radius: calc(var(--round) * 1.6); }
 #stage svg { display: block; margin: 0 auto; max-width: none; height: auto; }
 #panel { flex: 0 0 300px; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow: auto; padding-bottom: 8px; }
+#size, .close { display: none; }
 #panel section + section { margin-top: 24px; padding-top: 20px; border-top: 1.5px solid var(--rim); }
 #panel h2 { font-size: 20px; line-height: 1.25; }
 #panel h3 { font-size: 14px; margin: 18px 0 6px; }
@@ -89,12 +90,39 @@ svg .badge text { fill: var(--on); }
 #dot { fill: var(--signal); stroke: var(--page); stroke-width: 2; pointer-events: none; }
 
 @media (max-width: 900px) {
-  main { display: block; }
-  #panel { position: static; max-height: none; margin-top: 20px; }
+  body { display: flex; flex-direction: column; padding: 14px 12px 24px; }
+  header { gap: 12px; margin-bottom: 12px; }
+  h1 { font-size: 24px; }
+  .tools { width: 100%; }
+  .tools input { flex: 1; width: auto; min-width: 120px; font-size: 16px; }
+  #size { display: block; }
+  button, summary { min-height: 44px; }
+
+  /* The drawing fits the screen. "Bigger" shows it in full size, and people slide it. */
+  main { display: block; order: 2; }
+  #stage { border: 0; border-radius: 0; margin: 0 -12px; }
+  body:not(.big) #stage { overflow: visible; }
+  body:not(.big) #stage svg { width: 100%; }
+
+  #run { position: static; order: 1; margin: 0 0 12px; padding: 0; border: 0; }
+  #run label { display: none; }
+  #runs { flex: 1; min-width: 160px; font-size: 16px; }
+  #say { font-size: 17px; min-height: 44px; margin: 10px 0 6px; }
   #strip span { display: none; }
-  #strip button { justify-content: center; }
+  #strip button { justify-content: center; padding: 6px 2px; }
+
+  #panel { display: none; }
+  .open #panel {
+    display: block; position: fixed; inset: auto 0 0; z-index: 5; max-height: 55vh; margin: 0;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); overscroll-behavior: contain;
+    background: var(--page); border-top: 2px solid var(--ink); animation: up .2s ease-out;
+  }
+  .open main { padding-bottom: 60vh; }
+  #panel h2 { margin-right: 90px; }
+  .close { display: block; position: absolute; right: 12px; top: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@keyframes up { from { transform: translateY(40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   .tools, #panel, #run { display: none; }
   #stage { border: 0; overflow: visible; }
