@@ -6,6 +6,7 @@ from html import escape
 
 from .look import letters_of
 from .place import SCREEN_BAR, TILE
+from .runs import STOPS, UNKNOWN
 
 GLYPHS = {
     "work": (
@@ -86,6 +87,24 @@ def _line_icon(path, x, y, colour, size):
     return (
         f'<path class="mark" transform="translate({x - 12 * size:g} {y - 12 * size:g}) scale({size})" d="{path}" '
         f'fill="none" stroke="{colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+
+
+def fate_mark(x, y, result, ink):
+    """What the main run does without a part: it stops, it goes on but changes, or nobody knows."""
+    red, page = ink["signal"], ink["page"]
+    out = f'<g class="fate {result.replace(" ", "-")}"><circle cx="{x}" cy="{y}" r="13.5" fill="{page}"/>'
+    if result == STOPS:
+        return (
+            f'{out}<circle cx="{x}" cy="{y}" r="11" fill="{red}"/>'
+            f'<rect x="{x - 4}" y="{y - 4}" width="8" height="8" fill="{ink["on"]}"/></g>'
+        )
+    if result == UNKNOWN:
+        ring = f'<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{red}" stroke-width="2"/>'
+        return out + ring + text(x, y + 5, 14, 700, red, "?", "middle") + "</g>"
+    return (
+        f'{out}<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{ink["ink"]}" stroke-width="2"/>'
+        f'<path d="M{x - 3} {y - 4.5}L{x + 5} {y}L{x - 3} {y + 4.5}Z" fill="{ink["ink"]}"/></g>'
     )
 
 

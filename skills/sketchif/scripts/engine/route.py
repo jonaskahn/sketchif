@@ -12,7 +12,7 @@ from heapq import heappop, heappush
 from itertools import pairwise
 
 from .place import GROUP_PAD, UNIT, label_width, title_width
-from .runs import numbers
+from .runs import fates, numbers
 
 # Every price is ten times bigger than it reads, so all of them are whole numbers.
 STEP, BEND, CROSS, ALONG_BORDER, TOO_CLOSE, OFF_CENTRE = 10, 90, 70, 30, 20, 20
@@ -52,6 +52,7 @@ class _Board:
             for id_, b in boxes.items()
         }
         steps, self.words = numbers(drawing), {}
+        self.marked = fates(drawing).keys()
         for key, link in drawing.links.items():
             wide = label_width(link.name, len(steps.get(key, ())))
             self.words[key] = 1 + math.ceil((wide / 2 + 3) / UNIT) if wide else 0
@@ -98,6 +99,9 @@ class _Board:
             "down": [(x, bottom) for x in range(left + 1, right)],
             "up": [(x, top) for x in range(left + 1, right)],
         }
+        if id_ in self.marked:
+            # The mark of the main run sits on the upper right corner.
+            sides["right"], sides["up"] = sides["right"][1:], sides["up"][:-1]
         for side, spots in sides.items():
             middle = (len(spots) - 1) / 2
             best = wanted[1] if wanted and wanted[0] == side else middle

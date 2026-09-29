@@ -76,7 +76,7 @@ svg.quiet .part:not(.lit), svg.quiet .link:not(.lit), svg.quiet .label:not(.lit)
 svg .been .line, svg .now .line { stroke: var(--signal); }
 svg .been .head, svg .now .head { fill: var(--signal); stroke: var(--signal); }
 svg .now .line { stroke-width: 4; }
-svg.other .num { display: none; }
+svg.other .num, svg.other .fate, svg .off .fate { display: none; }
 svg.other .main:not(.been, .now) .line { stroke: var(--line); stroke-width: 1.75; }
 svg.other .main:not(.been, .now) .head { fill: var(--line); stroke: var(--line); }
 svg .part.now .box { stroke: var(--signal); stroke-width: 2.5; }

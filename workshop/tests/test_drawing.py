@@ -12,8 +12,8 @@ from engine.look import PLAIN, contrast, full_look, letters_of
 from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
-from engine.runs import numbers
-from tests.support import random_system
+from engine.runs import main_run, numbers, walk
+from tests.support import example, random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
 
@@ -172,6 +172,21 @@ class MainRun(unittest.TestCase):
     def test_only_its_arrows_are_red(self):
         red = re.findall(r'class="link main" data-link="([^"]+)"', self.svg)
         self.assertEqual(set(red), {"a &gt; b", "b &gt; c"})
+
+
+class Fates(unittest.TestCase):
+    def test_the_marks_agree_with_the_simulation(self):
+        drawing = build(example("shop"))
+        svg = paint(drawing, compose(drawing), full_look({}))
+        run = main_run(drawing)
+        shown = {
+            id_: re.search(r'class="fate ([a-z-]+)"', body)
+            for id_, body in re.findall(r'data-part="(\w+)">(.*?)(?=<g class="part"|$)', svg)
+        }
+        self.assertEqual(set(shown), set(drawing.parts))
+        for id_, mark in shown.items():
+            result = walk(run, drawing, {id_}).result.replace(" ", "-")
+            self.assertEqual(mark[1] if mark else "works", result, id_)
 
 
 class Shapes(unittest.TestCase):

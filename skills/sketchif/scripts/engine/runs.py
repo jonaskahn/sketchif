@@ -60,6 +60,13 @@ def walk(run, drawing, off=()):
     return Outcome(CHANGED if skipped else WORKS, skipped)
 
 
+def fates(drawing):
+    """How the main run ends without each of its parts: {part id: result}."""
+    run = main_run(drawing)
+    used = dict.fromkeys(id_ for step in run.steps for id_ in touches(step, drawing)) if run else ()
+    return {id_: walk(run, drawing, {id_}).result for id_ in used}
+
+
 def open_questions(drawing):
     """Every "what if this stops?" that the data can't answer yet: (run, step number, part)."""
     found = []

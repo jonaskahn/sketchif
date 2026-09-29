@@ -23,8 +23,8 @@ from .place import (
     part_fact,
     part_text,
 )
-from .runs import numbers
-from .shapes import body, filled, text
+from .runs import WORKS, fates, numbers
+from .shapes import body, fate_mark, filled, text
 from .text import wrap
 
 CORNER = 10
@@ -34,6 +34,7 @@ def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
     ground, steps = _Ground(drawing, sheet, ink), numbers(drawing)
+    ends = fates(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     frame = sheet.frame
     words, tall = _below(drawing, sheet, ink)
@@ -61,7 +62,7 @@ def paint(drawing, sheet, look, colours=None):
         ),
         '</g><g class="parts">',
         *(
-            _part(drawing, drawing.parts[id_], box, look, ink, ground)
+            _part(drawing, drawing.parts[id_], box, look, ink, ground, ends.get(id_))
             for id_, box in sheet.boxes.items()
         ),
         f"</g>{words}</svg>",
@@ -219,7 +220,7 @@ def _label(link, box, ink, ground, letter, steps):
     return "".join(out) + "</g>"
 
 
-def _part(drawing, part, box, look, ink, ground):
+def _part(drawing, part, box, look, ink, ground, fate):
     names, kinds = part_text(part)
     fact = part_fact(part, drawing.show)
     number = next((n for n, id_ in enumerate(drawing.groups) if id_ == part.group), None)
@@ -246,6 +247,8 @@ def _part(drawing, part, box, look, ink, ground):
         text(x, y + i * FACT_LINE + 12, FACT_SIZE, 600, bold if known else gap, line)
         for i, line in enumerate(fact)
     ]
+    if fate and fate != WORKS:
+        out.append(fate_mark(box.right - 4, box.y + 4, fate, ink))
     return "".join(out) + "</g>"
 
 
