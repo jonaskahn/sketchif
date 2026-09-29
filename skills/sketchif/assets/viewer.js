@@ -468,6 +468,11 @@
     function still() {
       const copy = svg.cloneNode(true), style = root.getComputedStyle(page.documentElement);
       copy.removeAttribute("class");
+      const [, , wide, high] = copy.dataset.full.split(" ");
+      copy.setAttribute("viewBox", copy.dataset.full);
+      copy.setAttribute("width", wide);
+      copy.setAttribute("height", high);
+      copy.querySelector(".title").removeAttribute("display");
       copy.querySelectorAll(".badge, #dot").forEach((node) => node.remove());
       copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label"].forEach((a) => node.removeAttribute(a)));
       const text = new XMLSerializer().serializeToString(copy);

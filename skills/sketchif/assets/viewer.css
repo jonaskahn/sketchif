@@ -83,6 +83,7 @@ svg .part.now .box { stroke: var(--signal); stroke-width: 2.5; }
 svg .off .box { stroke: var(--signal); stroke-width: 3.5; stroke-dasharray: 3 5; }
 svg .off > *:not(.badge, .box) { opacity: .4; }
 svg.quiet .bridge:not(.lit) { opacity: 0; }
+svg.quiet .legend { opacity: .5; }
 svg .badge rect { fill: var(--signal); }
 svg .badge text { fill: var(--on); }
 #dot { fill: var(--signal); stroke: var(--page); stroke-width: 2; pointer-events: none; }

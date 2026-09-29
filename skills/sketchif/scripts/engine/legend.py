@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""The title above the drawing and the legend below it, so that a saved picture explains itself."""
+
+from .place import LABEL_SIZE
+from .runs import CHANGED, STOPS, UNKNOWN, fates, main_run, numbers
+from .shapes import DASH, fate_mark, text
+from .text import width, wrap
+
+EDGE, LINE = 36, 32
+TITLE, QUESTION, WORDS = 26, 15, 13
+FATES = {STOPS: "the run stops", CHANGED: "it goes on, but changes", UNKNOWN: "nobody has said"}
+
+
+def title(drawing, x, y, wide, ink):
+    """The title and the question: (svg, height). `x` and `y` are the corner above the drawing."""
+    room = wide - 2 * EDGE - 60
+    names, asks = wrap(drawing.title, TITLE, room), []
+    if drawing.question:
+        asks = wrap(drawing.question, QUESTION, room)
+    high = EDGE + max(44, 31 * len(names) + 21 * len(asks)) - 6
+    x, y = x + EDGE, y - high + EDGE
+    out = [
+        f'<circle cx="{x + 22}" cy="{y + 22}" r="22" fill="{ink["signal"]}"/>',
+        f'<rect x="{x + 22}" y="{y + 22}" width="22" height="22" fill="{ink["ink"]}"/>',
+    ]
+    out += [
+        text(x + 60, y + 22 + 31 * i, TITLE, 700, ink["ink"], line) for i, line in enumerate(names)
+    ]
+    y += 31 * len(names)
+    out += [
+        text(x + 60, y + 13 + 21 * i, QUESTION, 400, ink["quiet"], line)
+        for i, line in enumerate(asks)
+    ]
+    return "".join(out), high
+
+
+def legend(drawing, sheet, x, y, wide, look, ink):
+    """Only the signs that this drawing uses, and the words that had no room: (svg, height)."""
+    signs = [*_signs(drawing, sheet, look, ink)]
+    words = _words(drawing, sheet, wide - 2 * EDGE)
+    if not signs and not words:
+        return "", 0
+    left, right, top = x + EDGE, x + wide - EDGE, y
+    out = [f'<path d="M{left} {y}H{right}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
+    x, y = left, y + LINE
+    for room, draw, say, bold in signs:
+        long = room + width(say, WORDS)
+        if x > left and x + long > right:
+            x, y = left, y + LINE
+        colour, weight = (ink["ink"], 700) if bold else (ink["quiet"], 400)
+        out.append(draw(x, y) + text(x + room, y + 4.5, WORDS, weight, colour, say))
+        x += round(long + 24)
+    y += LINE if signs else 0
+    out += [
+        text(left, y + 4.5 + 20 * i, LABEL_SIZE, 400, ink["ink"], t) for i, t in enumerate(words)
+    ]
+    return "".join(out), y + 20 * len(words) + 4 - top
+
+
+def _signs(drawing, sheet, look, ink):
+    def line(colour, thick, dash=""):
+        return lambda x, y: (
+            f'<path d="M{x} {y}h30" stroke="{colour}" stroke-width="{thick:g}"{dash}/>'
+        )
+
+    run, thick = main_run(drawing), look["line"]
+    if run and numbers(drawing):
+        yield 40, line(ink["signal"], thick * 1.75), run.name, False
+    if any(not link.waits for link in drawing.links.values()):
+        dash = ' stroke-dasharray="7 5"'
+        yield 40, line(ink["line"], thick * 0.875, dash), "sends it and doesn't wait", False
+    if any(part.outside for part in drawing.parts.values()):
+        box = (
+            f'<rect x="{{}}" y="{{}}" width="28" height="18" rx="5" fill="none" stroke="{ink["ink"]}" '
+            f'stroke-width="1.5"{DASH}/>'
+        )
+        yield 38, lambda x, y: box.format(x, y - 9), "somebody else runs it", False
+    seen = set(fates(drawing).values()) & set(FATES)
+    if seen:
+        yield 0, lambda x, y: "", "Without this part:", True
+    for result, say in FATES.items():
+        if result in seen:
+            yield 32, lambda x, y, r=result: fate_mark(x + 13, y, r, ink), say, False
+
+
+def _words(drawing, sheet, room):
+    lines, steps = [], numbers(drawing)
+    for key, letter in sheet.keys.items():
+        link = drawing.links[key]
+        ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
+        lost = [] if key in sheet.labels else [f"step {n}" for n in steps.get(key, ())]
+        if say := ", ".join(filter(None, (link.name, *lost))):
+            lines += wrap(f"{letter or ends}: {say}", LABEL_SIZE, room)
+    return lines

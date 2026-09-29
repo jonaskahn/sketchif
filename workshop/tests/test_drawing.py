@@ -189,6 +189,29 @@ class Fates(unittest.TestCase):
             self.assertEqual(mark[1] if mark else "works", result, id_)
 
 
+class Explained(unittest.TestCase):
+    def legend(self, data):
+        drawing = build(data)
+        svg = paint(drawing, compose(drawing), full_look({}))
+        return re.findall(r">([^<]+)</text>", re.search(r'class="legend">(.*?)</g><g', svg)[1])
+
+    def test_a_simple_drawing_needs_no_legend(self):
+        self.assertEqual(self.legend({"parts": {"a": "A", "b": "B"}, "links": {"a > b": "x"}}), [])
+
+    def test_only_what_is_used(self):
+        said = " / ".join(self.legend(example("shop")))
+        for words in ("A customer orders", "doesn't wait", "somebody else", "nobody has said"):
+            self.assertIn(words.replace("'", "&#x27;"), said)
+        said = " / ".join(self.legend({"parts": {"a": {"name": "A", "outside": True}}}))
+        self.assertEqual(said, "somebody else runs it")
+
+    def test_the_file_has_the_title_and_the_page_keeps_it_for_later(self):
+        drawing = build(example("shop"))
+        sheet, look = compose(drawing), full_look({})
+        self.assertIn(">Online shop</text>", paint(drawing, sheet, look))
+        self.assertIn('class="title" display="none"', paint(drawing, sheet, look, look["day"]))
+
+
 class Shapes(unittest.TestCase):
     def test_a_group_inside_a_group_can_be_seen(self):
         groups = {"out": "Outer", "in": {"name": "Inner", "in": "out"}}

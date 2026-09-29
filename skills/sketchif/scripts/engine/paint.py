@@ -4,6 +4,7 @@
 
 from html import escape
 
+from .legend import legend, title
 from .measure import crossings
 from .place import (
     FACT_GAP,
@@ -25,7 +26,6 @@ from .place import (
 )
 from .runs import WORKS, fates, numbers
 from .shapes import body, fate_mark, filled, text
-from .text import wrap
 
 CORNER = 10
 
@@ -37,13 +37,20 @@ def paint(drawing, sheet, look, colours=None):
     ends = fates(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     frame = sheet.frame
-    words, tall = _below(drawing, sheet, ink)
-    frame = Box(frame.x, frame.y, frame.w, frame.h + tall)
+    head, above = title(drawing, frame.x, frame.y, frame.w, ink)
+    foot, below = legend(drawing, sheet, frame.x, frame.bottom, frame.w, look, ink)
+    inner = Box(frame.x, frame.y, frame.w, frame.h + below)
+    full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
+    # The page has its own title. It shows this one only in the pictures that people save.
+    shown, hidden = (inner, ' display="none"') if colours else (full, "")
+    view = f"{full.x} {full.y} {full.w} {full.h}"
     out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{frame.x} {frame.y} {frame.w} {frame.h}" '
-        f'width="{frame.w}" height="{frame.h}" role="img" aria-labelledby="t d" font-family="{escape(look["font"])}">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x} {shown.y} {shown.w} {shown.h}" '
+        f'width="{shown.w}" height="{shown.h}" data-full="{view}" role="img" aria-labelledby="t d" '
+        f'font-family="{escape(look["font"])}">',
         f'<title id="t">{escape(drawing.title)}</title><desc id="d">{escape(describe(drawing))}</desc>',
-        f'<rect class="page" x="{frame.x}" y="{frame.y}" width="{frame.w}" height="{frame.h}" fill="{ink["page"]}"/>',
+        f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>',
+        f'<g class="title"{hidden}>{head}</g><g class="legend">{foot}</g>',
         '<g class="groups">',
         *(
             _group(drawing.groups[id_], box, look, ink, ground)
@@ -65,7 +72,7 @@ def paint(drawing, sheet, look, colours=None):
             _part(drawing, drawing.parts[id_], box, look, ink, ground, ends.get(id_))
             for id_, box in sheet.boxes.items()
         ),
-        f"</g>{words}</svg>",
+        "</g></svg>",
     ]
     return "".join(out)
 
@@ -118,24 +125,6 @@ class _Ground:
 
 def _rect(box, fill, round_=0):
     return f'<rect x="{box.x:g}" y="{box.y:g}" width="{box.w:g}" height="{box.h:g}" rx="{round_}" fill="{fill}"/>'
-
-
-def _below(drawing, sheet, ink):
-    """The words that had no room on their arrow, and how much height they need."""
-    if not sheet.keys:
-        return "", 0
-    lines = []
-    steps = numbers(drawing)
-    for key, letter in sheet.keys.items():
-        link = drawing.links[key]
-        ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
-        lost = [] if key in sheet.labels else [f"step {n}" for n in steps.get(key, ())]
-        words = ", ".join(filter(None, (link.name, *lost)))
-        if words:
-            lines += wrap(f"{letter or ends}: {words}", LABEL_SIZE, sheet.frame.w - 72)
-    x, y = sheet.frame.x + 36, sheet.frame.bottom
-    rows = [text(x, y + i * 20, LABEL_SIZE, 400, ink["ink"], t) for i, t in enumerate(lines)]
-    return f'<g class="below">{"".join(rows)}</g>', 20 * len(lines)
 
 
 def _group(group, box, look, ink, ground):
