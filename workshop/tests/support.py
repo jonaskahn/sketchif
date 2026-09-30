@@ -28,6 +28,12 @@ def example(name):
     return json.loads((ROOT / "examples" / f"{name}.json").read_text(encoding="utf-8"))
 
 
+def drawing(name):
+    """The data of one bigger drawing in `workshop/tests/drawings/`."""
+    path = ROOT / "workshop" / "tests" / "drawings" / f"{name}.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def random_system(seed, size=None):
     """A connected system with 6 to 25 parts, some extra links and sometimes groups."""
     pick = random.Random(seed)

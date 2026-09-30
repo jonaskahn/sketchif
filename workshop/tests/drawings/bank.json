@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "title": "Bank transfers on Azure",
+  "question": "Made-up example. Can a customer still send money when one part stops?",
+  "show": "Job",
+  "groups": {"edge": "Way in", "aks": "Spring Boot services on AKS", "data": "Data and events", "all": "Every service uses these"},
+  "parts": {
+    "app": {"name": "Bank app", "kind": "phone and web", "is": "screen", "facts": {"Job": ["shows and sends money", "made up"]}},
+    "entra": {"name": "Customer sign-in", "kind": "Microsoft Entra External ID", "is": "door", "facts": {"Job": ["gives the app a token", "Entra External ID FAQ, Microsoft Learn"], "Why not Azure AD B2C": ["New customers can't buy it since May 2025", "Entra External ID FAQ, Microsoft Learn"]}},
+    "gw": {"name": "Front gate", "kind": "Application Gateway with WAF", "is": "door", "in": "edge", "facts": {"Job": ["blocks bad requests", "Protect APIs with Application Gateway and API Management, Microsoft Learn"]}},
+    "apim": {"name": "API gateway", "kind": "API Management", "is": "door", "in": "edge", "facts": {"Job": ["checks every login token", "API Management authentication overview, Microsoft Learn"], "Network": ["Private. Only the front gate is public", "Protect APIs with Application Gateway and API Management, Microsoft Learn"]}},
+    "tr": {"name": "Transfers", "kind": "Spring Boot", "in": "aks", "facts": {"Job": ["moves the money", "made up"], "Copies running": null}, "icon": "spring-boot"},
+    "acc": {"name": "Accounts", "kind": "Spring Boot", "in": "aks", "facts": {"Job": ["holds the balance", "made up"], "Copies running": null}, "icon": "spring-boot"},
+    "fraud": {"name": "Fraud check", "kind": "Spring Boot", "in": "aks", "facts": {"Job": ["scores each transfer", "made up"]}, "icon": "spring-boot"},
+    "payout": {"name": "Payments out", "kind": "Spring Boot", "in": "aks", "facts": {"Job": ["pays other banks", "made up"]}, "icon": "spring-boot"},
+    "note": {"name": "Notifications", "kind": "Spring Boot", "in": "aks", "facts": {"Job": ["tells the customer", "made up"]}, "icon": "spring-boot"},
+    "redis": {"name": "Recent activity", "kind": "Azure Managed Redis", "is": "store", "in": "data", "facts": {"Job": ["counts recent transfers", "made up"], "Why not Azure Cache for Redis": ["It retires in 2027 and 2028, depending on the tier", "Azure Cache for Redis retirement FAQ, Microsoft Learn"]}, "icon": "redis"},
+    "adb": {"name": "Accounts DB", "kind": "Azure Database for PostgreSQL", "is": "store", "in": "data", "facts": {"Job": ["keeps balances", "made up"], "Sign-in": ["Managed identity, no password", "Passwordless connections for Azure Database for PostgreSQL, Microsoft Learn"]}, "icon": "postgresql"},
+    "tdb": {"name": "Transfers DB", "kind": "Azure Database for PostgreSQL", "is": "store", "in": "data", "facts": {"Job": ["keeps every transfer", "made up"], "Sign-in": ["Managed identity, no password", "Passwordless connections for Azure Database for PostgreSQL, Microsoft Learn"]}, "icon": "postgresql"},
+    "bus": {"name": "Transfer events", "kind": "Azure Service Bus topic", "is": "queue", "in": "data", "facts": {"Job": ["passes news on", "made up"], "Spring uses it with": ["JMS", "Use Azure Service Bus with JMS, Microsoft Learn"], "Sign-in": ["Managed identity, no password", "Use Azure Service Bus with JMS, Microsoft Learn"]}},
+    "kv": {"name": "Secrets", "kind": "Azure Key Vault", "is": "store", "in": "all", "facts": {"Job": ["keeps keys and secrets", "Advanced AKS microservices architecture, Microsoft Learn"], "How a service gets them": ["Secrets Store CSI Driver", "Advanced AKS microservices architecture, Microsoft Learn"]}},
+    "ai": {"name": "Monitoring", "kind": "Application Insights", "is": "screen", "in": "all", "facts": {"Job": ["shows errors and slow calls", "Codeless monitoring for AKS, Microsoft Learn"]}},
+    "net": {"name": "Payment network", "kind": "between banks", "outside": true, "facts": {"Job": ["reaches the other bank", "made up"]}},
+    "sms": {"name": "Message sender", "kind": "SMS and push", "outside": true, "facts": {"Job": ["reaches the phone", "made up"]}}
+  },
+  "links": {
+    "app > entra": "sign in",
+    "app > gw": "HTTPS",
+    "gw > apim": "HTTPS",
+    "apim > tr": {"name": "send money", "facts": {"Goes through": ["The cluster's own internal gateway", "Advanced AKS microservices architecture, Microsoft Learn"]}},
+    "apim > acc": {"name": "balance", "facts": {"Goes through": ["The cluster's own internal gateway", "Advanced AKS microservices architecture, Microsoft Learn"]}},
+    "tr > fraud": "score",
+    "fraud > redis": "count",
+    "tr > acc": "hold money",
+    "acc > adb": "SQL",
+    "tr > tdb": "SQL",
+    "tr > bus": {"name": "transfer made", "waits": false, "facts": {"Message": ["Transfer number and amount", "made up"]}},
+    "bus > payout": {"name": "events", "waits": false},
+    "bus > note": {"name": "events", "waits": false},
+    "payout > net": "payment",
+    "note > sms": {"name": "message", "waits": false}
+  },
+  "runs": {
+    "send": {
+      "name": "A customer sends money", "seconds": 24,
+      "steps": [
+        {"on": "app > gw", "say": "The customer presses Send.", "takes": "60 ms", "without": {"app": "stop: there is nothing to press", "gw": "stop: nothing can reach the bank"}},
+        {"on": "gw > apim", "say": "The front gate lets a clean request in.", "takes": "5 ms", "without": {"apim": "stop: no request gets a check"}},
+        {"on": "apim > tr", "say": "The API gateway checks the token and passes it on.", "takes": "15 ms", "without": {"tr": "stop: no new transfers"}},
+        {"on": "tr > fraud", "say": "The fraud check gives a score.", "takes": "80 ms", "without": {"fraud": "go on: only small transfers pass"}},
+        {"on": "tr > acc", "say": "The money is held on the account.", "takes": "20 ms", "without": {"acc": "stop: nobody can hold the money"}},
+        {"on": "acc > adb", "say": "The new balance is saved.", "takes": "10 ms", "without": {"adb": "stop: the balance can't be saved"}},
+        {"on": "tr > tdb", "say": "The transfer is saved.", "takes": "10 ms", "without": {"tdb": "stop: the money is given back"}},
+        {"on": "tr > bus", "say": "The others hear about it.", "takes": "5 ms"}
+      ]
+    },
+    "arrive": {
+      "name": "The money leaves the bank", "seconds": 16,
+      "steps": [
+        {"on": "bus > payout", "say": "Payments out takes the next event.", "takes": "1 s", "without": {"payout": "go on: the event waits in Service Bus"}},
+        {"on": "payout > net", "say": "The payment goes to the other bank.", "takes": "5 s", "without": {"payout": "stop: the money leaves later", "net": "stop: the money leaves later"}},
+        {"on": "bus > note", "say": "Notifications hears about it too.", "takes": "1 s", "without": {"note": "go on: the customer gets no message"}},
+        {"on": "note > sms", "say": "The customer gets a message.", "takes": "2 s", "without": {"note": "go on: the customer gets no message", "sms": "go on: the customer gets no message"}}
+      ]
+    }
+  },
+  "look": {"icons": {"spring-boot": {"letters": "Sb", "rule": "The owner keeps the logo", "read": "2026-12-25"}, "postgresql": {"letters": "Pg", "rule": "The owner keeps the logo", "read": "2026-12-25"}, "redis": {"letters": "Re", "rule": "The owner keeps the logo", "read": "2026-12-25"}}}
+}

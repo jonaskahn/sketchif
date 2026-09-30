@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "title": "Shop platform on Azure",
+  "question": "What happens when a customer orders?",
+  "groups": {"edge": "Edge", "core": {"name": "Core services"}, "data": "Data"},
+  "parts": {
+    "web": {"name": "Web shop", "kind": "React app", "is": "screen", "facts": {"Owner": ["Shop team", "made up"]}},
+    "mob": {"name": "Mobile app", "kind": "Flutter app", "is": "screen", "facts": {"Owner": ["App team", "made up"]}},
+    "gw": {"name": "API gateway", "kind": "gateway", "in": "edge", "is": "door", "facts": {"Owner": ["Platform team", "made up"]}},
+    "auth": {"name": "Sign-in service", "kind": "service", "in": "edge", "facts": {"Owner": ["Platform team", "made up"]}},
+    "ord": {"name": "Order service", "kind": "service", "in": "core", "facts": {"Owner": ["Shop team", "made up"]}},
+    "cart": {"name": "Cart service", "kind": "service", "in": "core", "facts": {"Owner": ["Shop team", "made up"]}},
+    "pay": {"name": "Payment service", "kind": "service", "in": "core", "facts": {"Owner": ["Money team", "made up"]}},
+    "srch": {"name": "Search service", "kind": "service", "in": "core", "facts": {"Owner": ["Search team", "made up"]}},
+    "notif": {"name": "Notification worker", "kind": "worker", "in": "core", "facts": {"Owner": ["Shop team", "made up"]}},
+    "bus": {"name": "Event bus", "kind": "Kafka", "in": "data", "is": "queue", "facts": {"Owner": ["Platform team", "made up"]}},
+    "pg": {"name": "Orders DB", "kind": "PostgreSQL", "in": "data", "is": "store", "facts": {"Owner": ["Shop team", "made up"]}},
+    "redis": {"name": "Cart cache", "kind": "Redis", "in": "data", "is": "store", "facts": {"Owner": ["Shop team", "made up"]}},
+    "es": {"name": "Product index", "kind": "Elasticsearch", "in": "data", "is": "store", "facts": {"Owner": ["Search team", "made up"]}},
+    "stripe": {"name": "Card company", "outside": true, "facts": {"Owner": ["Another company", "made up"]}, "kind": "payments"},
+    "mail": {"name": "Mail provider", "outside": true, "facts": {"Owner": null}, "kind": "sends email"},
+    "idp": {"name": "Identity provider", "outside": true, "facts": {"Owner": ["Another company", "made up"]}, "kind": "knows the users"}
+  },
+  "links": {
+    "web > gw": "HTTPS",
+    "mob > gw": "HTTPS",
+    "gw > auth": "check token",
+    "auth > idp": "OIDC",
+    "gw > ord": "place order",
+    "gw > cart": "cart",
+    "gw > srch": "search",
+    "ord > pg": "SQL",
+    "ord > pay": "charge",
+    "pay > stripe": "API",
+    "ord > bus": {"name": "order placed", "waits": false},
+    "cart > redis": "read, write",
+    "srch > es": "query",
+    "bus > notif": {"name": "events", "waits": false},
+    "notif > mail": {"name": "SMTP", "waits": false},
+    "bus > srch": {"name": "product changed", "waits": false},
+    "ord > cart": "empty cart"
+  },
+  "show": "Owner",
+  "runs": {
+    "order": {
+      "name": "A customer orders",
+      "steps": [
+        {"on": "web > gw", "say": "The customer presses Order.", "takes": "60 ms", "without": {"web": "go on: the mobile app still works", "gw": "stop: nothing can reach the shop"}},
+        {"on": "gw > auth", "say": "The gateway checks who it is.", "takes": "15 ms", "without": {"auth": "stop: nobody is let in"}},
+        {"on": "gw > ord", "say": "The order goes in.", "takes": "20 ms", "without": {"ord": "stop: no order"}},
+        {"on": "ord > pay", "say": "The order asks for the money.", "takes": "10 ms", "without": {"pay": "stop: nobody can pay"}},
+        {"on": "pay > stripe", "say": "The card company takes it.", "takes": "900 ms", "without": {"stripe": "stop: nobody can pay"}},
+        {"on": "ord > pg", "say": "The order is saved.", "takes": "20 ms"},
+        {"on": "ord > bus", "say": "The others hear about it.", "takes": "5 ms", "without": {"bus": "go on: no email goes out"}}
+      ]
+    }
+  }
+}

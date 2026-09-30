@@ -9,11 +9,12 @@ from itertools import pairwise
 from engine.check import notes, problems
 from engine.compose import LONGEST_GAP, compose
 from engine.look import PLAIN, contrast, full_look, letters_of
+from engine.measure import crossings
 from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
 from engine.runs import main_run, numbers, walk
-from tests.support import example, random_system
+from tests.support import drawing, example, random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
 
@@ -25,6 +26,14 @@ class RandomSystems(unittest.TestCase):
         for seed in range(FIRST, LAST):
             drawing = build(random_system(seed))
             self.assertEqual(problems(drawing, compose(drawing)), [], f"system {seed}")
+
+    def test_two_real_sized_drawings_stay_calm(self):
+        for name, most in (("platform", 4), ("bank", 3)):
+            data = build(drawing(name))
+            sheet = compose(data)
+            self.assertEqual(problems(data, sheet), [], name)
+            self.assertLessEqual(len(crossings(sheet.lines)), most, name)
+            self.assertEqual(sheet.keys, {}, name)
 
     def test_an_added_part_leaves_the_old_ones_alone(self):
         for seed in range(FIRST, min(LAST, FIRST + 8)):
