@@ -18,6 +18,12 @@ The page never guesses. If nobody wrote what happens when a part is off, the run
 there and says so. These gaps are often the most useful result: each one is a question
 for the owner of that part.
 
+## The picture speaks before the press
+
+Many people see only the picture, in a document or a chat. So the main run is on the map
+with its steps, each part shows what it is by its shape, and a mark says which parts stop
+the run. A list under the drawing explains every sign that's in it, and nothing else.
+
 ## Time is real
 
 A step has a real time, from milliseconds to months. On the screen, slow steps stay

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- **Calmer drawings.** Boxes change places until few arrows cross: about 80% fewer crossings on
+  200 made-up systems. A name without room gets a letter in a list. It's never lost.
+- **More to see.** People, screens, doors, queues, stores and services each have their own shape.
+  Every box can show one fact, and an arrow is dashed when nobody waits for an answer.
+- **The main run is on the map.** Thick red arrows with step numbers, and a mark on each part that
+  stops the run. The picture explains itself with a title and a list of its signs.
+- **Icons of real products.** The agent looks them up for each drawing and keeps their source. An
+  owner's strict rule is a question for you, once in each project. Letters are the way out.
+- **Red and black by default.** Your own look still wins, and it can give each group a colour.
+- **Made for a phone too.** The page fits the screen and the facts slide up. `export --tall` makes
+  a narrow picture.
+
 ## 0.1.0
 
 The first version.

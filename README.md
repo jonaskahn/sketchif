@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/diagrams/shop.svg" alt="An online shop: the customer app and the support site talk to the shop API, which saves orders, asks the card company, and leaves emails in a queue." width="330" />
+  <img src="docs/diagrams/shop.svg" alt="An online shop: the customer app and the support site talk to the shop API, which saves orders, asks the card company, and leaves emails in a queue." width="820" />
 </p>
 
 ## Why
@@ -66,7 +66,7 @@ show what happens when a customer orders, in 20 seconds
 ```
 
 Each step shows how long it really takes, from milliseconds to months. Slow steps stay longer on the
-screen.
+screen. The first run is also on the map itself, in red with step numbers.
 
 ### Change a small thing
 
@@ -79,10 +79,19 @@ Only the piece that changes is written. Every old box keeps its place.
 ### Use it somewhere else
 
 ```text
-give me this for draw.io
+give me this for draw.io, and a narrow picture for my phone
 ```
 
 SVG, PNG, draw.io, Mermaid and JSON come from the same data.
+
+### See the products that you use
+
+```text
+draw our Spring Boot services, with icons
+```
+
+The agent looks each icon up and keeps its source in `icons/icons.json`. Some owners limit their logo.
+Then it asks you once for the project, or draws letters like "Sb".
 
 ### Try it without an agent
 

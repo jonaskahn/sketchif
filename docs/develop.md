@@ -15,12 +15,24 @@ make package    # one ZIP, unpacked and tried in an empty place
 | --- | --- |
 | `skills/sketchif/SKILL.md` | What the agent always reads. Keep it short |
 | `skills/sketchif/references/` | What the agent reads only when it needs it |
-| `skills/sketchif/scripts/engine/` | The model, places, arrows, labels, runs and checks |
+| `skills/sketchif/scripts/engine/` | The model, the drawing and its checks |
 | `skills/sketchif/scripts/formats/` | The page, draw.io and Mermaid |
 | `skills/sketchif/assets/` | The page's own code and style |
 | `workshop/tests/` | Tests, with made-up systems in `support.py` |
+| `workshop/tests/drawings/` | A shop and a bank, as big as real ones |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
 | `workshop/tools/` | `validate.py`, `package.py`, `verify_package.py` |
+
+## How a drawing is made
+
+1. `arrange.py` tries a few starts. In each one, boxes and groups change places while that
+   lowers the cost: crossings, long arrows, and a page that's too big.
+2. `compose.py` draws the best ones with real arrows (`route.py`) and names (`label.py`), and
+   keeps the calmest. `measure.py` says how calm a finished drawing is.
+3. `check.py` measures the result again and trusts none of them.
+4. `paint.py` draws it, with the shapes from `shapes.py` and the list from `legend.py`.
+
+A box with a saved place is never moved, so none of this happens in an update.
 
 ## A few rules
 
