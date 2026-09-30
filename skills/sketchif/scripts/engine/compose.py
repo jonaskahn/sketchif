@@ -56,11 +56,11 @@ def compose(drawing):
     if drawing.places:
         [boxes] = arrangements(drawing)
         return _with_letters(drawing, _fill(drawing, boxes, TRIES)[1])
-    best = None
+    best, shape = None, drawing.shape
     for room in range(ROOMS):
         for boxes in _promising(drawing, room):
             now = _tighter(drawing, *_fill(drawing, boxes, TRIES - room))
-            if best is None or _score(*now) < _score(*best):
+            if best is None or _score(shape, *now) < _score(shape, *best):
                 best = now
         if not best[0]:
             break
@@ -73,12 +73,14 @@ def _promising(drawing, room):
     for boxes in arrangements(drawing, room, DRAFTS):
         borders = group_boxes(drawing, boxes)
         sheet = _squeezed(Sheet(boxes, borders, draw_lines(drawing, boxes, borders, draft=True)))
-        found.append((_score(len(drawing.links) - len(sheet.lines), sheet), len(found), boxes))
+        found.append(
+            (_score(drawing.shape, len(drawing.links) - len(sheet.lines), sheet), len(found), boxes)
+        )
     return [boxes for *_, boxes in sorted(found, key=lambda one: one[:2])[:FINALS]]
 
 
-def _score(missing, sheet):
-    return LOST * missing + unrest(sheet.lines, sheet.frame)
+def _score(shape, missing, sheet):
+    return LOST * missing + unrest(sheet.lines, sheet.frame, shape)
 
 
 def _fill(drawing, boxes, tries):
@@ -132,7 +134,8 @@ def _facing_right(drawing, missing, sheet):
     wide = max(box.right for box in sheet.boxes.values())
     turned = {id_: Box(wide - b.right, b.y, b.w, b.h) for id_, b in sheet.boxes.items()}
     lost, other = _tighter(drawing, *_fill(drawing, turned, TRIES))
-    return other if _score(lost, other) <= _score(missing, sheet) + TURNED else sheet
+    better = _score(drawing.shape, lost, other) <= _score(drawing.shape, missing, sheet) + TURNED
+    return other if better else sheet
 
 
 def _tighter(drawing, missing, sheet):

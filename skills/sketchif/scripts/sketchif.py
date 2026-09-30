@@ -8,7 +8,7 @@
   sketchif.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
   sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
   sketchif.py check FILE                        check the drawing, list what isn't known
-  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT]
+  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall]
 
 FILE is a page or a data file. A page holds its own data.
 """
@@ -54,6 +54,9 @@ def main(words=None):
     )
     commands.choices["without"].add_argument("ids", nargs="+")
     commands.choices["export"].add_argument("format", choices=ENDINGS)
+    commands.choices["export"].add_argument(
+        "--tall", action="store_true", help="arrange it again, for a phone or a document"
+    )
     asked = parser.parse_args(words)
     try:
         return globals()[f"_{asked.command}"](asked) or 0
@@ -121,6 +124,8 @@ def _check(asked):
 
 def _export(asked):
     drawing = _open(asked.file)
+    if asked.tall:
+        drawing.shape, drawing.places = "tall", {}
     out = asked.out or asked.file.with_suffix(f".{ENDINGS[asked.format]}")
     if asked.format == "json":
         text = json.dumps(drawing.source, ensure_ascii=False, indent=2) + "\n"

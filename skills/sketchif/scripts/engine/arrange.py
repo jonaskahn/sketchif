@@ -30,8 +30,10 @@ MOST_FREE_GROUPS = 5
 SWAPS = 600
 ROUNDS, FEW_ROUNDS, SOME, MANY = 8, 3, 20, 25
 # What makes a picture hard to read. In `measure.py`, a crossing counts as 4.
-PAGE, TANGLE, BLOCKED, BENT, UNTIDY = 8, 3, 2, 0.5, 0.15
+TANGLE, BLOCKED, BENT, UNTIDY = 3, 2, 0.5, 0.15
+PAGES = {"wide": (1160, 800, 8), "tall": (480, 3000, 30)}
 ENOUGH, NEARLY = 0.05, 48
+ASIDE = 60
 
 
 def arrange(drawing, room=0):
@@ -295,7 +297,12 @@ class _Plan:
         wide = max([b[2] for b in every]) - min([b[0] for b in every])
         high = max([b[3] for b in every]) - min([b[1] for b in every])
         rows = len({b[0] + b[2] for b in every}) + len({b[1] + b[3] for b in every})
-        return PAGE * page_size(wide, high) + UNTIDY * rows
+        cost = page_size(wide, high, self.drawing.shape) + UNTIDY * rows
+        if self.drawing.shape == "tall":
+            # Every box that comes closer to the middle helps, not only the outermost one.
+            middle = (max(b[2] for b in every) + min(b[0] for b in every)) / 2
+            cost += sum(abs((b[0] + b[2]) / 2 - middle) for b in every) / ASIDE
+        return cost
 
     def _tangles(self, boxes, moved, limit=math.inf):
         """Crossings, and lines through a box. Only the ones that have to do with `moved`.
@@ -375,9 +382,11 @@ def _swapped(boxes, one, two):
     return {one: at(boxes[one], boxes[two]), two: at(boxes[two], boxes[one])}
 
 
-def page_size(wide, high):
-    """1 is a page that fills a normal screen."""
-    return max(wide / 1160, high / 800, 0.6) + wide * high / 4e6
+def page_size(wide, high, shape="wide"):
+    """How much a page of this size costs. 1 is one that fills a normal screen, or a phone that
+    people scroll."""
+    across, down, weight = PAGES[shape]
+    return weight * (max(wide / across, high / down, 0.6) + wide * high / 4e6)
 
 
 def _cut(ax, ay, bx, by, cx, cy, dx, dy):

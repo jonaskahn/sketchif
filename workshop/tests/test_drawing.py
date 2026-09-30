@@ -113,6 +113,18 @@ class OneFact(unittest.TestCase):
         self.assertIn("no part has that fact", " ".join(self.drawn({"Owner": "x"}, "Cost")[1]))
 
 
+class Tall(unittest.TestCase):
+    def test_a_tall_drawing_is_narrower(self):
+        for seed in (3, 11, 14):
+            data = random_system(seed)
+            wide = compose(build(data)).frame
+            drawing = build({**data, "shape": "tall"})
+            tall = compose(drawing)
+            self.assertEqual(problems(drawing, tall), [])
+            self.assertLess(tall.frame.w, wide.w, seed)
+            self.assertGreater(tall.frame.h, tall.frame.w, seed)
+
+
 class Groups(unittest.TestCase):
     def test_many_groups_inside_each_other(self):
         groups = {f"g{i}": {"name": f"Level {i}", "in": f"g{i - 1}"} for i in range(1, 7)}

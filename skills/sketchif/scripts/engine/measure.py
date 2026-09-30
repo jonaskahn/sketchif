@@ -4,7 +4,7 @@
 
 from itertools import combinations, pairwise
 
-from .arrange import PAGE, page_size
+from .arrange import page_size
 
 CROSSING, CORNER, FAR = 4, 0.7, 400
 
@@ -34,7 +34,7 @@ def length(line):
     return sum(abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in pairwise(line))
 
 
-def unrest(lines, frame):
+def unrest(lines, frame, shape="wide"):
     """How hard the eye has to work: crossings, corners, long ways and a big page."""
     corners = sum(len(line) - 2 for line in lines.values())
     far = sum(map(length, lines.values()))
@@ -42,5 +42,5 @@ def unrest(lines, frame):
         CROSSING * len(crossings(lines))
         + CORNER * corners
         + far / FAR
-        + PAGE * page_size(frame.w, frame.h)
+        + page_size(frame.w, frame.h, shape)
     )

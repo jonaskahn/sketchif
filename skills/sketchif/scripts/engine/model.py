@@ -16,6 +16,7 @@ LINK_KEY = re.compile(r"^(\S+) > (\S+?)(?: #(\S+))?$")
 STEP_ON = re.compile(r"^(\S+) ([<>]) (\S+?)(?: #(\S+))?$")
 WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
 MARKS = ("work", "screen", "door", "queue", "store", "person")
+SHAPES = ("wide", "tall")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
     "ms": 1,
@@ -118,6 +119,7 @@ class Drawing:
     look: dict
     places: dict[str, list]
     show: str
+    shape: str
     sizes: int
     source: dict
 
@@ -146,6 +148,8 @@ def build(data):
     parts = _parts(_table(data, "parts", problems), groups, problems)
     links = _links(_table(data, "links", problems), parts, problems)
     runs = _runs(_table(data, "runs", problems), parts, links, problems)
+    if data.get("shape", "wide") not in SHAPES:
+        problems.append(f'"shape" is "{data["shape"]}". Use one of: {", ".join(SHAPES)}.')
     if not parts:
         problems.append("There are no parts, so there is nothing to draw.")
     if problems:
@@ -160,6 +164,7 @@ def build(data):
         look=data.get("look") or {},
         places={k: v for k, v in (data.get("places") or {}).items() if k in parts},
         show=str(data.get("show") or ""),
+        shape=str(data.get("shape") or "wide"),
         sizes=data["sizes"] if isinstance(data.get("sizes"), int) else 1,
         source=data,
     )

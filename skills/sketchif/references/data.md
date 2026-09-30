@@ -49,6 +49,9 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.
 Pick the one that answers the question best. A gap is red, like "Owner not known".
 
+`"shape": "tall"` on top makes a narrow drawing, for a phone or a document. `export` can do
+the same with `--tall`, and the page stays as it is.
+
 Ids use a-z, 0-9, `-` and `_`. Never change an id, because people save links to it.
 
 ## Links
