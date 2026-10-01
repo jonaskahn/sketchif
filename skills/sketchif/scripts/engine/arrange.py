@@ -278,15 +278,16 @@ class _Plan:
         return self._ways(boxes, self.links) + self._page(boxes) + self._tangles(boxes, boxes)
 
     def _ways(self, boxes, links):
-        """Long ways, ways to the left, and ways that need a corner."""
+        """Long ways, ways against the reading direction, and ways that need a corner."""
         far = back = bent = 0
+        tall = self.drawing.shape == "tall"
         for a, b in links:
             one, two = boxes[a], boxes[b]
             (ax, ay), (bx, by) = one.middle, two.middle
             wide, high = abs(ax - bx), abs(ay - by)
             far += wide + high
-            if ax > bx:
-                back += wide
+            if ay > by if tall else ax > bx:
+                back += high if tall else wide
             if 2 * wide > min(one.w, two.w) and 2 * high > min(one.h, two.h):
                 bent += 1
         return far / 600 + back / 500 + BENT * bent

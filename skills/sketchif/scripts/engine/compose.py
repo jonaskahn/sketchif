@@ -13,7 +13,7 @@ from string import ascii_uppercase
 from .arrange import arrangements
 from .label import put_labels
 from .measure import unrest
-from .place import GROUP_TITLE, UNIT, Box, group_boxes
+from .place import GROUP_TITLE, UNIT, Box, borders_ok, group_boxes
 from .route import draw_lines
 from .runs import numbers, touches
 
@@ -64,7 +64,7 @@ def compose(drawing):
                 best = now
         if not best[0]:
             break
-    return _with_letters(drawing, _facing_right(drawing, *best))
+    return _with_letters(drawing, _facing(drawing, *best))
 
 
 def _promising(drawing, room):
@@ -122,17 +122,24 @@ def _with_letters(drawing, sheet):
     return sheet
 
 
-def _facing_right(drawing, missing, sheet):
-    """People read from the left. Turn the drawing around when most arrows go the other way."""
-    middle = {id_: box.middle[0] for id_, box in sheet.boxes.items()}
+def _facing(drawing, missing, sheet):
+    """People read from the left, and a tall drawing from the top. So the start goes there."""
+    tall = drawing.shape == "tall"
+    middle = {id_: box.middle[tall] for id_, box in sheet.boxes.items()}
     lean = sum(middle[link.end] - middle[link.start] for link in drawing.links.values())
     if drawing.runs:
         first = touches(next(iter(drawing.runs.values())).steps[0], drawing)[0]
         lean = sum(middle.values()) / len(middle) - middle[first]
     if lean >= 0:
         return sheet
-    wide = max(box.right for box in sheet.boxes.values())
-    turned = {id_: Box(wide - b.right, b.y, b.w, b.h) for id_, b in sheet.boxes.items()}
+    if tall:
+        high = max(box.bottom for box in sheet.boxes.values())
+        turned = {id_: Box(b.x, high - b.bottom, b.w, b.h) for id_, b in sheet.boxes.items()}
+    else:
+        wide = max(box.right for box in sheet.boxes.values())
+        turned = {id_: Box(wide - b.right, b.y, b.w, b.h) for id_, b in sheet.boxes.items()}
+    if not borders_ok(drawing, turned):
+        return sheet
     lost, other = _tighter(drawing, *_fill(drawing, turned, TRIES))
     better = _score(drawing.shape, lost, other) <= _score(drawing.shape, missing, sheet) + TURNED
     return other if better else sheet

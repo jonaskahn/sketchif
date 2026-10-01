@@ -133,6 +133,14 @@ class Tall(unittest.TestCase):
             self.assertLess(tall.frame.w, wide.w, seed)
             self.assertGreater(tall.frame.h, tall.frame.w, seed)
 
+    def test_the_main_run_starts_near_the_top(self):
+        for name, first in (("bank", "app"), ("platform", "web")):
+            data = drawing(name)
+            data["shape"] = "tall"
+            boxes = compose(build(data)).boxes
+            below = [id_ for id_, box in boxes.items() if box.y > boxes[first].y]
+            self.assertGreater(len(below), len(boxes) / 2, name)
+
 
 class Groups(unittest.TestCase):
     def test_many_groups_inside_each_other(self):
