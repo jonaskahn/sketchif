@@ -150,6 +150,7 @@ def build(data):
     runs = _runs(_table(data, "runs", problems), parts, links, problems)
     if data.get("shape", "wide") not in SHAPES:
         problems.append(f'"shape" is "{data["shape"]}". Use one of: {", ".join(SHAPES)}.')
+    places = _places(_table(data, "places", problems), parts, problems)
     if not parts:
         problems.append("There are no parts, so there is nothing to draw.")
     if problems:
@@ -162,7 +163,7 @@ def build(data):
         groups=groups,
         runs=runs,
         look=data.get("look") or {},
-        places={k: v for k, v in (data.get("places") or {}).items() if k in parts},
+        places=places,
         show=str(data.get("show") or ""),
         shape=str(data.get("shape") or "wide"),
         sizes=data["sizes"] if isinstance(data.get("sizes"), int) else 1,
@@ -273,6 +274,8 @@ def _links(table, parts, problems):
                 "Write a run step inside the part instead."
             )
         entry = _entry(value, f'Link "{key}"', problems)
+        if not isinstance(entry.get("waits", True), bool):
+            problems.append(f'"waits" of link "{key}" must be true or false.')
         links[key] = Link(
             key,
             start,
@@ -305,6 +308,16 @@ def _runs(table, parts, links, problems):
             bool(entry.get("repeat")),
         )
     return runs
+
+
+def _places(table, parts, problems):
+    """Saved places of parts that are still there: [across, down], and "you" for a fixed one."""
+    places = {id_: place for id_, place in table.items() if id_ in parts}
+    for id_, place in places.items():
+        spot = place[:2] if isinstance(place, list) else []
+        if len(spot) < 2 or not all(type(v) in (int, float) and abs(v) < 1e6 for v in spot):
+            problems.append(f'The place of "{id_}" must be two numbers, like [240, 120].')
+    return places
 
 
 def _step(raw, where, parts, links, problems):

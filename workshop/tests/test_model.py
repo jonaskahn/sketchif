@@ -50,6 +50,16 @@ class ShortForms(unittest.TestCase):
         drawing = build({"parts": {"a": "A", "b": "B"}, "links": links})
         self.assertEqual([link.waits for link in drawing.links.values()], [False, True])
 
+    def test_waits_is_true_or_false(self):
+        with self.assertRaises(DrawingError):
+            build(small(links={"a > b": {"waits": "no"}}))
+
+    def test_a_place_is_two_numbers(self):
+        for place in ("x", [1], ["a", 2], [True, 2], [1e9, 0], None):
+            with self.assertRaises(DrawingError, msg=place):
+                build(small(places={"a": place}))
+        self.assertEqual(build(small(places={"gone": "x"})).places, {})
+
     def test_times(self):
         self.assertEqual(time_ms("40 ms"), 40)
         self.assertEqual(time_ms("1.5 s"), 1500)
