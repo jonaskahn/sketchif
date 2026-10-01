@@ -44,12 +44,11 @@ def legend(drawing, sheet, x, y, wide, look, ink):
     left, right, top = x + EDGE, x + wide - EDGE, y
     out = [f'<path d="M{left} {y}H{right}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
     x, y = left, y + LINE
-    for room, draw, say, bold in signs:
+    for room, draw, say in signs:
         long = room + width(say, WORDS)
         if x > left and x + long > right:
             x, y = left, y + LINE
-        colour, weight = (ink["ink"], 700) if bold else (ink["quiet"], 400)
-        out.append(draw(x, y) + text(x + room, y + 4.5, WORDS, weight, colour, say))
+        out.append(draw(x, y) + text(x + room, y + 4.5, WORDS, 400, ink["quiet"], say))
         x += round(long + 24)
     y += LINE if signs else 0
     out += [
@@ -66,22 +65,31 @@ def _signs(drawing, sheet, look, ink):
 
     run, thick = main_run(drawing), look["line"]
     if run and numbers(drawing):
-        yield 40, line(ink["signal"], thick * 1.75), run.name, False
+        yield 40, line(ink["signal"], thick * 1.75), run.name
     if any(not link.waits for link in drawing.links.values()):
         dash = ' stroke-dasharray="7 5"'
-        yield 40, line(ink["line"], thick * 0.875, dash), "sends it and doesn't wait", False
+        yield 40, line(ink["line"], thick * 0.875, dash), "sends it and doesn't wait"
     if any(part.outside for part in drawing.parts.values()):
         box = (
             f'<rect x="{{}}" y="{{}}" width="28" height="18" rx="5" fill="none" stroke="{ink["ink"]}" '
             f'stroke-width="1.5"{DASH}/>'
         )
-        yield 38, lambda x, y: box.format(x, y - 9), "somebody else runs it", False
+        yield 38, lambda x, y: box.format(x, y - 9), "somebody else runs it"
     seen = set(fates(drawing).values()) & set(FATES)
-    if seen:
-        yield 0, lambda x, y: "", "Without this part:", True
+    first = "Without this part:"
     for result, say in FATES.items():
         if result in seen:
-            yield 32, lambda x, y, r=result: fate_mark(x + 13, y, r, ink), say, False
+            room = 32 + (width(first, WORDS) + 12 if first else 0)
+            yield room, _fate(first, room, result, ink), say
+            first = ""
+
+
+def _fate(first, room, result, ink):
+    """The words in front stay on one line with the first sign."""
+    return lambda x, y: (
+        (text(x, y + 4.5, WORDS, 700, ink["ink"], first) if first else "")
+        + fate_mark(x + room - 19, y, result, ink)
+    )
 
 
 def _words(drawing, sheet, room):
