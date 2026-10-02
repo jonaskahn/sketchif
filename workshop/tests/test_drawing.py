@@ -13,7 +13,7 @@ from engine.measure import crossings
 from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
-from engine.runs import main_run, numbers, walk
+from engine.runs import main_run, numbers, starter, walk
 from tests.support import drawing, example, random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
@@ -215,7 +215,10 @@ class Fates(unittest.TestCase):
         self.assertEqual(set(shown), set(drawing.parts))
         for id_, mark in shown.items():
             result = walk(run, drawing, {id_}).result.replace(" ", "-")
-            self.assertEqual(mark[1] if mark else "works", result, id_)
+            if id_ == starter(run, drawing):
+                self.assertIsNone(mark, "It's clear that nothing begins without it.")
+            else:
+                self.assertEqual(mark[1] if mark else "works", result, id_)
 
 
 class Explained(unittest.TestCase):

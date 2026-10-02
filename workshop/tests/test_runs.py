@@ -56,13 +56,16 @@ class Walk(unittest.TestCase):
         outcome = self.outcome("api")
         self.assertEqual((outcome.result, outcome.end, outcome.missing), (runs.UNKNOWN, 0, "api"))
 
+    def test_nothing_begins_without_the_first_part(self):
+        outcome = self.outcome("app")
+        self.assertEqual((outcome.result, outcome.say), (runs.STOPS, runs.NEVER))
+        self.assertNotIn("app", runs.fates(shop()))
+
     def test_two_parts_off(self):
         self.assertEqual(self.outcome("mail", "db").result, runs.STOPS)
 
     def test_open_questions(self):
-        self.assertEqual(
-            [(n, part.id) for _, n, part in runs.open_questions(shop())], [(1, "app"), (1, "api")]
-        )
+        self.assertEqual([(n, part.id) for _, n, part in runs.open_questions(shop())], [(1, "api")])
 
 
 if __name__ == "__main__":

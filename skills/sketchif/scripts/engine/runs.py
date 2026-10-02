@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 
 WORKS, CHANGED, STOPS, UNKNOWN = "works", "works differently", "stops", "not known"
+NEVER = "nothing begins it"
 
 
 @dataclass
@@ -40,6 +41,11 @@ def numbers(drawing):
     return found
 
 
+def starter(run, drawing):
+    """The part that begins a run. Without it nothing begins, so nobody has to say that."""
+    return touches(run.steps[0], drawing)[0] if run and run.steps else None
+
+
 def walk(run, drawing, off=()):
     """Follow a run while the parts in `off` don't work.
 
@@ -50,6 +56,8 @@ def walk(run, drawing, off=()):
         broken = [id_ for id_ in touches(step, drawing) if id_ in off]
         if not broken:
             continue
+        if not index and starter(run, drawing) in off and starter(run, drawing) not in step.without:
+            return Outcome(STOPS, skipped, index, NEVER)
         unanswered = next((id_ for id_ in broken if id_ not in step.without), None)
         if unanswered:
             return Outcome(UNKNOWN, skipped, index, missing=unanswered)
@@ -61,10 +69,12 @@ def walk(run, drawing, off=()):
 
 
 def fates(drawing):
-    """How the main run ends without each of its parts: {part id: result}."""
+    """How the main run ends without each of its parts: {part id: result}. The part that begins it
+    has a mark only when the data says what happens."""
     run = main_run(drawing)
     used = dict.fromkeys(id_ for step in run.steps for id_ in touches(step, drawing)) if run else ()
-    return {id_: walk(run, drawing, {id_}).result for id_ in used}
+    ends = {id_: walk(run, drawing, {id_}) for id_ in used}
+    return {id_: end.result for id_, end in ends.items() if end.say != NEVER}
 
 
 def open_questions(drawing):

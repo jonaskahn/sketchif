@@ -53,6 +53,9 @@
     for (const [index, step] of run.steps.entries()) {
       const broken = step.needs.filter((id) => off.has(id));
       if (!broken.length) continue;
+      if (!index && off.has(step.needs[0]) && !(step.needs[0] in step.without)) {
+        return { result: "stops", skipped, end: index, say: "nothing begins it" };
+      }
       const missing = broken.find((id) => !(id in step.without));
       if (missing) return { result: "not known", skipped, end: index, missing };
       const answers = broken.map((id) => /^(stop|go on)(?::\s*([\s\S]+))?$/.exec(step.without[id]));
