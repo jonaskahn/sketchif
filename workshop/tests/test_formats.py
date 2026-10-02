@@ -43,6 +43,13 @@ class Drawio(unittest.TestCase):
         for arrow in arrows:
             self.assertLessEqual({arrow.get("source"), arrow.get("target")}, ids)
 
+    def test_the_main_run_and_the_title_are_there(self):
+        labels = {item.get("id"): item.get("label") for item in self.root}
+        self.assertEqual(labels["link:app > api"], "1, 5: HTTPS")
+        self.assertEqual(labels["link:support > api"], "HTTPS")
+        title = next(item for item in self.root if item.get("id") == "title")
+        self.assertTrue(title.get("value").startswith("Online shop\n"))
+
     def test_an_icon_moves_with_its_shape(self):
         copy = as_copy(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"/>')
         icons = {"x": {"copy": copy}, "y": {"letters": "Yy"}}

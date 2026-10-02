@@ -4,8 +4,10 @@
 
 import xml.etree.ElementTree as xml
 
+from engine.compose import MARGIN
 from engine.look import letters_of
 from engine.place import LABEL_SIZE, NAME_SIZE, TITLE_SIZE, part_fact
+from engine.runs import numbers
 from engine.shapes import filled
 
 SHAPES = {
@@ -29,6 +31,7 @@ def to_drawio(drawing, sheet, look):
     xml.SubElement(root, "mxCell", id="0")
     xml.SubElement(root, "mxCell", id="1", parent="0")
     move = -frame.x, -frame.y
+    _title(root, drawing, ink["ink"])
     for id_, box in sheet.borders.items():
         _shape(
             root,
@@ -82,10 +85,13 @@ def to_drawio(drawing, sheet, look):
         )
         if isinstance(icon, dict):
             _icon(root, part, icon, box, ink["page"] if dark else ink["ink"])
+    steps = numbers(drawing)
     for key, line in sheet.lines.items():
+        main = key in steps
         _arrow(
             root,
             drawing.links[key],
+            steps.get(key, ()),
             line,
             sheet,
             move,
@@ -95,9 +101,10 @@ def to_drawio(drawing, sheet, look):
                 endArrow="block",
                 endFill=int(drawing.links[key].waits),
                 dashed=int(not drawing.links[key].waits),
-                strokeColor=ink["line"],
-                strokeWidth=look["line"],
+                strokeColor=ink["signal"] if main else ink["line"],
+                strokeWidth=look["line"] * (1.75 if main else 1),
                 fontColor=ink["ink"],
+                fontStyle=int(main),
                 fontSize=LABEL_SIZE,
                 labelBackgroundColor=ink["page"],
                 **_touch("exit", sheet.boxes[drawing.links[key].start], line[0]),
@@ -166,9 +173,34 @@ def _icon(root, part, icon, box, colour):
     xml.SubElement(cell, "mxGeometry", {"x": "10", "y": str((box.h - ICON) // 2), **size})
 
 
-def _arrow(root, link, line, sheet, move, style):
+def _title(root, drawing, colour):
+    """The title stands above the shapes, and people can move it like one."""
+    words = "\n".join(filter(None, (drawing.title, drawing.question)))
     cell = xml.SubElement(
-        _holder(root, f"link:{link.key}", link.name, link.facts),
+        root,
+        "mxCell",
+        id="title",
+        value=words,
+        style=_style(
+            strokeColor="none",
+            fillColor="none",
+            fontColor=colour,
+            align="left",
+            fontSize=16,
+            fontStyle=1,
+        ),
+        vertex="1",
+        parent="1",
+    )
+    size = {"width": "600", "height": "48", "as": "geometry"}
+    xml.SubElement(cell, "mxGeometry", {"x": str(MARGIN), "y": "-36", **size})
+
+
+def _arrow(root, link, steps, line, sheet, move, style):
+    """The step numbers of the main run stand in front of the name, like "1, 5: HTTPS"."""
+    label = ": ".join(filter(None, (", ".join(map(str, steps)), link.name)))
+    cell = xml.SubElement(
+        _holder(root, f"link:{link.key}", label, link.facts),
         "mxCell",
         {
             "style": style,
