@@ -46,6 +46,11 @@ class Changes(unittest.TestCase):
         after, _ = change(SHOP, {"parts": {"cache": {"name": "Cache", "facts": {"Owner": None}}}})
         self.assertEqual(after["parts"]["cache"]["facts"], {"Owner": None})
 
+    def test_lost_steps_are_said(self):
+        steps = SHOP["runs"]["order"]["steps"][:1]
+        _, said = change(SHOP, {"runs": {"order": {"steps": steps}}})
+        self.assertTrue(any("now it has 1" in line for line in said), said)
+
     def test_an_empty_list_means_not_known(self):
         after, _ = change(SHOP, {"parts": {"api": {"facts": {"Owner": []}}}})
         self.assertIsNone(build(after).parts["api"].facts[0].value)

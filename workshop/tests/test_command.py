@@ -49,6 +49,17 @@ class Command(unittest.TestCase):
         self.assertEqual({id_: after[id_] for id_ in before}, before)
         self.assertIn("cache", after)
 
+    def test_the_data_file_beside_the_page_changes_too(self):
+        data = self.folder / "shop.json"
+        shutil.copy(ROOT / "examples" / "shop.json", data)
+        self.assertIn("shop.json too", self.run_(0, "change", str(self.page), '{"title":"New"}'))
+        self.assertEqual(json.loads(data.read_text())["title"], "New")
+        self.assertNotIn("places", json.loads(data.read_text()))
+        data.write_text('{"parts": {"other": "Other"}}')
+        said = self.run_(0, "change", str(self.page), '{"title":"Newer"}')
+        self.assertIn("not the same as the page", said)
+        self.assertEqual(json.loads(data.read_text()), {"parts": {"other": "Other"}})
+
     def test_a_page_from_before_the_boxes_grew_moves_apart_once(self):
         shop = example("shop")
         shop["places"] = {"app": [0, 0], "support": [0, 96], "api": [252, 48], "db": [444, 48]}

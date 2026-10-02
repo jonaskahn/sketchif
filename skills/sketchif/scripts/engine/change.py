@@ -38,6 +38,10 @@ def change(data, patch):
             run["steps"] = kept
             if not kept:
                 del after["runs"][id_]
+        old = (before.get("runs") or {}).get(id_)
+        was = len(old.get("steps") or []) if isinstance(old, dict) else 0
+        if was > len(steps):
+            said.append(f'run "{id_}": it had {was} steps, and now it has {len(steps)}')
     for table in TABLES:
         old, new = before.get(table) or {}, after.get(table) or {}
         said += [f"{table}: added {k}" for k in new if k not in old]

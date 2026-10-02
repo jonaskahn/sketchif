@@ -100,14 +100,34 @@ def _change(asked):
     if asked.file.suffix == ".json":
         _save(asked.file, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
         return 0
-    return _draw(after, asked.file)
+    answer = _draw(after, asked.file)
+    _change_beside(asked.file.with_suffix(".json"), before.source, patch)
+    return answer
+
+
+def _change_beside(path, page, patch):
+    """The data file that made this page changes too. An old one would bring back the old page."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if not isinstance(data, dict) or "parts" not in data:
+        return
+    if piece(data) == piece(page):
+        _save(path, json.dumps(change(data, patch)[0], ensure_ascii=False, indent=2) + "\n")
+        print(f"Saved {path} too.")
+    else:
+        print(
+            f"{path} is not the same as the page. The page is right, so don't draw from the file."
+        )
 
 
 def _without(asked):
     drawing = read(_text(asked.file))
     wrong = [id_ for id_ in asked.ids if id_ not in drawing.parts]
     if wrong:
-        return _fail([f'There is no part "{id_}".' for id_ in wrong])
+        known = f"The parts are: {', '.join(drawing.parts)}."
+        return _fail([*(f'There is no part "{id_}".' for id_ in wrong), known])
     for run in drawing.runs.values():
         end = walk(run, drawing, set(asked.ids))
         more = f" at step {end.end + 1}" if end.end is not None else ""
