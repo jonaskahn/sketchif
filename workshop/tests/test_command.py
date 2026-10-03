@@ -108,6 +108,14 @@ class Command(unittest.TestCase):
             kept = ROOT / "examples" / f"{name}.html"
             self.assertEqual(fresh.read_text(), kept.read_text(), "run make examples")
 
+    def test_a_secret_stops_before_anything_is_saved(self):
+        before = self.page.read_bytes()
+        patch = '{"parts":{"db":{"facts":{"Password":["hunter2pass",".env"]}}}}'
+        said = self.run_(1, "change", str(self.page), patch)
+        self.assertIn("parts > db > facts > Password", said)
+        self.assertNotIn("hunter2pass", said)
+        self.assertEqual(self.page.read_bytes(), before)
+
     def test_other_pages_are_refused(self):
         other = self.folder / "other.html"
         other.write_text("<p>Hello</p>")

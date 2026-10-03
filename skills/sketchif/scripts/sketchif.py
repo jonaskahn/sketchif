@@ -29,6 +29,7 @@ from engine.model import DrawingError, read
 from engine.paint import paint
 from engine.place import SIZES
 from engine.runs import walk
+from engine.secrets import secrets
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
@@ -197,6 +198,8 @@ def _report(drawing, sheet):
 def _open(path, text=None):
     """The drawing with its icon files. They lie beside the data, or where the command runs."""
     drawing = read(text or _text(path))
+    if found := secrets(drawing.source):
+        raise DrawingError(found)
     for line in bring_icons(drawing, (path.resolve().parent, Path.cwd())):
         print(line)
     return drawing
