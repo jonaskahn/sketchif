@@ -7,7 +7,8 @@
   sketchif.py show FILE [ID]                    print the data, or only one part, link or run
   sketchif.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
   sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
-  sketchif.py check FILE                        check the drawing, list what isn't known
+  sketchif.py check FILE [--sources FOLDER]     check the drawing, list what isn't known, and
+                                                look the facts up in the files of that folder
   sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall]
 
 FILE is a page or a data file. A page holds its own data.
@@ -30,6 +31,7 @@ from engine.paint import paint
 from engine.place import SIZES
 from engine.runs import walk
 from engine.secrets import secrets
+from engine.sources import look_up, report
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
@@ -52,6 +54,9 @@ def main(words=None):
     commands.choices["change"].add_argument("patch")
     commands.choices["change"].add_argument(
         "--dry", action="store_true", help="only say what would change"
+    )
+    commands.choices["check"].add_argument(
+        "--sources", type=Path, metavar="FOLDER", help="look every fact up in the files here"
     )
     commands.choices["without"].add_argument("ids", nargs="+")
     commands.choices["export"].add_argument("format", choices=ENDINGS)
@@ -140,7 +145,14 @@ def _without(asked):
 
 def _check(asked):
     drawing = _open(asked.file)
-    return _report(drawing, compose(drawing))
+    answer = _report(drawing, compose(drawing))
+    if not asked.sources:
+        return answer
+    if not asked.sources.is_dir():
+        return _fail([f"{asked.sources} isn't a folder."])
+    wrong, know = report(look_up(drawing, asked.sources))
+    print("\n".join([*(f"Fix: {line}" for line in wrong), *know]))
+    return 1 if wrong else answer
 
 
 def _export(asked):

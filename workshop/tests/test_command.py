@@ -108,6 +108,16 @@ class Command(unittest.TestCase):
             kept = ROOT / "examples" / f"{name}.html"
             self.assertEqual(fresh.read_text(), kept.read_text(), "run make examples")
 
+    def test_sources_are_looked_up(self):
+        (self.folder / "README.md").write_text("Owners\n\nShop API: Shop team\n")
+        facts = '{"Owner":["Shop team","README.md:%s"]}'
+        for line, answer, said in ((3, 0, "Found in the files: 1 of"), (1, 1, "are in line 3")):
+            patch = '{"parts":{"api":{"facts":%s}}}' % (facts % line)
+            self.run_(0, "change", str(self.page), patch)
+            folder = str(self.folder)
+            self.assertIn(said, self.run_(answer, "check", str(self.page), "--sources", folder))
+        self.run_(1, "check", str(self.page), "--sources", str(self.folder / "nothing"))
+
     def test_a_secret_stops_before_anything_is_saved(self):
         before = self.page.read_bytes()
         patch = '{"parts":{"db":{"facts":{"Password":["hunter2pass",".env"]}}}}'
