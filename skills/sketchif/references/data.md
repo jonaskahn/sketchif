@@ -12,7 +12,7 @@ One JSON object. Every table uses ids as keys, so a change can be very small.
   "parts": {
     "app": "Customer app",
     "api": { "name": "Shop API", "kind": "service", "in": "own",
-             "facts": { "Owner": ["Shop team", "README.md"], "Runs on": null } },
+             "facts": { "Owner": ["Shop team", "README.md"], "Runs on": [] } },
     "db":  { "name": "Orders", "kind": "SQL database", "is": "store", "in": "own" }
   },
   "links": {
@@ -44,10 +44,10 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | `outside` | `true` when somebody else controls it. The border is dashed |
 | `in` | The group around it. A group can be `in` another group |
 | `icon` | The name of a product or of a line icon, like `"harbor-pay"` |
-| `facts` | `"Name": ["value", "source"]`. `null` means not known |
+| `facts` | `"Name": ["value", "source"]`. `[]` means not known |
 
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.
-Pick the one that answers the question best. A gap is red, like "Owner not known".
+Pick the one that answers the question best. A gap says so, like "Owner not known".
 
 `"shape": "tall"` on top makes a narrow drawing, for a phone or a document. `export` can do
 the same with `--tall`, and the page stays as it is.
@@ -70,11 +70,15 @@ for an answer, as with an email or an event. The arrow is then dashed.
 | `without` | For each part: `"stop"`, `"stop: why"` or `"go on: what is different"` |
 | `seconds` | How long this step stays on the screen |
 
+`without` is about parts that the step needs. The part that begins the run needs no answer.
+
 The first run is the main one. The map always shows it, as a thick red line with the step
 numbers. So put the run that answers the question first.
 
 On the run itself: `seconds` for the whole run, `start` is `click` (default) or `auto`,
 and `repeat` is `true` or `false`.
+
+In a change, `steps` is one list: send all of it, also the steps that stay the same.
 
 Steps with their own `seconds` keep them. The others share the rest of the total, and a
 step that is slow in real life stays longer. No automatic step is shorter than two seconds.

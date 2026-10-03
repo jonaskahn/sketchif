@@ -232,10 +232,10 @@ class Explained(unittest.TestCase):
 
     def test_only_what_is_used(self):
         said = " / ".join(self.legend(example("shop")))
-        for words in ("A customer orders", "doesn't wait", "somebody else", "nobody has said"):
+        for words in ("A customer orders", "doesn't wait", "not ours", "nobody has said"):
             self.assertIn(words.replace("'", "&#x27;"), said)
         said = " / ".join(self.legend({"parts": {"a": {"name": "A", "outside": True}}}))
-        self.assertEqual(said, "somebody else runs it")
+        self.assertEqual(said, "not ours")
 
     def test_the_file_has_the_title_and_the_page_keeps_it_for_later(self):
         drawing = build(example("shop"))

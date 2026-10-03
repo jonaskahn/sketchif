@@ -34,21 +34,23 @@ or positions by hand, and never read a finished page back.
 5. A line starts with `Fix:`: change the data and run it again. "Not known" and
    "Nobody said" lines aren't errors. Tell the user about them.
 6. You can see pictures: export the SVG, look at it once, and fix what's hard to read.
-7. Give the page. Say in one line what isn't known, and offer the other formats once.
+7. Give the page. Say in one line what isn't known, and offer the other formats once. A PNG
+   comes from the page's own button, and a picture for a phone from `export FILE svg --tall`.
 
 ## Update
 
 1. `S show drawing.html ID` for the part you need. Without an ID it prints everything.
 2. `S change drawing.html 'JSON'` with only the piece that changes. `null` removes it,
-   and `[]` makes a fact "not known". Old boxes keep their places.
+   and `[]` makes a fact "not known". Old boxes keep their places. The page is the source
+   from now on, and a data file beside it with the same name changes too.
 3. Tell the user what the command said has changed.
 
 ## Question
 
 - "Is this right?": `S check FILE`, then compare the parts with the sources. Say what's
   wrong. Change nothing until the user asks.
-- "What if this stops?": `S without FILE ID`. "Not known" is a real answer. Ask who
-  knows it, and don't fill it in yourself.
+- "What if this stops?": `S without FILE ID`. "Not known" is a real answer. Look in the
+  code first, then ask who knows it. Never fill it in from a guess.
 
 ## Always
 

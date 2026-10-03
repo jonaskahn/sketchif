@@ -13,6 +13,7 @@
 - **Red and black by default.** Your own look still wins, and it can give each group a colour.
 - **Made for a phone too.** The page fits the screen and the facts slide up. `export --tall` makes
   a narrow picture.
+- **One truth.** `change` also changes the data file beside the page, and says when steps are gone.
 
 ## 0.1.0
 

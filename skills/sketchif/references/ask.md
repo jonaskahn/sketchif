@@ -20,7 +20,7 @@ Stop at the first place that answers:
 3. What you already know about a product. This is good for names and kinds, never for
    how this project uses it.
 4. The product's official page, if you have web access.
-5. Nobody knows: write the fact as `null`. The page then shows "not known".
+5. Nobody knows: write the fact as `[]`. The page then shows "not known".
 
 There is no list of frameworks, clouds or products in this skill, because such a list
 is old on the day it's written.
@@ -34,5 +34,6 @@ access". Not "service A calls service B".
 - `takes` is the real time. Take it from logs, a plan or the user. Leave it out if
   nobody knows. Hours and days are fine: an approval can take "2 days".
 - `without` says what happens when a part is off. Only write what someone told you or
-  what the code shows. An empty answer is useful, because the page shows it as an open
-  question for the owner.
+  what the code shows, like a retry or a missing `catch`. An empty answer is useful, because
+  the page shows it as an open question for the owner.
+- Something is only planned? Say it in the `kind`, like "Redis, planned".

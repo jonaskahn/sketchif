@@ -74,7 +74,7 @@ def _signs(drawing, sheet, look, ink):
             f'<rect x="{{}}" y="{{}}" width="28" height="18" rx="5" fill="none" stroke="{ink["ink"]}" '
             f'stroke-width="1.5"{DASH}/>'
         )
-        yield 38, lambda x, y: box.format(x, y - 9), "somebody else runs it"
+        yield 38, lambda x, y: box.format(x, y - 9), "not ours"
     seen = set(fates(drawing).values()) & set(FATES)
     first = "Without this part:"
     for result, say in FATES.items():

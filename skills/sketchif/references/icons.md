@@ -15,7 +15,8 @@ A part that is a known product gets its icon: a framework, a database, a cloud s
 ```
 
 In the drawing, write only `"icon": "harbor-pay"` on the part, and the product's name in its
-`kind`. The script does the rest.
+`kind`. The script does the rest. A file needs `from` and `rule`. Letters need only `letters`,
+but a `rule` tells the next reader why.
 
 ## Where to look
 
@@ -35,7 +36,8 @@ The icon has to be allowed in a diagram, beside the icons of others. "Only for p
 Collect all strict owners of this drawing and ask one question: "Their owners keep these logos:
 A, B. Do you have the right to use them? If not, I show letters." Write the answer and the date
 in `asked`. A yes: save the file, with the user's words as the `rule`. A no, or no answer:
-letters. When `asked` is there, never ask again in this project.
+letters. When `asked` is there, never ask again in this project. A new strict owner after a no
+gets letters. After a yes, ask only when the user's words didn't cover this product.
 
 ## Always
 
