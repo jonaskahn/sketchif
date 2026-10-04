@@ -33,7 +33,7 @@ CORNER = 10
 def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
-    ground, steps = _Ground(drawing, sheet, ink), numbers(drawing)
+    ground, steps = Ground(drawing, sheet, ink), numbers(drawing)
     ends = fates(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     frame = sheet.frame
@@ -53,23 +53,23 @@ def paint(drawing, sheet, look, colours=None):
         f'<g class="title"{hidden}>{head}</g><g class="legend">{foot}</g>',
         '<g class="groups">',
         *(
-            _group(drawing.groups[id_], box, look, ink, ground)
+            draw_group(drawing.groups[id_], box, look, ink, ground)
             for id_, box in sheet.borders.items()
         ),
         '</g><g class="links">',
         *(
-            _link(drawing.links[k], sheet.lines[k], pens[k], ground, k in steps)
+            draw_link(drawing.links[k], sheet.lines[k], pens[k], ground, k in steps)
             for k in sorted(sheet.lines, key=lambda k: k in steps)
         ),
         *(_bridge(sheet, pens, steps, ground, *one) for one in crossings(sheet.lines)),
         '</g><g class="labels">',
         *(
-            _label(drawing.links[k], box, ink, ground, sheet.keys.get(k), steps.get(k, ()))
+            draw_label(drawing.links[k], box, ink, ground, sheet.keys.get(k), steps.get(k, ()))
             for k, box in sheet.labels.items()
         ),
         '</g><g class="parts">',
         *(
-            _part(drawing, drawing.parts[id_], box, look, ink, ground, ends.get(id_))
+            draw_part(drawing, drawing.parts[id_], box, look, ink, ground, ends.get(id_))
             for id_, box in sheet.boxes.items()
         ),
         "</g></svg>",
@@ -89,7 +89,7 @@ def describe(drawing):
     )
 
 
-class _Ground:
+class Ground:
     """The colour behind a point. A group inside a group is light again, so both can be seen."""
 
     def __init__(self, drawing, sheet, ink):
@@ -127,7 +127,7 @@ def _rect(box, fill, round_=0):
     return f'<rect x="{box.x:g}" y="{box.y:g}" width="{box.w:g}" height="{box.h:g}" rx="{round_}" fill="{fill}"/>'
 
 
-def _group(group, box, look, ink, ground):
+def draw_group(group, box, look, ink, ground):
     x, y = box.x + GROUP_PAD, box.y + 13
     return (
         f'<g class="group">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4))}'
@@ -144,7 +144,7 @@ def _pen(look, ink, main):
     return ink["line"], max(1, look["line"] * 0.875), 9
 
 
-def _link(link, line, pen, ground, main):
+def draw_link(link, line, pen, ground, main):
     colour, wide, far = pen
     path = [f"M{line[0][0]} {line[0][1]}"]
     for before, here, after in zip(line, line[1:], line[2:], strict=False):
@@ -187,7 +187,7 @@ def _stands(line, x, y):
     )
 
 
-def _label(link, box, ink, ground, letter, steps):
+def draw_label(link, box, ink, ground, letter, steps):
     """The words on an arrow, after the numbers of its steps in the main run."""
     left, y = box.x + 7, box.y + box.h / 2
     out = [f'<g class="label" data-link="{escape(link.key)}">{ground.under(box)}']
@@ -209,7 +209,7 @@ def _label(link, box, ink, ground, letter, steps):
     return "".join(out) + "</g>"
 
 
-def _part(drawing, part, box, look, ink, ground, fate):
+def draw_part(drawing, part, box, look, ink, ground, fate):
     names, kinds = part_text(part)
     fact = part_fact(part, drawing.show)
     number = next((n for n, id_ in enumerate(drawing.groups) if id_ == part.group), None)

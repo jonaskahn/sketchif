@@ -9,7 +9,8 @@
   sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
   sketchif.py check FILE [--sources FOLDER]     check the drawing, list what isn't known, and
                                                 look the facts up in the files of that folder
-  sketchif.py compare OLD NEW                   say what is new, gone or changed
+  sketchif.py compare OLD NEW [-o OUT.svg]      say what is new, gone or changed, and draw both
+                                                versions on one sheet
   sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall]
 
 FILE is a page or a data file. A page holds its own data.
@@ -31,6 +32,7 @@ from engine.look import full_look, look_problems
 from engine.model import DrawingError, read
 from engine.paint import paint
 from engine.place import SIZES
+from engine.redline import redline, together
 from engine.runs import walk
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
@@ -50,7 +52,7 @@ def main(words=None):
     for name in ("make", "show", "change", "without", "check", "compare", "export"):
         one = commands.add_parser(name)
         one.add_argument("file", type=Path)
-        if name in ("make", "export"):
+        if name in ("make", "compare", "export"):
             one.add_argument("-o", "--out", type=Path)
     commands.choices["show"].add_argument("id", nargs="?")
     commands.choices["change"].add_argument("patch")
@@ -63,9 +65,10 @@ def main(words=None):
     commands.choices["without"].add_argument("ids", nargs="+")
     commands.choices["compare"].add_argument("new", type=Path)
     commands.choices["export"].add_argument("format", choices=ENDINGS)
-    commands.choices["export"].add_argument(
-        "--tall", action="store_true", help="arrange it again, for a phone or a document"
-    )
+    for name in ("compare", "export"):
+        commands.choices[name].add_argument(
+            "--tall", action="store_true", help="arrange it again, for a phone or a document"
+        )
     asked = parser.parse_args(words)
     try:
         return globals()[f"_{asked.command}"](asked) or 0
@@ -159,7 +162,12 @@ def _check(asked):
 
 
 def _compare(asked):
-    print("\n".join(say(compare(_open(asked.file), _open(asked.new)))))
+    found = compare(_open(asked.file), _open(asked.new))
+    print("\n".join(say(found)))
+    if asked.out:
+        drawing, sheet = together(found, asked.tall)
+        _save(asked.out, redline(found, drawing, sheet, full_look(drawing.look, drawing.groups)))
+        print(f"Saved {asked.out}")
 
 
 def _export(asked):

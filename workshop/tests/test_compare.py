@@ -2,10 +2,16 @@
 # Copyright (C) 2026 jonaskahn
 import copy
 import unittest
+import xml.etree.ElementTree as xml
 
 from engine.change import change
+from engine.check import problems
 from engine.compare import CHANGED, GONE, NEW, compare, say
+from engine.compose import compose
+from engine.look import full_look
 from engine.model import build
+from engine.place import SIZES
+from engine.redline import redline, together
 from tests.support import drawing, example
 
 SHOP = example("shop")
@@ -75,6 +81,38 @@ class Compare(unittest.TestCase):
         self.assertIn("now 3 s", "".join(say(compare(build(SHOP), build(data)))))
         del steps[-1]
         self.assertIn("had 5 steps, now 4", "".join(say(compare(build(SHOP), build(data)))))
+
+
+class Redline(unittest.TestCase):
+    PATCH = {
+        "parts": {
+            "fraud": {"name": "Fraud check", "in": "core"},
+            "redis": None,
+            "pg": {"name": "Shop DB"},
+        },
+        "links": {"pay > fraud": "score", "cart > pg": "SQL"},
+    }
+
+    def test_both_versions_are_on_one_sheet(self):
+        found = changed(self.PATCH, drawing("platform"))
+        for tall in (False, True):
+            both, sheet = together(found, tall)
+            self.assertEqual(problems(both, sheet), [])
+            self.assertEqual(set(sheet.boxes), set(found.before.parts) | set(found.after.parts))
+            svg = redline(found, both, sheet, full_look({}))
+            xml.fromstring(svg)
+            for kind in (NEW, GONE, CHANGED):
+                self.assertEqual(svg.count(f'<rect class="{kind}"'), 1, kind)
+            self.assertIn(">was Orders DB<", svg)
+            self.assertIn("3 new, 2 gone, 1 changed", svg)
+
+    def test_old_places_stay(self):
+        data = drawing("platform")
+        data["sizes"] = SIZES
+        data["places"] = {id_: [b.x, b.y] for id_, b in compose(build(data)).boxes.items()}
+        _, sheet = together(changed(self.PATCH, data))
+        for id_, (x, y) in data["places"].items():
+            self.assertEqual((sheet.boxes[id_].x, sheet.boxes[id_].y), (x, y), id_)
 
 
 if __name__ == "__main__":
