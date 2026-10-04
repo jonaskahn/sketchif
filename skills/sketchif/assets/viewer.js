@@ -131,6 +131,14 @@
       for (const g of bridges) g.setAttribute("class", lines.get(g.dataset.link).getAttribute("class").replace("link", "bridge"));
     }
 
+    /** Finding the words in a file is less than a proof, so the page never says "true". */
+    function origin(from, text) {
+      const line = source.checked?.[`${from}\n${text}`];
+      if (line === undefined) return `from ${from}`;
+      const file = from.replace(/:\d+(-\d+)?$/, "");
+      return line ? `found in ${file}, line ${line}` : `from ${from}, but not in these words`;
+    }
+
     function facts(table) {
       const rows = Object.entries(table || {});
       if (!rows.length) return null;
@@ -140,7 +148,7 @@
         return [
           make("dt", { textContent: name }),
           make("dd", { className: known ? "" : "unknown" }, known ? String(text) : "not known",
-            known && from ? make("small", { textContent: `from ${from}` }) : null),
+            known && from ? make("small", { textContent: origin(String(from), String(text)) }) : null),
         ];
       }));
     }

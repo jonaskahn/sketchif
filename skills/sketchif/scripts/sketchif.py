@@ -31,7 +31,7 @@ from engine.paint import paint
 from engine.place import SIZES
 from engine.runs import walk
 from engine.secrets import secrets
-from engine.sources import look_up, report
+from engine.sources import look_up, report, seen
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
@@ -187,10 +187,16 @@ def _draw(drawing, out):
     if drawing.sizes < SIZES and any(now[k] != at[:2] for k, at in drawing.places.items()):
         print("The boxes are bigger now, so the old places moved apart once.")
     by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}
+    checked = seen(drawing, Path.cwd())
     drawing.source["sizes"] = SIZES
     drawing.source["places"] = {
         id_: [*place, *(["you"] if id_ in by_hand else [])] for id_, place in now.items()
     }
+    drawing.source.pop("checked", None)
+    if checked:
+        drawing.source["checked"] = checked
+        if 0 in checked.values():
+            print("Some facts aren't in their file in these words. See: check FILE --sources .")
     _save(out, to_page(drawing, sheet, full_look(drawing.look, drawing.groups)))
     print(f"Saved {out}")
     return _report(drawing, sheet)

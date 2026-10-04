@@ -64,7 +64,7 @@ def change(data, patch):
 def piece(data, id_=None):
     """The data that matters for one id: the entry, its links and the runs that use it."""
     if id_ is None:
-        return {k: v for k, v in data.items() if k not in ("places", "sizes", "look")}
+        return {k: v for k, v in data.items() if k not in ("places", "sizes", "look", "checked")}
     if id_ in (data.get("runs") or {}):
         return {"runs": {id_: data["runs"][id_]}}
     if id_ in (data.get("links") or {}):

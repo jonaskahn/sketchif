@@ -22,6 +22,7 @@ class Proof:
 
     where: str
     fact: str
+    value: str
     source: str
     file: str
     result: str
@@ -74,7 +75,7 @@ def look_up(drawing, folder):
 
 def _proof(where, fact, files):
     def answer(result, file="", line=None):
-        return Proof(where, fact.name, fact.source, file, result, line)
+        return Proof(where, fact.name, fact.value, fact.source, file, result, line)
 
     named = FILE.match(fact.source.strip())
     lines = files.lines(named["file"]) if named else False
@@ -106,6 +107,20 @@ def _plain(text):
     """Without big letters, extra spaces and the marks of Markdown."""
     text = re.sub(r"(?<!\w)[*_`]+|[*_`]+(?!\w)", "", unicodedata.normalize("NFC", text))
     return " ".join(text.casefold().split())
+
+
+def seen(drawing, folder):
+    """What the page may say about each fact: {source and value: line, or 0 for not there}.
+
+    A page can be drawn far away from the files. Then the old answers stay."""
+    old, now = drawing.source.get("checked") or {}, {}
+    for proof in look_up(drawing, folder):
+        key = f"{proof.source}\n{proof.value}"
+        if proof.result not in (NO_FILE, CANNOT):
+            now[key] = proof.line or 0
+        elif key in old:
+            now[key] = old[key]
+    return now
 
 
 def report(proofs):

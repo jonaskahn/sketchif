@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -117,6 +118,21 @@ class Command(unittest.TestCase):
             folder = str(self.folder)
             self.assertIn(said, self.run_(answer, "check", str(self.page), "--sources", folder))
         self.run_(1, "check", str(self.page), "--sources", str(self.folder / "nothing"))
+
+    def test_the_page_remembers_what_was_found(self):
+        (self.folder / "README.md").write_text("Shop API: Shop team\n")
+        facts = {"Owner": ["Shop team", "README.md"], "Job": ["x", "README.md"]}
+        patch = json.dumps({"parts": {"api": {"facts": facts}}})
+        home = Path.cwd()
+        self.addCleanup(os.chdir, home)
+        os.chdir(self.folder)
+        self.assertIn("in these words", self.run_(0, "change", str(self.page), patch))
+        found = {"README.md\nShop team": 1, "README.md\nx": 0}
+        self.assertEqual(self.data()["checked"], found)
+        (self.folder / "far away").mkdir()
+        os.chdir(self.folder / "far away")
+        self.run_(0, "change", str(self.page), '{"parts":{"api":{"facts":{"Job":null}}}}')
+        self.assertEqual(self.data()["checked"], {"README.md\nShop team": 1})
 
     def test_a_secret_stops_before_anything_is_saved(self):
         before = self.page.read_bytes()
