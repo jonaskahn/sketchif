@@ -44,7 +44,7 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | `outside` | `true` when somebody else controls it. The border is dashed |
 | `in` | The group around it. A group can be `in` another group |
 | `icon` | The name of a product or of a line icon, like `"harbor-pay"` |
-| `facts` | `"Name": ["value", "source"]`. `[]` means not known |
+| `facts` | `"Name": ["value", "source"]`. `[]` means not known. A source in a file has its line, like `"README.md:12"` |
 
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.
 Pick the one that answers the question best. A gap says so, like "Owner not known".

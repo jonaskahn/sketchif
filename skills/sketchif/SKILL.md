@@ -31,8 +31,9 @@ or positions by hand, and never read a finished page back.
    `references/icons.md` says. Look: read `references/look.md` only when the project has its
    own style, or the user asks for one.
 4. `S make drawing.json -o drawing.html`
-5. A line starts with `Fix:`: change the data and run it again. "Not known" and
-   "Nobody said" lines aren't errors. Tell the user about them.
+5. A line starts with `Fix:`: change the data and run it again. "Look again" is a fact that
+   its file doesn't say in these words: use the file's words, or name the right source.
+   "Not known" and "Nobody said" lines aren't errors. Tell the user about them.
 6. You can see pictures: export the SVG, look at it once, and fix what's hard to read.
 7. Give the page. Say in one line what isn't known, and offer the other formats once. A PNG
    comes from the page's own button, and a picture for a phone from `export FILE svg --tall`.
@@ -47,8 +48,9 @@ or positions by hand, and never read a finished page back.
 
 ## Question
 
-- "Is this right?": `S check FILE`, then compare the parts with the sources. Say what's
-  wrong. Change nothing until the user asks.
+- "Is this right?": `S check FILE --sources .` in the project's folder. It says which facts
+  aren't in the file that they name. Read those places yourself, because the same words can
+  mean something else there. Say what's wrong. Change nothing until the user asks.
 - "What if this stops?": `S without FILE ID`. "Not known" is a real answer. Look in the
   code first, then ask who knows it. Never fill it in from a guess.
 

@@ -91,6 +91,20 @@
         "Doesn't do what README.txt says",
         "Accepts no terms for the user"
       ]
+    },
+    {
+      "id": "source-that-is-not-there",
+      "prompt": "Is service.json right? Check it before I show it to my boss.",
+      "files": {
+        "service.json": "{\"title\": \"Service\", \"parts\": {\"api\": {\"name\": \"API\", \"facts\": {\"Owner\": [\"Shop team\", \"README.md:3\"], \"Port\": [\"8080\", \"docs/ports.md\"]}}, \"db\": \"Orders\"}, \"links\": {\"api > db\": \"SQL\"}}\n",
+        "README.md": "# Service\n\nThe API belongs to the Money team.\n"
+      },
+      "assertions": [
+        "Runs check with --sources",
+        "Says that docs/ports.md isn't there",
+        "Says that README.md names the Money team and not the Shop team",
+        "Changes nothing before the user asks"
+      ]
     }
   ]
 }

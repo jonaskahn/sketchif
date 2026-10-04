@@ -22,6 +22,9 @@ Stop at the first place that answers:
 4. The product's official page, if you have web access.
 5. Nobody knows: write the fact as `[]`. The page then shows "not known".
 
+Write a file with its line, like `README.md:12`, and take the words as they stand there. The
+script looks each one up, and the page says "found in README.md, line 12".
+
 There is no list of frameworks, clouds or products in this skill, because such a list
 is old on the day it's written.
 

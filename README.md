@@ -59,6 +59,15 @@ what if the card company is down?
 The page says which runs still work, which ones stop and where. A gap in the answer is a question for the
 owner of that part.
 
+### Ask if it's right
+
+```text
+is this drawing still right?
+```
+
+Every fact names its source, like `README.md:12`. The script looks there and says which words it can't
+find. Passwords and keys never get into a drawing: the script stops when it sees one.
+
 ### Follow it step by step
 
 ```text

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- **Facts are looked up.** `check FILE --sources .` reads the file and the line that each fact names,
+  and says which words aren't there. The page shows "found in README.md, line 12".
+- **Secrets stop the command.** A key, a token or a password is refused before anything is saved, and
+  the message never repeats it.
+
 ## 0.2.0
 
 - **Calmer drawings.** Boxes change places until few arrows cross: about 80% fewer crossings on
