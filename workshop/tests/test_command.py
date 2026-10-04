@@ -85,6 +85,13 @@ class Command(unittest.TestCase):
         self.assertIn("A customer orders: stops at step 2 (the customer can't pay)", said)
         self.assertIn("The email goes out: works", said)
 
+    def test_compare_two_pages(self):
+        old = self.folder / "old.html"
+        shutil.copy(self.page, old)
+        self.run_(0, "change", str(self.page), '{"parts":{"db":{"name":"Shop data"}}}')
+        said = self.run_(0, "compare", str(old), str(self.page))
+        self.assertIn('name was "Orders", now "Shop data"', said)
+
     def test_every_export(self):
         for kind, ending in (
             ("svg", "svg"),

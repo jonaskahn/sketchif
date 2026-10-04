@@ -1,0 +1,205 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""What is new, gone or changed between two versions of a drawing.
+
+Ids say which parts belong together. A part that got a new id but kept its name and kind is still
+the same one, so nobody reads "one gone, one new" about it.
+"""
+
+import copy
+from dataclasses import dataclass, field
+
+from .model import LINK_KEY, STEP_ON, build
+
+NEW, GONE, CHANGED = "new", "gone", "changed"
+
+
+@dataclass
+class Change:
+    """One part, link or run that isn't the same. `what` has the old and new words."""
+
+    kind: str
+    name: str
+    what: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Comparison:
+    """`before` uses the ids of `after`, so both can be laid on top of each other."""
+
+    before: object
+    after: object
+    parts: dict[str, Change]
+    links: dict[str, Change]
+    runs: dict[str, Change]
+    groups: list[str]
+
+    @property
+    def same(self):
+        """True when no difference was found."""
+        return not (self.parts or self.links or self.runs or self.groups)
+
+
+def compare(before, after):
+    """Compare two drawings."""
+    before = _with_new_ids(before, after)
+    old, new = _names(before), _names(after)
+    return Comparison(
+        before,
+        after,
+        _differences(before.parts, after.parts, lambda d, p: p.name, _part, before, after),
+        _differences(before.links, after.links, _way, _link, before, after),
+        _differences(before.runs, after.runs, lambda d, r: r.name, _run, before, after),
+        [
+            f'group "{old[id_]}" is now "{new[id_]}"'
+            for id_ in old
+            if new.get(id_, old[id_]) != old[id_]
+        ]
+        + [f'group "{old[id_]}" is gone' for id_ in old if id_ not in new]
+        + [f'group "{new[id_]}" is new' for id_ in new if id_ not in old],
+    )
+
+
+def say(found):
+    """The differences in short lines."""
+    if found.same:
+        return ["Nothing changed."]
+    out = []
+    for table in (found.parts, found.links, found.runs):
+        for kind, word in ((NEW, "New"), (GONE, "Gone"), (CHANGED, "Changed")):
+            names = [one for one in table.values() if one.kind == kind]
+            if kind == CHANGED:
+                out += [f"Changed: {one.name}: {'; '.join(one.what)}." for one in names]
+            elif names:
+                out.append(f"{word}: {', '.join(one.name for one in names)}.")
+    return out + [f"{line[0].upper()}{line[1:]}." for line in found.groups]
+
+
+def _names(drawing):
+    return {id_: group.name for id_, group in drawing.groups.items()}
+
+
+def _way(drawing, link):
+    ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
+    return f"{ends} ({link.name})" if link.name else ends
+
+
+def _differences(old, new, name, look, before, after):
+    found = {}
+    for id_, one in new.items():
+        if id_ not in old:
+            found[id_] = Change(NEW, name(after, one))
+        elif what := look(old[id_], one, before, after):
+            found[id_] = Change(CHANGED, name(after, one), what)
+    for id_, one in old.items():
+        if id_ not in new:
+            found[id_] = Change(GONE, name(before, one))
+    return found
+
+
+def _word(what, old, new):
+    """ "job was x, now y", or nothing when both are the same."""
+    if old == new:
+        return []
+    return [f"{what} was {_quoted(old)}, now {_quoted(new)}"]
+
+
+def _quoted(value):
+    return "not known" if value in (None, "") else f'"{value}"'
+
+
+def _facts(old, new):
+    old, new = ({fact.name: fact.value for fact in one.facts} for one in (old, new))
+    out = [line for name in old if name in new for line in _word(name, old[name], new[name])]
+    out += [f"no longer says {name}" for name in old if name not in new]
+    return out + [f"{name} is {_quoted(new[name])}" for name in new if name not in old]
+
+
+def _part(old, new, before, after):
+    def home(drawing, part):
+        return drawing.groups[part.group].name if part.group else "no group"
+
+    out = _word("name", old.name, new.name) + _word("kind", old.kind, new.kind)
+    out += _word("role", old.mark, new.mark)
+    if old.group != new.group:
+        out += _word("group", home(before, old), home(after, new))
+    if old.outside != new.outside:
+        out.append("is not ours now" if new.outside else "is ours now")
+    return out + _facts(old, new)
+
+
+def _link(old, new, before, after):
+    out = _word("name", old.name, new.name)
+    if old.waits != new.waits:
+        out.append("now waits for an answer" if new.waits else "no longer waits for an answer")
+    return out + _facts(old, new)
+
+
+def _run(old, new, before, after):
+    out = _word("name", old.name, new.name)
+    if len(old.steps) != len(new.steps):
+        out.append(f"had {len(old.steps)} steps, now {len(new.steps)}")
+    elif [(s.link, s.part, s.back) for s in old.steps] != [
+        (s.link, s.part, s.back) for s in new.steps
+    ]:
+        out.append("its steps go another way")
+    slower = [
+        f"step {n} {_took(a.takes, b.takes)}"
+        for n, (a, b) in enumerate(zip(old.steps, new.steps, strict=False), 1)
+        if a.takes != b.takes and len(old.steps) == len(new.steps)
+    ]
+    return out + slower
+
+
+def _took(old, new):
+    return f"took {_time(old)}, now {_time(new)}"
+
+
+def _time(ms):
+    if ms is None:
+        return "an unknown time"
+    for unit, size in (("days", 86_400_000), ("h", 3_600_000), ("min", 60_000), ("s", 1000)):
+        if ms >= size:
+            return f"{ms / size:g} {unit}"
+    return f"{ms:g} ms"
+
+
+def _with_new_ids(before, after):
+    """The old drawing with the ids of the new one, for parts that kept their name and kind."""
+
+    def alone(parts, others):
+        seen = {}
+        for id_, part in parts.items():
+            if id_ not in others:
+                seen.setdefault((part.name, part.kind), []).append(id_)
+        return {key: ids[0] for key, ids in seen.items() if len(ids) == 1}
+
+    old, new = alone(before.parts, after.parts), alone(after.parts, before.parts)
+    ids = {old[key]: new[key] for key in old if key in new}
+    if not ids:
+        return before
+    data = copy.deepcopy(before.source)
+
+    def link(key):
+        found = LINK_KEY.match(key)
+        return f"{ids.get(found[1], found[1])} > {ids.get(found[2], found[2])}{_twin(found[3])}"
+
+    def step(raw):
+        found = STEP_ON.match(raw["on"])
+        on = ids.get(raw["on"], raw["on"])
+        if found:
+            a, way, b, extra = found.groups()
+            on = f"{ids.get(a, a)} {way} {ids.get(b, b)}{_twin(extra)}"
+        without = {ids.get(id_, id_): say for id_, say in (raw.get("without") or {}).items()}
+        return {**raw, "on": on, **({"without": without} if without else {})}
+
+    data["parts"] = {ids.get(id_, id_): part for id_, part in data["parts"].items()}
+    data["links"] = {link(key): one for key, one in (data.get("links") or {}).items()}
+    data["places"] = {ids.get(id_, id_): at for id_, at in (data.get("places") or {}).items()}
+    for run in (data.get("runs") or {}).values():
+        run["steps"] = [step(raw) for raw in run["steps"]]
+    return build(data)
+
+
+def _twin(extra):
+    return f" #{extra}" if extra else ""

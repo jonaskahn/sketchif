@@ -9,6 +9,7 @@
   sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
   sketchif.py check FILE [--sources FOLDER]     check the drawing, list what isn't known, and
                                                 look the facts up in the files of that folder
+  sketchif.py compare OLD NEW                   say what is new, gone or changed
   sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall]
 
 FILE is a page or a data file. A page holds its own data.
@@ -23,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.change import change, piece
 from engine.check import notes, problems
+from engine.compare import compare, say
 from engine.compose import compose
 from engine.icons import bring_icons
 from engine.look import full_look, look_problems
@@ -45,7 +47,7 @@ def main(words=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("make", "show", "change", "without", "check", "export"):
+    for name in ("make", "show", "change", "without", "check", "compare", "export"):
         one = commands.add_parser(name)
         one.add_argument("file", type=Path)
         if name in ("make", "export"):
@@ -59,6 +61,7 @@ def main(words=None):
         "--sources", type=Path, metavar="FOLDER", help="look every fact up in the files here"
     )
     commands.choices["without"].add_argument("ids", nargs="+")
+    commands.choices["compare"].add_argument("new", type=Path)
     commands.choices["export"].add_argument("format", choices=ENDINGS)
     commands.choices["export"].add_argument(
         "--tall", action="store_true", help="arrange it again, for a phone or a document"
@@ -153,6 +156,10 @@ def _check(asked):
     wrong, know = report(look_up(drawing, asked.sources))
     print("\n".join([*(f"Fix: {line}" for line in wrong), *know]))
     return 1 if wrong else answer
+
+
+def _compare(asked):
+    print("\n".join(say(compare(_open(asked.file), _open(asked.new)))))
 
 
 def _export(asked):
