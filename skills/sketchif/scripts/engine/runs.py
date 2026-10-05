@@ -4,6 +4,8 @@
 
 from dataclasses import dataclass
 
+from .model import TIME_MS
+
 WORKS, CHANGED, STOPS, UNKNOWN = "works", "works differently", "stops", "not known"
 NEVER = "nothing begins it"
 
@@ -17,6 +19,14 @@ class Outcome:
     end: int | None = None
     say: str = ""
     missing: str | None = None
+
+
+def say_time(ms):
+    """A time as people say it, like "1.5 s". The page says it the same way."""
+    unit, size = next(((u, s) for u, s in reversed(TIME_MS.items()) if ms >= s), ("ms", 1))
+    count = f"{ms / size:.1f}" if ms / size < 10 else f"{ms / size:.0f}"
+    count = count.removesuffix(".0")
+    return f"{count} {unit}{'s' if size >= TIME_MS['day'] and count != '1' else ''}"
 
 
 def touches(step, drawing):

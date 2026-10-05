@@ -12,12 +12,12 @@ TITLE, QUESTION, WORDS = 26, 15, 13
 FATES = {STOPS: "the run stops", CHANGED: "it goes on, but changes", UNKNOWN: "nobody has said"}
 
 
-def title(drawing, x, y, wide, ink):
+def title(name, question, x, y, wide, ink):
     """The title and the question: (svg, height). `x` and `y` are the corner above the drawing."""
     room = wide - 2 * EDGE - 60
-    names, asks = wrap(drawing.title, TITLE, room), []
-    if drawing.question:
-        asks = wrap(drawing.question, QUESTION, room)
+    names, asks = wrap(name, TITLE, room), []
+    if question:
+        asks = wrap(question, QUESTION, room)
     high = EDGE + max(44, 31 * len(names) + 21 * len(asks)) - 6
     x, y = x + EDGE, y - high + EDGE
     out = [

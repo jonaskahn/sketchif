@@ -1,0 +1,209 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""One run, step by step: the parts stand on top, and each step is a row below them.
+
+It needs no new data. The rows tell what happens, how long it took so far, and what a missing
+part does.
+"""
+
+from dataclasses import dataclass, field
+
+from .legend import EDGE, WORDS, title
+from .paint import Ground, draw_part, open_svg
+from .place import LABEL_SIZE, Box, part_size
+from .runs import CHANGED, UNKNOWN, WORKS, say_time, touches, walk
+from .shapes import fate_mark, text
+from .text import width, wrap
+
+STORY, ANSWER = 270, 250
+GAP, ROW, TEXT_LINE = 20, 64, 17
+SAY = 13
+SLOW = 0.4
+
+
+@dataclass
+class Row:
+    """One step with the things that people want to know about it."""
+
+    number: int
+    say: str
+    name: str
+    start: str
+    end: str
+    waits: bool
+    so_far: str
+    slowest: bool
+    without: str
+    why: str
+    lines: list[str] = field(default_factory=list)
+
+
+def rows(drawing, run):
+    """The steps of a run in the full form."""
+    times = [step.takes for step in run.steps]
+    known, total, sure, out = [t for t in times if t], 0, True, []
+    for number, step in enumerate(run.steps, 1):
+        ends = touches(step, drawing)
+        link = drawing.links.get(step.link)
+        total, sure = total + (step.takes or 0), sure and step.takes is not None
+        so_far = "time not known" if step.takes is None else say_time(step.takes)
+        if number > 1 and total:
+            so_far += f", {'' if sure else 'at least '}{say_time(total)} so far"
+        end = walk(run, drawing, {ends[-1]})
+        slowest = len(known) > 1 and step.takes == max(known) > SLOW * sum(known)
+        out.append(
+            Row(
+                number,
+                step.say,
+                link.name if link else "",
+                ends[0],
+                ends[-1],
+                link is None or step.back or link.waits,
+                so_far,
+                slowest,
+                end.result,
+                _why(end),
+            )
+        )
+    return out
+
+
+def _why(end):
+    if end.result == UNKNOWN:
+        return "nobody has said"
+    said = end.say or "; ".join(filter(None, end.skipped.values()))
+    return said or {CHANGED: "it goes on, but changes", WORKS: "it still works"}.get(
+        end.result, "the run stops"
+    )
+
+
+def paint_steps(drawing, run, look, colours=None, id_="steps"):
+    """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
+    ink, table = colours or look["day"], rows(drawing, run)
+    seen = list(dict.fromkeys(part for row in table for part in (row.start, row.end)))
+    head = {part: part_size(drawing.parts[part], drawing.show) for part in seen}
+    middle = _columns(drawing, seen, head, table)
+    left, right = STORY + EDGE, max(middle[part] + head[part][0] / 2 for part in seen)
+    wide, tall = right + GAP + ANSWER, max(high for _, high in head.values())
+    top = tall + 20
+    out = [_words(left - 20, top - 30, 600, "What happens", ink, "end")]
+    out.append(_words(right + GAP, top - 30, 600, "Without the part it reaches", ink))
+    y, bands, body = top, [], []
+    for row in table:
+        row.lines = wrap(row.say, SAY, STORY - 30)
+        why = wrap(row.why, SAY, ANSWER - 50)
+        high = max(ROW, TEXT_LINE * (len(row.lines) + 1) + 22, TEXT_LINE * len(why) + 22)
+        if row.number % 2:
+            bands.append(
+                f'<rect x="0" y="{y}" width="{wide:g}" height="{high}" rx="10" fill="{ink["zone"]}"/>'
+            )
+        back = ink["zone"] if row.number % 2 else ink["page"]
+        body.append(_row(row, y, high, middle, right + GAP, why, look, ink, back))
+        y += high
+    threads = [
+        f'<path d="M{middle[part]:g} {tall}V{y}" stroke="{ink["line"]}" stroke-width="1.25" stroke-dasharray="2 5"/>'
+        for part in seen
+    ]
+    ground = Ground(None, None, ink)
+    boxes = [
+        draw_part(
+            drawing,
+            drawing.parts[part],
+            Box(round(middle[part] - w / 2), 0, w, tall),
+            look,
+            ink,
+            ground,
+            None,
+        )
+        for part, (w, _) in head.items()
+    ]
+    foot = [f'<path d="M0 {y + 28}H{wide:g}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
+    note = "A dashed arrow: it sends and doesn't wait. "
+    note = note if any(not row.waits for row in table) else ""
+    note += "The numbers are the steps on the map, and the times are real ones."
+    foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note))
+    frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
+    picture = "".join([*out, *bands, *threads, *boxes, *body, *foot])
+    return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "step by step")
+
+
+def framed(drawing, run, frame, look, ink, picture, id_, page, view):
+    """The picture with its title. A page has its own title, so it hides this one."""
+    name = f"{run.name}, {view}"
+    head, above = title(name, drawing.title, frame.x, frame.y, frame.w, ink)
+    said = " ".join(f"{n}. {step.say}" for n, step in enumerate(run.steps, 1))
+    full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
+    return (
+        open_svg(frame if page else full, full, look, id_, name, said, ink)
+        + f'<g class="title"{HIDDEN if page else ""}>{head}</g>{picture}</svg>'
+    )
+
+
+HIDDEN = ' display="none"'
+
+
+def _columns(drawing, seen, head, table):
+    """The middle of each part. Neighbours stand further apart when the words between are long."""
+    middle, x = {}, STORY + EDGE
+    for n, part in enumerate(seen):
+        far = head[part][0] / 2
+        x += far
+        if n:
+            before = seen[n - 1]
+            words = [row.name for row in table if {row.start, row.end} == {part, before}]
+            room = max((width(name, LABEL_SIZE) + 50 for name in words), default=0)
+            x = max(x, middle[before] + room)
+        middle[part] = round(x)
+        x = middle[part] + far + GAP
+    return middle
+
+
+def _row(row, y, high, middle, answer, why, look, ink, back):
+    centre = y + high / 2
+    first = centre - TEXT_LINE * (len(row.lines) + 1) / 2 + 13
+    x = STORY + EDGE - 20
+    out = [f'<g class="row" data-step="{row.number - 1}">']
+    out.append(
+        f'<rect class="press" x="0" y="{y}" width="{answer + ANSWER:g}" height="{high}" fill="none" pointer-events="all"/>'
+    )
+    out += [
+        text(x, first + TEXT_LINE * n, SAY, 600, ink["ink"], line, "end")
+        for n, line in enumerate(row.lines)
+    ]
+    slow = "slowest: " if row.slowest else ""
+    colour = ink["alarm"] if row.slowest else ink["quiet"]
+    last = first + TEXT_LINE * len(row.lines)
+    out.append(text(x, last, 12, 600 if slow else 400, colour, slow + row.so_far, "end"))
+    a, b, thick = middle[row.start], middle[row.end], look["line"] * 1.75
+    at = centre + (8 if row.name else 0)
+    if a != b:
+        side = 1 if b > a else -1
+        dash = "" if row.waits else ' stroke-dasharray="7 5"'
+        fill = ink["signal"] if row.waits else back
+        out.append(
+            f'<path class="line" d="M{a:g} {at:g}H{b - 11 * side:g}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>'
+            f'<path class="head" d="M{b:g} {at:g}l{-11 * side} -6.3v12.6Z" fill="{fill}" stroke="{ink["signal"]}" '
+            'stroke-width="1.5" stroke-linejoin="round"/>'
+        )
+    if row.name:
+        long, mid = width(row.name, LABEL_SIZE) + 12, (a + b) / 2
+        out.append(
+            f'<rect x="{mid - long / 2:g}" y="{at - 27:g}" width="{long:g}" height="18" fill="{back}"/>'
+            + text(mid, at - 14, LABEL_SIZE, 600, ink["ink"], row.name, "middle")
+        )
+    out.append(
+        f'<circle cx="{a:g}" cy="{at:g}" r="11" fill="{ink["signal"]}"/>'
+        + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
+    )
+    if row.without != WORKS:
+        out.append(fate_mark(answer + 13, centre, row.without, ink))
+    top = centre - TEXT_LINE * len(why) / 2 + 13
+    out += [
+        text(answer + 36, top + TEXT_LINE * n, SAY, 400, ink["ink"], line)
+        for n, line in enumerate(why)
+    ]
+    return "".join(out) + "</g>"
+
+
+def _words(x, y, weight, words, ink, anchor="start"):
+    return text(x, y, 12.5, weight, ink["quiet"], words, anchor)

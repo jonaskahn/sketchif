@@ -11,7 +11,7 @@
                                                 look the facts up in the files of that folder
   sketchif.py compare OLD NEW [-o OUT.svg]      say what is new, gone or changed, and which
                                                 missing part stops more now
-  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall]
+  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall] [--view steps [--run ID]]
 
 FILE is a page or a data file. A page holds its own data.
 """
@@ -33,13 +33,15 @@ from engine.model import DrawingError, read
 from engine.paint import paint
 from engine.place import SIZES
 from engine.redline import redline, together
-from engine.runs import walk
+from engine.runs import main_run, walk
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
+from engine.steps import paint_steps
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
 
+VIEWS = {"steps": paint_steps}
 ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
 
 
@@ -63,6 +65,10 @@ def main(words=None):
         "--sources", type=Path, metavar="FOLDER", help="look every fact up in the files here"
     )
     commands.choices["without"].add_argument("ids", nargs="+")
+    commands.choices["export"].add_argument(
+        "--view", choices=VIEWS, help="draw one run instead of the map (only svg)"
+    )
+    commands.choices["export"].add_argument("--run", help="which run, and not the first one")
     commands.choices["compare"].add_argument("new", type=Path)
     commands.choices["export"].add_argument("format", choices=ENDINGS)
     for name in ("compare", "export"):
@@ -183,13 +189,25 @@ def _export(asked):
         found = look_problems(drawing.look)
         if found:
             return _fail(found)
-        look, sheet = full_look(drawing.look, drawing.groups), compose(drawing)
+        look = full_look(drawing.look, drawing.groups)
+        if asked.view:
+            return _export_run(drawing, look, asked, out)
+        sheet = compose(drawing)
         text = (
             paint(drawing, sheet, look)
             if asked.format == "svg"
             else to_drawio(drawing, sheet, look)
         )
     _save(out, text)
+    print(f"Saved {out}")
+
+
+def _export_run(drawing, look, asked, out):
+    run = drawing.runs.get(asked.run) if asked.run else main_run(drawing)
+    if not run or asked.format != "svg":
+        known = ", ".join(drawing.runs) or "none yet"
+        return _fail([f"A view is an SVG of one run. The runs are: {known}."])
+    _save(out, VIEWS[asked.view](drawing, run, look))
     print(f"Saved {out}")
 
 

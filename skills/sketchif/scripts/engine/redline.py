@@ -4,14 +4,13 @@
 
 import copy
 from collections import Counter
-from html import escape
 
 from .check import problems
 from .compare import CHANGED, GONE, NEW, say, stops
 from .compose import compose
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
-from .paint import Ground, draw_group, draw_label, draw_link, draw_part
+from .paint import Ground, draw_group, draw_label, draw_link, draw_part, open_svg
 from .place import LABEL_SIZE, SIZES, Box
 from .shapes import text
 from .text import width, wrap
@@ -50,22 +49,18 @@ def redline(found, drawing, sheet, look, time="day"):
     ink, frame = look[time], sheet.frame
     ground = Ground(drawing, sheet, ink)
     counts = Counter(one.kind for table in (found.parts, found.links) for one in table.values())
-    drawing.question = "What changed: " + (
+    question = "What changed: " + (
         ", ".join(f"{counts[kind]} {kind}" for kind in SIGNS if counts[kind]) or "nothing"
     )
     red, line = {**ink, "line": ink["signal"]}, look["line"]
     plain, thick = (ink["line"], line * 0.875, 9), (ink["signal"], line * 1.5, 11)
     links = sorted(sheet.lines, key=lambda key: key in found.links)
-    head, above = title(drawing, frame.x, frame.y, frame.w, ink)
+    head, above = title(drawing.title, question, frame.x, frame.y, frame.w, ink)
     foot, below = _legend(found, drawing, sheet, look, ink)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
     out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{full.x} {full.y} {full.w} {full.h}" '
-        f'width="{full.w}" height="{full.h}" role="img" aria-labelledby="t d" '
-        f'font-family="{escape(look["font"])}"><title id="t">{escape(drawing.title)}</title>'
-        f'<desc id="d">{escape(" ".join(say(found)))}</desc>'
-        f'<rect x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>'
-        f"{head}{foot}",
+        open_svg(full, full, look, "changes", drawing.title, " ".join(say(found)), ink),
+        head + foot,
     ]
     out += [draw_group(drawing.groups[k], b, look, ink, ground) for k, b in sheet.borders.items()]
     for key in links:

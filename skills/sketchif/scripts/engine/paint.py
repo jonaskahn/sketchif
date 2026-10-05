@@ -37,19 +37,14 @@ def paint(drawing, sheet, look, colours=None):
     ends = fates(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     frame = sheet.frame
-    head, above = title(drawing, frame.x, frame.y, frame.w, ink)
+    head, above = title(drawing.title, drawing.question, frame.x, frame.y, frame.w, ink)
     foot, below = legend(drawing, sheet, frame.x, frame.bottom, frame.w, look, ink)
     inner = Box(frame.x, frame.y, frame.w, frame.h + below)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
     # The page has its own title. It shows this one only in the pictures that people save.
     shown, hidden = (inner, ' display="none"') if colours else (full, "")
-    view = f"{full.x} {full.y} {full.w} {full.h}"
     out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x} {shown.y} {shown.w} {shown.h}" '
-        f'width="{shown.w}" height="{shown.h}" data-full="{view}" role="img" aria-labelledby="t d" '
-        f'font-family="{escape(look["font"])}">',
-        f'<title id="t">{escape(drawing.title)}</title><desc id="d">{escape(describe(drawing))}</desc>',
-        f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>',
+        open_svg(shown, full, look, "map", drawing.title, describe(drawing), ink),
         f'<g class="title"{hidden}>{head}</g><g class="legend">{foot}</g>',
         '<g class="groups">',
         *(
@@ -77,6 +72,17 @@ def paint(drawing, sheet, look, colours=None):
     return "".join(out)
 
 
+def open_svg(shown, full, look, id_, name, said, ink):
+    """The start of a picture. `full` is the part that a saved file shows, with the title."""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x} {shown.y} {shown.w} {shown.h}" '
+        f'width="{shown.w}" height="{shown.h}" data-full="{full.x} {full.y} {full.w} {full.h}" '
+        f'role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"])}">'
+        f'<title id="{id_}-t">{escape(name)}</title><desc id="{id_}-d">{escape(said)}</desc>'
+        f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>'
+    )
+
+
 def describe(drawing):
     """The drawing in words, for people who can't see it."""
     names = {id_: part.name for id_, part in drawing.parts.items()}
@@ -90,14 +96,17 @@ def describe(drawing):
 
 
 class Ground:
-    """The colour behind a point. A group inside a group is light again, so both can be seen."""
+    """The colour behind a point. A group inside a group is light again, so both can be seen.
+    Without a sheet, everything is the page."""
 
     def __init__(self, drawing, sheet, ink):
         def depth(id_):
             return 0 if id_ is None else 1 + depth(drawing.groups[id_].group)
 
         self.page = ink["page"]
-        self.fill = {}
+        self.fill, self.areas = {}, []
+        if sheet is None:
+            return
         for n, id_ in enumerate(drawing.groups):
             own = ink.get(f"zone{n}", ink["zone"])
             self.fill[id_] = own if depth(id_) % 2 else ink["page"]

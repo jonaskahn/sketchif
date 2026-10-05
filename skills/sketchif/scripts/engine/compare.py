@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from .model import LINK_KEY, STEP_ON, build
 from .runs import CHANGED as CHANGED_RUN
-from .runs import NEVER, STOPS, UNKNOWN, WORKS, touches, walk
+from .runs import NEVER, STOPS, UNKNOWN, WORKS, say_time, touches, walk
 
 NEW, GONE, CHANGED = "new", "gone", "changed"
 
@@ -189,16 +189,8 @@ def _run(old, new, before, after):
 
 
 def _took(old, new):
-    return f"took {_time(old)}, now {_time(new)}"
-
-
-def _time(ms):
-    if ms is None:
-        return "an unknown time"
-    for unit, size in (("days", 86_400_000), ("h", 3_600_000), ("min", 60_000), ("s", 1000)):
-        if ms >= size:
-            return f"{ms / size:g} {unit}"
-    return f"{ms:g} ms"
+    old, new = (say_time(ms) if ms else "an unknown time" for ms in (old, new))
+    return f"took {old}, now {new}"
 
 
 def _with_new_ids(before, after):
