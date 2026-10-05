@@ -9,8 +9,8 @@
   sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
   sketchif.py check FILE [--sources FOLDER]     check the drawing, list what isn't known, and
                                                 look the facts up in the files of that folder
-  sketchif.py compare OLD NEW [-o OUT.svg]      say what is new, gone or changed, and draw both
-                                                versions on one sheet
+  sketchif.py compare OLD NEW [-o OUT.svg]      say what is new, gone or changed, and which
+                                                missing part stops more now
   sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall]
 
 FILE is a page or a data file. A page holds its own data.
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.change import change, piece
 from engine.check import notes, problems
-from engine.compare import compare, say
+from engine.compare import compare, say, stops
 from engine.compose import compose
 from engine.icons import bring_icons
 from engine.look import full_look, look_problems
@@ -163,7 +163,7 @@ def _check(asked):
 
 def _compare(asked):
     found = compare(_open(asked.file), _open(asked.new))
-    print("\n".join(say(found)))
+    print("\n".join([*say(found), *stops(found)]))
     if asked.out:
         drawing, sheet = together(found, asked.tall)
         _save(asked.out, redline(found, drawing, sheet, full_look(drawing.look, drawing.groups)))

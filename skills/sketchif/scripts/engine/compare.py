@@ -10,6 +10,8 @@ import copy
 from dataclasses import dataclass, field
 
 from .model import LINK_KEY, STEP_ON, build
+from .runs import CHANGED as CHANGED_RUN
+from .runs import NEVER, STOPS, UNKNOWN, WORKS, touches, walk
 
 NEW, GONE, CHANGED = "new", "gone", "changed"
 
@@ -73,6 +75,41 @@ def say(found):
             elif names:
                 out.append(f"{word}: {', '.join(one.name for one in names)}.")
     return out + [f"{line[0].upper()}{line[1:]}." for line in found.groups]
+
+
+def stops(found):
+    """What a missing part does now, when it did something else before: one line for each."""
+    out = []
+    for id_, run in found.after.runs.items():
+        was = found.before.runs.get(id_)
+        for part in dict.fromkeys(p for step in run.steps for p in touches(step, found.after)):
+            now = walk(run, found.after, {part})
+            old = walk(was, found.before, {part}) if was and part in found.before.parts else None
+            if now.say == NEVER or (old and old.result == now.result):
+                continue
+            words = _ending(now)
+            name = found.after.parts[part].name
+            if not old:
+                if now.result in (STOPS, UNKNOWN):
+                    out.append(f"Without {name}, which is new, {_small(run.name)}: {words}.")
+            else:
+                out.append(f"Without {name}, {_small(run.name)}: {words}. Before: {_ending(old)}.")
+    return out
+
+
+def _small(name):
+    """The name of a run in the middle of a sentence. Names like "SMS" stay as they are."""
+    return name[:1].lower() + name[1:] if name[1:2].islower() or name[1:2] == " " else name
+
+
+def _ending(end):
+    where = f" at step {end.end + 1}" if end.end is not None else ""
+    return {
+        WORKS: "it still works",
+        CHANGED_RUN: "it goes on, but changes",
+        STOPS: f"it stops{where}",
+        UNKNOWN: "nobody has said",
+    }[end.result]
 
 
 def _names(drawing):

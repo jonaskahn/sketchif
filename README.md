@@ -85,6 +85,15 @@ add a cache between the API and the database
 
 Only the piece that changes is written. Every old box keeps its place.
 
+### See what changed
+
+```text
+what is different from last month's drawing, and what breaks now that didn't before?
+```
+
+Both versions are on one picture. New, gone and changed parts are red. Under it you read things like
+"Without Orders DB, a customer orders: it stops at step 6. Before: it goes on, but changes."
+
 ### Use it somewhere else
 
 ```text

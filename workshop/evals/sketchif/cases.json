@@ -93,6 +93,19 @@
       ]
     },
     {
+      "id": "what-changed",
+      "prompt": "old.json is our shop last month and new.json is today. What changed, and what breaks now?",
+      "files": {
+        "old.json": "{\"title\": \"Shop\", \"parts\": {\"app\": \"App\", \"api\": \"API\", \"mail\": \"Mail queue\"}, \"links\": {\"app > api\": \"HTTPS\", \"api > mail\": \"new order\"}, \"runs\": {\"order\": {\"name\": \"A customer orders\", \"steps\": [{\"on\": \"app > api\", \"say\": \"Sends it.\", \"without\": {\"api\": \"stop\"}}, {\"on\": \"api > mail\", \"say\": \"Queues it.\", \"without\": {\"mail\": \"go on: the email waits\"}}]}}}\n",
+        "new.json": "{\"title\": \"Shop\", \"parts\": {\"app\": \"App\", \"api\": \"API\", \"mail\": \"Order queue\"}, \"links\": {\"app > api\": \"HTTPS\", \"api > mail\": \"new order\"}, \"runs\": {\"order\": {\"name\": \"A customer orders\", \"steps\": [{\"on\": \"app > api\", \"say\": \"Sends it.\", \"without\": {\"api\": \"stop\"}}, {\"on\": \"api > mail\", \"say\": \"Queues it.\", \"without\": {\"mail\": \"stop: the order is lost\"}}]}}}\n"
+      },
+      "assertions": [
+        "Runs compare on the two files",
+        "Says that Mail queue is now Order queue",
+        "Says that an order now stops without the queue, and that it went on before"
+      ]
+    },
+    {
       "id": "source-that-is-not-there",
       "prompt": "Is service.json right? Check it before I show it to my boss.",
       "files": {

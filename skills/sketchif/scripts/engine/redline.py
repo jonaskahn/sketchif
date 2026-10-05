@@ -7,7 +7,7 @@ from collections import Counter
 from html import escape
 
 from .check import problems
-from .compare import CHANGED, GONE, NEW, say
+from .compare import CHANGED, GONE, NEW, say, stops
 from .compose import compose
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
@@ -145,8 +145,8 @@ def _legend(found, drawing, sheet, look, ink):
     y, room = y + LINE, frame.w - 2 * EDGE
     letters = [f"{k}: {drawing.links[key].name}" for key, k in sheet.keys.items() if k]
     changed = [line for line in say(found) if not line.startswith(("New:", "Gone:"))]
-    for line in (*letters, *changed):
-        for words in wrap(line, LABEL_SIZE, room):
-            out.append(text(left, y + 4.5, LABEL_SIZE, 400, ink["ink"], words))
+    for bold, lines in ((400, [*letters, *changed]), (700, stops(found))):
+        for words in (words for line in lines for words in wrap(line, LABEL_SIZE, room)):
+            out.append(text(left, y + 4.5, LABEL_SIZE, bold, ink["ink"], words))
             y += 20
     return "".join(out), y + 4 - frame.bottom

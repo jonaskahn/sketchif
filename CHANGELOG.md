@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- **What changed.** `compare OLD NEW -o changes.svg` puts two versions on one sheet: new, gone and
+  changed is red, the rest is pale. A renamed part shows its old name.
+- **What stops now.** The same command tries every "what if this stops?" on both versions, and says
+  where the answer is different.
+
 ## 0.3.0
 
 - **Facts are looked up.** `check FILE --sources .` reads the file and the line that each fact names,

@@ -6,7 +6,7 @@ import xml.etree.ElementTree as xml
 
 from engine.change import change
 from engine.check import problems
-from engine.compare import CHANGED, GONE, NEW, compare, say
+from engine.compare import CHANGED, GONE, NEW, compare, say, stops
 from engine.compose import compose
 from engine.look import full_look
 from engine.model import build
@@ -81,6 +81,31 @@ class Compare(unittest.TestCase):
         self.assertIn("now 3 s", "".join(say(compare(build(SHOP), build(data)))))
         del steps[-1]
         self.assertIn("had 5 steps, now 4", "".join(say(compare(build(SHOP), build(data)))))
+
+
+class Stops(unittest.TestCase):
+    def test_a_part_that_stops_more_now(self):
+        data = copy.deepcopy(SHOP)
+        steps = data["runs"]["order"]["steps"]
+        queue = next(step for step in steps if step["on"] == "api > queue")
+        queue["without"]["queue"] = "stop: the customer sees an error"
+        self.assertEqual(
+            stops(compare(build(SHOP), build(data))),
+            [
+                "Without Mail queue, a customer orders: it stops at step 4. "
+                "Before: it goes on, but changes."
+            ],
+        )
+        self.assertEqual(stops(compare(build(SHOP), build(copy.deepcopy(SHOP)))), [])
+
+    def test_a_new_part_that_stops_the_run(self):
+        data = change(SHOP, {"parts": {"tax": "Tax service"}, "links": {"api > tax": "asks"}})[0]
+        tax = {"on": "api > tax", "say": "It asks.", "without": {"tax": "stop"}}
+        data["runs"]["order"]["steps"].insert(1, tax)
+        said = stops(compare(build(SHOP), build(data)))
+        self.assertIn(
+            "Without Tax service, which is new, a customer orders: it stops at step 2.", said
+        )
 
 
 class Redline(unittest.TestCase):

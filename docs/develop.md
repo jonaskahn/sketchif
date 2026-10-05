@@ -32,6 +32,8 @@ make package    # one ZIP, unpacked and tried in an empty place
 3. `check.py` measures the result again and trusts none of them.
 4. `paint.py` draws it, with the shapes from `shapes.py` and the list from `legend.py`.
 
+`compare.py` finds the differences between two versions, and `redline.py` draws them.
+
 A box with a saved place is never moved, so none of this happens in an update.
 
 ## A few rules
