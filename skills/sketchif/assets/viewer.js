@@ -100,6 +100,8 @@
     const source = JSON.parse($("drawing").textContent);
     const { parts, links, runs } = open(source);
     const svg = page.querySelector("#stage svg");
+    const sheets = [...page.querySelectorAll("#stage > [data-view]")];
+    const heads = sheets.slice(1).flatMap((sheet) => [...sheet.querySelectorAll("[data-part]")]);
     const all = (selector) => [...svg.querySelectorAll(selector)];
     const shapes = new Map(all("[data-part]").map((g) => [g.dataset.part, g]));
     const lines = new Map(all(".link").map((g) => [g.dataset.link, g]));
@@ -108,6 +110,7 @@
     const small = root.matchMedia ? root.matchMedia("(max-width: 900px)") : { matches: false };
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
     const off = new Set();
+    let view = "map";
     let chosen = null, run = null, clock = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
 
     const make = (tag, props = {}, ...children) => {
@@ -201,7 +204,7 @@
     /** On a phone the facts cover the lower half, so the pressed part moves above them. */
     function uncover(id) {
       const at = shapes.get(id)?.getBoundingClientRect();
-      if (small.matches && at) root.scrollBy?.({ top: at.top - root.innerHeight * 0.2, behavior: calm.matches ? "auto" : "smooth" });
+      if (small.matches && at && view === "map") root.scrollBy?.({ top: at.top - root.innerHeight * 0.2, behavior: calm.matches ? "auto" : "smooth" });
     }
 
     function mark(id) {
@@ -274,6 +277,7 @@
         if (off.has(id)) g.append(badge(g.querySelector(".box")));
         name(id, g);
       }
+      for (const g of heads) g.classList.toggle("off", off.has(g.dataset.part));
       if (run) pick(run.id);
       panel();
     }
@@ -298,6 +302,33 @@
       g.setAttribute("aria-label", [part.name, part.kind, off.has(id) && "switched off"].filter(Boolean).join(", "));
     }
 
+    /* ---------- views ---------- */
+
+    const shown = () => sheets.find((sheet) => !sheet.hidden).querySelector("svg");
+    const rows = () => [...shown().querySelectorAll("[data-step]")];
+
+    /** The map, or the chosen run in another view. The Play button works in all of them. */
+    function see(name) {
+      view = name;
+      for (const sheet of sheets) {
+        sheet.hidden = sheet.dataset.view !== view || Boolean(sheet.dataset.run) && sheet.dataset.run !== run?.id;
+      }
+      page.querySelectorAll("#views button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+      $("dot")?.remove();
+      trace(false);
+    }
+
+    function trace(scroll) {
+      for (const row of rows()) {
+        const n = Number(row.dataset.step), dead = n > lastStep();
+        row.classList.toggle("now", n === index);
+        row.classList.toggle("dead", dead);
+        row.classList.toggle("skipped", walked.skipped.has(n));
+        row.classList.toggle("broken", n === walked.end);
+        if (n === index && scroll) row.scrollIntoView?.({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+      }
+    }
+
     /* ---------- runs ---------- */
 
     function pick(id) {
@@ -311,6 +342,7 @@
       $("again").checked = Boolean(run.repeat);
       retime();
       strip();
+      see(view);
       show(-1);
     }
 
@@ -343,6 +375,7 @@
       const step = run.steps[i];
       index = i;
       $("dot")?.remove();
+      trace(playing);
       for (const table of [lines, words, shapes]) for (const g of table.values()) g.classList.remove("now", "been");
       for (const [n, button] of [...$("strip").children].entries()) {
         button.classList.toggle("now", n === i);
@@ -394,17 +427,19 @@
     const round = (n) => (n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString("en"));
 
     function move(i, part) {
-      const step = run.steps[i], path = step.link && lines.get(step.link)?.querySelector(".line");
+      const step = run.steps[i], here = shown();
+      const path = view === "map" ? step.link && lines.get(step.link)?.querySelector(".line")
+        : here.querySelector(`[data-step="${i}"] .line`);
       if (calm.matches || !path?.getPointAtLength || i === walked.end || walked.skipped.has(i)) return;
       let dot = $("dot");
       if (!dot) {
         dot = page.createElementNS(svg.namespaceURI, "circle");
         dot.id = "dot";
         dot.setAttribute("r", 7);
-        svg.append(dot);
+        here.append(dot);
       }
       const way = Math.min(1, part * 1.25), long = path.getTotalLength();
-      const point = path.getPointAtLength(long * (step.back ? 1 - way : way));
+      const point = path.getPointAtLength(long * (step.back && view === "map" ? 1 - way : way));
       dot.setAttribute("cx", point.x);
       dot.setAttribute("cy", point.y);
     }
@@ -470,29 +505,30 @@
 
     function save(kind) {
       const file = (page.title || "drawing").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase();
-      const give = (blob, ending) => {
-        const link = make("a", { href: URL.createObjectURL(blob), download: `${file}.${ending}` });
+      const give = (blob, ending, about = "") => {
+        const link = make("a", { href: URL.createObjectURL(blob), download: `${file}${about}.${ending}` });
         link.click();
         root.setTimeout(() => URL.revokeObjectURL(link.href), 5000);
       };
       if (kind === "drawio" || kind === "mmd") return give(new Blob([JSON.parse($(`as-${kind}`).textContent)]), kind);
       if (kind === "json") return give(new Blob([JSON.stringify(source, null, 2)]), kind);
+      const about = view === "map" ? "" : `-${run.id}-${view}`;
       const picture = new Blob([still()], { type: "image/svg+xml" });
-      if (kind === "svg") return give(picture, kind);
+      if (kind === "svg") return give(picture, kind, about);
       const image = new Image(), url = URL.createObjectURL(picture);
       const draw = () => {
         const paper = make("canvas", { width: image.width * 2, height: image.height * 2 });
         paper.getContext("2d").drawImage(image, 0, 0, paper.width, paper.height);
-        paper.toBlob((blob) => give(blob, "png"));
+        paper.toBlob((blob) => give(blob, "png", about));
         URL.revokeObjectURL(url);
       };
       // Safari says "loaded" before the icons inside the picture are there.
-      image.onload = () => (svg.querySelector("image") ? root.setTimeout(draw, 300) : draw());
+      image.onload = () => (shown().querySelector("image") ? root.setTimeout(draw, 300) : draw());
       image.src = url;
     }
 
     function still() {
-      const copy = svg.cloneNode(true), style = root.getComputedStyle(page.documentElement);
+      const copy = shown().cloneNode(true), style = root.getComputedStyle(page.documentElement);
       copy.removeAttribute("class");
       const [, , wide, high] = copy.dataset.full.split(" ");
       copy.setAttribute("viewBox", copy.dataset.full);
@@ -523,6 +559,11 @@
       for (const [key, g] of table) g.addEventListener("click", (event) => { event.stopPropagation(); choose(chosen === key ? null : key); });
     }
     svg.addEventListener("click", () => choose(null));
+    for (const g of heads) g.addEventListener("click", () => choose(chosen === g.dataset.part ? null : g.dataset.part));
+    for (const row of sheets.slice(1).flatMap((sheet) => [...sheet.querySelectorAll("[data-step]")])) {
+      row.addEventListener("click", () => { halt(); jump(Number(row.dataset.step)); });
+    }
+    page.querySelectorAll("#views button").forEach((button) => button.addEventListener("click", () => see(button.dataset.view)));
     page.addEventListener("keydown", (event) => {
       if (event.key === "Escape") choose(null);
       if (event.target.closest?.("input, select, button, summary")) return;
@@ -536,6 +577,7 @@
         || text.length > 2 && [...parts.values()].filter((part) => `${part.name} ${part.kind || ""}`.toLowerCase().includes(text));
       if (Array.isArray(found) ? found.length === 1 : found) {
         const id = (Array.isArray(found) ? found[0] : found).id;
+        see("map");
         choose(id);
         shapes.get(id).scrollIntoView?.({ block: "center", inline: "center" });
       }

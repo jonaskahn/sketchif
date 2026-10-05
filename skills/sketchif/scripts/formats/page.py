@@ -11,12 +11,15 @@ from html import escape
 from pathlib import Path
 
 from engine.paint import paint
+from engine.steps import paint_steps
 
 from .drawio import to_drawio
 from .mermaid import to_mermaid
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
+VIEWS = (("map", "Map"), ("steps", "Steps"))
+PAINT = {"steps": paint_steps}
 SAVES = (
     ("png", "PNG picture"),
     ("svg", "SVG picture"),
@@ -33,6 +36,14 @@ def to_page(drawing, sheet, look):
     saves = "".join(
         f'<button type="button" data-save="{kind}">{text}</button>' for kind, text in SAVES
     )
+    sheets, views = [f'<div data-view="map">{svg}</div>'], ""
+    if drawing.runs:
+        sheets += [_run_sheet("steps", drawing, run, look, names) for run in drawing.runs.values()]
+        views = "".join(
+            f'<button type="button" data-view="{view}" aria-pressed="{str(view == "map").lower()}">{name}</button>'
+            for view, name in VIEWS
+        )
+        views = f'<div id="views" role="group" aria-label="View">{views}</div>'
     question = f"<p>{escape(drawing.question)}</p>" if drawing.question else ""
     return f"""<!doctype html>
 <html lang="en" data-time="day">
@@ -48,6 +59,7 @@ def to_page(drawing, sheet, look):
 <header>
 <div><h1>{escape(drawing.title)}</h1>{question}</div>
 <div class="tools">
+{views}
 <input id="find" type="search" list="names" placeholder="Find a part" aria-label="Find a part"><datalist id="names"></datalist>
 <button type="button" id="size" aria-pressed="false">Bigger</button>
 <button type="button" id="light">Night</button>
@@ -55,7 +67,7 @@ def to_page(drawing, sheet, look):
 </div>
 </header>
 <main>
-<div id="stage">{svg}</div>
+<div id="stage">{"".join(sheets)}</div>
 <aside id="panel" aria-live="polite"><noscript>Turn on JavaScript to press the boxes.</noscript></aside>
 </main>
 <section id="run" aria-label="Run" hidden>
@@ -80,6 +92,13 @@ def to_page(drawing, sheet, look):
 </body>
 </html>
 """
+
+
+def _run_sheet(view, drawing, run, look, names):
+    """One run in another view. The page shows it when people switch to that view."""
+    svg = PAINT[view](drawing, run, look, names, f"{view}-{run.id}")
+    wide = re.search(r'width="(\d+)"', svg)[1]
+    return f'<div data-view="{view}" data-run="{run.id}" style="--wide:{wide}px" hidden>{svg}</div>'
 
 
 def data_of(page):

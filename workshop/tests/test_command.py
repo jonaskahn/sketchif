@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -91,6 +92,27 @@ class Command(unittest.TestCase):
         self.run_(0, "change", str(self.page), '{"parts":{"db":{"name":"Shop data"}}}')
         said = self.run_(0, "compare", str(old), str(self.page))
         self.assertIn('name was "Orders", now "Shop data"', said)
+
+    def test_every_view_of_every_run_is_on_the_page(self):
+        page = self.page.read_text(encoding="utf-8")
+        for run in self.data()["runs"]:
+            self.assertEqual(page.count(f'data-view="steps" data-run="{run}"'), 1)
+        ids = re.findall(r'<(?:title|desc) id="([^"]+)"', page)
+        self.assertEqual(len(ids), len(set(ids)), "Two pictures on one page need their own ids.")
+        self.assertNotIn('id="views"', self.page_of({"parts": {"a": "A"}}))
+
+    def page_of(self, data):
+        small = self.folder / "small.json"
+        small.write_text(json.dumps(data))
+        self.run_(0, "make", str(small))
+        return small.with_suffix(".html").read_text(encoding="utf-8")
+
+    def test_a_view_can_be_exported(self):
+        out = self.folder / "steps.svg"
+        words = ("export", str(self.page), "svg", "--view", "steps", "-o", str(out))
+        self.run_(0, *words, "--run", "email")
+        self.assertIn("The email goes out, step by step", out.read_text(encoding="utf-8"))
+        self.assertIn("order, email", self.run_(1, *words, "--run", "nothing"))
 
     def test_every_export(self):
         for kind, ending in (

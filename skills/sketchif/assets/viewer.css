@@ -19,6 +19,11 @@ h1 { font-size: 28px; line-height: 1.2; }
 header p { color: var(--quiet); margin-top: 4px; max-width: 60ch; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools input { width: 180px; }
+#views { display: flex; }
+#views button { border-radius: 0; margin-left: -1.5px; }
+#views button:first-child { border-radius: var(--round) 0 0 var(--round); margin-left: 0; }
+#views button:last-child { border-radius: 0 var(--round) var(--round) 0; }
+#views [aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 details { position: relative; }
 summary { list-style: none; display: flex; align-items: center; }
 summary::-webkit-details-marker { display: none; }
@@ -85,6 +90,11 @@ svg .off .box { stroke: var(--signal); stroke-width: 3.5; stroke-dasharray: 3 5;
 svg .off > *:not(.badge, .box) { opacity: .4; }
 svg.quiet .bridge:not(.lit) { opacity: 0; }
 svg.quiet .legend { opacity: .5; }
+svg .row { cursor: pointer; transition: opacity .2s; }
+svg .row.now .press { fill: var(--signal); fill-opacity: .14; }
+svg .row.dead { opacity: .22; }
+svg .row.skipped .line { stroke: var(--line); }
+svg .row.skipped .head, svg .row.skipped circle { opacity: .4; }
 svg .badge rect { fill: var(--signal); }
 svg .badge text { fill: var(--on); }
 #dot { fill: var(--signal); stroke: var(--page); stroke-width: 2; pointer-events: none; }
@@ -103,6 +113,11 @@ svg .badge text { fill: var(--on); }
   #stage { border: 0; border-radius: 0; margin: 0 -12px; }
   body:not(.big) #stage { overflow: visible; }
   body:not(.big) #stage svg { width: 100%; }
+  /* A run has many columns. So people read the sentences first and slide to the arrows. */
+  #stage [data-run] { overflow-x: auto; }
+  body:not(.big) #stage [data-run] svg { width: calc(var(--wide) * .8); }
+  #views { flex: 1 0 100%; }
+  #views button { flex: 1; }
 
   #run { position: static; order: 1; margin: 0 0 12px; padding: 0; border: 0; }
   #run label { display: none; }
