@@ -18,6 +18,13 @@ The page never guesses. If nobody wrote what happens when a part is off, the run
 there and says so. These gaps are often the most useful result: each one is a question
 for the owner of that part.
 
+## One story, three views
+
+A run is written once, and the page shows it in three ways. The **map** says where things
+are. The **steps** say in which order parts talk, and what stops. The **lanes** say who does
+the work, and where it goes from one hand to another. Nobody writes the same story twice, so
+the three can't disagree.
+
 ## The picture speaks before the press
 
 Many people see only the picture, in a document or a chat. So the main run is on the map

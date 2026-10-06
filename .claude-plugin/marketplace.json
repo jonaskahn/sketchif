@@ -1,6 +1,6 @@
 {
   "name": "sketchif",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Draws diagrams of systems that people can press, run and question: what still works when a part stops? One small data file gives an offline page, SVG, PNG, draw.io and Mermaid.",
   "owner": {
     "name": "Jonas Kahn"
@@ -12,7 +12,7 @@
         "source": "url",
         "url": "https://github.com/jonaskahn/sketchif.git"
       },
-      "version": "0.4.0",
+      "version": "0.5.0",
       "description": "Draws diagrams of systems that people can press, run and question: what still works when a part stops? One small data file gives an offline page, SVG, PNG, draw.io and Mermaid.",
       "author": {
         "name": "Jonas Kahn"

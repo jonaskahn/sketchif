@@ -14,8 +14,8 @@ examples are our own.
 | --- | --- | --- |
 | E1 | **Map and runs**: what connects to what, run it, switch parts off | 200 random systems pass, both examples open |
 | E2 | **Come back from draw.io**: people move boxes there, and the page learns it | Ids, places and facts survive a real edit in draw.io |
-| E3 | **Lanes**: who does what, with the basic BPMN symbols | A process with five roles passes the same checks |
-| E4 | **Time**: what happens when, with sequences, incidents and plans | A sequence and a two-year plan both read well |
+| E3 | **Lanes**: who does what, with the basic BPMN symbols. The lanes are there since 0.5.0. Ways that split, and the symbols, are next | A process with five roles passes the same checks |
+| E4 | **Time**: what happens when, with sequences, incidents and plans. The sequence is there since 0.5.0 | A sequence and a two-year plan both read well |
 | E5 | **Trees and counts**: causes, decisions, ownership, and how many are left at each step | Numbers that don't add up are found |
 | E6 | **Many languages**: the words of the page follow the reader | Vietnamese, German, Japanese and Arabic pages are read by a native speaker |
 

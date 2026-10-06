@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- **Step by step.** The page switches between the map, the steps and the lanes. The steps show who
+  talks to whom, how long it takes and what stops when a part is missing.
+- **Lanes.** One lane for each owner or group, so people see who does what and where work changes
+  hands.
+- **No new data.** Both views read the runs that you already have, and the Run button plays them all.
+  `export FILE svg --view steps` or `--view lanes` makes a picture.
+
 ## 0.4.0
 
 - **What changed.** `compare OLD NEW -o changes.svg` puts two versions on one sheet: new, gone and

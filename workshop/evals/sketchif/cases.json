@@ -93,6 +93,18 @@
       ]
     },
     {
+      "id": "sequence-from-the-same-run",
+      "prompt": "Make a sequence diagram of what happens when a customer orders. shop.json is our shop.",
+      "files": {
+        "shop.json": "{\"title\": \"Shop\", \"parts\": {\"app\": \"App\", \"api\": \"API\", \"db\": {\"name\": \"Orders\", \"is\": \"store\"}}, \"links\": {\"app > api\": \"HTTPS\", \"api > db\": \"SQL\"}, \"runs\": {\"order\": {\"name\": \"A customer orders\", \"steps\": [{\"on\": \"app > api\", \"say\": \"The app sends the order.\"}, {\"on\": \"api > db\", \"say\": \"The API saves it.\"}]}}}\n"
+      },
+      "assertions": [
+        "Uses the run in shop.json with --view steps",
+        "Writes no SVG, Mermaid or HTML by hand",
+        "Says that the times are not known"
+      ]
+    },
+    {
       "id": "what-changed",
       "prompt": "old.json is our shop last month and new.json is today. What changed, and what breaks now?",
       "files": {

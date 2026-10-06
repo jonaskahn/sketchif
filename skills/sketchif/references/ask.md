@@ -25,9 +25,6 @@ Stop at the first place that answers:
 Write a file with its line, like `README.md:12`, and take the words as they stand there. The
 script looks each one up, and the page says "found in README.md, line 12".
 
-There is no list of frameworks, clouds or products in this skill, because such a list
-is old on the day it's written.
-
 ## Runs people care about
 
 A run is a promise that the system makes: "a customer orders", "a new teammate gets

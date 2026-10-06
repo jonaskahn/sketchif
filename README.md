@@ -77,6 +77,13 @@ show what happens when a customer orders, in 20 seconds
 Each step shows how long it really takes, from milliseconds to months. Slow steps stay longer on the
 screen. The first run is also on the map itself, in red with step numbers.
 
+The buttons on top switch the view: **Map**, **Steps** and **Lanes**. Steps show who talks to whom.
+Lanes show who does what.
+
+<p align="center">
+  <img src="docs/diagrams/shop-steps.svg" alt="A customer orders, in five steps: each row has the sentence, the real time, the arrow between two parts, and what happens without the part that it reaches." width="820" />
+</p>
+
 ### Change a small thing
 
 ```text

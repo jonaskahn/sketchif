@@ -80,6 +80,9 @@ and `repeat` is `true` or `false`.
 
 In a change, `steps` is one list: send all of it, also the steps that stay the same.
 
+A lane is a fact that parts share, like an owner, or else their group. The first part of `on`
+does the step.
+
 Steps with their own `seconds` keep them. The others share the rest of the total, and a
 step that is slow in real life stays longer. No automatic step is shorter than two seconds.
 
