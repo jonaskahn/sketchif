@@ -4,6 +4,7 @@ import re
 import unittest
 import xml.etree.ElementTree as xml
 
+from engine.lanes import lane_of, paint_lanes
 from engine.look import full_look
 from engine.model import build
 from engine.runs import CHANGED, STOPS, UNKNOWN, main_run, say_time
@@ -65,6 +66,35 @@ class Picture(unittest.TestCase):
         _, _, svg = picture({"parts": {"a": "A"}, "runs": {"r": {"steps": steps}}})
         self.assertNotIn('class="line"', svg)
         self.assertIn("It thinks.", svg)
+
+
+class Lanes(unittest.TestCase):
+    def lanes(self, data):
+        full = build(data)
+        what, lane = lane_of(full, main_run(full))
+        return what, list(dict.fromkeys(lane.values()))
+
+    def test_people_who_share_an_owner_share_a_lane(self):
+        what, names = self.lanes(drawing("platform"))
+        self.assertEqual((what, names), ("Owner", ["Shop team", "Platform team", "Money team"]))
+
+    def test_a_fact_that_is_different_everywhere_makes_no_lanes(self):
+        what, names = self.lanes(drawing("bank"))
+        self.assertEqual(
+            (what, names), ("group", ["Bank app", "Way in", "Spring Boot services on AKS"])
+        )
+
+    def test_a_lane_for_each_part_when_nothing_brings_them_together(self):
+        what, names = self.lanes(example("new-teammate"))
+        self.assertEqual((what, names[0]), ("part", "Team lead"))
+
+    def test_every_run_can_be_drawn(self):
+        for data in (example("shop"), example("new-teammate"), drawing("bank")):
+            full = build(data)
+            for run in full.runs.values():
+                svg = paint_lanes(full, run, full_look(full.look, full.groups))
+                xml.fromstring(svg)
+                self.assertEqual(svg.count('<g class="row"'), len(run.steps))
 
 
 if __name__ == "__main__":

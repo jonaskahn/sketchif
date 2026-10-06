@@ -11,7 +11,7 @@
                                                 look the facts up in the files of that folder
   sketchif.py compare OLD NEW [-o OUT.svg]      say what is new, gone or changed, and which
                                                 missing part stops more now
-  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall] [--view steps [--run ID]]
+  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall] [--view steps|lanes [--run ID]]
 
 FILE is a page or a data file. A page holds its own data.
 """
@@ -28,6 +28,7 @@ from engine.check import notes, problems
 from engine.compare import compare, say, stops
 from engine.compose import compose
 from engine.icons import bring_icons
+from engine.lanes import paint_lanes
 from engine.look import full_look, look_problems
 from engine.model import DrawingError, read
 from engine.paint import paint
@@ -41,7 +42,7 @@ from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
 
-VIEWS = {"steps": paint_steps}
+VIEWS = {"steps": paint_steps, "lanes": paint_lanes}
 ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
 
 

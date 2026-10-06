@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""Who does what in a run. There is one lane for each owner or group, and the steps go down."""
+
+from .legend import EDGE, WORDS
+from .place import LABEL_SIZE, Box
+from .shapes import text
+from .steps import SAY, TEXT_LINE, framed, rows
+from .text import wrap
+
+LANE, BOX, PAD, BETWEEN = 232, 200, 14, 44
+HEAD_LINE, HEAD_SIZE = 18, 14
+NOBODY = "Not known"
+
+
+def lane_of(drawing, run):
+    """What makes a lane, and the lane of a part. The fact that every box shows is the best one,
+    then another fact, then the group. A lane has to hold parts that belong together, so when
+    nothing brings two parts together, each one has its own."""
+    doers = dict.fromkeys(row.start for row in rows(drawing, run))
+    values = {
+        part: {fact.name: fact.value or NOBODY for fact in drawing.parts[part].facts}
+        for part in doers
+    }
+    names = dict.fromkeys([drawing.show, *(name for facts in values.values() for name in facts)])
+    ways = [(name, {part: facts.get(name) for part, facts in values.items()}) for name in names]
+    homes = {part: drawing.groups.get(drawing.parts[part].group) for part in doers}
+    ways.append(("group", {p: (home or drawing.parts[p]).name for p, home in homes.items()}))
+    for name, lanes in ways:
+        if all(lanes.values()) and 1 < len(set(lanes.values())) < len(doers):
+            return name, lanes
+    return "part", {part: drawing.parts[part].name for part in doers}
+
+
+def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
+    """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
+    ink, table = colours or look["day"], rows(drawing, run)
+    what, lane = lane_of(drawing, run)
+    names = list(dict.fromkeys(lane[row.start] for row in table))
+    heads = [wrap(name, HEAD_SIZE, BOX) for name in names]
+    top = max(len(lines) for lines in heads) * HEAD_LINE + 26
+    left = {name: n * LANE for n, name in enumerate(names)}
+    y, boxes, arrows, before = top + 20, [], [], None
+    for row in table:
+        x = left[lane[row.start]] + (LANE - BOX) / 2
+        step, high = _step(drawing, row, x, y, look, ink)
+        middle = x + BOX / 2
+        if before:
+            arrows.append(_then(*before, middle, y, look, ink))
+        boxes.append(step)
+        before = middle, y + high
+        y += high + BETWEEN
+    bottom, wide = y - BETWEEN + 24, LANE * len(names)
+    out = []
+    for n, (name, lines) in enumerate(zip(names, heads, strict=True)):
+        fill = ink["zone"] if n % 2 == 0 else ink["page"]
+        out.append(f'<rect x="{left[name]}" y="0" width="{LANE}" height="{bottom}" fill="{fill}"/>')
+        out += [
+            text(
+                left[name] + (LANE - BOX) / 2,
+                26 + HEAD_LINE * i,
+                HEAD_SIZE,
+                700,
+                ink["alarm"] if name == NOBODY else ink["ink"],
+                line,
+            )
+            for i, line in enumerate(lines)
+        ]
+    out.append(
+        f'<path d="M0 {top}H{wide}" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+        f'<rect x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+    )
+    note = f"One lane for each {what.lower()}. The times are real ones."
+    lines = wrap(note, WORDS, max(wide, 300))
+    out += [
+        text(0, bottom + 30 + TEXT_LINE * n, WORDS, 400, ink["quiet"], line)
+        for n, line in enumerate(lines)
+    ]
+    frame = Box(
+        -EDGE,
+        -EDGE,
+        max(wide, 420) + 2 * EDGE,
+        bottom + 24 + TEXT_LINE * len(lines) + 2 * EDGE,
+    )
+    picture = "".join([*out, *arrows, *boxes])
+    return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "who does what")
+
+
+def _step(drawing, row, x, y, look, ink):
+    """One box: the number, the sentence, the part that does it, and the time."""
+    say = wrap(row.say, SAY, BOX - 2 * PAD - 26)
+    doer, to = drawing.parts[row.start].name, drawing.parts[row.end].name
+    where = wrap(doer if row.start == row.end else f"{doer} to {to}", LABEL_SIZE, BOX - 2 * PAD)
+    time = wrap(("slowest: " if row.slowest else "") + row.so_far, 12, BOX - 2 * PAD)
+    high = 2 * PAD + TEXT_LINE * (len(say) + len(where) + len(time)) + 6
+    edge = ink["alarm"] if row.slowest else ink["ink"]
+    out = [
+        f'<g class="row" data-step="{row.number - 1}">'
+        f'<rect x="{x:g}" y="{y}" width="{BOX}" height="{high}" rx="{look["corner"]}" fill="{ink["box"]}" '
+        f'stroke="{edge}" stroke-width="{look["line"]}"/>'
+        f'<rect class="press" x="{x:g}" y="{y}" width="{BOX}" height="{high}" rx="{look["corner"]}" fill="none" pointer-events="all"/>'
+        f'<circle cx="{x + PAD + 9:g}" cy="{y + PAD + 8}" r="11" fill="{ink["signal"]}"/>'
+        + text(x + PAD + 9, y + PAD + 12.3, 12, 700, ink["on"], row.number, "middle")
+    ]
+    at = y + PAD + 12.5
+    out += [
+        text(x + PAD + 26, at + TEXT_LINE * n, SAY, 600, ink["ink"], line)
+        for n, line in enumerate(say)
+    ]
+    at += TEXT_LINE * len(say) + 6
+    out += [
+        text(x + PAD, at + TEXT_LINE * n, LABEL_SIZE, 400, ink["quiet"], line)
+        for n, line in enumerate(where)
+    ]
+    at += TEXT_LINE * len(where)
+    out += [
+        text(
+            x + PAD,
+            at + TEXT_LINE * n,
+            12,
+            600 if row.slowest else 400,
+            edge if row.slowest else ink["quiet"],
+            line,
+        )
+        for n, line in enumerate(time)
+    ]
+    return "".join(out) + "</g>", high
+
+
+def _then(a, start, b, end, look, ink):
+    """The arrow to the next step. Every row is free, so no arrow can cross another one."""
+    turn, tip = start + (end - start) / 2 - 3, end - 11
+    way = f"M{a:g} {start}V{end - 11}"
+    if a != b:
+        side, round_ = (1 if b > a else -1), 10
+        way = (
+            f"M{a:g} {start}V{turn - round_:g}Q{a:g} {turn:g} {a + side * round_:g} {turn:g}"
+            f"H{b - side * round_:g}Q{b:g} {turn:g} {b:g} {turn + round_:g}V{tip}"
+        )
+    return (
+        f'<path d="{way}" fill="none" stroke="{ink["line"]}" stroke-width="{look["line"]}"/>'
+        f'<path d="M{b:g} {end}l-5.5 -11h11Z" fill="{ink["line"]}"/>'
+    )

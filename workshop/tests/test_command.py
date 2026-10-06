@@ -96,7 +96,8 @@ class Command(unittest.TestCase):
     def test_every_view_of_every_run_is_on_the_page(self):
         page = self.page.read_text(encoding="utf-8")
         for run in self.data()["runs"]:
-            self.assertEqual(page.count(f'data-view="steps" data-run="{run}"'), 1)
+            for view in ("steps", "lanes"):
+                self.assertEqual(page.count(f'data-view="{view}" data-run="{run}"'), 1)
         ids = re.findall(r'<(?:title|desc) id="([^"]+)"', page)
         self.assertEqual(len(ids), len(set(ids)), "Two pictures on one page need their own ids.")
         self.assertNotIn('id="views"', self.page_of({"parts": {"a": "A"}}))

@@ -10,6 +10,7 @@ import re
 from html import escape
 from pathlib import Path
 
+from engine.lanes import paint_lanes
 from engine.paint import paint
 from engine.steps import paint_steps
 
@@ -18,8 +19,8 @@ from .mermaid import to_mermaid
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
-VIEWS = (("map", "Map"), ("steps", "Steps"))
-PAINT = {"steps": paint_steps}
+VIEWS = (("map", "Map"), ("steps", "Steps"), ("lanes", "Lanes"))
+PAINT = {"steps": paint_steps, "lanes": paint_lanes}
 SAVES = (
     ("png", "PNG picture"),
     ("svg", "SVG picture"),
@@ -38,7 +39,11 @@ def to_page(drawing, sheet, look):
     )
     sheets, views = [f'<div data-view="map">{svg}</div>'], ""
     if drawing.runs:
-        sheets += [_run_sheet("steps", drawing, run, look, names) for run in drawing.runs.values()]
+        sheets += [
+            _run_sheet(view, drawing, run, look, names)
+            for view in PAINT
+            for run in drawing.runs.values()
+        ]
         views = "".join(
             f'<button type="button" data-view="{view}" aria-pressed="{str(view == "map").lower()}">{name}</button>'
             for view, name in VIEWS
