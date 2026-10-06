@@ -32,8 +32,9 @@ def secrets(data):
                 walk(key, path)
                 walk(inner, [*path, str(key)])
         elif isinstance(value, list):
-            for inner in value:
-                walk(inner, path)
+            # In a fact the value comes first, and then its source, like "app.yml:12".
+            for n, inner in enumerate(value):
+                walk(inner, [] if n and path[-2:-1] == ["facts"] else path)
         elif isinstance(value, str) and (what := _kind(path, value)):
             found.append(
                 f"{' > '.join(path) or 'A name'} looks like {what}. Take it out, and write only "

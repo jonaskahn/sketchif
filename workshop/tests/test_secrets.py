@@ -50,6 +50,11 @@ class Secrets(unittest.TestCase):
         for name, value in FINE:
             self.assertEqual(secrets(with_fact(name, value)), [], value)
 
+    def test_the_source_of_a_password_is_fine(self):
+        data = with_fact("Password", "password")
+        data["parts"]["api"]["facts"]["Password"][1] = "docker-compose.yml:17"
+        self.assertEqual(secrets(data), [])
+
     def test_our_own_drawings_are_fine(self):
         for data in (example("shop"), example("new-teammate"), drawing("bank")):
             self.assertEqual(secrets(data), [])
