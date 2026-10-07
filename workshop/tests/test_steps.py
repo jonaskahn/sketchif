@@ -33,6 +33,10 @@ class Rows(unittest.TestCase):
         table = rows(shop, main_run(shop))
         self.assertEqual([row.without for row in table][:4], [STOPS, STOPS, UNKNOWN, CHANGED])
 
+    def test_nobody_asks_for_the_part_that_begins(self):
+        shop = build(example("shop"))
+        self.assertEqual(rows(shop, main_run(shop))[4].why, "", "The app began it.")
+
     def test_an_unknown_time_is_said(self):
         steps = [{"on": "a", "say": "x", "takes": "2 s"}, {"on": "a", "say": "y"}]
         data = build({"parts": {"a": "A"}, "runs": {"r": {"steps": steps}}})

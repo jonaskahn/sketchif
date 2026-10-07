@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from .legend import EDGE, WORDS, title
 from .paint import Ground, draw_part, open_svg
 from .place import LABEL_SIZE, Box, part_size
-from .runs import CHANGED, UNKNOWN, WORKS, say_time, touches, walk
+from .runs import CHANGED, NEVER, UNKNOWN, WORKS, say_time, touches, walk
 from .shapes import fate_mark, text
 from .text import width, wrap
 
@@ -62,15 +62,18 @@ def rows(drawing, run):
                 so_far,
                 slowest,
                 end.result,
-                _why(end),
+                _why(end, number),
             )
         )
     return out
 
 
-def _why(end):
+def _why(end, number):
+    if end.say == NEVER:
+        return ""
     if end.result == UNKNOWN:
-        return "nobody has said"
+        later = f" what step {end.end + 1} does then" if end.end + 1 != number else ""
+        return f"nobody has said{later}"
     said = end.say or "; ".join(filter(None, end.skipped.values()))
     return said or {CHANGED: "it goes on, but changes", WORKS: "it still works"}.get(
         end.result, "the run stops"
@@ -91,7 +94,7 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     y, bands, body = top, [], []
     for row in table:
         row.lines = wrap(row.say, SAY, STORY - 30)
-        why = wrap(row.why, SAY, ANSWER - 50)
+        why = wrap(row.why, SAY, ANSWER - 50) if row.why else []
         high = max(ROW, TEXT_LINE * (len(row.lines) + 1) + 22, TEXT_LINE * len(why) + 22)
         if row.number % 2:
             bands.append(
@@ -195,7 +198,7 @@ def _row(row, y, high, middle, answer, why, look, ink, back):
         f'<circle cx="{a:g}" cy="{at:g}" r="11" fill="{ink["signal"]}"/>'
         + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
     )
-    if row.without != WORKS:
+    if row.why and row.without != WORKS:
         out.append(fate_mark(answer + 13, centre, row.without, ink))
     top = centre - TEXT_LINE * len(why) / 2 + 13
     out += [

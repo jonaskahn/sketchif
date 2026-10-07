@@ -61,13 +61,18 @@ def walk(run, drawing, off=()):
 
     It never guesses. When the data doesn't say what happens, the answer is "not known".
     """
-    skipped = {}
+    skipped, left_out = {}, set()
     for index, step in enumerate(run.steps):
         broken = [id_ for id_ in touches(step, drawing) if id_ in off]
         if not broken:
             continue
         if not index and starter(run, drawing) in off and starter(run, drawing) not in step.without:
             return Outcome(STOPS, skipped, index, NEVER)
+        doer = touches(step, drawing)[0]
+        if doer in off and doer in left_out and doer not in step.without:
+            # The run goes on without this part, and somebody said how. So it does nothing here.
+            skipped[index] = ""
+            continue
         unanswered = next((id_ for id_ in broken if id_ not in step.without), None)
         if unanswered:
             return Outcome(UNKNOWN, skipped, index, missing=unanswered)
@@ -75,6 +80,7 @@ def walk(run, drawing, off=()):
         if stop:
             return Outcome(STOPS, skipped, index, stop[1])
         skipped[index] = step.without[broken[0]][1]
+        left_out.update(broken)
     return Outcome(CHANGED if skipped else WORKS, skipped)
 
 

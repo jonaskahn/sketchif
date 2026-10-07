@@ -61,6 +61,22 @@ class Walk(unittest.TestCase):
         self.assertEqual((outcome.result, outcome.say), (runs.STOPS, runs.NEVER))
         self.assertNotIn("app", runs.fates(shop()))
 
+    def test_a_part_that_is_left_out_does_nothing_later(self):
+        steps = [
+            {"on": "api > queue", "say": "queues", "without": {"queue": "go on: the email waits"}},
+            {"on": "queue > mail", "say": "sends"},
+        ]
+        data = {
+            "parts": {"api": "API", "queue": "Queue", "mail": "Email"},
+            "links": {"api > queue": "", "queue > mail": ""},
+            "runs": {"r": {"steps": steps}},
+        }
+        run = build(data).runs["r"]
+        outcome = runs.walk(run, build(data), {"queue"})
+        self.assertEqual(outcome.result, runs.CHANGED)
+        self.assertEqual(outcome.skipped, {0: "the email waits", 1: ""})
+        self.assertEqual(runs.walk(run, build(data), {"mail"}).result, runs.UNKNOWN)
+
     def test_two_parts_off(self):
         self.assertEqual(self.outcome("mail", "db").result, runs.STOPS)
 

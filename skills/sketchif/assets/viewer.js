@@ -49,12 +49,17 @@
 
   /** Follow a run while some parts are off. It says "not known" instead of guessing. */
   function walk(run, off) {
-    const skipped = new Map();
+    const skipped = new Map(), leftOut = new Set();
     for (const [index, step] of run.steps.entries()) {
       const broken = step.needs.filter((id) => off.has(id));
       if (!broken.length) continue;
       if (!index && off.has(step.needs[0]) && !(step.needs[0] in step.without)) {
         return { result: "stops", skipped, end: index, say: "nothing begins it" };
+      }
+      const [doer] = step.needs;
+      if (off.has(doer) && leftOut.has(doer) && !(doer in step.without)) {
+        skipped.set(index, "");
+        continue;
       }
       const missing = broken.find((id) => !(id in step.without));
       if (missing) return { result: "not known", skipped, end: index, missing };
@@ -62,6 +67,7 @@
       const stop = answers.find((answer) => answer[1] === "stop");
       if (stop) return { result: "stops", skipped, end: index, say: stop[2] || "" };
       skipped.set(index, answers[0][2] || "");
+      broken.forEach((id) => leftOut.add(id));
     }
     return { result: skipped.size ? "works differently" : "works", skipped, end: null };
   }
