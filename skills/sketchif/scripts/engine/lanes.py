@@ -14,21 +14,24 @@ NOBODY = "Not known"
 
 
 def lane_of(drawing, run):
-    """What makes a lane, and the lane of a part. The fact that every box shows is the best one,
-    then another fact, then the group. A lane has to hold parts that belong together, so when
-    nothing brings two parts together, each one has its own."""
+    """What makes a lane, and the lane of each part. The fact that every box shows is the best
+    one, then another fact, then the group. It has to bring parts together somewhere in the
+    drawing: an owner does that, and a sentence about each part doesn't. A part without the fact
+    stands alone, and so does every part when nothing brings any together."""
     doers = dict.fromkeys(row.start for row in rows(drawing, run))
-    values = {
-        part: {fact.name: fact.value or NOBODY for fact in drawing.parts[part].facts}
-        for part in doers
-    }
-    names = dict.fromkeys([drawing.show, *(name for facts in values.values() for name in facts)])
-    ways = [(name, {part: facts.get(name) for part, facts in values.items()}) for name in names]
-    homes = {part: drawing.groups.get(drawing.parts[part].group) for part in doers}
-    ways.append(("group", {p: (home or drawing.parts[p]).name for p, home in homes.items()}))
+    facts = {id_: {f.name: f.value or NOBODY for f in p.facts} for id_, p in drawing.parts.items()}
+    names = dict.fromkeys([drawing.show, *(name for part in doers for name in facts[part])])
+    ways = [(name, {id_: facts[id_].get(name) for id_ in facts}) for name in names]
+    homes = {id_: drawing.groups.get(part.group) for id_, part in drawing.parts.items()}
+    ways.append(("group", {id_: home and home.name for id_, home in homes.items()}))
     for name, lanes in ways:
-        if all(lanes.values()) and 1 < len(set(lanes.values())) < len(doers):
-            return name, lanes
+        known = [lane for lane in lanes.values() if lane and lane != NOBODY]
+        most = sum(bool(lanes[part]) for part in doers) > len(doers) / 2
+        if len(set(known)) == len(known) or not most:
+            continue
+        mine = {part: lanes[part] or drawing.parts[part].name for part in doers}
+        if len(set(mine.values())) > 1:
+            return name, mine
     return "part", {part: drawing.parts[part].name for part in doers}
 
 

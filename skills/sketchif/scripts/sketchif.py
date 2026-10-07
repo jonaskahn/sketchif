@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.change import change, piece
 from engine.check import notes, problems
-from engine.compare import compare, say, stops
+from engine.compare import compare, say, stops, unsaid
 from engine.compose import compose
 from engine.icons import bring_icons
 from engine.lanes import paint_lanes
@@ -170,7 +170,7 @@ def _check(asked):
 
 def _compare(asked):
     found = compare(_open(asked.file), _open(asked.new))
-    print("\n".join([*say(found), *stops(found)]))
+    print("\n".join([*say(found), *stops(found), *unsaid(found)]))
     if asked.out:
         drawing, sheet = together(found, asked.tall)
         _save(asked.out, redline(found, drawing, sheet, full_look(drawing.look, drawing.groups)))

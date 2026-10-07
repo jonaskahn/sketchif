@@ -6,7 +6,7 @@ import xml.etree.ElementTree as xml
 
 from engine.change import change
 from engine.check import problems
-from engine.compare import CHANGED, GONE, NEW, compare, say, stops
+from engine.compare import CHANGED, GONE, NEW, compare, say, stops, unsaid
 from engine.compose import compose
 from engine.look import full_look
 from engine.model import build
@@ -106,6 +106,12 @@ class Stops(unittest.TestCase):
         self.assertIn(
             "Without Tax service, which is new, a customer orders: it stops at step 2.", said
         )
+
+    def test_a_changed_run_says_what_nobody_knows(self):
+        data = change(SHOP, {"parts": {"tax": "Tax service"}, "links": {"api > tax": "asks"}})[0]
+        data["runs"]["order"]["steps"].insert(1, {"on": "api > tax", "say": "It asks."})
+        self.assertIn("Tax service", unsaid(compare(build(SHOP), build(data)))[0])
+        self.assertEqual(unsaid(compare(build(SHOP), build(copy.deepcopy(SHOP)))), [])
 
 
 class Redline(unittest.TestCase):

@@ -82,6 +82,12 @@ class Lanes(unittest.TestCase):
         what, names = self.lanes(drawing("platform"))
         self.assertEqual((what, names), ("Owner", ["Shop team", "Platform team", "Money team"]))
 
+    def test_a_part_without_the_fact_stands_alone(self):
+        data = drawing("platform")
+        del data["parts"]["web"]["facts"]
+        what, names = self.lanes(data)
+        self.assertEqual((what, names[0], len(names)), ("Owner", "Web shop", 4))
+
     def test_a_fact_that_is_different_everywhere_makes_no_lanes(self):
         what, names = self.lanes(drawing("bank"))
         self.assertEqual(

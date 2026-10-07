@@ -53,7 +53,7 @@ what" is a good run and `S export FILE svg --view steps` or `--view lanes`.
 
 - "Is this right?": `S check FILE --sources .` in the project's folder. It says which facts
   aren't in the file that they name. Read those places yourself, because the same words can
-  mean something else there. Say what's wrong. Change nothing until the user asks.
+  mean something else there. `takes` and `without` have no source, so compare them too. Say what's wrong. Change nothing until the user asks.
 - "What changed?": `S compare OLD NEW -o changes.svg`. An older version comes from Git, like
   `git show HEAD~5:drawing.html > /tmp/old.html`. Tell the user the "Without ..." lines first.
 - "What if this stops?": `S without FILE ID`. "Not known" is a real answer. Look in the

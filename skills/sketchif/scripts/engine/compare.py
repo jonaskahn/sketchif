@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from .model import LINK_KEY, STEP_ON, build
 from .runs import CHANGED as CHANGED_RUN
-from .runs import NEVER, STOPS, UNKNOWN, WORKS, say_time, touches, walk
+from .runs import NEVER, STOPS, UNKNOWN, WORKS, open_questions, say_time, touches, walk
 
 NEW, GONE, CHANGED = "new", "gone", "changed"
 
@@ -95,6 +95,15 @@ def stops(found):
             else:
                 out.append(f"Without {name}, {_small(run.name)}: {words}. Before: {_ending(old)}.")
     return out
+
+
+def unsaid(found):
+    """The parts of changed runs that nobody has answered for. The rest of `stops` can't know."""
+    runs = [run for id_, run in found.after.runs.items() if id_ in found.runs]
+    parts = dict.fromkeys(
+        part.name for run, _, part in open_questions(found.after) if any(run is r for r in runs)
+    )
+    return [f"Nobody has said what stops now without {', '.join(parts)}."] if parts else []
 
 
 def _small(name):

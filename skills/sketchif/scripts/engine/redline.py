@@ -6,7 +6,7 @@ import copy
 from collections import Counter
 
 from .check import problems
-from .compare import CHANGED, GONE, NEW, say, stops
+from .compare import CHANGED, GONE, NEW, say, stops, unsaid
 from .compose import compose
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
@@ -48,7 +48,9 @@ def redline(found, drawing, sheet, look, time="day"):
     """Draw the SVG."""
     ink, frame = look[time], sheet.frame
     ground = Ground(drawing, sheet, ink)
-    counts = Counter(one.kind for table in (found.parts, found.links) for one in table.values())
+    counts = Counter(
+        one.kind for table in (found.parts, found.links, found.runs) for one in table.values()
+    )
     question = "What changed: " + (
         ", ".join(f"{counts[kind]} {kind}" for kind in SIGNS if counts[kind]) or "nothing"
     )
@@ -110,12 +112,12 @@ def _frame(box, kind, tag, ink):
         f'<rect class="{kind}" x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="none" '
         f'stroke="{ink["signal"]}" stroke-width="3"{dots}/>'
     ]
-    if kind == GONE:
-        out.append(_stroke(f"M{box.x + 6} {box.bottom - 6}L{box.right - 6} {box.y + 6}", ink, 2))
+    # On the right, because a group's name can stand above the left corner.
     long = min(width(tag, 12) + 18, box.w)
+    left = box.right - 10 - long
     out.append(
-        f'<rect x="{box.x + 10}" y="{y - 9}" width="{long:g}" height="19" rx="9.5" '
-        f'fill="{ink["signal"]}"/>' + text(box.x + 19, y + 5, 12, 700, ink["on"], tag)
+        f'<rect x="{left:g}" y="{y - 9}" width="{long:g}" height="19" rx="9.5" '
+        f'fill="{ink["signal"]}"/>' + text(left + 9, y + 5, 12, 700, ink["on"], tag)
     )
     return "".join(out)
 
@@ -140,7 +142,7 @@ def _legend(found, drawing, sheet, look, ink):
     y, room = y + LINE, frame.w - 2 * EDGE
     letters = [f"{k}: {drawing.links[key].name}" for key, k in sheet.keys.items() if k]
     changed = [line for line in say(found) if not line.startswith(("New:", "Gone:"))]
-    for bold, lines in ((400, [*letters, *changed]), (700, stops(found))):
+    for bold, lines in ((400, [*letters, *changed]), (700, [*stops(found), *unsaid(found)])):
         for words in (words for line in lines for words in wrap(line, LABEL_SIZE, room)):
             out.append(text(left, y + 4.5, LABEL_SIZE, bold, ink["ink"], words))
             y += 20
