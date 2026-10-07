@@ -132,8 +132,8 @@ def report(proofs):
         wrong.append(f"{proof.where}, {proof.fact}: there is no {proof.file} here.")
     for proof in by.get(ELSEWHERE, ()):
         wrong.append(
-            f"{proof.where}, {proof.fact}: the source says {proof.source}, "
-            f"but the words are in line {proof.line}."
+            f"{proof.where}, {proof.fact}: {proof.source} doesn't say this, but line {proof.line} "
+            "has the words. Read both. The fact is wrong, or its line is."
         )
     for proof in by.get(NOT_THERE, ()):
         know.append(

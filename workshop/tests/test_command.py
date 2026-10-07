@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from formats.data import to_text
 from formats.page import data_of
 from sketchif import main
 from tests.support import ROOT, example
@@ -61,6 +62,16 @@ class Command(unittest.TestCase):
         said = self.run_(0, "change", str(self.page), '{"title":"Newer"}')
         self.assertIn("not the same as the page", said)
         self.assertEqual(json.loads(data.read_text()), {"parts": {"other": "Other"}})
+
+    def test_the_data_file_has_a_line_for_each_thing(self):
+        for name in ("shop", "new-teammate"):
+            data = example(name)
+            text = to_text({**data, "places": {"app": [0, 12]}})
+            self.assertEqual(json.loads(text), {**data, "places": {"app": [0, 12]}})
+            lines = text.splitlines()
+            steps = [step for run in data["runs"].values() for step in run["steps"]]
+            for one in (*data["parts"].values(), *steps):
+                self.assertEqual(sum(json.dumps(one, ensure_ascii=False) in li for li in lines), 1)
 
     def test_a_page_from_before_the_boxes_grew_moves_apart_once(self):
         shop = example("shop")
@@ -142,7 +153,7 @@ class Command(unittest.TestCase):
     def test_sources_are_looked_up(self):
         (self.folder / "README.md").write_text("Owners\n\nShop API: Shop team\n")
         facts = '{"Owner":["Shop team","README.md:%s"]}'
-        for line, answer, said in ((3, 0, "Found in the files: 1 of"), (1, 1, "are in line 3")):
+        for line, answer, said in ((3, 0, "Found in the files: 1 of"), (1, 1, "but line 3")):
             patch = '{"parts":{"api":{"facts":%s}}}' % (facts % line)
             self.run_(0, "change", str(self.page), patch)
             folder = str(self.folder)

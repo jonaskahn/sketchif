@@ -38,6 +38,7 @@ from engine.runs import main_run, walk
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
 from engine.steps import paint_steps
+from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
@@ -113,32 +114,33 @@ def _change(asked):
     if not said:
         print("Nothing changed.")
         return 0
+    if unsafe := look_problems(after.look):
+        return _fail(unsafe)
+    # Everything is saved before the first word, because a reader may close the pipe early.
+    if not asked.dry and asked.file.suffix == ".json":
+        _save(asked.file, to_text(data))
+    elif not asked.dry:
+        said += _change_beside(asked.file.with_suffix(".json"), before.source, patch)
+        return _draw(after, asked.file, said)
     print("\n".join(said))
-    if asked.dry:
-        return 0
-    if asked.file.suffix == ".json":
-        _save(asked.file, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-        return 0
-    answer = _draw(after, asked.file)
-    _change_beside(asked.file.with_suffix(".json"), before.source, patch)
-    return answer
 
 
 def _change_beside(path, page, patch):
-    """The data file that made this page changes too. An old one would bring back the old page."""
+    """The data file that made this page changes too. An old one would bring back the old page.
+    Returns what to say about it."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return
+        return []
     if not isinstance(data, dict) or "parts" not in data:
-        return
+        return []
     if piece(data) == piece(page):
-        _save(path, json.dumps(change(data, patch)[0], ensure_ascii=False, indent=2) + "\n")
-        print(f"Saved {path} too.")
-    else:
-        print(
-            f"{path} is not the same as the page. The page is right, so don't draw from the file."
-        )
+        _save(path, to_text(change(data, patch)[0]))
+        return [f"Saved {path} too."]
+    return [
+        f"{path} is not the same as the page, so nothing changed there. "
+        "`export PAGE json` writes the page's own data."
+    ]
 
 
 def _without(asked):
@@ -158,14 +160,12 @@ def _without(asked):
 
 def _check(asked):
     drawing = _open(asked.file)
-    answer = _report(drawing, compose(drawing))
-    if not asked.sources:
-        return answer
-    if not asked.sources.is_dir():
-        return _fail([f"{asked.sources} isn't a folder."])
-    wrong, know = report(look_up(drawing, asked.sources))
-    print("\n".join([*(f"Fix: {line}" for line in wrong), *know]))
-    return 1 if wrong else answer
+    wrong, know = [], []
+    if asked.sources:
+        if not asked.sources.is_dir():
+            return _fail([f"{asked.sources} isn't a folder."])
+        wrong, know = report(look_up(drawing, asked.sources))
+    return _report(drawing, compose(drawing), wrong, know)
 
 
 def _compare(asked):
@@ -183,7 +183,7 @@ def _export(asked):
         drawing.shape, drawing.places = "tall", {}
     out = asked.out or asked.file.with_suffix(f".{ENDINGS[asked.format]}")
     if asked.format == "json":
-        text = json.dumps(drawing.source, ensure_ascii=False, indent=2) + "\n"
+        text = to_text(drawing.source)
     elif asked.format == "mermaid":
         text = to_mermaid(drawing)
     else:
@@ -212,14 +212,13 @@ def _export_run(drawing, look, asked, out):
     print(f"Saved {out}")
 
 
-def _draw(drawing, out):
+def _draw(drawing, out, said=()):
     unsafe = look_problems(drawing.look)
     if unsafe:
         return _fail(unsafe)
     sheet = compose(drawing)
     now = {id_: [box.x, box.y] for id_, box in sheet.boxes.items()}
-    if drawing.sizes < SIZES and any(now[k] != at[:2] for k, at in drawing.places.items()):
-        print("The boxes are bigger now, so the old places moved apart once.")
+    grown = drawing.sizes < SIZES and any(now[k] != at[:2] for k, at in drawing.places.items())
     by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}
     checked = seen(drawing, Path.cwd())
     drawing.source["sizes"] = SIZES
@@ -229,20 +228,22 @@ def _draw(drawing, out):
     drawing.source.pop("checked", None)
     if checked:
         drawing.source["checked"] = checked
-        if 0 in checked.values():
-            print("Some facts aren't in their file in these words. See: check FILE --sources .")
     _save(out, to_page(drawing, sheet, full_look(drawing.look, drawing.groups)))
-    print(f"Saved {out}")
+    print("\n".join([*said, f"Saved {out}"]))
+    if grown:
+        print("The boxes are bigger now, so the old places moved apart once.")
+    if 0 in checked.values():
+        print("Some facts aren't in their file in these words. See: check FILE --sources .")
     return _report(drawing, sheet)
 
 
-def _report(drawing, sheet):
-    found = problems(drawing, sheet)
+def _report(drawing, sheet, wrong=(), know=()):
+    found = [*problems(drawing, sheet), *wrong]
     for line in found:
         print(f"Fix: {line}")
     if not found:
         print("All checks passed.")
-    for line in notes(drawing, sheet):
+    for line in (*notes(drawing, sheet), *know):
         print(line)
     return 1 if found else 0
 
