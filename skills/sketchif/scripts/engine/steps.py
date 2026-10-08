@@ -132,11 +132,18 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     note = "A small head: the answer comes back. " if any(row.back for row in table) else ""
     if any(not row.waits for row in table):
         note += "A dashed arrow: it sends and doesn't wait. "
-    note += "The numbers are the steps on the map, and the times are real ones."
+    note = f"{note}The numbers are the steps on the map. {times_from(drawing)}".strip()
     foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note))
     frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
     picture = "".join([*out, *bands, *threads, *boxes, *body, *foot])
     return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "step by step")
+
+
+def times_from(drawing):
+    """One sentence about the origin of the times, or nothing when the data doesn't say it."""
+    if drawing.times.strip().lower() == "made up":
+        return "The times are made up."
+    return f"The times come from: {drawing.times}." if drawing.times else ""
 
 
 def framed(drawing, run, frame, look, ink, picture, id_, page, view):

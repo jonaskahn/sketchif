@@ -59,6 +59,8 @@ def notes(drawing, sheet):
     unsourced = [
         f"{getattr(o, 'name', '') or o.key}: {f.name}" for o, f in facts if f.value and not f.source
     ]
+    if not drawing.times and any(s.takes for run in drawing.runs.values() for s in run.steps):
+        unsourced.append("the times")
     if unknown:
         found.append(f"Not known: {_short(unknown)}.")
     if unsourced:

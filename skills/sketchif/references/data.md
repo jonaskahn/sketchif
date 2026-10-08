@@ -8,6 +8,7 @@ One JSON object. Every table uses ids as keys, so a change can be very small.
   "title": "Online shop",
   "question": "Can a customer still order when something breaks?",
   "show": "Owner",
+  "times": "logs of last week",
   "groups": { "own": "Our network" },
   "parts": {
     "app": "Customer app",
@@ -90,6 +91,9 @@ In a change, `steps` is one list: send all of it, also the steps that stay the s
 
 A lane is a fact that parts share, like an owner, or else their group. The first part of `on`
 does the step.
+
+`"times"` on top says where the real times come from, like `"logs of last week"`, `"you said"` or
+`"made up"`. The page then says it too. Never leave a made-up time without these words.
 
 Steps with their own `seconds` keep them. The others share the rest of the total, and a
 step that is slow in real life stays longer. No automatic step is shorter than two seconds.

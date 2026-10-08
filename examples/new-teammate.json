@@ -2,6 +2,7 @@
   "format": 1,
   "title": "A new teammate starts",
   "question": "Who can hold up the first day?",
+  "times": "made up",
   "groups": { "company": "Our company" },
   "parts": {
     "lead": { "name": "Team lead", "kind": "person", "is": "person", "in": "company" },

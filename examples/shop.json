@@ -3,6 +3,7 @@
   "title": "Online shop",
   "question": "Can a customer still order when something breaks?",
   "show": "Owner",
+  "times": "made up",
   "groups": { "own": "Our network" },
   "parts": {
     "app": { "name": "Customer app", "kind": "mobile app", "is": "screen", "facts": { "Owner": ["App team", "made up"] } },

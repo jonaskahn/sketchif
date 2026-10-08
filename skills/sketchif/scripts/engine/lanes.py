@@ -5,7 +5,7 @@
 from .legend import EDGE, WORDS
 from .place import LABEL_SIZE, Box
 from .shapes import text
-from .steps import SAY, TEXT_LINE, framed, rows
+from .steps import SAY, TEXT_LINE, framed, rows, times_from
 from .text import wrap
 
 LANE, BOX, PAD, BETWEEN = 232, 200, 14, 44
@@ -73,7 +73,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
         f'<path d="M0 {top}H{wide}" stroke="{ink["rim"]}" stroke-width="1.5"/>'
         f'<rect x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
     )
-    note = f"One lane for each {what.lower()}. The times are real ones."
+    note = f"One lane for each {what.lower()}. {times_from(drawing)}".strip()
     lines = wrap(note, WORDS, max(wide, 300))
     out += [
         text(0, bottom + 30 + TEXT_LINE * n, WORDS, 400, ink["quiet"], line)

@@ -120,6 +120,7 @@ class Drawing:
     look: dict
     places: dict[str, list]
     show: str
+    times: str
     shape: str
     sizes: int
     source: dict
@@ -166,6 +167,7 @@ def build(data):
         look=data.get("look") or {},
         places=places,
         show=str(data.get("show") or ""),
+        times=str(data.get("times") or ""),
         shape=str(data.get("shape") or "wide"),
         sizes=data["sizes"] if isinstance(data.get("sizes"), int) else 1,
         source=data,
