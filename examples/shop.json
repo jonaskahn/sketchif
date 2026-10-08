@@ -14,10 +14,10 @@
     "pay": { "name": "Card company", "kind": "outside service", "outside": true, "facts": { "Owner": ["Another company", "made up"], "Contract ends": null } }
   },
   "links": {
-    "app > api": { "name": "HTTPS", "facts": { "Login": ["Token", "made up"] } },
-    "support > api": "HTTPS",
-    "api > db": "SQL",
-    "api > pay": { "name": "HTTPS", "facts": { "Personal data": ["Card number, never saved", "made up"] } },
+    "app > api": { "name": "HTTPS", "answer": "order number", "facts": { "Login": ["Token", "made up"] } },
+    "support > api": { "name": "HTTPS", "answer": "orders" },
+    "api > db": { "name": "SQL", "answer": "saved" },
+    "api > pay": { "name": "HTTPS", "answer": "paid", "facts": { "Personal data": ["Card number, never saved", "made up"] } },
     "api > queue": { "name": "new order", "waits": false },
     "queue > mail": "reads"
   },

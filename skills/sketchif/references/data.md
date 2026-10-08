@@ -57,8 +57,16 @@ Ids use a-z, 0-9, `-` and `_`. Never change an id, because people save links to 
 ## Links
 
 The key is `"from > to"`. A second link between the same parts is `"from > to #2"`.
-Keep the name to one to three words. `"waits": false` means that the sender doesn't wait
-for an answer, as with an email or an event. The arrow is then dashed.
+Keep the name to one to three words.
+
+| Field | Meaning |
+| --- | --- |
+| `name` | What goes in: "order", "HTTPS" |
+| `answer` | What comes back: "paid", "a list of names". The arrow then has a small head at its start |
+| `waits` | `false` when the sender doesn't wait, as with an email or an event. The arrow is then dashed |
+
+No `answer`, and no step that walks back? Then the arrow says that nothing comes back. So write
+the answer wherever there is one.
 
 ## Runs
 

@@ -9,7 +9,7 @@ part does.
 from dataclasses import dataclass, field
 
 from .legend import EDGE, WORDS, title
-from .paint import Ground, draw_part, open_svg
+from .paint import BIG, SMALL, Ground, draw_part, open_svg
 from .place import LABEL_SIZE, Box, part_size
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, say_time, touches, walk
 from .shapes import fate_mark, text
@@ -35,6 +35,7 @@ class Row:
     slowest: bool
     without: str
     why: str
+    back: bool = False
     lines: list[str] = field(default_factory=list)
 
 
@@ -55,7 +56,7 @@ def rows(drawing, run):
             Row(
                 number,
                 step.say,
-                link.name if link else "",
+                _words_on(link, step),
                 ends[0],
                 ends[-1],
                 link is None or step.back or link.waits,
@@ -63,9 +64,16 @@ def rows(drawing, run):
                 slowest,
                 end.result,
                 _why(end, number),
+                step.back,
             )
         )
     return out
+
+
+def _words_on(link, step):
+    if not link:
+        return ""
+    return link.answer or link.name if step.back else link.name
 
 
 def _why(end, number):
@@ -121,8 +129,9 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
         for part, (w, _) in head.items()
     ]
     foot = [f'<path d="M0 {y + 28}H{wide:g}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
-    note = "A dashed arrow: it sends and doesn't wait. "
-    note = note if any(not row.waits for row in table) else ""
+    note = "A small head: the answer comes back. " if any(row.back for row in table) else ""
+    if any(not row.waits for row in table):
+        note += "A dashed arrow: it sends and doesn't wait. "
     note += "The numbers are the steps on the map, and the times are real ones."
     foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note))
     frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
@@ -182,10 +191,10 @@ def _row(row, y, high, middle, answer, why, look, ink, back):
     if a != b:
         side = 1 if b > a else -1
         dash = "" if row.waits else ' stroke-dasharray="7 5"'
-        fill = ink["signal"] if row.waits else back
+        far = BIG * SMALL if row.back else BIG
         out.append(
-            f'<path class="line" d="M{a:g} {at:g}H{b - 11 * side:g}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>'
-            f'<path class="head" d="M{b:g} {at:g}l{-11 * side} -6.3v12.6Z" fill="{fill}" stroke="{ink["signal"]}" '
+            f'<path class="line" d="M{a:g} {at:g}H{b - far * side:g}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>'
+            f'<path class="head" d="M{b:g} {at:g}l{-far * side:g} {-far * 0.57:g}v{far * 1.14:g}Z" fill="{ink["signal"]}" stroke="{ink["signal"]}" '
             'stroke-width="1.5" stroke-linejoin="round"/>'
         )
     if row.name:

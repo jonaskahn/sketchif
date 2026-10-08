@@ -34,8 +34,10 @@ class Changes(unittest.TestCase):
         self.assertIn('run "order": steps removed with their part or link: 1', said)
 
     def test_a_short_link_can_get_a_fact(self):
-        after, _ = change(SHOP, {"links": {"api > db": {"facts": {"Port": "5432"}}}})
-        self.assertEqual(after["links"]["api > db"], {"name": "SQL", "facts": {"Port": "5432"}})
+        after, _ = change(SHOP, {"links": {"queue > mail": {"facts": {"Port": "5432"}}}})
+        self.assertEqual(
+            after["links"]["queue > mail"], {"name": "reads", "facts": {"Port": "5432"}}
+        )
 
     def test_add_a_part_and_a_link(self):
         after, said = change(SHOP, {"parts": {"cache": "Cache"}, "links": {"api > cache": "reads"}})

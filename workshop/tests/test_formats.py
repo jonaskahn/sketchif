@@ -84,7 +84,8 @@ class Waiting(unittest.TestCase):
         links = {"a > b": {"name": "event", "waits": False}, "b > a": "asks"}
         drawing = build({"parts": {"a": "A", "b": "B"}, "links": links})
         sheet, look = compose(drawing), full_look({})
-        dashed = re.findall(r'class="line"[^>]*stroke-dasharray', paint(drawing, sheet, look))
+        svg = paint(drawing, sheet, look)
+        dashed = re.findall(r'class="line"[^>]*stroke-dasharray', svg)
         self.assertEqual(len(dashed), 1)
         self.assertEqual(to_drawio(drawing, sheet, look).count("endFill=0;dashed=1"), 1)
         self.assertEqual(to_mermaid(drawing).count("-.->"), 1)

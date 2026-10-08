@@ -222,6 +222,20 @@ class Fates(unittest.TestCase):
 
 
 class Explained(unittest.TestCase):
+    def test_an_answer_has_a_smaller_head_of_the_same_shape(self):
+        links = {"a > b": {"name": "asks", "answer": "yes"}, "b > c": "tells"}
+        drawing = build({"parts": {"a": "A", "b": "B", "c": "C"}, "links": links})
+        svg = paint(drawing, compose(drawing), full_look({}))
+        self.assertEqual(svg.count('class="head"'), 2)
+        self.assertEqual(svg.count('class="tail"'), 1)
+        sizes = {}
+        for name, way in re.findall(r'class="(head|tail)" d="([^"]+)"', svg):
+            spots = [float(n) for n in re.findall(r"-?[\d.]+", way)]
+            across, down = spots[::2], spots[1::2]
+            sizes[name] = max(across) - min(across), max(down) - min(down)
+        for small, big in zip(sizes["tail"], sizes["head"], strict=True):
+            self.assertAlmostEqual(small / big, 0.6, places=2)
+
     def legend(self, data):
         drawing = build(data)
         svg = paint(drawing, compose(drawing), full_look({}))

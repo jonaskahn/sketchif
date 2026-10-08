@@ -24,17 +24,19 @@ from .place import (
     part_fact,
     part_text,
 )
-from .runs import WORKS, fates, numbers
+from .runs import WORKS, answers, fates, numbers
 from .shapes import body, fate_mark, filled, text
 
 CORNER = 10
+BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
+SMALL = 0.6  # the head of an answer, next to the one of a question
 
 
 def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
     ground, steps = Ground(drawing, sheet, ink), numbers(drawing)
-    ends = fates(drawing)
+    ends, back = fates(drawing), answers(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     frame = sheet.frame
     head, above = title(drawing.title, drawing.question, frame.x, frame.y, frame.w, ink)
@@ -53,7 +55,7 @@ def paint(drawing, sheet, look, colours=None):
         ),
         '</g><g class="links">',
         *(
-            draw_link(drawing.links[k], sheet.lines[k], pens[k], ground, k in steps)
+            draw_link(drawing.links[k], sheet.lines[k], pens[k], k in steps, k in back)
             for k in sorted(sheet.lines, key=lambda k: k in steps)
         ),
         *(_bridge(sheet, pens, steps, ground, *one) for one in crossings(sheet.lines)),
@@ -149,27 +151,43 @@ def draw_group(group, box, look, ink, ground):
 def _pen(look, ink, main):
     """Colour, width and arrow size. The main run is thick and in the signal colour."""
     if main:
-        return ink["signal"], look["line"] * 1.75, 11
-    return ink["line"], max(1, look["line"] * 0.875), 9
+        return ink["signal"], look["line"] * 1.75, BIG
+    return ink["line"], max(1, look["line"] * 0.875), NORMAL
 
 
-def draw_link(link, line, pen, ground, main):
+def draw_link(link, line, pen, main, back=False):
+    """An arrow. The big head is where something goes in. A small one of the same shape at the
+    start says that an answer comes back."""
     colour, wide, far = pen
-    path = [f"M{line[0][0]} {line[0][1]}"]
+    start = _toward(line[0], line[1], far * SMALL) if back else line[0]
+    path = [f"M{start[0]:g} {start[1]:g}"]
     for before, here, after in zip(line, line[1:], line[2:], strict=False):
         a, b = _toward(here, before, CORNER), _toward(here, after, CORNER)
         path.append(f"L{a[0]:g} {a[1]:g}Q{here[0]} {here[1]} {b[0]:g} {b[1]:g}")
     tip, last = line[-1], line[-2]
     neck = _toward(tip, last, far)
     path.append(f"L{neck[0]:g} {neck[1]:g}")
-    dx, dy = (last[0] > tip[0]) - (last[0] < tip[0]), (last[1] > tip[1]) - (last[1] < tip[1])
-    dash, half = "" if link.waits else ' stroke-dasharray="7 5"', far * 0.57
-    head = f"M{tip[0]} {tip[1]}L{neck[0] + half * dy:g} {neck[1] + half * dx:g}L{neck[0] - half * dy:g} {neck[1] - half * dx:g}Z"
-    inside = colour if link.waits else ground.at(neck[0] + 3 * dx, neck[1] + 3 * dy)
+    dash = "" if link.waits else ' stroke-dasharray="7 5"'
+    heads = _head("head", tip, last, far, colour)
+    if back:
+        heads += _head("tail", line[0], line[1], far * SMALL, colour)
     return (
         f'<g class="link{" main" if main else ""}" data-link="{escape(link.key)}"><path class="line" d="{"".join(path)}" '
-        f'fill="none" stroke="{colour}" stroke-width="{wide:g}"{dash}/><path class="head" d="{head}" fill="{inside}" '
-        f'stroke="{colour}" stroke-width="1.5" stroke-linejoin="round"/></g>'
+        f'fill="none" stroke="{colour}" stroke-width="{wide:g}"{dash}/>{heads}</g>'
+    )
+
+
+def _head(name, tip, before, far, colour):
+    """The head at `tip`, for a line that comes from `before`."""
+    dx, dy = (
+        (before[0] > tip[0]) - (before[0] < tip[0]),
+        (before[1] > tip[1]) - (before[1] < tip[1]),
+    )
+    x, y, half = tip[0] + far * dx, tip[1] + far * dy, far * 0.57
+    return (
+        f'<path class="{name}" d="M{tip[0]} {tip[1]}L{x + half * dy:g} {y + half * dx:g}'
+        f'L{x - half * dy:g} {y - half * dx:g}Z" fill="{colour}" stroke="{colour}" '
+        'stroke-width="1.5" stroke-linejoin="round"/>'
     )
 
 

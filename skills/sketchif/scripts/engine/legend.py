@@ -3,7 +3,7 @@
 """The title above the drawing and the legend below it, so that a saved picture explains itself."""
 
 from .place import LABEL_SIZE
-from .runs import CHANGED, STOPS, UNKNOWN, fates, main_run, numbers
+from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
 from .shapes import DASH, fate_mark, text
 from .text import width, wrap
 
@@ -66,6 +66,8 @@ def _signs(drawing, sheet, look, ink):
     run, thick = main_run(drawing), look["line"]
     if run and numbers(drawing):
         yield 40, line(ink["signal"], thick * 1.75), run.name
+    if answers(drawing):
+        yield 43, _both(ink["line"], thick * 0.875), "asks, and an answer comes back"
     if any(not link.waits for link in drawing.links.values()):
         dash = ' stroke-dasharray="7 5"'
         yield 40, line(ink["line"], thick * 0.875, dash), "sends it and doesn't wait"
@@ -82,6 +84,15 @@ def _signs(drawing, sheet, look, ink):
             room = 32 + (width(first, WORDS) + 12 if first else 0)
             yield room, _fate(first, room, result, ink), say
             first = ""
+
+
+def _both(colour, thick):
+    """An arrow with its two heads."""
+    return lambda x, y: (
+        f'<path d="M{x + 6} {y}h15" stroke="{colour}" stroke-width="{thick:g}"/>'
+        f'<path d="M{x + 33} {y}l-13 -7.4v14.8Z" fill="{colour}"/>'
+        f'<path d="M{x} {y}l7.8 -4.4v8.8Z" fill="{colour}"/>'
+    )
 
 
 def _fate(first, room, result, ink):

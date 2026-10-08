@@ -37,6 +37,12 @@ def touches(step, drawing):
     return [link.end, link.start] if step.back else [link.start, link.end]
 
 
+def answers(drawing):
+    """The links on which something comes back: the data names it, or a step walks back."""
+    back = {step.link for run in drawing.runs.values() for step in run.steps if step.back}
+    return {key for key, link in drawing.links.items() if link.answer or key in back}
+
+
 def main_run(drawing):
     """The first run is the one that the map shows all the time."""
     return next(iter(drawing.runs.values()), None)

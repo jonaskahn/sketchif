@@ -69,6 +69,7 @@ class Link:
     end: str
     name: str = ""
     waits: bool = True
+    answer: str = ""
     facts: list[Fact] = field(default_factory=list)
 
 
@@ -282,6 +283,7 @@ def _links(table, parts, problems):
             end,
             str(entry.get("name") or ""),
             entry.get("waits") is not False,
+            str(entry.get("answer") or ""),
             _facts(entry, f'link "{key}"', problems),
         )
     return links

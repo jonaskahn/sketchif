@@ -3,6 +3,7 @@
 import unittest
 
 from engine.model import DrawingError, build, time_ms
+from engine.runs import answers
 
 
 def small(**more):
@@ -85,6 +86,16 @@ class Problems(unittest.TestCase):
     def test_groups_cannot_be_inside_themselves(self):
         with self.assertRaises(DrawingError):
             build(small(groups={"x": {"in": "y"}, "y": {"in": "x"}}))
+
+
+class Answers(unittest.TestCase):
+    def test_the_data_or_a_step_says_that_something_comes_back(self):
+        links = {"a > b": {"name": "asks", "answer": "yes"}, "b > c": "asks", "a > c": "tells"}
+        steps = [{"on": "b > c", "say": "In."}, {"on": "b < c", "say": "Back."}]
+        parts = {"a": "A", "b": "B", "c": "C"}
+        drawing = build({"parts": parts, "links": links, "runs": {"r": {"steps": steps}}})
+        self.assertEqual(answers(drawing), {"a > b", "b > c"})
+        self.assertEqual(drawing.links["a > b"].answer, "yes")
 
 
 if __name__ == "__main__":

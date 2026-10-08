@@ -10,8 +10,9 @@ from .compare import CHANGED, GONE, NEW, say, stops, unsaid
 from .compose import compose
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
-from .paint import Ground, draw_group, draw_label, draw_link, draw_part, open_svg
+from .paint import BIG, NORMAL, Ground, draw_group, draw_label, draw_link, draw_part, open_svg
 from .place import LABEL_SIZE, SIZES, Box
+from .runs import answers
 from .shapes import text
 from .text import width, wrap
 
@@ -54,8 +55,9 @@ def redline(found, drawing, sheet, look, time="day"):
     question = "What changed: " + (
         ", ".join(f"{counts[kind]} {kind}" for kind in SIGNS if counts[kind]) or "nothing"
     )
+    back = answers(found.before) | answers(found.after)
     red, line = {**ink, "line": ink["signal"]}, look["line"]
-    plain, thick = (ink["line"], line * 0.875, 9), (ink["signal"], line * 1.5, 11)
+    plain, thick = (ink["line"], line * 0.875, NORMAL), (ink["signal"], line * 1.5, BIG)
     links = sorted(sheet.lines, key=lambda key: key in found.links)
     head, above = title(drawing.title, question, frame.x, frame.y, frame.w, ink)
     foot, below = _legend(found, drawing, sheet, look, ink)
@@ -67,9 +69,8 @@ def redline(found, drawing, sheet, look, time="day"):
     out += [draw_group(drawing.groups[k], b, look, ink, ground) for k, b in sheet.borders.items()]
     for key in links:
         change = found.links.get(key)
-        one = draw_link(
-            drawing.links[key], sheet.lines[key], thick if change else plain, ground, False
-        )
+        pen = thick if change else plain
+        one = draw_link(drawing.links[key], sheet.lines[key], pen, False, key in back)
         if change and change.kind == GONE:
             one = one.replace(' stroke-dasharray="7 5"', "").replace(
                 'class="line"', 'class="line" stroke-dasharray="2 6" stroke-linecap="round"'

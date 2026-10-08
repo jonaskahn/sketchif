@@ -178,6 +178,7 @@ def _link(old, new, before, after):
     out = _word("name", old.name, new.name)
     if old.waits != new.waits:
         out.append("now waits for an answer" if new.waits else "no longer waits for an answer")
+    out += _word("answer", old.answer, new.answer)
     return out + _facts(old, new)
 
 

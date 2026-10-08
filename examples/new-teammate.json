@@ -13,9 +13,9 @@
   },
   "links": {
     "lead > people": "start date",
-    "people > new": "contract",
+    "people > new": { "name": "contract", "answer": "signed" },
     "people > it": "request",
-    "it > shop": "order",
+    "it > shop": { "name": "order", "answer": "laptop" },
     "it > accounts": "new account",
     "it > new": "laptop"
   },
