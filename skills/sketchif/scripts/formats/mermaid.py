@@ -2,6 +2,8 @@
 # Copyright (C) 2026 jonaskahn
 """Mermaid text: names, arrows and groups. Places and facts can't travel in this format."""
 
+from engine.runs import answers
+
 SHAPES = {
     "work": ('["', '"]'),
     "screen": ('[/"', '"/]'),
@@ -15,7 +17,7 @@ SHAPES = {
 def to_mermaid(drawing):
     """Write the drawing as a Mermaid flowchart."""
     ids = {id_: f"n{index}" for index, id_ in enumerate(drawing.parts, 1)}
-    out = ["flowchart LR"]
+    out, both = ["flowchart LR"], answers(drawing)
 
     def scope(group, indent):
         pad = "  " * indent
@@ -34,6 +36,8 @@ def to_mermaid(drawing):
     for link in drawing.links.values():
         words = f'|"{_safe(link.name)}"|' if link.name else ""
         arrow = "-->" if link.waits else "-.->"
+        # Mermaid has only one size of head, so both ends get the same one.
+        arrow = f"<{arrow}" if link.key in both else arrow
         out.append(f"  {ids[link.start]} {arrow}{words} {ids[link.end]}")
     return "\n".join(out) + "\n"
 

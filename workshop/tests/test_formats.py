@@ -87,8 +87,17 @@ class Waiting(unittest.TestCase):
         svg = paint(drawing, sheet, look)
         dashed = re.findall(r'class="line"[^>]*stroke-dasharray', svg)
         self.assertEqual(len(dashed), 1)
-        self.assertEqual(to_drawio(drawing, sheet, look).count("endFill=0;dashed=1"), 1)
+        self.assertEqual(to_drawio(drawing, sheet, look).count("dashed=1"), 1)
         self.assertEqual(to_mermaid(drawing).count("-.->"), 1)
+
+
+class Answers(unittest.TestCase):
+    def test_the_way_back_is_in_every_format(self):
+        links = {"a > b": {"name": "asks", "answer": "yes"}, "b > a": "tells"}
+        drawing = build({"parts": {"a": "A", "b": "B"}, "links": links})
+        text = to_drawio(drawing, compose(drawing), full_look({}))
+        self.assertEqual((text.count("startArrow=block"), text.count("startArrow=none")), (1, 1))
+        self.assertEqual(to_mermaid(drawing).count("<-->"), 1)
 
 
 class Mermaid(unittest.TestCase):

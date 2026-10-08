@@ -7,7 +7,7 @@ import xml.etree.ElementTree as xml
 from engine.compose import MARGIN
 from engine.look import letters_of
 from engine.place import LABEL_SIZE, NAME_SIZE, TITLE_SIZE, part_fact
-from engine.runs import numbers
+from engine.runs import answers, numbers
 from engine.shapes import filled
 
 SHAPES = {
@@ -85,7 +85,7 @@ def to_drawio(drawing, sheet, look):
         )
         if isinstance(icon, dict):
             _icon(root, part, icon, box, ink["page"] if dark else ink["ink"])
-    steps = numbers(drawing)
+    steps, back = numbers(drawing), answers(drawing)
     for key, line in sheet.lines.items():
         main = key in steps
         _arrow(
@@ -99,7 +99,11 @@ def to_drawio(drawing, sheet, look):
                 edgeStyle="orthogonalEdgeStyle",
                 rounded=1,
                 endArrow="block",
-                endFill=int(drawing.links[key].waits),
+                endFill=1,
+                endSize=9,
+                startArrow="block" if key in back else "none",
+                startFill=1,
+                startSize=4,
                 dashed=int(not drawing.links[key].waits),
                 strokeColor=ink["signal"] if main else ink["line"],
                 strokeWidth=look["line"] * (1.75 if main else 1),
