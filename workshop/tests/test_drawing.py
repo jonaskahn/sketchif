@@ -7,8 +7,9 @@ import xml.etree.ElementTree as xml
 from itertools import pairwise
 
 from engine.check import notes, problems
+from engine.colour import contrast
 from engine.compose import LONGEST_GAP, compose
-from engine.look import PLAIN, contrast, full_look, letters_of
+from engine.look import PLAIN, full_look, letters_of, look_problems
 from engine.measure import crossings
 from engine.model import build
 from engine.paint import paint
@@ -325,6 +326,54 @@ class Look(unittest.TestCase):
         self.assertTrue(self.looks({"font": 'x"><script>'}))
         self.assertTrue(self.looks({"icons": {"db": 'M0 0"/><script>'}}))
         self.assertTrue(self.looks({"day": {"page": "red;}"}}))
+        for bad in (
+            {"sign": [["ink", 'M0 0"/><script>']]},
+            {"sign": [["url(x)", "M0 0h9"]]},
+            {"rider": {"path": "M0 0", "turn": "x()"}},
+            {"paper": {"size": "9;", "path": "M0 0h9", "wide": 1, "strong": 0.1}},
+            {"font": {"title": "a", "text": "b;}"}},
+            {"groups": ["red"]},
+            {"edge": "x"},
+            {"pace": "fast"},
+        ):
+            self.assertTrue(look_problems(bad), bad)
+
+    def test_a_sign_stays_on_its_grid(self):
+        self.assertEqual(look_problems({"sign": [["ink", "M0 0h48v48z"]]}), [])
+        self.assertIn("48 by 48", look_problems({"sign": [["ink", "M0 0h49v48z"]]})[0])
+
+    def test_a_short_look_still_works(self):
+        look = full_look({"font": "Georgia, serif", "day": {"signal": "#0B6BCB"}})
+        self.assertEqual(look["font"], {"title": "Georgia, serif", "text": "Georgia, serif"})
+        self.assertEqual((look["name"], look["from"]), ("Own look", []))
+        self.assertEqual(full_look({})["from"], PLAIN["from"])
+
+    def test_own_group_colours_stay_readable(self):
+        look = full_look({"groups": ["#FFE100", "#101010"]}, range(3))
+        for time in ("day", "night"):
+            ink = look[time]
+            self.assertEqual(ink["tile0"], ink["tile2"])
+            for n in range(3):
+                self.assertGreater(contrast(ink["quiet"], ink[f"zone{n}"]), 4.5)
+                self.assertGreater(contrast(ink["page"], ink[f"tile{n}"]), 4.5)
+
+    def test_a_file_wears_the_whole_look(self):
+        look = {
+            "font": {"title": "Georgia, serif", "text": "Arial"},
+            "sign": [["signal", "M4 4h40v40z"]],
+            "paper": {"size": 30, "path": "M0 15h30", "wide": 1, "strong": 0.1},
+        }
+        drawing, spots = build(example("shop")), {}
+        for edge in ("line", "double", "block"):
+            sheet = compose(drawing)
+            svg = paint(drawing, sheet, full_look({**look, "edge": edge}))
+            xml.fromstring(svg)
+            self.assertIn('fill="url(#map-paper)"', svg)
+            self.assertIn('<g class="sign"', svg)
+            self.assertRegex(svg, r'font-family="Georgia, serif">Online shop<')
+            spots[edge] = re.findall(r'class="box" x="(\d+)" y="(\d+)"', svg)
+        self.assertEqual(spots["line"], spots["double"])
+        self.assertEqual(spots["line"], spots["block"])
 
 
 if __name__ == "__main__":

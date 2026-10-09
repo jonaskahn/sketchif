@@ -22,6 +22,21 @@ Write only what is different from the plain look:
 }
 ```
 
+Everything can be left out:
+
+| Field | Meaning |
+| --- | --- |
+| `from` | The two or three real things that it comes from |
+| `font` | One font for all, or `{"title": "...", "text": "..."}` |
+| `corner`, `line` | How round (0 to 28) and how thick (0 to 4) |
+| `edge` | `line`, `double` like a certificate, or `block`, which stands on a darker side |
+| `bar` | The head of the page is like the `page`, or dark like the `ink` |
+| `paper` | One line path that repeats: `{"size": 48, "path": "M0 24h48", "wide": 1, "strong": 0.08}` |
+| `sign` | One to six filled shapes on a 48 by 48 grid: `[["ink", "M4 4h40v40H4z"]]` |
+| `rider` | What travels on the arrows, one filled shape on a 24 by 24 grid: `{"path": "M...", "turn": true}`. It points to the right, and `turn` lets it follow the arrow |
+| `pace` | How fast the view moves, in milliseconds (200 to 1500) |
+| `groups` | Your own colours for the groups, like `["#1A6E5C", "#8A4B14"]` |
+
 Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark shapes),
 `quiet` (kinds and notes), `line` (arrows), `rim` (thin lines) and `signal` (the main run,
 and what stops it). The page can't load fonts, so end with a common one.

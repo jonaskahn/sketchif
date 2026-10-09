@@ -2,6 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """The title above the drawing and the legend below it, so that a saved picture explains itself."""
 
+from .dress import sign
 from .place import LABEL_SIZE
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
 from .shapes import DASH, fate_mark, text
@@ -12,7 +13,7 @@ TITLE, QUESTION, WORDS = 26, 15, 13
 FATES = {STOPS: "the run stops", CHANGED: "it goes on, but changes", UNKNOWN: "nobody has said"}
 
 
-def title(name, question, x, y, wide, ink):
+def title(name, question, x, y, wide, look, ink):
     """The title and the question: (svg, height). `x` and `y` are the corner above the drawing."""
     room = wide - 2 * EDGE - 60
     names, asks = wrap(name, TITLE, room), []
@@ -20,12 +21,10 @@ def title(name, question, x, y, wide, ink):
         asks = wrap(question, QUESTION, room)
     high = EDGE + max(44, 31 * len(names) + 21 * len(asks)) - 6
     x, y = x + EDGE, y - high + EDGE
-    out = [
-        f'<circle cx="{x + 22}" cy="{y + 22}" r="22" fill="{ink["signal"]}"/>',
-        f'<rect x="{x + 22}" y="{y + 22}" width="22" height="22" fill="{ink["ink"]}"/>',
-    ]
+    out, font = [sign(look, x, y, ink)], look["font"]["title"]
     out += [
-        text(x + 60, y + 22 + 31 * i, TITLE, 700, ink["ink"], line) for i, line in enumerate(names)
+        text(x + 60, y + 22 + 31 * i, TITLE, 700, ink["ink"], line, font=font)
+        for i, line in enumerate(names)
     ]
     y += 31 * len(names)
     out += [

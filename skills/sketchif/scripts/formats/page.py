@@ -33,14 +33,15 @@ SAVES = (
 def to_page(drawing, sheet, look):
     """Write the page. The SVG inside it uses the page's colours, so day and night both work."""
     names = {name: f"var(--{name})" for name in look["day"]}
-    svg = paint(drawing, sheet, look, names)
+    plain = {**look, "paper": None}  # a pattern can't take its colour from the page
+    svg = paint(drawing, sheet, plain, names)
     saves = "".join(
         f'<button type="button" data-save="{kind}">{text}</button>' for kind, text in SAVES
     )
     sheets, views = [f'<div data-view="map">{svg}</div>'], ""
     if drawing.runs:
         sheets += [
-            _run_sheet(view, drawing, run, look, names)
+            _run_sheet(view, drawing, run, plain, names)
             for view in PAINT
             for run in drawing.runs.values()
         ]
@@ -122,6 +123,6 @@ def _colours(look):
         return "".join(f"--{name}:{value};" for name, value in look[time].items())
 
     return (
-        f":root{{{block('day')}--font:{look['font']};--round:{look['corner']}px;color-scheme:light}}\n"
+        f":root{{{block('day')}--font:{look['font']['text']};--round:{look['corner']}px;color-scheme:light}}\n"
         f":root[data-time=night]{{{block('night')}color-scheme:dark}}"
     )

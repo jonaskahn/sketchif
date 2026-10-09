@@ -1,18 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""A look is small data: colours for day and night, a font, corners, lines and icons.
+"""A look is small data: colours for day and night, fonts, edges, a paper, a sign and icons.
 
 Nothing here knows a brand or a product. The AI makes a look for each project, and this
-module only makes sure that people can read it.
+module only makes sure that people can read it. A look never moves a box.
 """
 
-import math
 import re
 
+from .colour import HEX, contrast, mix, oklch
 from .picture import copy_problem
 
 PLAIN = {
-    "name": "red and black",
+    "name": "Red and black",
+    "from": ["Bauhaus poster", "circle and square", "one red"],
     "day": {
         "page": "#F6F0E4",
         "zone": "#EAE1CF",
@@ -33,15 +34,27 @@ PLAIN = {
         "rim": "#6F675A",
         "signal": "#FF4B3A",
     },
-    "font": "Inter, 'Helvetica Neue', Arial, sans-serif",
+    "font": {
+        "title": "Futura, 'Century Gothic', 'Helvetica Neue', Arial, sans-serif",
+        "text": "Inter, 'Helvetica Neue', Arial, sans-serif",
+    },
     "corner": 12,
     "line": 2,
+    "edge": "line",
+    "bar": "page",
+    "paper": None,
+    "sign": [
+        ["signal", "M2 24a22 22 0 1 0 44 0a22 22 0 1 0 -44 0z"],
+        ["ink", "M24 24h22v22h-22z"],
+    ],
+    "rider": {"path": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z", "turn": False},
+    "pace": 750,
     "colour": "role",
+    "groups": [],
     "icons": {},
 }
-HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 FONT = re.compile(r"^[\w\s,'-]+$")
-ICON = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]+$")
+PATH = re.compile(r"^[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$")
 LETTERS = re.compile(r"^[^\W_]{1,3}$")
 NEEDED = {"from": "where the file comes from", "rule": "what its owner allows"}
 RULES = (
@@ -55,45 +68,62 @@ RULES = (
     ("signal", "page", 3),
     ("signal", "box", 3),
 )
+CHOICES = {
+    "colour": ("role", "group"),
+    "edge": ("line", "double", "block"),
+    "bar": ("page", "ink"),
+}
+RANGES = {"corner": (0, 28), "line": (0, 4), "pace": (200, 1500)}
+PAPER = {"size": (8, 200), "wide": (0.3, 8), "strong": (0.02, 0.2)}
+INKS = ("ink", "page", "signal", "box", "quiet", "line", "tile0", "tile1", "tile2")
+MOST_SHAPES, LONGEST_PATH = 6, 1500
 
 
 def full_look(look, groups=()):
     """The project's look with the plain one behind it, and the colours that follow from it."""
     look = _merged(look)
+    count = len(groups)
+    if look["colour"] == "group" and not look["groups"]:
+        # The hues share the circle, without the red of the signal.
+        turns = [n / (count - 1) if count > 1 else 0.6 for n in range(count)]
+        look["groups"] = [oklch(0.55, 0.1, 70 + 250 * turn) for turn in turns]
     for time in ("day", "night"):
-        look[time] = {**look[time], **_following(look[time])}
-        if look["colour"] == "group":
-            look[time].update(_group_colours(len(groups), time == "day"))
+        ink = {**look[time], **_following(look[time])}
+        if own := look["groups"]:
+            for n in range(count):
+                zone, tile = _group_colours(own[n % len(own)], ink, time == "day")
+                ink |= {f"zone{n}": zone, f"tile{n}": tile}
+        look[time] = ink
     return look
 
 
-def _group_colours(count, day):
-    """A calm colour for each group. The hues share the circle, without the red of the signal."""
-    found = {}
-    for n in range(count):
-        hue = 70 + 250 * (n / (count - 1) if count > 1 else 0.6)
-        found[f"zone{n}"] = oklch(0.93 if day else 0.25, 0.035, hue)
-        found[f"tile{n}"] = oklch(0.42 if day else 0.82, 0.1, hue)
-    return found
-
-
-def oklch(light, chroma, hue):
-    """A colour that looks as light as `light` says, whatever its hue."""
-    a, b = chroma * math.cos(math.radians(hue)), chroma * math.sin(math.radians(hue))
-    x = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3
-    y = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3
-    z = (light - 0.0894841775 * a - 1.291485548 * b) ** 3
-    parts = (
-        4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
-        -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
-        -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+def _group_colours(own, ink, day):
+    """A pale one for the ground of a group, and a strong one for the tiles of its parts."""
+    zone = mix(ink["page"], own, 0.13 if day else 0.24)
+    for step in range(1, 6):
+        # A group may not make its own words weak, so the tint gives way.
+        if min(contrast(ink[name], zone) for name in ("ink", "quiet")) >= 4.5:
+            break
+        zone = mix(zone, ink["page"], step / 5)
+    end = (
+        "#000000"
+        if contrast(ink["page"], "#000000") > contrast(ink["page"], "#FFFFFF")
+        else "#FFFFFF"
     )
-    screen = (12.92 * p if p <= 0.0031308 else 1.055 * p ** (1 / 2.4) - 0.055 for p in parts)
-    return "#" + "".join(f"{round(255 * min(1, max(0, p))):02X}" for p in screen)
+    parts = (step / 20 for step in range(20))
+    tiles = (mix(own, end, part) for part in parts)
+    return zone, next((tile for tile in tiles if contrast(tile, ink["page"]) >= 6.4), end)
 
 
 def _merged(look):
-    done = {**PLAIN, **{k: v for k, v in look.items() if k in PLAIN}}
+    done = {**PLAIN, **{k: v for k, v in look.items() if k in PLAIN and v is not None}}
+    if {"day", "night", "font"} & set(look):
+        # These colours are not from the poster of the plain look, so nobody may say so.
+        done |= {"name": look.get("name") or "Own look", "from": look.get("from") or []}
+    if isinstance(done["font"], str):
+        done["font"] = {"title": done["font"], "text": done["font"]}
+    elif isinstance(done["font"], dict):
+        done["font"] = {**PLAIN["font"], **done["font"]}
     for time in ("day", "night"):
         own = look.get(time) or {}
         done[time] = {**PLAIN[time], **own}
@@ -113,45 +143,101 @@ def _following(ink):
     }
 
 
-def mix(one, two, part):
-    """A colour between two others. With `part` 0 it's the first one."""
-    pairs = ((int(one[i : i + 2], 16), int(two[i : i + 2], 16)) for i in (1, 3, 5))
-    return "#" + "".join(f"{round(a + (b - a) * part):02X}" for a, b in pairs)
-
-
 def look_problems(look):
     """Why people couldn't read this look, or why it isn't safe to put in a page."""
-    look, found = _merged(look), []
-    for time in ("day", "night"):
-        colours = look[time]
-        wrong = [
-            f'{time} colour "{name}" must look like #1A2B3C.'
-            for name, value in colours.items()
-            if name not in PLAIN["day"] or not HEX.match(str(value))
-        ]
-        found += wrong
-        if not wrong:
-            for front, back, least in RULES:
-                ratio = contrast(colours[front], colours[back])
-                if ratio < least:
-                    found.append(
-                        f"{time}: {front} on {back} has contrast {ratio:.1f}. It needs {least}."
-                    )
-    if not FONT.match(str(look["font"])):
+    if not isinstance(look, dict):
+        return ["A look must be an object."]
+    look = _merged(look)
+    found = [line for time in ("day", "night") for line in _colour_problems(time, look[time])]
+    font = look["font"] if isinstance(look["font"], dict) else {"font": look["font"]}
+    if not all(isinstance(one, str) and FONT.match(one) for one in font.values()):
         found.append("The font may only hold names, commas and single quotes.")
-    for name, top in (("corner", 28), ("line", 4)):
-        if (
-            isinstance(look[name], bool)
-            or not isinstance(look[name], (int, float))
-            or not 0 <= look[name] <= top
-        ):
-            found.append(f'"{name}" must be a number from 0 to {top}.')
-    if look["colour"] not in ("role", "group"):
-        found.append('"colour" is "role" or "group".')
+    if not _is_words(look["name"]) or not all(map(_is_words, _list(look["from"]))):
+        found.append('"name" is one short text, and "from" is a list of short texts.')
+    for name, (low, high) in RANGES.items():
+        if not _between(look[name], low, high):
+            found.append(f'"{name}" must be a number from {low} to {high}.')
+    for name, words in CHOICES.items():
+        if look[name] not in words:
+            said = " or ".join(f'"{word}"' for word in words)
+            found.append(f'"{name}" is {said}.')
+    if not all(HEX.match(str(one)) for one in _list(look["groups"])):
+        found.append('Every colour in "groups" must look like #1A2B3C.')
+    found += _shape_problems(look)
     for name, icon in look["icons"].items():
         why = _product_problems(icon) if isinstance(icon, dict) else _icon_problems(icon)
         found += [f'Icon "{name}" {one}' for one in why]
     return found
+
+
+def _colour_problems(time, colours):
+    wrong = [
+        f'{time} colour "{name}" must look like #1A2B3C.'
+        for name, value in colours.items()
+        if name not in PLAIN["day"] or not HEX.match(str(value))
+    ]
+    if wrong:
+        return wrong
+    ratios = [
+        (front, back, least, contrast(colours[front], colours[back]))
+        for front, back, least in RULES
+    ]
+    return [
+        f"{time}: {front} on {back} has contrast {ratio:.1f}. It needs {least}."
+        for front, back, least, ratio in ratios
+        if ratio < least
+    ]
+
+
+def _shape_problems(look):
+    """The paper, the sign and the rider are drawn by paths, and a path can't carry code."""
+    found, sign, rider, paper = [], look["sign"], look["rider"], look["paper"]
+    if not isinstance(sign, list) or not 0 < len(sign) <= MOST_SHAPES:
+        found.append(f'"sign" needs one to {MOST_SHAPES} shapes, like [["ink", "M4 4h40v40H4z"]].')
+    else:
+        for one in sign:
+            if not isinstance(one, list) or len(one) != 2 or one[0] not in INKS:
+                found.append(
+                    f'Every shape of "sign" is [colour, path]. Colours: {", ".join(INKS)}.'
+                )
+            elif why := _path_problem(one[1], 48):
+                found.append(f'"sign" {why}')
+    if not isinstance(rider, dict) or not isinstance(rider.get("turn", False), bool):
+        found.append('"rider" is {"path": "M...", "turn": true or false}.')
+    elif why := _path_problem(rider.get("path"), 24):
+        found.append(f'"rider" {why}')
+    if paper is None:
+        return found
+    if not isinstance(paper, dict):
+        return [*found, '"paper" is {"size": 48, "path": "M...", "wide": 1, "strong": 0.08}.']
+    if why := _path_problem(paper.get("path"), 400):
+        found.append(f'"paper" {why}')
+    for name, (low, high) in PAPER.items():
+        if not _between(paper.get(name), low, high):
+            found.append(f'"{name}" of the paper must be a number from {low} to {high}.')
+    return found
+
+
+def _path_problem(path, grid):
+    if not isinstance(path, str) or not PATH.match(path):
+        return "must be one plain SVG path that begins with M."
+    if len(path) > LONGEST_PATH:
+        return f"is too detailed. Keep it under {LONGEST_PATH} characters."
+    if any(abs(float(n)) > grid for n in re.findall(r"-?(?:\d+\.?\d*|\.\d+)", path)):
+        return f"goes outside its {grid} by {grid} grid."
+    return ""
+
+
+def _between(value, low, high):
+    return type(value) in (int, float) and low <= value <= high
+
+
+def _is_words(value):
+    return isinstance(value, str) and len(value) <= 80
+
+
+def _list(value):
+    return value if isinstance(value, list) else [None]
 
 
 def letters_of(name, icon):
@@ -159,18 +245,6 @@ def letters_of(name, icon):
     words = re.findall(r"[^\W_]+", name) or ["?"]
     short = "".join(word[0] for word in words[:3]) if len(words) > 1 else words[0][:2]
     return str(icon.get("letters") or short.capitalize())
-
-
-def contrast(one, two):
-    """The WCAG contrast between two colours, from 1 to 21."""
-    light, dark = sorted((_brightness(one), _brightness(two)), reverse=True)
-    return (light + 0.05) / (dark + 0.05)
-
-
-def _brightness(colour):
-    parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    parts = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
-    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
 
 
 def _product_problems(icon):
@@ -185,7 +259,7 @@ def _product_problems(icon):
 
 
 def _icon_problems(path):
-    if not isinstance(path, str) or not ICON.match(path) or path.lstrip()[:1] not in ("M", "m"):
+    if not isinstance(path, str) or not PATH.match(path.lstrip()):
         return ['must be one line path on a 24 by 24 grid, like "M4 12h16".']
     if len(path) > 1200:
         return ["is too detailed. Keep it under 1200 characters."]

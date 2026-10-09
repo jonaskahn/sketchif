@@ -149,7 +149,7 @@ def times_from(drawing):
 def framed(drawing, run, frame, look, ink, picture, id_, page, view):
     """The picture with its title. A page has its own title, so it hides this one."""
     name = f"{run.name}, {view}"
-    head, above = title(name, drawing.title, frame.x, frame.y, frame.w, ink)
+    head, above = title(name, drawing.title, frame.x, frame.y, frame.w, look, ink)
     said = " ".join(f"{n}. {step.say}" for n, step in enumerate(run.steps, 1))
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
     return (

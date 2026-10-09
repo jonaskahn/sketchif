@@ -4,6 +4,7 @@
 
 from html import escape
 
+from .dress import block, second_line
 from .look import letters_of
 from .place import SCREEN_BAR, TILE
 from .runs import STOPS, UNKNOWN
@@ -23,10 +24,11 @@ GLYPHS = {
 DASH = ' stroke-dasharray="6 4"'
 
 
-def text(x, y, size, weight, colour, words, anchor="start"):
-    """One line of text."""
+def text(x, y, size, weight, colour, words, anchor="start", font=""):
+    """One line of text. Without `font` it has the one of the whole picture."""
+    own = f' font-family="{escape(font)}"' if font else ""
     side = "" if anchor == "start" else f' text-anchor="{anchor}"'
-    return f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{colour}"{side}>{escape(str(words))}</text>'
+    return f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{colour}"{side}{own}>{escape(str(words))}</text>'
 
 
 def filled(part):
@@ -38,14 +40,17 @@ def body(part, part_group, box, look, ink, ground):
     """The box itself, with the mark of its role on the left. `ground` is the colour behind it,
     and `part_group` the number of its group, for a look with a colour for each group."""
     x, y, w, h = box.x, box.y, box.w, box.h
-    edge, wide = ink["ink"], look["line"]
+    edge, wide, out = ink["ink"], look["line"], []
     tile = ink.get(f"tile{part_group}", edge)
     round_ = max(24, look["corner"]) if part.mark == "person" else look["corner"]
     fill = ground if part.outside else tile if filled(part) else ink["box"]
-    out = [
+    if look["edge"] == "block" and not part.outside:
+        edge, wide = tile, 2
+        out.append(block(box, round_, tile))
+    out.append(
         f'<rect class="box" x="{x}" y="{y}" width="{w}" height="{h}" rx="{round_:g}" fill="{fill}" '
         f'stroke="{edge}" stroke-width="{wide:g}"{DASH if part.outside else ""}/>'
-    ]
+    )
     glyph, top = ink["page"], 0
     if part.outside:
         glyph = ink["ink"]
@@ -61,6 +66,8 @@ def body(part, part_group, box, look, ink, ground):
         ]
     else:
         out.append(_side(x, y, h, round_, tile))
+    if look["edge"] == "double" and not part.outside:
+        out.append(second_line(box, round_, top, ink["rim"]))
     if part.mark == "queue" and not part.outside:
         out += [_upright(x + w - 10 - i * 7, y + 1, y + h - 1, edge, 2.5) for i in range(3)]
     return "".join(out) + mark(part, x + TILE / 2, y + top / 2 + h / 2, look, glyph)

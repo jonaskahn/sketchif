@@ -4,6 +4,7 @@
 
 from html import escape
 
+from .dress import paper
 from .legend import legend, title
 from .measure import crossings
 from .place import (
@@ -39,7 +40,7 @@ def paint(drawing, sheet, look, colours=None):
     ends, back = fates(drawing), answers(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     frame = sheet.frame
-    head, above = title(drawing.title, drawing.question, frame.x, frame.y, frame.w, ink)
+    head, above = title(drawing.title, drawing.question, frame.x, frame.y, frame.w, look, ink)
     foot, below = legend(drawing, sheet, frame.x, frame.bottom, frame.w, look, ink)
     inner = Box(frame.x, frame.y, frame.w, frame.h + below)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
@@ -79,9 +80,10 @@ def open_svg(shown, full, look, id_, name, said, ink):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x} {shown.y} {shown.w} {shown.h}" '
         f'width="{shown.w}" height="{shown.h}" data-full="{full.x} {full.y} {full.w} {full.h}" '
-        f'role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"])}">'
+        f'role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"]["text"])}">'
         f'<title id="{id_}-t">{escape(name)}</title><desc id="{id_}-d">{escape(said)}</desc>'
         f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>'
+        + paper(look, full, id_, ink)
     )
 
 
@@ -142,17 +144,18 @@ def draw_group(group, box, look, ink, ground):
     x, y = box.x + GROUP_PAD, box.y + 13
     return (
         f'<g class="group">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4))}'
-        f'<rect x="{x}" y="{y}" width="11" height="11" fill="{ink["ink"]}"/>'
-        + text(x + 19, y + 11, TITLE_SIZE, 700, ink["ink"], group.name)
+        f'<rect x="{x}" y="{y}" width="11" height="11" rx="{min(5.5, look["corner"] / 4):g}" fill="{ink["ink"]}"/>'
+        + text(x + 19, y + 11, TITLE_SIZE, 700, ink["ink"], group.name, font=look["font"]["title"])
         + "</g>"
     )
 
 
 def _pen(look, ink, main):
     """Colour, width and arrow size. The main run is thick and in the signal colour."""
+    grow = min(1.4, max(1, look["line"] / 2))
     if main:
-        return ink["signal"], look["line"] * 1.75, BIG
-    return ink["line"], max(1, look["line"] * 0.875), NORMAL
+        return ink["signal"], look["line"] * 1.75, round(BIG * grow, 1)
+    return ink["line"], max(1, look["line"] * 0.875), round(NORMAL * grow, 1)
 
 
 def draw_link(link, line, pen, main, back=False):

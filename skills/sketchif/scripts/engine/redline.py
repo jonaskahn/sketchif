@@ -59,7 +59,7 @@ def redline(found, drawing, sheet, look, time="day"):
     red, line = {**ink, "line": ink["signal"]}, look["line"]
     plain, thick = (ink["line"], line * 0.875, NORMAL), (ink["signal"], line * 1.5, BIG)
     links = sorted(sheet.lines, key=lambda key: key in found.links)
-    head, above = title(drawing.title, question, frame.x, frame.y, frame.w, ink)
+    head, above = title(drawing.title, question, frame.x, frame.y, frame.w, look, ink)
     foot, below = _legend(found, drawing, sheet, look, ink)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
     out = [
