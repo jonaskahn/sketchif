@@ -7,7 +7,7 @@ import xml.etree.ElementTree as xml
 from itertools import pairwise
 
 from engine.check import notes, problems
-from engine.colour import contrast
+from engine.colour import apart, contrast
 from engine.compose import LONGEST_GAP, compose
 from engine.look import PLAIN, full_look, letters_of, look_problems
 from engine.measure import crossings
@@ -15,6 +15,7 @@ from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
 from engine.runs import main_run, numbers, starter, walk
+from engine.taste import look_notes
 from tests.support import drawing, example, random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
@@ -321,6 +322,20 @@ class Look(unittest.TestCase):
                     self.assertGreater(contrast(ink["quiet"], ink[f"zone{n}"]), 4.5)
                     self.assertGreater(contrast(ink["page"], ink[f"tile{n}"]), 4.5)
                     self.assertGreater(contrast(ink["pale"], ink[f"tile{n}"]), 4.5)
+
+    def test_the_main_run_is_clear_for_colour_blind_eyes(self):
+        self.assertEqual(look_notes(full_look({})), [])
+        green = {"signal": "#A02020", "line": "#2F6B2F"}
+        look = {"name": "Garden", "day": {**PLAIN["day"], **green}}
+        self.assertEqual(self.looks(look), [])
+        (said,) = look_notes(full_look(look))
+        self.assertIn("Garden: by day, colour-blind people", said)
+        drawing = build({"parts": {"a": "A"}, "look": look})
+        self.assertIn(said, notes(drawing, compose(drawing)))
+
+    def test_grey_is_only_light_and_dark(self):
+        self.assertAlmostEqual(apart("#000000", "#FFFFFF", "grey"), 100, places=1)
+        self.assertLess(apart("#D0021B", "#6E6E6E", "grey"), 15)
 
     def test_a_look_cannot_carry_code(self):
         self.assertTrue(self.looks({"font": 'x"><script>'}))

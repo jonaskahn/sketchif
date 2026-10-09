@@ -68,6 +68,8 @@ RULES = (
     ("signal", "page", 3),
     ("signal", "box", 3),
 )
+# With one of these, the look has a face of its own.
+OWN = {"day", "night", "font"}
 CHOICES = {
     "colour": ("role", "group"),
     "edge": ("line", "double", "block"),
@@ -117,7 +119,7 @@ def _group_colours(own, ink, day):
 
 def _merged(look):
     done = {**PLAIN, **{k: v for k, v in look.items() if k in PLAIN and v is not None}}
-    if {"day", "night", "font"} & set(look):
+    if OWN & set(look):
         # These colours are not from the poster of the plain look, so nobody may say so.
         done |= {"name": look.get("name") or "Own look", "from": look.get("from") or []}
     if isinstance(done["font"], str):

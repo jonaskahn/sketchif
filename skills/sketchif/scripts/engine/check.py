@@ -4,10 +4,11 @@
 
 from itertools import combinations, pairwise
 
-from .look import letters_of, look_problems
+from .look import OWN, full_look, letters_of, look_problems
 from .measure import crossings
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
 from .runs import numbers, open_questions, touches
+from .taste import look_notes
 from .text import width
 
 
@@ -77,6 +78,8 @@ def notes(drawing, sheet):
             f"{len(drawing.parts)} parts are a lot. "
             "One overview and a drawing for each group is easier to read."
         )
+    if OWN & set(drawing.look) and not look_problems(drawing.look):
+        found += look_notes(full_look(drawing.look))
     return found
 
 
