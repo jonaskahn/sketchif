@@ -15,7 +15,7 @@ from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT
 from engine.runs import main_run, numbers, starter, walk
-from engine.taste import look_notes
+from engine.taste import habits, look_notes
 from tests.support import drawing, example, random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
@@ -326,12 +326,27 @@ class Look(unittest.TestCase):
     def test_the_main_run_is_clear_for_colour_blind_eyes(self):
         self.assertEqual(look_notes(full_look({})), [])
         green = {"signal": "#A02020", "line": "#2F6B2F"}
-        look = {"name": "Garden", "day": {**PLAIN["day"], **green}}
+        look = {"name": "Garden", "from": ["leaf", "soil"], "day": {**PLAIN["day"], **green}}
         self.assertEqual(self.looks(look), [])
         (said,) = look_notes(full_look(look))
         self.assertIn("Garden: by day, colour-blind people", said)
         drawing = build({"parts": {"a": "A"}, "look": look})
         self.assertIn(said, notes(drawing, compose(drawing)))
+
+    def test_what_an_ai_does_by_habit_is_said(self):
+        def said(**look):
+            return " ".join(habits(full_look({"from": ["tide table", "buoy"], **look})))
+
+        page = {"page": "#0A0A0C", "zone": "#121216", "box": "#17171C", "ink": "#F2F2F2"}
+        page |= {"quiet": "#B5B5B5", "line": "#9A9A9A", "signal": "#39FF14"}
+        self.assertEqual(said(day={"signal": "#0B6BCB"}, font="Futura, sans-serif"), "")
+        self.assertEqual(list(habits(full_look({}))), [])
+        self.assertIn("no real things", said(font="Georgia", **{"from": ["sea"]}))
+        self.assertIn("violet", said(day={"signal": "#6D28D9"}))
+        self.assertIn("cream", said(day={"signal": "#B5532F"}, font="Georgia, serif"))
+        self.assertNotIn("cream", said(day={"signal": "#B5532F"}, font="Arial, sans-serif"))
+        self.assertIn("neon", said(day=page))
+        self.assertIn("Poppins is", said(font="'Poppins', sans-serif"))
 
     def test_grey_is_only_light_and_dark(self):
         self.assertAlmostEqual(apart("#000000", "#FFFFFF", "grey"), 100, places=1)

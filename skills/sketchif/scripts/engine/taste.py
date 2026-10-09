@@ -2,16 +2,58 @@
 # Copyright (C) 2026 jonaskahn
 """What the script says about a look that is allowed. It warns, and it never stops anybody."""
 
-from .colour import CLEAR, apart
+import re
+from colorsys import rgb_to_hsv
 
+from .colour import CLEAR, apart, brightness
+
+EVERYWHERE = {
+    "inter",
+    "roboto",
+    "poppins",
+    "montserrat",
+    "space grotesk",
+    "outfit",
+    "sora",
+    "manrope",
+    "dm sans",
+    "plus jakarta sans",
+    "geist",
+    "fraunces",
+    "instrument serif",
+    "playfair display",
+}
 GOOD = 19.5  # a little less than CLEAR, because the colours are rounded
 
 
 def look_notes(look):
     """One line for each thing that is worth another look. `look` is a full one."""
-    return [
-        f"{look['name']}: {line}" for time in ("day", "night") for line in _eyes(time, look[time])
-    ]
+    seen = [line for time in ("day", "night") for line in _eyes(time, look[time])]
+    return [f"{look['name']}: {line}" for line in (*seen, *habits(look))]
+
+
+def habits(look):
+    """What looks as if nobody chose it. An AI does these things when it has no idea."""
+    page, signal = _tone(look["day"]["page"]), _tone(look["day"]["signal"])
+    title = look["font"]["title"]
+    first = title.split(",")[0].strip("' ")
+    if len([one for one in look["from"] if len(one.strip()) > 2]) < 2:
+        yield '"from" names no real things from this context. Then it could be anybody\'s.'
+    if 240 < signal["hue"] < 292 and signal["full"] > 0.35:
+        yield "violet is the usual pick without an idea. What is violet in this business?"
+    clay = 8 < signal["hue"] < 30
+    cream = page["bright"] > 0.75 and 25 < page["hue"] < 65 and page["full"] > 0.03
+    if cream and clay and re.search(r"(?<!sans-)serif\s*$", title):
+        yield "cream paper, a serif and a clay colour: many AI pages look like this."
+    if page["bright"] < 0.03 and signal["full"] > 0.75 and signal["bright"] > 0.3:
+        yield 'nearly black with one neon colour: the usual "tech" look.'
+    if first.lower() in EVERYWHERE:
+        yield f"{first} is a font that is everywhere."
+
+
+def _tone(colour):
+    hue, full, _ = rgb_to_hsv(*(int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)))
+    return {"hue": hue * 360, "full": full, "bright": brightness(colour)}
 
 
 def _eyes(time, ink):
