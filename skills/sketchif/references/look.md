@@ -47,6 +47,11 @@ belongs, but the red of the main run is less loud. Use it for a big map without 
 
 The script refuses a look with weak contrast and says which pair is wrong.
 
+## More than one look
+
+`look` is what people see first. Other ones for the same drawing go into `looks`, each with its own
+id, and people choose on the page: `"looks": { "night-shift": { "name": "Night shift", ... } }`.
+
 ## A font inside the page
 
 A page works offline, so it can't load a font. A font that people don't have needs its files:

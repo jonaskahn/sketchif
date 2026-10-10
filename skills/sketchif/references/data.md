@@ -98,6 +98,20 @@ does the step.
 Steps with their own `seconds` keep them. The others share the rest of the total, and a
 step that is slow in real life stays longer. No automatic step is shorter than two seconds.
 
+## Who sees it, and where
+
+```json
+"audience": { "who": "deciders", "where": "room" }
+```
+
+| Field | Values |
+| --- | --- |
+| `who` | `makers` (the default) build it. `deciders` and `new` get the names alone until they go close |
+| `where` | `desk` (the default), `room` with a projector, `call` with a shared screen, `wall` in a dark room, `sun` on a phone outside, or `print` |
+
+The page then makes colours, lines and words strong enough for that place. People can change
+both on the page.
+
 ## Places
 
 The script writes `places` and `sizes`. Leave them alone. When a user wants a box somewhere, write

@@ -19,7 +19,7 @@ NAME = re.compile(r"\b(pass(word|wd|phrase|code)?|secret|(api|access) ?key|token
 PIECE = re.compile(r"[A-Za-z0-9+=]{16,}")
 SWITCH = re.compile(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])")
 MIXED = 3.4
-SKIPPED = ("places", "sizes", "look", "checked")
+SKIPPED = ("places", "sizes", "look", "looks", "checked")
 
 
 def secrets(data):

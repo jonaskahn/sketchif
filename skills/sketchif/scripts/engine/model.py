@@ -17,6 +17,10 @@ STEP_ON = re.compile(r"^(\S+) ([<>]) (\S+?)(?: #(\S+))?$")
 WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
 MARKS = ("work", "screen", "door", "queue", "store", "person")
 SHAPES = ("wide", "tall")
+AUDIENCE = {
+    "who": ("makers", "deciders", "new"),
+    "where": ("desk", "room", "call", "wall", "sun", "print"),
+}
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
     "ms": 1,
@@ -118,6 +122,8 @@ class Drawing:
     groups: dict[str, Group]
     runs: dict[str, Run]
     look: dict
+    looks: dict[str, dict]
+    audience: dict[str, str]
     places: dict[str, list]
     show: str
     times: str
@@ -152,6 +158,10 @@ def build(data):
     runs = _runs(_table(data, "runs", problems), parts, links, problems)
     if data.get("shape", "wide") not in SHAPES:
         problems.append(f'"shape" is "{data["shape"]}". Use one of: {", ".join(SHAPES)}.')
+    audience = _audience(_table(data, "audience", problems), problems)
+    for id_, look in _table(data, "looks", problems).items():
+        if not PART_ID.match(id_) or not isinstance(look, dict):
+            problems.append(f'Look "{id_}" needs a plain id and must be an object.')
     places = _places(_table(data, "places", problems), parts, problems)
     if not parts:
         problems.append("There are no parts, so there is nothing to draw.")
@@ -165,6 +175,8 @@ def build(data):
         groups=groups,
         runs=runs,
         look=data.get("look") or {},
+        looks=data.get("looks") or {},
+        audience=audience,
         places=places,
         show=str(data.get("show") or ""),
         times=str(data.get("times") or ""),
@@ -322,6 +334,18 @@ def _places(table, parts, problems):
         if len(spot) < 2 or not all(type(v) in (int, float) and abs(v) < 1e6 for v in spot):
             problems.append(f'The place of "{id_}" must be two numbers, like [240, 120].')
     return places
+
+
+def _audience(table, problems):
+    """Who sees the drawing, and where. The first word of each kind is the usual one."""
+    for name, word in table.items():
+        if word not in AUDIENCE.get(name, ()):
+            problems.append(
+                f'"audience" can have "who": {", ".join(AUDIENCE["who"])}, '
+                f'and "where": {", ".join(AUDIENCE["where"])}.'
+            )
+            break
+    return {name: table.get(name, words[0]) for name, words in AUDIENCE.items()}
 
 
 def _step(raw, where, parts, links, problems):

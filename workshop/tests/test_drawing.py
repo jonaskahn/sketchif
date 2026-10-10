@@ -9,7 +9,7 @@ from itertools import pairwise
 from engine.check import notes, problems
 from engine.colour import apart, contrast
 from engine.compose import LONGEST_GAP, compose
-from engine.look import PLAIN, full_look, letters_of, look_problems
+from engine.look import PLAIN, full_look, letters_of, look_problems, looks_problems
 from engine.measure import crossings
 from engine.model import build
 from engine.paint import paint
@@ -347,6 +347,20 @@ class Look(unittest.TestCase):
         self.assertNotIn("cream", said(day={"signal": "#B5532F"}, font="Arial, sans-serif"))
         self.assertIn("neon", said(day=page))
         self.assertIn("Poppins is", said(font="'Poppins', sans-serif"))
+
+    def test_every_look_of_a_drawing_is_checked(self):
+        weak = {"day": {**PLAIN["day"], "ink": "#BBBBBB"}}
+        data = {"parts": {"a": "A"}, "looks": {"fog": weak}}
+        (line, *_) = looks_problems(build(data))
+        self.assertTrue(line.startswith('Look "fog": day: ink on page'))
+
+    def test_a_grey_printer_is_asked_about(self):
+        ink = {**PLAIN["day"], "signal": "#0B62C4", "line": "#5C6670"}
+        look = {"day": ink, "from": ["ink pad", "stamp"]}
+        for where, count in (("print", 1), ("desk", 0)):
+            drawing = build({"parts": {"a": "A"}, "look": look, "audience": {"where": where}})
+            said = [line for line in notes(drawing, compose(drawing)) if "grey printer" in line]
+            self.assertEqual(len(said), count)
 
     def test_grey_is_only_light_and_dark(self):
         self.assertAlmostEqual(apart("#000000", "#FFFFFF", "grey"), 100, places=1)

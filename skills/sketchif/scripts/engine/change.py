@@ -9,7 +9,7 @@ import copy
 
 from .model import LINK_KEY, STEP_ON
 
-TABLES = ("parts", "links", "groups", "runs")
+TABLES = ("parts", "links", "groups", "runs", "looks")
 
 
 def change(data, patch):
@@ -55,7 +55,7 @@ def change(data, patch):
         ]
     said += [
         f"{k}: changed"
-        for k in ("title", "question", "look", "places")
+        for k in ("title", "question", "times", "look", "audience", "places")
         if before.get(k) != after.get(k) and k in patch
     ]
     return after, said
@@ -64,7 +64,8 @@ def change(data, patch):
 def piece(data, id_=None):
     """The data that matters for one id: the entry, its links and the runs that use it."""
     if id_ is None:
-        return {k: v for k, v in data.items() if k not in ("places", "sizes", "look", "checked")}
+        hidden = ("places", "sizes", "look", "looks", "checked")
+        return {k: v for k, v in data.items() if k not in hidden}
     if id_ in (data.get("runs") or {}):
         return {"runs": {id_: data["runs"][id_]}}
     if id_ in (data.get("links") or {}):

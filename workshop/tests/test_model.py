@@ -88,6 +88,25 @@ class Problems(unittest.TestCase):
             build(small(groups={"x": {"in": "y"}, "y": {"in": "x"}}))
 
 
+class Audience(unittest.TestCase):
+    def test_the_usual_reader_sits_at_a_desk(self):
+        self.assertEqual(build(small()).audience, {"who": "makers", "where": "desk"})
+        room = build(small(audience={"where": "room"})).audience
+        self.assertEqual(room, {"who": "makers", "where": "room"})
+
+    def test_a_strange_place_is_said(self):
+        for bad in ({"where": "moon"}, {"when": "now"}, {"who": ["makers"]}):
+            with self.assertRaises(DrawingError) as error:
+                build(small(audience=bad))
+            self.assertIn("audience", str(error.exception))
+
+    def test_more_looks(self):
+        self.assertEqual(list(build(small(looks={"sea": {}})).looks), ["sea"])
+        for bad in ({"sea": "blue"}, {"a b": {}}, ["sea"]):
+            with self.assertRaises(DrawingError):
+                build(small(looks=bad))
+
+
 class Answers(unittest.TestCase):
     def test_the_data_or_a_step_says_that_something_comes_back(self):
         links = {"a > b": {"name": "asks", "answer": "yes"}, "b > c": "asks", "a > c": "tells"}

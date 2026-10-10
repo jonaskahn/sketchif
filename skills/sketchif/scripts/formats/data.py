@@ -7,7 +7,7 @@ import json
 
 def to_text(data):
     """Write the JSON. Tables open up until their entries are parts, links, runs or steps."""
-    return _open(data, 0, ("groups", "parts", "links", "runs", "places", "checked")) + "\n"
+    return _open(data, 0, ("groups", "parts", "links", "runs", "looks", "places", "checked")) + "\n"
 
 
 def _open(table, depth, inside=()):

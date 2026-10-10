@@ -147,6 +147,13 @@ def _following(ink):
     }
 
 
+def looks_problems(drawing):
+    """What is wrong in the look of a drawing, and in the other looks that people can choose."""
+    others = drawing.looks.items()
+    more = [f'Look "{id_}": {line}' for id_, look in others for line in look_problems(look)]
+    return look_problems(drawing.look) + more
+
+
 def look_problems(look):
     """Why people couldn't read this look, or why it isn't safe to put in a page."""
     if not isinstance(look, dict):

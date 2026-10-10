@@ -26,9 +26,12 @@ EVERYWHERE = {
 GOOD = 19.5  # a little less than CLEAR, because the colours are rounded
 
 
-def look_notes(look):
-    """One line for each thing that is worth another look. `look` is a full one."""
+def look_notes(look, grey=False):
+    """One line for each thing that is worth another look. `look` is a full one, and `grey` asks
+    about a printer without colours."""
     seen = [line for time in ("day", "night") for line in _eyes(time, look[time])]
+    if grey and apart(look["day"]["signal"], look["day"]["line"], "grey") < GOOD:
+        seen.append("on a grey printer, only the thicker line shows the main run.")
     return [f"{look['name']}: {line}" for line in (*seen, *habits(look))]
 
 

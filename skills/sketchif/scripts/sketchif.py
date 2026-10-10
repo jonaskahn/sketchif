@@ -30,7 +30,7 @@ from engine.compose import compose
 from engine.fonts import bring_fonts
 from engine.icons import bring_icons
 from engine.lanes import paint_lanes
-from engine.look import full_look, look_problems
+from engine.look import full_look, looks_problems
 from engine.model import DrawingError, read
 from engine.paint import paint
 from engine.place import SIZES
@@ -115,7 +115,7 @@ def _change(asked):
     if not said:
         print("Nothing changed.")
         return 0
-    if unsafe := look_problems(after.look):
+    if unsafe := looks_problems(after):
         return _fail(unsafe)
     # Everything is saved before the first word, because a reader may close the pipe early.
     if not asked.dry and asked.file.suffix == ".json":
@@ -174,7 +174,7 @@ def _compare(asked):
     print("\n".join([*say(found), *stops(found), *unsaid(found)]))
     if asked.out:
         drawing, sheet = together(found, asked.tall)
-        if unsafe := look_problems(drawing.look):
+        if unsafe := looks_problems(drawing):
             return _fail(unsafe)
         _save(asked.out, redline(found, drawing, sheet, full_look(drawing.look, drawing.groups)))
         print(f"Saved {asked.out}")
@@ -190,7 +190,7 @@ def _export(asked):
     elif asked.format == "mermaid":
         text = to_mermaid(drawing)
     else:
-        found = look_problems(drawing.look)
+        found = looks_problems(drawing)
         if found:
             return _fail(found)
         look = full_look(drawing.look, drawing.groups)
@@ -216,7 +216,7 @@ def _export_run(drawing, look, asked, out):
 
 
 def _draw(drawing, out, said=()):
-    unsafe = look_problems(drawing.look)
+    unsafe = looks_problems(drawing)
     if unsafe:
         return _fail(unsafe)
     sheet = compose(drawing)
@@ -259,8 +259,11 @@ def _open(path, text=None):
     folders = path.resolve().parent, Path.cwd()
     said = bring_icons(drawing, folders)
     if drawing.look.get("fonts"):
-        look, more = bring_fonts(drawing.look, folders)
-        drawing.look = drawing.source["look"] = look
+        drawing.look, more = bring_fonts(drawing.look, folders)
+        drawing.source["look"] = drawing.look
+        said += more
+    for id_, look in drawing.looks.items():
+        drawing.looks[id_], more = bring_fonts(look, folders)
         said += more
     print(*said, sep="\n", end="\n" if said else "")
     return drawing
