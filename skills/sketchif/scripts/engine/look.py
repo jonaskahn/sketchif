@@ -101,6 +101,15 @@ def full_look(look, groups=()):
     return look
 
 
+def look_for_page(look, groups):
+    """The look as the page reads it: every field is there, and it works out the colours that
+    follow by itself. The drawing keeps the icons and the fonts."""
+    full = full_look(look, groups)
+    for time in ("day", "night"):
+        full[time] = {name: full[time][name] for name in PLAIN["day"]}
+    return {name: value for name, value in full.items() if name not in ("icons", "fonts", "colour")}
+
+
 def _group_colours(own, ink, day):
     """A pale one for the ground of a group, and a strong one for the tiles of its parts."""
     zone = mix(ink["page"], own, 0.13 if day else 0.24)

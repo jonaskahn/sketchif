@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 jonaskahn
+"use strict";
+
+const assert = require("node:assert");
+const { test } = require("node:test");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const Skin = require("../../skills/sketchif/assets/skin.js");
+
+const SCRIPTS = path.join(__dirname, "../../skills/sketchif/scripts");
+/** Ask the Python side, so that both sides always say the same. */
+const python = (code, value) => JSON.parse(execFileSync("python3", ["-c", `import json,sys\nsys.path.insert(0, sys.argv[1])\nvalue = json.loads(sys.argv[2])\n${code}`, SCRIPTS, JSON.stringify(value)], { encoding: "utf8" }));
+
+const GREEN = { page: "#F1F5EE", zone: "#E0E9DD", box: "#FCFDFA", ink: "#12352B", quiet: "#47605A", line: "#608174", rim: "#86A093", signal: "#94193B" };
+const LOOKS = {
+  plain: {},
+  bank: { from: ["banknote", "wax seal"], day: GREEN, font: "Georgia, serif", edge: "double", paper: { size: 64, path: "M0 32h64", wide: 1, strong: 0.1 } },
+  weak: { from: ["fog", "rain"], day: { ...GREEN, line: "#5F8A3C", signal: "#A8472F" }, groups: ["#FFE100", "#2A6FDB"] },
+  usual: { day: { page: "#FAF6EE", signal: "#B5532F" }, font: { title: "'Playfair Display', serif" } },
+};
+const looks = python("from engine.look import look_for_page\nprint(json.dumps({k: look_for_page(v, 'abc') for k, v in value.items()}))", LOOKS);
+
+test("the page and the script see the same colours", () => {
+  const said = python(`from engine.look import full_look\nfrom engine.colour import apart
+print(json.dumps({k: [{t: full_look(v, 'abc')[t] for t in ('day', 'night')}, min(apart(full_look(v)['day']['signal'], full_look(v)['day']['line'], e) for e in ('protan', 'deutan'))] for k, v in value.items()}))`, LOOKS);
+  for (const [name, look] of Object.entries(looks)) {
+    for (const time of ["day", "night"]) {
+      const ours = Skin.colours(look, time, 3), theirs = said[name][0][time];
+      for (const key of Object.keys(theirs)) assert.equal(ours[key].toUpperCase(), theirs[key].toUpperCase(), `${name} ${time} ${key}`);
+    }
+    assert.ok(Math.abs(Skin.measured(look, "day").blind - said[name][1]) < 0.01);
+  }
+});
+
+test("the page and the script warn about the same habits", () => {
+  const said = python("from engine.look import full_look\nfrom engine.taste import habits\nprint(json.dumps({k: len(list(habits(full_look(v)))) for k, v in value.items()}))", LOOKS);
+  for (const [name, look] of Object.entries(looks)) assert.equal(Skin.habits(look, look.from).length, said[name], name);
+  assert.ok(said.usual > 1);
+});
+
+test("the page refuses what the script refuses", () => {
+  const { plain } = looks, bad = [
+    { ...plain, day: { ...plain.day, ink: "#BBBBBB" } }, { ...plain, corner: 90 }, { ...plain, edge: "x" }, { ...plain, pace: 1 },
+    { ...plain, sign: [["url(x)", "M0 0h9"]] }, { ...plain, sign: [] }, { ...plain, rider: { path: "x()" } },
+    { ...plain, font: { title: "a;}", text: "b" } }, { ...plain, paper: { size: 1, path: "M0 0", wide: 1, strong: 0.1 } }, { ...plain, groups: ["red"] },
+  ];
+  const said = python("from engine.look import look_problems\nprint(json.dumps([len(look_problems(v)) for v in value]))", [plain, ...bad]);
+  assert.deepEqual([plain, ...bad].map((look) => Skin.problems(look).length > 0), said.map((n) => n > 0));
+  assert.equal(said[0], 0);
+});
