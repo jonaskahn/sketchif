@@ -9,6 +9,7 @@ module only makes sure that people can read it. A look never moves a box.
 import re
 
 from .colour import HEX, contrast, mix, oklch
+from .fonts import font_problems
 from .picture import copy_problem
 
 PLAIN = {
@@ -52,6 +53,7 @@ PLAIN = {
     "colour": "role",
     "groups": [],
     "icons": {},
+    "fonts": {},
 }
 FONT = re.compile(r"^[\w\s,'-]+$")
 PATH = re.compile(r"^[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$")
@@ -165,7 +167,7 @@ def look_problems(look):
             found.append(f'"{name}" is {said}.')
     if not all(HEX.match(str(one)) for one in _list(look["groups"])):
         found.append('Every colour in "groups" must look like #1A2B3C.')
-    found += _shape_problems(look)
+    found += [*_shape_problems(look), *font_problems(look)]
     for name, icon in look["icons"].items():
         why = _product_problems(icon) if isinstance(icon, dict) else _icon_problems(icon)
         found += [f'Icon "{name}" {one}' for one in why]

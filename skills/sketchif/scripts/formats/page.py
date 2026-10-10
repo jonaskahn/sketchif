@@ -10,6 +10,7 @@ import re
 from html import escape
 from pathlib import Path
 
+from engine.fonts import faces
 from engine.lanes import paint_lanes
 from engine.paint import paint
 from engine.steps import paint_steps
@@ -33,7 +34,8 @@ SAVES = (
 def to_page(drawing, sheet, look):
     """Write the page. The SVG inside it uses the page's colours, so day and night both work."""
     names = {name: f"var(--{name})" for name in look["day"]}
-    plain = {**look, "paper": None}  # a pattern can't take its colour from the page
+    # A pattern can't take its colour from the page, and the page has the fonts once for all.
+    plain = {**look, "paper": None, "fonts": {}}
     svg = paint(drawing, sheet, plain, names)
     saves = "".join(
         f'<button type="button" data-save="{kind}">{text}</button>' for kind, text in SAVES
@@ -123,6 +125,6 @@ def _colours(look):
         return "".join(f"--{name}:{value};" for name, value in look[time].items())
 
     return (
-        f":root{{{block('day')}--font:{look['font']['text']};--round:{look['corner']}px;color-scheme:light}}\n"
+        f"{faces(look)}:root{{{block('day')}--font:{look['font']['text']};--round:{look['corner']}px;color-scheme:light}}\n"
         f":root[data-time=night]{{{block('night')}color-scheme:dark}}"
     )

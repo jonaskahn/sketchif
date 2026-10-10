@@ -28,6 +28,7 @@ Everything can be left out:
 | --- | --- |
 | `from` | The two or three real things that it comes from |
 | `font` | One font for all, or `{"title": "...", "text": "..."}` |
+| `fonts` | The files of a font that travels inside the page. See below |
 | `corner`, `line` | How round (0 to 28) and how thick (0 to 4) |
 | `edge` | `line`, `double` like a certificate, or `block`, which stands on a darker side |
 | `bar` | The head of the page is like the `page`, or dark like the `ink` |
@@ -39,12 +40,31 @@ Everything can be left out:
 
 Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark shapes),
 `quiet` (kinds and notes), `line` (arrows), `rim` (thin lines) and `signal` (the main run,
-and what stops it). The page can't load fonts, so end with a common one.
+and what stops it). End every font with a common one.
 
 `"colour": "group"` gives each group its own colour. People then see faster where a part
 belongs, but the red of the main run is less loud. Use it for a big map without a run.
 
 The script refuses a look with weak contrast and says which pair is wrong.
+
+## A font inside the page
+
+A page works offline, so it can't load a font. A font that people don't have needs its files:
+
+```json
+"font": { "title": "'Jost', Futura, sans-serif", "text": "Arial, sans-serif" },
+"fonts": { "Jost": {
+  "from": "npm: @fontsource-variable/jost",
+  "rule": "SIL Open Font License 1.1",
+  "licence": "fonts/jost-OFL.txt",
+  "files": [{ "file": "fonts/jost.woff2", "weight": "100 900" }]
+} }
+```
+
+- Only open fonts. The script refuses every other one, also when the user has paid for it.
+- Take the WOFF2 file with only the letters that the drawing needs (10 to 40 KB), and keep the
+  licence beside it. A second file for more letters has a `range`, like `"U+0102-0103"`.
+- No web access, or no open font that fits: name common fonts and leave `fonts` out.
 
 ## Line icons for general ideas
 

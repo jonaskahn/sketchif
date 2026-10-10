@@ -27,6 +27,7 @@ from engine.change import change, piece
 from engine.check import notes, problems
 from engine.compare import compare, say, stops, unsaid
 from engine.compose import compose
+from engine.fonts import bring_fonts
 from engine.icons import bring_icons
 from engine.lanes import paint_lanes
 from engine.look import full_look, look_problems
@@ -173,6 +174,8 @@ def _compare(asked):
     print("\n".join([*say(found), *stops(found), *unsaid(found)]))
     if asked.out:
         drawing, sheet = together(found, asked.tall)
+        if unsafe := look_problems(drawing.look):
+            return _fail(unsafe)
         _save(asked.out, redline(found, drawing, sheet, full_look(drawing.look, drawing.groups)))
         print(f"Saved {asked.out}")
 
@@ -249,12 +252,17 @@ def _report(drawing, sheet, wrong=(), know=()):
 
 
 def _open(path, text=None):
-    """The drawing with its icon files. They lie beside the data, or where the command runs."""
+    """The drawing with its icon and font files. They are beside the data, or where this runs."""
     drawing = read(text or _text(path))
     if found := secrets(drawing.source):
         raise DrawingError(found)
-    for line in bring_icons(drawing, (path.resolve().parent, Path.cwd())):
-        print(line)
+    folders = path.resolve().parent, Path.cwd()
+    said = bring_icons(drawing, folders)
+    if drawing.look.get("fonts"):
+        look, more = bring_fonts(drawing.look, folders)
+        drawing.look = drawing.source["look"] = look
+        said += more
+    print(*said, sep="\n", end="\n" if said else "")
     return drawing
 
 

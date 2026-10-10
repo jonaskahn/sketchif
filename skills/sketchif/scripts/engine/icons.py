@@ -8,6 +8,7 @@ where that comes from, and what the owner allows. So nobody looks a product up t
 
 import json
 
+from .files import read_inside
 from .look import letters_of
 from .model import DrawingError
 from .picture import as_copy, why_not
@@ -25,7 +26,7 @@ def bring_icons(drawing, folders):
     for name, icon in icons.items():
         if not isinstance(icon, dict) or not icon.get("file"):
             continue
-        data = _read(icon["file"], folders)
+        data = read_inside(icon["file"], folders)
         if data is None and icon.get("copy"):
             continue
         if data is None:
@@ -43,7 +44,7 @@ def bring_icons(drawing, folders):
 
 
 def _known(folders):
-    text = _read(KNOWN, folders)
+    text = read_inside(KNOWN, folders)
     if text is None:
         return {}
     try:
@@ -51,12 +52,3 @@ def _known(folders):
         return {name: icon for name, icon in icons.items() if isinstance(icon, dict)}
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise DrawingError([f'{KNOWN} must look like {{"icons": {{"name": {{...}}}}}}.']) from error
-
-
-def _read(name, folders):
-    """The file, but only from inside one of the folders."""
-    for folder in folders:
-        path = (folder / str(name)).resolve()
-        if path.is_relative_to(folder.resolve()) and path.is_file():
-            return path.read_bytes()
-    return None

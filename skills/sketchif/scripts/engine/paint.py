@@ -5,6 +5,7 @@
 from html import escape
 
 from .dress import paper
+from .fonts import faces, font_notes
 from .legend import legend, title
 from .measure import crossings
 from .place import (
@@ -77,11 +78,13 @@ def paint(drawing, sheet, look, colours=None):
 
 def open_svg(shown, full, look, id_, name, said, ink):
     """The start of a picture. `full` is the part that a saved file shows, with the title."""
+    style = faces(look)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x} {shown.y} {shown.w} {shown.h}" '
         f'width="{shown.w}" height="{shown.h}" data-full="{full.x} {full.y} {full.w} {full.h}" '
         f'role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"]["text"])}">'
         f'<title id="{id_}-t">{escape(name)}</title><desc id="{id_}-d">{escape(said)}</desc>'
+        f"{font_notes(look)}{f'<style>{style}</style>' if style else ''}"
         f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>'
         + paper(look, full, id_, ink)
     )
