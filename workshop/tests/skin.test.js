@@ -49,3 +49,23 @@ test("the page refuses what the script refuses", () => {
   assert.deepEqual([plain, ...bad].map((look) => Skin.problems(look).length > 0), said.map((n) => n > 0));
   assert.equal(said[0], 0);
 });
+
+test("every place makes words, lines and the main run strong enough", () => {
+  for (const [name, look] of Object.entries(looks)) {
+    for (const [where, place] of Object.entries(Skin.PLACES)) {
+      const { look: worn } = Skin.suit(look, where), time = place.time || "day", c = worn[time];
+      for (const front of ["ink", "quiet"]) for (const back of ["page", "zone", "box"]) assert.ok(Skin.contrast(c[front], c[back]) >= (place.words || 4.5) - 0.01, `${name} ${where} ${front} on ${back}`);
+      for (const front of ["line", "signal"]) assert.ok(Skin.contrast(c[front], c.page) >= (place.lines || 3) - 0.01, `${name} ${where} ${front}`);
+      const now = Skin.measured(worn, time);
+      assert.ok(now.blind >= 19.5, `${name} ${where} blind ${now.blind}`);
+      if (place.grey) assert.ok(now.grey >= 19.5, `${name} ${where} grey ${now.grey}`);
+      if (place.flat) assert.equal(worn.paper, undefined);
+    }
+  }
+});
+
+test("a place never changes the look itself", () => {
+  const before = JSON.stringify(looks.weak);
+  Skin.suit(looks.weak, "print");
+  assert.equal(JSON.stringify(looks.weak), before);
+});

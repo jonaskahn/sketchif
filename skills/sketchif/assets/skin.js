@@ -281,6 +281,69 @@ const Skin = (() => {
   const apart = (one, two, eye) => { const a = seenBy(one, eye), b = seenBy(two, eye); return Math.hypot(...a.map((v, i) => v - b[i])); };
   const blind = (c) => Math.min(apart(c.signal, c.line, "protan"), apart(c.signal, c.line, "deutan"));
 
+  /** `words` and `lines` are contrasts. `wash` is light that falls on the picture: 1/6 of white
+   *  leaves about 7 to 1 between white and black, which is a weak projector in a bright room. */
+  const PLACES = {
+    desk: {},
+    room: { time: "day", words: 6, lines: 3, wash: 1 / 6, thick: 1.35, flat: true, big: 1.35 },
+    call: { time: "day", words: 6, lines: 3.5, thick: 1.3, flat: true, big: 1.35 },
+    wall: { time: "night", words: 6, lines: 3.5, thick: 1.25, flat: true, big: 1.35, soft: 13.5 },
+    sun: { time: "day", words: 7, lines: 4.5, wash: 1 / 6, thick: 1.25, flat: true, big: 1.15 },
+    print: { time: "day", words: 7, lines: 4.5, thick: 1.1, flat: true, white: true, grey: true },
+  };
+  const washed = (one, two, by) => { const [dark, light] = [bright(one), bright(two)].sort((a, b) => a - b); return (light + by) / (dark + by); };
+
+  /** The same theme for another place. Hues, fonts, sign and edge stay. Light, strength and width change. */
+  function suit(look, where = "desk") {
+    const place = PLACES[where], next = structuredClone(look), changed = [];
+    if (place.flat) delete next.paper;
+    if (place.white) next.outline = true;
+    if (place.thick) next.line = Math.min(4, Math.max(1.75, +(look.line * place.thick).toFixed(2)));
+    for (const time of ["day", "night"]) {
+      const c = next[time], end = (back) => (bright(back) > 0.18 ? "#000000" : "#FFFFFF");
+      const push = (name, backs, least, way = 0) => {
+        const good = (now) => backs.every((back) => contrast(now, c[back]) >= least && (!place.wash || time === "night" || washed(now, c[back], place.wash) >= Math.min(4.5, least)));
+        const before = c[name];
+        for (let part = 0.04; !good(c[name]) && part <= 1; part += 0.04) c[name] = mix(before, end(c[backs[0]]), part);
+        if (c[name] !== before) changed.push(`${time} ${name}`);
+      };
+      if (place.white && time === "day") Object.assign(c, { page: "#FFFFFF", zone: "#FFFFFF", box: "#FFFFFF" });
+      // Too much light on the picture: a strong page has to get paler before words can win.
+      if (place.wash && time === "day") for (const name of ["page", "zone", "box"]) { const own = c[name]; for (let part = 0.05; washed("#000000", c[name], place.wash) < 5.1 && part <= 1; part += 0.05) c[name] = mix(own, "#FFFFFF", part); }
+      push("ink", ["page", "zone", "box"], place.words || 4.5);
+      push("quiet", ["page", "zone", "box"], place.words || 4.5);
+      push("line", ["page", "zone"], place.lines || 3);
+      push("signal", ["page", "zone", "box"], place.lines || 3);
+      if (place.white && time === "day") push("rim", ["page"], 2.2);
+      if (place.soft && time === "night") { const ink = c.ink; for (let part = 0.02; contrast(c.ink, c.page) > place.soft && part < 0.3; part += 0.02) c.ink = mix(ink, c.page, part); }
+      if (divide(c, place)) changed.push(`${time} line`);
+    }
+    return { look: next, time: place.time, big: place.big || 1, words: place.words || 4.5, changed: [...new Set(changed)] };
+  }
+
+  /** The main run has to differ from the other arrows, also for colour-blind eyes and in grey. */
+  function divide(c, place) {
+    const least = place.lines || 3, fine = (now) => ["page", "zone"].every((back) => contrast(now, c[back]) >= least);
+    const good = () => blind(c) >= 20 && (!place.grey || apart(c.signal, c.line, "grey") >= 20);
+    if (good()) return false;
+    const { line, signal } = c, end = bright(c.page) > 0.18 ? "#000000" : "#FFFFFF";
+    // First the other arrows step back a little. Then the signal colour gets stronger.
+    for (let part = 0; part <= 0.75; part += 0.05) {
+      const one = mix(signal, end, part);
+      if (!["page", "zone", "box"].every((back) => contrast(one, c[back]) >= least)) continue;
+      for (let back = 0; back <= 0.8; back += 0.05) {
+        for (const to of [c.page, end]) {
+          const other = mix(line, to, back);
+          if (!fine(other)) continue;
+          Object.assign(c, { line: other, signal: one });
+          if (good()) return true;
+        }
+      }
+    }
+    Object.assign(c, { line, signal });
+    return false;
+  }
+
   /* ---------- things that an AI does by habit ---------- */
 
   const HABIT = /^['"]?(Inter|Roboto|Poppins|Montserrat|Space Grotesk|Outfit|Sora|Manrope|DM Sans|Plus Jakarta Sans|Geist|Fraunces|Instrument Serif|Playfair Display)\b/i;
@@ -308,6 +371,6 @@ const Skin = (() => {
     return { words, blind: blind(c), grey: apart(c.signal, c.line, "grey") };
   }
 
-  return { problems, colours, contrast, mix, wear, sign, make, frame, wide, habits, measured };
+  return { problems, colours, contrast, mix, wear, sign, make, frame, wide, suit, habits, measured, PLACES };
 })();
 if (typeof module === "object") module.exports = Skin;
