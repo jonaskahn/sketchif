@@ -155,7 +155,7 @@
     const off = new Set();
     const id0 = runs.keys().next().value;
     let view = first;
-    let trip = [], moves = {}, flowing = "", told1 = null, turnOf = 0;
+    let trip = [], moves = {}, flowing = "", told1 = null, turnOf = 0, timing = hooks.timing();
     let chosen = null, run = null, clock = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
 
     const make = (tag, props = {}, ...children) => {
@@ -366,6 +366,7 @@
       }
       hooks.views(view);
       $("dot")?.remove();
+      times();
       hooks.seen(shown(), view);
       trace(true);
     }
@@ -452,6 +453,7 @@
       for (const table of [lines, words, shapes]) for (const g of table.values()) g.classList.remove("now", "been", "back", "in");
       $("stop").disabled = !step;
       $("nth").textContent = step ? `${i + 1} / ${run.steps.length}` : "";
+      for (const g of shown().querySelectorAll(".time")) g.classList.toggle("now", Number(g.dataset.time) === i);
       if (!step) {
         light(null);
         $("say").textContent = run.name;
@@ -648,6 +650,9 @@
       return ruler.measureText(text.textContent).width;
     }
 
+    /* ---------- times on the lines ---------- */
+
+    const PENCIL = "M1.5 10.5l.6-2.6 6.2-6.2 2 2-6.2 6.2zM7 3l2 2";
     const add = (into, name, given, text) => {
       const node = page.createElementNS(svg.namespaceURI, name);
       for (const [key, value] of Object.entries(given)) node.setAttribute(key, value);
@@ -655,10 +660,163 @@
       into.append(node);
       return node;
     };
-    /** After a change of the whole time: the same step, with everything that depends on it. */
+    const timeWords = (i) => (timing === "motion" ? sayTime(Math.round(seconds[i] * 10) * 100) : run.steps[i].ms === null ? "?" : sayTime(run.steps[i].ms));
+
+    /** With Timing open, every line of the run shows its time in place of its words. */
+    function times(kind = timing) {
+      timing = kind;
+      page.body.classList.toggle("timing", Boolean(timing)); page.body.classList.toggle("timing-motion", timing === "motion");
+      for (const sheet of sheets) { sheet.querySelector(".times")?.remove(); sheet.querySelector("svg").classList.remove("timed"); }
+      if (!run) return;
+      if (!timing) return;
+      const here = shown(), layer = add(here, "g", { class: "times" }), waiting = [];
+      const boxes = view === "map" ? [...shapes.values()].map((g) => g.querySelector(".box").getBBox()) : [], titles = all(".group > text, .part .fate").map((node) => node.getBBox());
+      here.classList.add("timed");
+      run.steps.forEach((step, i) => {
+        let at = null;
+        if (view === "map") {
+          if (!step.link) return;
+          const label = words.get(step.link)?.querySelector("rect"), path = lines.get(step.link)?.querySelector(".line");
+          const middle = label ? { x: +label.getAttribute("x") + label.getAttribute("width") / 2, y: +label.getAttribute("y") + label.getAttribute("height") / 2 } : path?.getPointAtLength(path.getTotalLength() / 2);
+          if (!middle) return;
+          const long = path?.getTotalLength(), along = path ? [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map((t) => path.getPointAtLength(long * t)) : [];
+          at = [middle, ...along].flatMap((p) => [[0, 0], [0, -14], [0, 14], [0, -27], [0, 27], [-40, 0], [40, 0], [-60, 0], [60, 0], [-50, 14], [50, 14], [-50, -14], [50, -14]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy, off: Math.hypot(p.x - middle.x, p.y - middle.y) + Math.abs(dx) * 4 + Math.abs(dy) * 1.5 })));
+        } else if (view === "lanes") {
+          const texts = [...here.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
+          if (!texts.length) return;
+          texts.forEach((text) => text.classList.add("row-words"));
+          at = [{ x: +texts[0].getAttribute("x") - 3, y: +texts[0].getAttribute("y") - 1, off: 0, left: true }];
+        } else {
+          const row = here.querySelector(`[data-step="${i}"]`), line = row?.querySelector(".line")?.getBBox();
+          for (const text of row?.querySelectorAll("rect + text[text-anchor=middle]") || []) if (text.previousElementSibling.getAttribute("fill")?.startsWith("var(--")) { text.classList.add("row-words"); text.previousElementSibling.classList.add("row-words"); }
+          if (line) at = [{ x: line.x + line.width / 2, y: line.y + line.height / 2, off: 0 }];
+        }
+        if (!at) return;
+        const g = add(layer, "g", { class: "time", "data-time": i, role: "button", tabindex: 0, "aria-label": `${say("edit_time", { n: i + 1 })}: ${timeWords(i)}` });
+        const own = add(add(g, "g", { class: "size" }), "g", {}), count = view === "map" ? 19 + 6 : 6;
+        const back = add(own, "rect", { class: "back", y: -13, height: 26, rx: 13, fill: "var(--box)", stroke: "var(--signal)", "stroke-width": 1.5 });
+        const said = add(own, "text", { y: 4.7, "font-size": 13.5, "font-weight": timing === "motion" && !step.seconds ? 500 : 700, fill: "var(--ink)" }, timeWords(i));
+        const pencil = add(own, "path", { class: "pencil", d: PENCIL, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-linejoin": "round" });
+        const long = widthOf(said), wide = 3.5 + count + long + 7 + 12 + 9, left = -wide / 2;
+        back.setAttribute("x", left); back.setAttribute("width", wide);
+        if (view === "map") {
+          add(own, "circle", { cx: left + 13, r: 9.5, fill: "var(--signal)" });
+          add(own, "text", { x: left + 13, y: 4.2, "font-size": 12, "font-weight": 700, fill: "var(--on)", "text-anchor": "middle" }, i + 1);
+        }
+        said.setAttribute("x", left + 3.5 + count);
+        pencil.setAttribute("transform", `translate(${left + 10.5 + count + long} -6)`);
+        if (at[0].left) at[0].x += wide / 2;
+        waiting.push({ g, wide, at, link: view === "map" ? step.link : i });
+        g.classList.toggle("now", i === index);
+        const press = (event) => { event.stopPropagation(); event.preventDefault(); pen(i, g.querySelector(".back")); };
+        on(g, "click", press);
+        on(g, "keydown", (event) => { if (event.key === "Enter" || event.key === " ") press(event); });
+      });
+      settle(waiting, boxes, titles);
+    }
+
+    /** Every time takes the place on its line where it covers least. From far a time is 1.6 times
+     *  as big, so it gets that much room. Two times on one line look for their places together. */
+    function settle(waiting, boxes, titles) {
+      const placed = [], room = (one, spot) => ({ x: spot.x - one.wide * 0.8, y: spot.y - 21.5, width: one.wide * 1.6, height: 43 });
+      const hit = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+      for (const one of waiting) {
+        one.at = one.at.map((spot) => ({ ...spot, room: room(one, spot) }));
+        for (const spot of one.at) spot.bad = spot.off + boxes.reduce((sum, box) => sum + hit(spot.room, box), 0) + titles.reduce((sum, box) => sum + hit(spot.room, box), 0) / 3;
+      }
+      for (const link of new Set(waiting.map((one) => one.link))) {
+        const [first, ...others] = waiting.filter((one) => one.link === link), cost = (spot) => spot.bad + placed.reduce((sum, box) => sum + 2 * hit(spot.room, box), 0);
+        const least = (list, how) => list.reduce((best, spot) => { const now = how(spot); return now < best.now ? { spot, now } : best; }, { spot: list[0], now: Infinity });
+        const near = (spot) => (others[0] ? least(others[0].at, (two) => cost(two) + 2 * hit(spot.room, two.room)) : { now: 0 });
+        const start = least(first.at, (spot) => cost(spot) + near(spot).now).spot;
+        for (const [one, spot] of [[first, start], ...others.map((one) => [one, null])]) {
+          const now = spot || least(one.at, cost).spot;
+          one.g.setAttribute("transform", `translate(${now.x} ${now.y})`);
+          // On a very short line there is no room for the pencil. The whole time is a button anyway.
+          if (boxes.reduce((sum, box) => sum + hit(now.room, box), 0) > 260) {
+            one.g.querySelector(".pencil").remove();
+            const back = one.g.querySelector(".back"); back.setAttribute("width", one.wide - 17);
+            one.g.querySelector(".size > g").setAttribute("transform", "translate(8.5 0)");
+          }
+          placed.push(now.room);
+        }
+      }
+    }
+
+    /** The steps and the lanes also say how long it took so far. After a change they say it again. */
+    function rowTimes() {
+      const known = run.steps.map((step) => step.ms).filter((ms) => ms !== null), most = Math.max(...known), all = known.reduce((sum, ms) => sum + ms, 0);
+      for (const sheet of sheets.filter((one) => one.dataset.run === run.id)) {
+        let sum = 0, sure = true;
+        run.steps.forEach((step, i) => {
+          if (step.ms === null) sure = false; else sum += step.ms;
+          const slowest = known.length > 1 && step.ms === most && most > SLOW * all;
+          const text = (slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms)) + (sum && i ? `, ${say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })}` : "");
+          const nodes = [...sheet.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
+          if (!nodes.length) return;
+          const lanes = sheet.dataset.view === "lanes", parts = [""];
+          for (const node of nodes) { node.setAttribute("fill", slowest ? "var(--alarm)" : "var(--quiet)"); node.setAttribute("font-weight", slowest ? 600 : 400); }
+          for (const word of text.split(" ")) {
+            const next = parts.at(-1) ? `${parts.at(-1)} ${word}` : word;
+            nodes[0].textContent = next;
+            if (lanes && widthOf(nodes[0]) > 178 && parts.length < nodes.length) parts.push(word); else parts[parts.length - 1] = next;
+          }
+          nodes.forEach((node, n) => {
+            node.textContent = parts[n] || ""; node.removeAttribute("textLength");
+            if (lanes && widthOf(node) > 180) { node.setAttribute("textLength", 180); node.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+          });
+        });
+      }
+    }
+
+    /** "1,8 s" is fine too. It gives "" for nothing and null for what it can't read. */
+    function readTime(text) {
+      const typed = text.trim().replace(/(\d),(\d)/, "$1.$2").toLowerCase();
+      if (!typed) return "";
+      const [, n, word] = /^(\d+(?:\.\d+)?)\s*(\S*?)\.?$/.exec(typed) || [];
+      if (!(Number(n) > 0)) return null;
+      const unit = !word ? (timing === "motion" ? "s" : "ms") : Object.keys(TIMES).find((one) => word === one || word === `${one}s`);
+      if (!unit) return null;
+      const kept = `${Number(n)} ${unit}${TIMES[unit] >= TIMES.day && Number(n) !== 1 ? "s" : ""}`;
+      return timeOf(kept) === null ? null : kept;
+    }
+
+    let writes = null;
+    function pen(i, near) {
+      halt(); chosen = null; panel();
+      if (i !== index) { clock = startOf(i); show(i); }
+      const box = $("pen"), step = run.steps[i], motionTime = timing === "motion";
+      writes = i;
+      box.hidden = false; box.classList.remove("wrong");
+      box.querySelector("label").textContent = say("step_n", { n: i + 1, x: step.say });
+      $("pen-why").textContent = say(motionTime ? "time_ex2" : "time_ex");
+      const field = $("new-time");
+      field.value = motionTime ? (step.seconds ? sayTime(step.seconds * 1000) : "") : step.ms === null ? "" : sayTime(step.ms);
+      field.placeholder = motionTime ? `${say("auto")}: ${timeWords(i)}` : say("unknown");
+      const home = box.offsetParent.getBoundingClientRect(), at = near.getBoundingClientRect(), up = at.top - home.top - box.offsetHeight - 8, low = at.bottom - home.top + 8;
+      box.style.left = `${Math.min(home.width - box.offsetWidth - 12, Math.max(12, at.left + at.width / 2 - home.left - box.offsetWidth / 2))}px`;
+      box.style.top = `${low + box.offsetHeight < home.height - 8 ? low : Math.max(8, Math.min(up, home.height - box.offsetHeight - 12))}px`;
+      field.focus(); field.select();
+    }
+    function closePen(back) {
+      if (writes === null) return;
+      const i = writes;
+      writes = null; $("pen").hidden = true;
+      if (back) shown().querySelector(`[data-time="${i}"]`)?.focus({ preventScroll: true });
+    }
+    function write() {
+      const i = writes, step = run.steps[i], kept = readTime($("new-time").value);
+      if (kept === null || (timing === "motion" && kept && timeOf(kept) > 36e5)) { $("pen").classList.add("wrong"); $("pen-why").textContent = say("time_bad"); $("new-time").focus(); return; }
+      if (timing === "motion") step.seconds = kept ? Math.max(0.5, timeOf(kept) / 1000) : undefined;
+      else { step.takes = kept || undefined; step.ms = timeOf(kept); }
+      hooks.timed(run.id, i, timing === "motion" ? { seconds: step.seconds } : { takes: step.takes });
+      closePen(true);
+      again();
+    }
+    /** After a change of a time: the same step, with everything that depends on it. */
     function again() {
       const here = index;
-      retime(); moves = {};
+      retime(); rowTimes(); times(); moves = {};
       clock = here < 0 ? 0 : startOf(here);
       show(here);
     }
@@ -796,6 +954,9 @@
         again();
       });
       typed($("whole"), (value) => { run.seconds = value; hooks.timed(run.id, "whole", { seconds: value }); });
+      on($("pen"), "submit", (event) => { event.preventDefault(); write(); });
+      on($("pen"), "keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closePen(true); } });
+      on(page, "pointerdown", (event) => { if (writes !== null && !$("pen").contains(event.target)) closePen(); });
       pick(([...runs.values()].find((one) => one.start === "auto") || runs.values().next().value).id);
     }
     else { $("run").hidden = true; see(view); }
@@ -806,7 +967,8 @@
       panel();
       if (run?.start === "auto" && !calm.matches) play();
     }
-    return { shown, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, end() { playing = false; life.abort(); $("dot")?.remove(); },
+    if (run && hooks.changed()) { rowTimes(); }
+    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, end() { closePen(); playing = false; life.abort(); $("dot")?.remove(); },
       back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
     };
   }

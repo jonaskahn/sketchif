@@ -153,7 +153,24 @@ summary { list-style: none; display: flex; align-items: center; }
 summary::-webkit-details-marker { display: none; }
 .menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 3; display: grid; gap: 10px; padding: 16px; width: 270px; background: var(--box); border: 1.5px solid var(--rim); border-radius: var(--soft); font-size: 14px; }
 
+/* ---------- times on the lines ---------- */
+#kinds { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--rim); border-radius: var(--soft); overflow: hidden; }
+#kinds button { border: 0; border-radius: 0; padding-inline: 6px; background: none; }
+#kinds button + button { border-left: 1.5px solid var(--rim); }
+#kinds [aria-pressed=true] { background: var(--ink); color: var(--page); font-weight: 700; }
 .menu p { margin: 0; color: var(--quiet); }
+body:not(.timing-motion) .for-motion { display: none; }
+#timing[open] summary { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.timing #zoom { right: 302px; }
+.timing #small { right: 302px; }
+#pen { position: absolute; z-index: 4; width: 280px; padding: 14px; background: var(--box); border: 1.5px solid var(--rim); border-radius: var(--soft); box-shadow: 0 8px 40px #00000040; }
+#pen[hidden] { display: none; }
+#pen label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+#pen .row { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; }
+#pen input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+#pen p { margin: 8px 0 0; font-size: 13px; color: var(--quiet); }
+#pen.wrong p { color: var(--ink); font-weight: 600; }
+#pen.wrong input { border-color: var(--signal); }
 
 /* ---------- save and data ---------- */
 dialog { margin: auto; width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 22px; color: var(--ink); background: var(--box); border: 1.5px solid var(--rim); border-radius: min(var(--round), 18px); }
@@ -205,6 +222,12 @@ svg .off .box { stroke: var(--signal); stroke-width: 3.5; stroke-dasharray: 3 5;
 svg .off > *:not(.badge, .box) { opacity: .4; }
 svg.quiet .bridge:not(.lit) { opacity: 0; }
 svg.quiet .legend { opacity: .5; }
+/* Timing: the words on the lines make room for the times, which keep a size that people can read. */
+svg.timed .label, svg.timed .row-words { display: none; }
+svg .time { cursor: pointer; }
+svg .time .size { transform: scale(clamp(1, 0.85 / var(--k, 1), 1.6)); }
+svg .time:is(:hover, :focus-visible, .now) .back { stroke: var(--signal); stroke-width: 2.5; }
+svg .time:focus-visible { outline: none; }
 svg .num { cursor: pointer; }
 svg .num:hover circle { stroke: var(--ink); stroke-width: 2; }
 svg.other .own .num { display: inline; }
@@ -266,6 +289,7 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   #run { position: relative; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   #timing { position: static; }
   .menu { left: 8px; right: 8px; width: auto; padding: 12px; }
+  .timing :is(#zoom, #small) { right: 8px; }
   .menu .tick { min-height: 36px; }
 }
 @media (max-width: 350px) { #much { display: none; } }

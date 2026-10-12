@@ -19,7 +19,17 @@ const say = (() => {
     pause: "Pause",
     back: "Back",
     what_run: "What to run",
+    d_real: "How long each step takes in real life.",
+    d_motion: "How long each step moves on this screen.",
+    edit_time: "Change the time of step {n}",
+    time_ex: "For example 40 ms, 2 min or 3 days. Empty means not known.",
+    time_ex2: "For example 3.5 s. Empty means automatic.",
+    time_bad: "Write a number and a unit, like 40 ms.",
     auto: "automatic",
+    row_none: "time not known",
+    row_sure: "{x} so far",
+    row_least: "at least {x} so far",
+    row_slow: "slowest: {x}",
     whole: "Whole run, in seconds",
     less: "Less",
     more: "More",
@@ -77,6 +87,8 @@ const say = (() => {
     copied_mmd: "Copied. Paste it where Mermaid is used.",
     copied_file: "Copied. Paste it into a new file.",
     maybe_not: "Nothing there? The page around this one may block files. Then press the preview for a while, or right-click it.",
+    times_made: "These times are made up.",
+    times_from: "These times come from: {x}.",
   };
   /** The words for a key, with the values in their places. */
   return (key, values = {}) => (WORDS[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");

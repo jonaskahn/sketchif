@@ -29,6 +29,7 @@ SCRIPTS = (
     "tips",
     "save",
     "viewer",
+    "timing",
     "export",
     "page",
 )
@@ -135,6 +136,9 @@ def _stage(sheets):
 <button type="button" id="fit" data-hint="See everything (0)">Fit</button>
 </div>
 <button type="button" id="again-follow" hidden>Follow the run again</button>
+<form id="pen" hidden><label for="new-time"></label>
+<div class="row"><input id="new-time" type="text" autocomplete="off" spellcheck="false" aria-describedby="pen-why"><button class="main">Save</button></div>
+<p id="pen-why" aria-live="polite"></p></form>
 </main>"""
 
 
@@ -148,10 +152,13 @@ RUN = """<section id="run" aria-label="Run" hidden>
 <div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
 <select id="runs"></select>
 <details id="timing"><summary>Timing</summary><div class="menu">
-<div><label for="whole">Whole run, in seconds</label><input type="number" id="whole" min="1" max="3600" step="1"></div>
+<div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real">Real time</button><button type="button" data-kind="motion">Motion time</button></div>
+<p><span id="kind-why"></span> Press a time to change it.</p>
+<div class="for-motion"><label for="whole">Whole run, in seconds</label><input type="number" id="whole" min="1" max="3600" step="1"></div>
 <label class="tick"><input type="checkbox" id="again"> Repeat</label>
 <label class="tick"><input type="checkbox" id="follow" checked> The view follows the run</label>
-<span id="longer"></span></div></details>
+<span id="longer"></span>
+<button type="button" id="put-back" hidden>Put all times back</button></div></details>
 </div>
 <p id="real" data-clip></p>
 </section>"""

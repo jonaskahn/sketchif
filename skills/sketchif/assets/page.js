@@ -160,6 +160,8 @@
   const go = app.showStep = (more) => { if (!app.goal) return; const { box, how } = app.goal(narrow.matches); camera.see(box, { ...how, ...more }); };
   const mayFollow = () => app.running && app.following && $("follow").checked;
   const hooks = app.hooks = {
+    timing: () => null,
+    changed: () => false,
     timed() {},
     views(name) { for (const button of document.querySelectorAll("#views button")) button.setAttribute("aria-pressed", String(button.dataset.view === name)); },
     picked() { runs.sync(); if (app.view) { signs(); openSigns(); } },
@@ -289,14 +291,13 @@
   addEventListener("beforeprint", () => camera.fit(true));
   document.querySelectorAll("#views button").forEach((button) => button.addEventListener("click", () => app.drawing.see(button.dataset.view)));
   const runs = Controls.select($("runs"), say("what_run"));
-  Controls.number($("whole")).call(say("less"), say("more"), say("whole"));
   Controls.search($("find"), {
     label: say("parts"), none: () => say("no_part"), all: () => Object.entries(own.parts).map(([value, one]) => ({ value, name: one.name || (typeof one === "string" ? one : value), more: one.kind })),
     choose(id) { app.drawing.see("map"); app.drawing.choose(id); camera.see(boxOf([id]), { least: 0.85, most: 1.25, air: 90 }); },
   });
 
   /* ---------- begin ---------- */
-  /** Start the drawing, or start it again. */
+  /** Start the drawing, or start it again with other times. */
   app.open = (source = app.source, old = null) => {
     app.drawing?.end();
     app.source = source; app.view = null; app.running = false; app.drawing = null;
@@ -310,7 +311,7 @@
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
   Tips.start();
   app.wear(); app.dress(); stickAll();
-  Export.start(app);
+  Timing.start(app); Export.start(app);
   app.open();
   if (!app.running) camera.fit(true);
   // Words get their real width when the fonts are there.

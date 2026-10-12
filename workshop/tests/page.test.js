@@ -9,7 +9,7 @@ const path = require("node:path");
 
 const ASSETS = path.join(__dirname, "../../skills/sketchif/assets");
 const load = (name) => require(path.join(ASSETS, `${name}.js`));
-const say = load("words"), Camera = load("camera");
+const say = load("words"), Camera = load("camera"), Timing = load("timing");
 const files = fs.readdirSync(ASSETS).filter((name) => name.endsWith(".js"));
 
 test("every word that the page asks for is there", () => {
@@ -55,4 +55,11 @@ test("a long list begins at its top, in a size that people can read", () => {
 test("names stay from far, and facts come close up", () => {
   assert.deepEqual([0.2, 0.6, 1, 2].map((k) => Camera.level(k, "map", 0.8)), ["far", "mid", "", "near"]);
   assert.equal(Camera.level(0.2, "steps", 0.8), "");
+});
+
+test("own times go on top of the data, and the data stays as it was", () => {
+  const source = { runs: { a: { steps: [{ takes: "1 s" }, { takes: "2 s" }] } } };
+  const next = Timing.withTimes(source, { a: { 0: { takes: "3 s" }, 1: { takes: undefined }, whole: { seconds: 9 } } });
+  assert.deepEqual(next.runs.a, { steps: [{ takes: "3 s" }, {}], seconds: 9 });
+  assert.equal(source.runs.a.steps[0].takes, "1 s");
 });
