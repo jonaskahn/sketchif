@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 jonaskahn
+ *
+ * Save what people see, in the look they see. Everything goes into one closed SVG first. */
+const Saver = (() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const css = () => /\/\*draw\*\/([\s\S]*?)\/\*end\*\//.exec(document.querySelector("style").textContent)[1];
+
+  /** The drawing as text: colours are real values, and its fonts travel inside. */
+  function picture({ svg, look, colours, fonts, all, seen, stage, large = 1, still = null }) {
+    const copy = svg.cloneNode(true), inside = [];
+    const page = copy.querySelector("rect.page");
+    if (all) {
+      const [x, y, wide, high] = copy.dataset.full.split(" ").map(Number);
+      copy.removeAttribute("class");
+      copy.setAttribute("viewBox", copy.dataset.full);
+      copy.setAttribute("width", wide); copy.setAttribute("height", high);
+      copy.querySelector(".title")?.removeAttribute("display");
+      copy.querySelectorAll(".far-words, .near-words, .plates, .badge, #dot, .stuck").forEach((node) => node.remove());
+      copy.querySelectorAll(".heads").forEach((node) => node.removeAttribute("transform"));
+      copy.querySelectorAll(".row, .part, .link, .label, .bridge, .rule, .bar").forEach((node) => node.classList.remove("now", "been", "lit", "dead", "skipped", "broken", "off", "back", "in"));
+      copy.querySelectorAll(".page, .paper").forEach((node) => { for (const [name, value] of Object.entries({ x, y, width: wide, height: high })) node.setAttribute(name, value); });
+    } else {
+      copy.setAttribute("width", stage.w); copy.setAttribute("height", stage.h);
+      copy.querySelectorAll(".page, .paper").forEach((node) => { for (const [name, value] of Object.entries({ x: seen.x, y: seen.y, width: seen.w, height: seen.h })) node.setAttribute(name, value); });
+      copy.style.setProperty("--large", large);
+      inside.push(css());
+    }
+    // One picture of a film: the zoom is told, and heads that stay in sight are a picture of their own.
+    if (still) {
+      copy.classList.remove("far", "mid", "near"); if (still.level) copy.classList.add(still.level);
+      copy.style.setProperty("--k", still.k);
+      copy.setAttribute("viewBox", `${seen.x} ${seen.y} ${seen.w} ${seen.h}`);
+      copy.querySelector("#dot")?.remove();
+      const heads = copy.querySelector(".heads");
+      heads?.removeAttribute("transform"); heads?.querySelector(".stuck")?.setAttribute("opacity", still.down ? 1 : 0);
+      if (still.only === "heads") for (const node of [...copy.children]) { if (node !== heads && node.localName !== "defs") node.remove(); }
+      if (still.only === "rest") heads?.remove();
+    }
+    // Times on the lines go into the picture without their pencils.
+    copy.querySelectorAll(".times .pencil").forEach((node) => { const box = node.parentNode.querySelector(".back"); box.setAttribute("width", box.getAttribute("width") - 17); node.parentNode.parentNode.setAttribute("transform", "translate(8.5 0)"); node.remove(); });
+    if (all && svg.classList.contains("timed")) copy.querySelectorAll(".label, .row-words").forEach((node) => node.remove());
+    if (still) copy.querySelectorAll(".legend").forEach((node) => node.remove());
+    copy.removeAttribute("data-full"); page.removeAttribute("data-full");
+    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-tip", "data-person", "data-bar"].forEach((a) => node.removeAttribute(a)));
+    const words = copy.outerHTML;
+    for (const [name, files] of Object.entries(fonts)) {
+      if (!words.includes(name)) continue;
+      for (const [weight, file, range] of files) inside.push(`@font-face{font-family:'${name}';font-weight:${weight};src:url(${file}) format('woff2')${range ? `;unicode-range:${range}` : ""}}`);
+    }
+    if (inside.length) { const style = document.createElementNS(svg.namespaceURI, "style"); style.textContent = inside.join("\n"); copy.prepend(style); }
+    const text = new XMLSerializer().serializeToString(copy);
+    return text.replace(/var\(--([\w-]+)\)/g, (whole, name) => colours[name] ?? whole);
+  }
+
+  /** Twice as sharp as the screen, but never bigger than a phone can hold. */
+  function png(text) {
+    return new Promise((done, fail) => {
+      const image = new Image(), url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
+      image.onload = () => setTimeout(() => {
+        const sharp = Math.min(2.5, Math.sqrt(16e6 / (image.width * image.height)));
+        const paper = Object.assign(document.createElement("canvas"), { width: Math.round(image.width * sharp), height: Math.round(image.height * sharp) });
+        paper.getContext("2d").drawImage(image, 0, 0, paper.width, paper.height);
+        URL.revokeObjectURL(url);
+        paper.toBlob((blob) => (blob ? done(blob) : fail(new Error("no picture"))), "image/png");
+      }, 150);
+      image.onerror = () => fail(new Error("no picture"));
+      image.src = url;
+    });
+  }
+
+  /** draw.io gets real colours too: each stand-in colour becomes the one of the look. */
+  function drawio(text, stand, colours) {
+    for (const [name, code] of Object.entries(stand)) text = text.replaceAll(code, colours[name] ?? colours.ink);
+    return text;
+  }
+
+  const mermaid = (text, c, look) => ["---", "config:", "  theme: base", "  themeVariables:",
+    ...Object.entries({ background: c.page, primaryColor: c.box, primaryTextColor: c.ink, primaryBorderColor: c.ink, lineColor: c.line, clusterBkg: c.zone, clusterBorder: c.rim, edgeLabelBackground: c.page, titleColor: c.ink })
+      .map(([name, value]) => `    ${name}: "${value}"`), `    fontFamily: "${look.font.text}"`, "---", text].join("\n");
+
+  /** A real file saves by itself. A shared page has to ask the app around it. */
+  async function give(blob, name, room) {
+    if (room) { await room.save({ filename: name, data: blob }); return; }
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  }
+
+  return { picture, png, drawio, mermaid, give };
+})();
