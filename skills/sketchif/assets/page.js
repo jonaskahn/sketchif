@@ -1,0 +1,321 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 jonaskahn
+ *
+ * The frame around a drawing. It is the same for every drawing and every look: it joins the
+ * drawing, the camera, the look and the cards. */
+{
+  "use strict";
+  const $ = (id) => document.getElementById(id), root = document.documentElement, body = document.body;
+  const read = (id) => JSON.parse($(id).textContent);
+  const stage = $("stage"), narrow = matchMedia("(max-width: 820px)");
+  const own = read("drawing"), about = read("looks"), sheets = [...stage.querySelectorAll("svg")];
+  const frame = Skin.frame, on = (id, name, action) => $(id).addEventListener(name, action);
+
+  /** What the cards beside the drawing share. */
+  const app = {
+    $, narrow, say, sheets, name: about.file,
+    looks: about.looks, fonts: {}, edited: {},
+    state: { theme: about.looks[0].id, time: "day", ...about.audience },
+    source: own, count: Math.max(3, Object.keys(own.groups || {}).length),
+    look: null, suited: null, view: null, seen: null, camera: null, drawing: null,
+    side: 0, running: false, following: true,
+    /** The chosen look as it was made, before it fits a place. */
+    get raw() { const id = app.state.theme; return app.edited[id] || app.looks.find((one) => one.id === id).look; },
+    // People who only decide, or who are new, and people far from a screen get the names alone.
+    get names() { return app.state.who !== "makers" || app.suited.big > 1.2 ? 1.2 : 0.8; },
+    colours: (time) => Skin.colours(app.look, time, app.count),
+  };
+
+  /* ---------- fonts travel inside the page ---------- */
+  for (const look of [own.look, ...Object.values(own.looks || {})]) {
+    for (const [name, font] of Object.entries(look?.fonts || {})) {
+      app.fonts[name] = font.files.filter((one) => one.copy).map((one) => [one.weight || "400", one.copy, one.range]);
+    }
+  }
+  const faces = Object.entries(app.fonts).flatMap(([name, files]) => files.map(([weight, file, range]) => new FontFace(name, `url(${file}) format("woff2")`, { weight, ...(range ? { unicodeRange: range } : {}) })));
+  faces.forEach((face) => document.fonts.add(face));
+
+  /* ---------- the look ---------- */
+  /** The colours and the lines of the frame. */
+  app.wear = () => {
+    const { state } = app;
+    app.suited = Skin.suit(app.raw, state.where);
+    const look = app.look = app.suited.look, c = app.colours(state.time), set = (name, value) => root.style.setProperty(`--${name}`, value);
+    for (const [name, value] of Object.entries(c)) set(name, value);
+    set("font", look.font.text); set("title", look.font.title); set("round", `${look.corner}px`); set("large", app.suited.big);
+    set("bar", c.ink); set("bar-words", c.page); set("bar-quiet", c.pale);
+    Object.assign(root.dataset, { time: state.time, edge: look.edge, bar: look.bar, where: state.where });
+    root.style.colorScheme = state.time === "night" ? "dark" : "light";
+    $("sign").replaceChildren(...Skin.sign(look, look.bar === "ink" ? { ink: "page", page: "ink" } : {}));
+    if (app.camera) app.camera.pace = look.pace;
+    const other = say(state.time === "night" ? "day" : "night");
+    $("light").querySelector("span").textContent = other; $("light").setAttribute("aria-label", other);
+    app.worn?.();
+  };
+  /** The same look on the drawing itself. */
+  app.dress = () => {
+    for (const svg of sheets) Skin.wear(svg, app.look, app.source, { unknown: say("unknown") });
+    stage.querySelector("#dot path")?.setAttribute("d", app.look.rider.path);
+    app.camera?.draw();
+  };
+  app.light = (time) => { app.state.time = time; app.wear(); };
+  on("light", "click", () => app.light(app.state.time === "night" ? "day" : "night"));
+
+  /* ---------- heads that stay in sight in the steps and the lanes ---------- */
+  function stickAll() {
+    for (const svg of sheets) {
+      const kind = svg.parentNode.dataset.view;
+      if (kind === "map") continue;
+      const heads = Skin.make("g", { class: "heads" }), row = Math.min(...[...svg.querySelectorAll(".row .press")].map((r) => frame(r).y));
+      const home = frame(svg.querySelector("rect.page")), above = (node) => Number(node.getAttribute("y")) < row;
+      if (kind === "steps") {
+        const parts = [...svg.querySelectorAll(".part")], at = frame(parts[0].querySelector(".box"));
+        const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title, .part") && above(t));
+        heads.append(Skin.make("rect", { class: "stuck", x: home.x, y: at.y - 14, width: home.w, height: at.h + 28, fill: "var(--page)", opacity: 0 }), ...words, ...parts);
+        heads.dataset.top = at.y - 14; heads.dataset.high = at.h + 28;
+      } else {
+        const high = row - 20, lanes = [...svg.querySelectorAll("rect.lane")];
+        const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title") && Number(t.getAttribute("y")) < high && Number(t.getAttribute("y")) > 0);
+        heads.append(Skin.make("rect", { class: "stuck", x: 0, y: -14, width: lanes.reduce((sum, r) => sum + frame(r).w, 0), height: 14, fill: "var(--page)", opacity: 0 }));
+        for (const lane of lanes) { const copy = lane.cloneNode(); copy.setAttribute("height", high); copy.setAttribute("class", "stuck"); heads.append(copy); }
+        heads.append(...words);
+        heads.dataset.top = 0; heads.dataset.high = high;
+      }
+      svg.append(heads);
+    }
+  }
+  function stick() {
+    const heads = app.view.querySelector(".heads");
+    if (!heads) return;
+    const down = Math.max(0, app.seen.y - Number(heads.dataset.top));
+    heads.setAttribute("transform", `translate(0 ${down})`);
+    heads.querySelector(".stuck").setAttribute("opacity", down ? 1 : 0);
+  }
+
+  /* ---------- the camera ---------- */
+  const join = (all) => {
+    const x = Math.min(...all.map((b) => b.x)), y = Math.min(...all.map((b) => b.y));
+    return { x, y, w: Math.max(...all.map((b) => b.x + b.w)) - x, h: Math.max(...all.map((b) => b.y + b.h)) - y };
+  };
+  const boxOf = (ids) => join(ids.map((id) => app.view.querySelector(`[data-part="${id}"] .box`)).filter(Boolean).map(frame));
+  const wayOf = (key) => {
+    const line = key && [...app.view.querySelectorAll(".link")].find((g) => g.dataset.link === key)?.querySelector(".line");
+    if (!line) return [];
+    const b = line.getBBox();
+    return [{ x: b.x, y: b.y, w: b.width, h: b.height }];
+  };
+  /** How much of the stage the cards cover. */
+  function covered() {
+    const bottom = app.view?.parentNode.dataset.view === "map" ? 60 : 0, low = $("panel").getBoundingClientRect();
+    if (body.classList.contains("open")) return narrow.matches ? { bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { right: 324, bottom };
+    if (narrow.matches) return { bottom: $("timing").open ? $("timing").querySelector(".menu").offsetHeight : bottom };
+    return { right: app.side, bottom };
+  }
+  const camera = app.camera = Camera.create(stage, {
+    inset: covered,
+    twice,
+    names: () => app.names,
+    changed(now) {
+      app.seen = now.seen;
+      $("much").textContent = `${Math.round(now.k * 100)}%`;
+      if (app.view) { stick(); small(); }
+    },
+  });
+  /** True when people see the whole drawing. */
+  app.whole = () => {
+    const { home } = camera, s = app.seen;
+    return s.x <= home.x + 30 && s.y <= home.y + 30 && s.x + s.w >= home.x + home.w - 30 && s.y + s.h >= home.y + home.h - 60;
+  };
+  /** Do something that changes the free room. Who saw everything before sees everything after. */
+  app.keeping = (action) => { const all = app.whole(); action(); openSigns(); if (all && !camera.taken) camera.fit(); };
+
+  /** Double-click: a part comes close, and the paper beside it shows everything again. */
+  function twice(target) {
+    const part = target.closest("[data-part]"), row = target.closest("[data-step]"), link = target.closest("[data-link]"), group = target.closest(".group");
+    const near = (box, most) => { camera.byHand(); camera.see(box, { lazy: false, least: 1.6, most, air: narrow.matches ? 8 : 40 }); };
+    const out = () => { camera.byHand(); camera.fit(); };
+    const now = camera.now, inside = (b) => now.x > b.x && now.x < b.x + b.w && now.y > b.y && now.y < b.y + b.h;
+    if (part) {
+      const box = frame(part.querySelector(".box"));
+      if (now.k > 1.55 && inside(box) && !camera.moving) return out();
+      app.drawing.choose(part.dataset.part);
+      if (app.drawing.about().view === "map") return near(box, 2.2);
+      const down = /,?\s*([\d.]+)\)/.exec(app.view.querySelector(".heads").getAttribute("transform") || "")?.[1];
+      return near({ ...box, y: box.y + (Number(down) || 0) }, 1.6);
+    }
+    if (link) {
+      app.drawing.choose(link.dataset.link);
+      const ends = link.dataset.link.split(" #")[0].split(" > ");
+      return near(join([boxOf(ends), ...wayOf(link.dataset.link)]), 1.6);
+    }
+    if (row) return near(frame(row.querySelector(".press")), 1.6);
+    // Everything is in sight already, so a group is the next thing to go to.
+    if (group && app.whole()) return near(frame(group.querySelector("rect")), 1.6);
+    out();
+  }
+
+  /* ---------- what the drawing asks from its frame ---------- */
+  /** What the running step wants to show.  */
+  app.goal = null;
+  const go = app.showStep = (more) => { if (!app.goal) return; const { box, how } = app.goal(narrow.matches); camera.see(box, { ...how, ...more }); };
+  const mayFollow = () => app.running && app.following && $("follow").checked;
+  const hooks = app.hooks = {
+    timed() {},
+    views(name) { for (const button of document.querySelectorAll("#views button")) button.setAttribute("aria-pressed", String(button.dataset.view === name)); },
+    picked() { runs.sync(); if (app.view) { signs(); openSigns(); } },
+    stopped() { app.running = false; app.following = true; $("again-follow").hidden = true; camera.fit(); },
+    seen(svg, name) {
+      app.view = svg;
+      const [, y, , h] = svg.dataset.full.split(" ").map(Number), all = join([...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press")].map(frame));
+      // The page has the title and the signs already, so the view leaves them out.
+      const bottom = name === "map" ? all.y + all.h + 20 : y + h - 20, top = name === "lanes" ? -14 : all.y - 20;
+      const home = { x: all.x - 28, y: top, w: all.w + 56, h: bottom - top };
+      $("signs").hidden = name !== "map" || !$("signs").querySelector("li");
+      openSigns();
+      camera.use(svg, home);
+      map(home);
+      camera.draw();
+      if (app.running) go();
+    },
+    pressed({ parts, link }) {
+      camera.see(join([boxOf(parts), ...wayOf(link)]), { least: 0.85, most: 1.25, air: narrow.matches ? 24 : 90 });
+    },
+    step({ parts, link }) {
+      app.goal = (tight) => ({ box: join([boxOf(parts), ...wayOf(link)]), how: { least: 0.85, most: 1.35, air: tight ? 18 : 70 } });
+      if (mayFollow()) go();
+    },
+    row(row, name, legs = []) {
+      app.goal = () => {
+        const press = frame(row.querySelector(".press")), heads = app.view.querySelector(".heads");
+        // The answer can go further back than the arrow of this row, so the view holds the whole way.
+        const ends = name === "steps" ? legs.flatMap((leg) => [leg.from, leg.to]).map((id) => app.view.querySelector(`[data-part="${id}"] .box`)).filter(Boolean).map(frame).map((b) => b.x + b.w / 2) : [];
+        const box = ends.length ? { x: Math.min(...ends) - 60, w: Math.max(...ends) - Math.min(...ends) + 120, y: press.y, h: press.h } : press;
+        return { box, how: { least: 0.72, most: 1.15, air: 30, sticky: Number(heads.dataset.high) } };
+      };
+      if (mayFollow()) go();
+    },
+    /** A step opened by hand keeps the zoom. The view only moves when the step is out of sight. */
+    peek() { const { k } = camera.now; go({ least: Math.min(k, 1) * 0.999, most: k, air: 12 }); },
+    began() { app.running = true; app.following = true; $("again-follow").hidden = true; app.drawing?.walk(); },
+    over() { app.running = false; $("again-follow").hidden = true; if (app.following && $("follow").checked) camera.fit(); },
+    hand() {
+      app.running = false;
+      stage.querySelector("#dot")?.remove();
+      stage.querySelectorAll(".now").forEach((node) => node.classList.remove("now"));
+      $("again-follow").hidden = true;
+    },
+    rider: () => app.look.rider,
+  };
+  stage.addEventListener("taken", () => { if (app.running && app.following) { app.following = false; $("again-follow").hidden = !$("follow").checked; } });
+  on("again-follow", "click", () => { app.following = true; $("again-follow").hidden = true; go(); });
+
+  /* ---------- the small map ---------- */
+  function map(home) {
+    const rect = (r, more) => { const b = frame(r); return Skin.make("rect", { x: b.x, y: b.y, width: b.w, height: b.h, ...more }); };
+    const groups = [...app.view.querySelectorAll(".group rect:first-child")].map((r) => rect(r, { fill: r.getAttribute("fill") }));
+    const parts = [...app.view.querySelectorAll(".part .box, .row > rect:first-child")].map((r) => rect(r, { fill: r.closest(".row") ? "var(--rim)" : "var(--quiet)", rx: 10 }));
+    $("small").setAttribute("viewBox", `${home.x} ${home.y} ${home.w} ${home.h}`);
+    $("small").style.aspectRatio = `${home.w} / ${home.h}`;
+    $("small").replaceChildren(...groups, ...parts, Skin.make("rect", { id: "here", fill: "var(--signal)", "fill-opacity": 0.14, stroke: "var(--signal)", "stroke-width": home.w / 70 }));
+  }
+  function small() {
+    const here = $("here"), { seen } = app;
+    if (!here || !camera.home) return;
+    for (const [name, value] of Object.entries({ x: seen.x, y: seen.y, width: seen.w, height: seen.h })) here.setAttribute(name, value);
+    $("small").classList.toggle("on", !app.whole());
+  }
+  const jump = (event) => {
+    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform($("small").getScreenCTM().inverse());
+    camera.center(at.x, at.y);
+  };
+  on("small", "pointerdown", (event) => { $("small").setPointerCapture(event.pointerId); jump(event); });
+  on("small", "pointermove", (event) => { if ($("small").hasPointerCapture(event.pointerId)) jump(event); });
+
+  /* ---------- the signs: a part of the frame, so they are always big enough to read ---------- */
+  function signs() {
+    const parts = Object.values(own.parts), links = Object.values(own.links || {}), all = Object.values(own.runs || {}), steps = all.flatMap((one) => one.steps);
+    const run = own.runs?.[app.drawing?.about().run] || all[0], marked = (end) => sheets[0].querySelector(`.fate.${end}`);
+    const line = (d, more) => Skin.make("path", { d, fill: "none", stroke: "var(--ink)", "stroke-width": 1.75, ...more }), solid = (d) => Skin.make("path", { d, fill: "var(--ink)" });
+    const list = [
+      [run, () => [line("M1 11h28", { stroke: "var(--signal)", "stroke-width": 3.5 })], run?.name || say("run")],
+      [links.some((one) => one.answer) || steps.some((one) => one.on.includes(" < ")), () => [line("M8 11h18", { "stroke-width": 2 }), solid("M39 11l-14-7.5v15zM1 11l8-4.6v9.2z")], say("s_two"), 40],
+      [links.some((one) => one.waits === false), () => [line("M1 11h28", { "stroke-dasharray": "5 4" })], say("s_wait")],
+      [parts.some((one) => one.outside), () => [line("M2 3h26v16h-26z", { "stroke-dasharray": "5 4" })], say("s_not")],
+      [marked("stops"), () => [Skin.make("circle", { cx: 15, cy: 11, r: 10.5, fill: "var(--signal)" }), Skin.make("rect", { x: 11, y: 7, width: 8, height: 8, fill: "var(--on)" })], say("s_stop")],
+      [marked("works-differently"), () => [Skin.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }), solid("M12 6.5l8 4.5-8 4.5z")], say("s_go")],
+      [marked("not-known"), () => [Skin.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--signal)", "stroke-width": 2 }), Skin.make("text", { x: 15, y: 15.8, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "var(--signal)" }, "?")], say("s_ask")],
+    ];
+    $("signs").querySelector("ul").replaceChildren(...list.filter(([there]) => there).map(([, draw, words, wide = 30]) => {
+      const li = document.createElement("li"), svg = Skin.make("svg", { viewBox: `0 0 ${wide} 22`, "aria-hidden": "true" });
+      svg.style.width = `${wide}px`;
+      svg.append(...draw()); li.append(svg, words);
+      return li;
+    }));
+  }
+  /** The signs stand in one row when there is room for it. Or else they wait behind a button. */
+  let inOneRow = false;
+  function openSigns() {
+    const box = $("signs");
+    box.classList.remove("tight"); box.open = true;
+    const free = stage.clientWidth - $("zoom").offsetWidth - 40 - (narrow.matches ? 0 : app.side);
+    inOneRow = stage.clientHeight > 560 && innerWidth > 900 && box.querySelector("ul").scrollWidth <= free;
+    box.classList.toggle("tight", !inOneRow); box.open = inOneRow;
+  }
+  new ResizeObserver(openSigns).observe(stage);
+  addEventListener("pointerdown", (event) => { const box = $("signs"); if (!inOneRow && box.open && !box.contains(event.target)) box.open = false; }, true);
+
+  /* ---------- buttons and keys ---------- */
+  const zoom = (times) => { camera.byHand(); camera.zoom(times); };
+  on("in", "click", () => zoom(1.4));
+  on("out", "click", () => zoom(1 / 1.4));
+  on("fit", "click", () => { camera.byHand(); camera.fit(); });
+  addEventListener("keydown", (event) => {
+    if (event.target.closest?.("input, select, textarea, dialog") || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") zoom(1.4);
+    else if (event.key === "-" || event.key === "−") zoom(1 / 1.4);
+    else if (event.key === "0") $("fit").click();
+    else if (event.target === stage && event.key.startsWith("Arrow")) {
+      const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key], now = camera.now;
+      camera.byHand(); camera.go({ x: now.x + (dx * 120) / now.k, y: now.y + (dy * 120) / now.k, k: now.k });
+    } else return;
+    event.preventDefault();
+  });
+  // A part that gets the keyboard comes into sight.
+  stage.addEventListener("focusin", (event) => {
+    const id = event.target.dataset?.part;
+    if (id && event.target.matches(":focus-visible")) camera.see(boxOf([id]), { least: 0.3, most: 1.2 });
+  });
+  // On paper people get the whole drawing, not the place where they were.
+  addEventListener("beforeprint", () => camera.fit(true));
+  document.querySelectorAll("#views button").forEach((button) => button.addEventListener("click", () => app.drawing.see(button.dataset.view)));
+  const runs = Controls.select($("runs"), say("what_run"));
+  Controls.number($("whole")).call(say("less"), say("more"), say("whole"));
+  Controls.search($("find"), {
+    label: say("parts"), none: () => say("no_part"), all: () => Object.entries(own.parts).map(([value, one]) => ({ value, name: one.name || (typeof one === "string" ? one : value), more: one.kind })),
+    choose(id) { app.drawing.see("map"); app.drawing.choose(id); camera.see(boxOf([id]), { least: 0.85, most: 1.25, air: 90 }); },
+  });
+
+  /* ---------- begin ---------- */
+  /** Start the drawing, or start it again. */
+  app.open = (source = app.source, old = null) => {
+    app.drawing?.end();
+    app.source = source; app.view = null; app.running = false; app.drawing = null;
+    $("again-follow").hidden = true; body.classList.remove("open");
+    signs();
+    app.drawing = Drawing.start(document, hooks, { source, say, first: old?.view });
+    if (old) app.drawing.back(old);
+    signs(); openSigns();
+  };
+  if (matchMedia("(prefers-color-scheme: dark)").matches) app.state.time = "night";
+  app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
+  Tips.start();
+  app.wear(); app.dress(); stickAll();
+  Export.start(app);
+  app.open();
+  if (!app.running) camera.fit(true);
+  // Words get their real width when the fonts are there.
+  const settle = () => { app.dress(); openSigns(); };
+  Promise.all(faces.map((face) => face.load())).then(settle, settle);
+  // Tests and curious people can ask the page.
+  self.sketchif = app;
+}

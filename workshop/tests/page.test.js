@@ -4,11 +4,30 @@
 
 const assert = require("node:assert");
 const { test } = require("node:test");
+const fs = require("node:fs");
 const path = require("node:path");
 
 const ASSETS = path.join(__dirname, "../../skills/sketchif/assets");
 const load = (name) => require(path.join(ASSETS, `${name}.js`));
-const Camera = load("camera");
+const say = load("words"), Camera = load("camera");
+const files = fs.readdirSync(ASSETS).filter((name) => name.endsWith(".js"));
+
+test("every word that the page asks for is there", () => {
+  const read = (name) => fs.readFileSync(path.join(ASSETS, name), "utf8"), words = read("words.js");
+  for (const name of files) {
+    for (const [, key] of read(name).matchAll(/\bsay\("(\w+)"/g)) assert.ok(words.includes(`    ${key}: `), `${name}: ${key}`);
+  }
+  const all = files.filter((name) => name !== "words.js").map(read).join("");
+  for (const [, key] of words.matchAll(/^    (\w+): "/gm)) assert.ok(all.includes(`"${key}"`) || /^d_/.test(key), `nobody says ${key}`);
+  assert.equal(say("step_n", { n: 2, x: "Pay." }), "Step 2: Pay.");
+});
+
+test("no control and no tooltip is left to the browser's own style", () => {
+  const page = fs.readFileSync(path.join(ASSETS, "../scripts/formats/page.py"), "utf8");
+  assert.doesNotMatch(page, /<datalist|\stitle="|type="(range|color|date|search)"/);
+  const styled = ["controls", "page"].map((name) => fs.readFileSync(path.join(ASSETS, `${name}.js`), "utf8")).join("");
+  for (const [, id] of page.matchAll(/<select id="(\w+)"/g)) assert.ok(styled.includes(`Controls.select($("${id}")`), id);
+});
 
 test("a flight ends where it should, and goes up on a long way", () => {
   const way = Camera.flight([0, 0, 400], [4000, 0, 400]);

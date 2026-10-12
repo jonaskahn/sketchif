@@ -113,6 +113,26 @@ class Command(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)), "Two pictures on one page need their own ids.")
         self.assertNotIn('id="views"', self.page_of({"parts": {"a": "A"}}))
 
+    def test_the_page_works_offline_and_alone(self):
+        page = self.page.read_text(encoding="utf-8")
+        self.assertIsNone(re.search(r"(src|href)=.?https?:|url\(.?https?:|@import", page))
+        ids = re.findall(r'<\w+[^>]* id="([^"]+)"', page)
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_people_can_choose_every_look_and_the_plain_one(self):
+        def looks(**data):
+            page = self.page_of({"parts": {"a": "A"}, **data})
+            found = re.search(r'id="looks">(.*?)</script>', page)[1]
+            return json.loads(found)
+
+        sea = {"name": "Sea", "font": "Georgia, serif"}
+        self.assertEqual([one["id"] for one in looks()["looks"]], ["#first"])
+        self.assertEqual(
+            [(one["id"], one["look"]["name"]) for one in looks(look=sea, looks={"b": {}})["looks"]],
+            [("#first", "Sea"), ("b", "Red and black"), ("#plain", "Red and black")],
+        )
+        self.assertEqual(looks(audience={"where": "wall"})["audience"]["where"], "wall")
+
     def page_of(self, data):
         small = self.folder / "small.json"
         small.write_text(json.dumps(data))

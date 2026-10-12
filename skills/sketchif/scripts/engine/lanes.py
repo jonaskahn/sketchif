@@ -57,7 +57,9 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     out = []
     for n, (name, lines) in enumerate(zip(names, heads, strict=True)):
         fill = ink["zone"] if n % 2 == 0 else ink["page"]
-        out.append(f'<rect x="{left[name]}" y="0" width="{LANE}" height="{bottom}" fill="{fill}"/>')
+        out.append(
+            f'<rect class="lane" x="{left[name]}" y="0" width="{LANE}" height="{bottom}" fill="{fill}"/>'
+        )
         out += [
             text(
                 left[name] + (LANE - BOX) / 2,

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""One HTML file: the finished drawing, its data and a small viewer. It works offline.
+"""One HTML file: the drawing in a frame, with its data, its looks and its viewer. It works offline.
 
-The page is also the source. `data_of` takes the JSON out again, so nobody keeps a second file.
+The frame is the same for every drawing, and a look only changes how it looks. The page is also
+the source. `data_of` takes the JSON out again, so nobody keeps a second file.
 """
 
 import json
@@ -10,8 +11,8 @@ import re
 from html import escape
 from pathlib import Path
 
-from engine.fonts import faces
 from engine.lanes import paint_lanes
+from engine.look import PLAIN, full_look, look_for_page
 from engine.paint import paint
 from engine.steps import paint_steps
 
@@ -20,39 +21,35 @@ from .mermaid import to_mermaid
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
-VIEWS = (("map", "Map"), ("steps", "Steps"), ("lanes", "Lanes"))
-PAINT = {"steps": paint_steps, "lanes": paint_lanes}
-SAVES = (
-    ("png", "PNG picture"),
-    ("svg", "SVG picture"),
-    ("drawio", "draw.io file"),
-    ("mmd", "Mermaid text"),
-    ("json", "The data"),
+SCRIPTS = (
+    "words",
+    "controls",
+    "skin",
+    "camera",
+    "tips",
+    "save",
+    "viewer",
+    "export",
+    "page",
 )
+PAINT = {"steps": paint_steps, "lanes": paint_lanes}
 
 
-def to_page(drawing, sheet, look):
-    """Write the page. The SVG inside it uses the page's colours, so day and night both work."""
-    names = {name: f"var(--{name})" for name in look["day"]}
-    # A pattern can't take its colour from the page, and the page has the fonts once for all.
-    plain = {**look, "paper": None, "fonts": {}}
-    svg = paint(drawing, sheet, plain, names)
-    saves = "".join(
-        f'<button type="button" data-save="{kind}">{text}</button>' for kind, text in SAVES
+def to_page(drawing, sheet):
+    """Write the page. The SVG inside it uses the page's colours, and the page puts the rest of
+    the look on it, because people can choose another one there."""
+    first = full_look({"icons": drawing.look.get("icons") or {}, "colour": "group"}, drawing.groups)
+    names = {name: f"var(--{name})" for name in first["day"]}
+    sheets = [f'<div data-view="map">{paint(drawing, sheet, first, names)}</div>']
+    sheets += [
+        f'<div data-view="{view}" data-run="{run.id}" hidden>'
+        f"{draw(drawing, run, first, names, f'{view}-{run.id}')}</div>"
+        for view, draw in PAINT.items()
+        for run in drawing.runs.values()
+    ]
+    scripts = "\n".join(
+        (ASSETS / f"{name}.js").read_text(encoding="utf-8").strip() for name in SCRIPTS
     )
-    sheets, views = [f'<div data-view="map">{svg}</div>'], ""
-    if drawing.runs:
-        sheets += [
-            _run_sheet(view, drawing, run, plain, names)
-            for view in PAINT
-            for run in drawing.runs.values()
-        ]
-        views = "".join(
-            f'<button type="button" data-view="{view}" aria-pressed="{str(view == "map").lower()}">{name}</button>'
-            for view, name in VIEWS
-        )
-        views = f'<div id="views" role="group" aria-label="View">{views}</div>'
-    question = f"<p>{escape(drawing.question)}</p>" if drawing.question else ""
     return f"""<!doctype html>
 <html lang="en" data-time="day">
 <head>
@@ -60,53 +57,124 @@ def to_page(drawing, sheet, look):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{escape(drawing.title)}</title>
 <style>
-{_colours(look)}
 {(ASSETS / "viewer.css").read_text(encoding="utf-8")}</style>
 </head>
 <body>
-<header>
-<div><h1>{escape(drawing.title)}</h1>{question}</div>
-<div class="tools">
-{views}
-<input id="find" type="search" list="names" placeholder="Find a part" aria-label="Find a part"><datalist id="names"></datalist>
-<button type="button" id="size" aria-pressed="false">Bigger</button>
-<button type="button" id="light">Night</button>
-<details><summary>Save</summary><div class="menu">{saves}</div></details>
-</div>
-</header>
-<main>
-<div id="stage">{"".join(sheets)}</div>
-<aside id="panel" aria-live="polite"><noscript>Turn on JavaScript to press the boxes.</noscript></aside>
-</main>
-<section id="run" aria-label="Run" hidden>
-<div class="line-one">
-<button type="button" id="play" class="main">Run</button>
-<button type="button" id="back" aria-label="Step back">Back</button>
-<button type="button" id="next" aria-label="Next step">Next</button>
-<select id="runs" aria-label="What to run"></select>
-<label>Whole run <input type="number" id="whole" min="1" max="3600" step="1"> seconds</label>
-<label>This step <input type="number" id="one" min="1" max="3600" step="0.5"> seconds</label>
-<label><input type="checkbox" id="again"> Repeat</label>
-</div>
-<p id="say" aria-live="polite"></p>
-<div id="strip"></div>
-<div class="line-three"><span id="real"></span><span id="longer"></span></div>
-</section>
+{_head(drawing)}
+{_stage("".join(sheets))}
+{RUN}
+<div id="tip" role="tooltip" hidden></div>
+{EXPORT}
+<noscript>Turn on JavaScript to press the boxes.</noscript>
 <script type="application/json" id="drawing">{_json(drawing.source)}</script>
-<script type="application/json" id="as-drawio">{_json(to_drawio(drawing, sheet, look))}</script>
+<script type="application/json" id="looks">{_json(_looks(drawing))}</script>
+<script type="application/json" id="as-drawio">{_json(_drawio(drawing, sheet))}</script>
 <script type="application/json" id="as-mmd">{_json(to_mermaid(drawing))}</script>
 <script>
-{(ASSETS / "viewer.js").read_text(encoding="utf-8")}</script>
+{scripts}
+</script>
 </body>
 </html>
 """
 
 
-def _run_sheet(view, drawing, run, look, names):
-    """One run in another view. The page shows it when people switch to that view."""
-    svg = PAINT[view](drawing, run, look, names, f"{view}-{run.id}")
-    wide = re.search(r'width="(\d+)"', svg)[1]
-    return f'<div data-view="{view}" data-run="{run.id}" style="--wide:{wide}px" hidden>{svg}</div>'
+def _looks(drawing):
+    """Every look that people can choose, the first one in front. The plain one is always there."""
+    looks = [
+        {"id": "#first", "look": look_for_page(drawing.look, drawing.groups)},
+        *(
+            {"id": id_, "look": look_for_page(look, drawing.groups)}
+            for id_, look in drawing.looks.items()
+        ),
+    ]
+    if looks[0]["look"]["name"] != PLAIN["name"]:
+        looks.append({"id": "#plain", "look": look_for_page({}, drawing.groups)})
+    file = re.sub(r"[^\w]+", "-", drawing.title.lower()).strip("-_") or "drawing"
+    return {"file": file, "audience": drawing.audience, "looks": looks}
+
+
+def _drawio(drawing, sheet):
+    """draw.io needs real colours. So each one gets a stand-in, and the page puts the colour of
+    the chosen look there."""
+    look = full_look({**drawing.look, "colour": "group"}, drawing.groups)
+    stand = {name: f"#0{n:02X}0{n:02X}" for n, name in enumerate(look["day"], 17)}
+    return {"text": to_drawio(drawing, sheet, {**look, "day": stand}), "stand": stand}
+
+
+def _head(drawing):
+    views = ""
+    if drawing.runs:
+        views = "".join(
+            f'<button type="button" data-view="{view.lower()}" aria-pressed="false">{view}</button>'
+            for view in ("Map", "Steps", "Lanes")
+        )
+        views = f'<div id="views" role="group" aria-label="View">{views}</div>'
+    question = f"<p data-clip>{escape(drawing.question)}</p>" if drawing.question else ""
+    return f"""<header id="head">
+<svg id="sign" viewBox="0 0 48 48" aria-hidden="true"></svg>
+<div class="name"><h1 data-clip>{escape(drawing.title)}</h1>{question}</div>
+{views}
+<div class="tools">
+<div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Find a part" aria-label="Find a part"></div>
+<button type="button" id="light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
+<button type="button" id="export" data-hint="Export" aria-label="Export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 12v8h14v-8"/></svg><span>Export</span></button>
+</div>
+</header>"""
+
+
+def _stage(sheets):
+    return f"""<main>
+<div id="stage" tabindex="0" aria-label="Drawing. Double-click a box to go close, and the empty paper to see everything. Plus, minus and 0 do it too.">{sheets}</div>
+<aside id="panel" aria-live="polite" aria-label="Facts"></aside>
+<svg id="small" aria-hidden="true"></svg>
+<details id="signs" open><summary>Signs</summary><ul></ul></details>
+<div id="zoom" role="group" aria-label="Zoom">
+<button type="button" id="out" aria-label="Zoom out" data-hint="Zoom out (−)">−</button>
+<output id="much" aria-label="Zoom">100%</output>
+<button type="button" id="in" aria-label="Zoom in" data-hint="Zoom in (+)">+</button>
+<button type="button" id="fit" data-hint="See everything (0)">Fit</button>
+</div>
+<button type="button" id="again-follow" hidden>Follow the run again</button>
+</main>"""
+
+
+RUN = """<section id="run" aria-label="Run" hidden>
+<div class="line-one">
+<button type="button" id="play" class="main">Run</button>
+<button type="button" id="stop" data-hint="Stop the run and show everything" aria-label="Stop the run and show everything" disabled><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5h9v9h-9z"/></svg><span>Stop</span></button>
+<button type="button" id="back" aria-label="Step back">Back</button>
+<button type="button" id="next" aria-label="Next step">Next</button>
+<span id="nth"></span>
+<div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
+<select id="runs"></select>
+<details id="timing"><summary>Timing</summary><div class="menu">
+<div><label for="whole">Whole run, in seconds</label><input type="number" id="whole" min="1" max="3600" step="1"></div>
+<label class="tick"><input type="checkbox" id="again"> Repeat</label>
+<label class="tick"><input type="checkbox" id="follow" checked> The view follows the run</label>
+<span id="longer"></span></div></details>
+</div>
+<p id="real" data-clip></p>
+</section>"""
+
+
+EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
+<form method="dialog"><h2 id="exporter-t">Export the drawing</h2><button class="x">Close</button></form>
+<div class="two">
+<figure><img id="look-first" alt="Preview of the picture"><figcaption id="look-size"></figcaption></figure>
+<div>
+<fieldset><legend>What</legend>
+<label class="tick"><input type="radio" name="what" value="all" checked> The whole drawing</label>
+<label class="tick"><input type="radio" name="what" value="screen"> What I see now</label></fieldset>
+<fieldset><legend>Colours</legend>
+<label class="tick"><input type="radio" name="when" value="day"> Day</label>
+<label class="tick"><input type="radio" name="when" value="night"> Night</label></fieldset>
+<h3>As a picture</h3>
+<div class="row"><button type="button" class="main" data-save="png">PNG</button><button type="button" data-save="svg">SVG</button></div>
+<h3>For another tool</h3>
+<div class="row"><button type="button" data-save="drawio">draw.io</button><button type="button" data-save="mmd">Mermaid</button><button type="button" data-save="json">The data</button><button type="button" data-save="look">This theme</button></div>
+<p id="saved" role="status"></p>
+</div></div>
+</dialog>"""
 
 
 def data_of(page):
@@ -118,13 +186,3 @@ def data_of(page):
 def _json(value):
     text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     return text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-
-
-def _colours(look):
-    def block(time):
-        return "".join(f"--{name}:{value};" for name, value in look[time].items())
-
-    return (
-        f"{faces(look)}:root{{{block('day')}--font:{look['font']['text']};--round:{look['corner']}px;color-scheme:light}}\n"
-        f":root[data-time=night]{{{block('night')}color-scheme:dark}}"
-    )

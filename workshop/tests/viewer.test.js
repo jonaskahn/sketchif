@@ -52,3 +52,17 @@ test("a chain follows the arrows one way", () => {
   assert.deepEqual([...viewer.chain(links, "queue", "out")].sort(), ["mail", "queue"]);
   assert.deepEqual([...viewer.chain(links, "db", "in")].sort(), ["api", "app", "db", "support"]);
 });
+
+test("the moving point goes in and brings the answer back", () => {
+  const { links, runs } = viewer.open(shop), run = runs.get("order");
+  const trip = viewer.journey(run, links, viewer.walk(run, new Set()));
+  const ways = trip.map((legs) => legs.map((leg) => `${leg.from}${leg.back ? " <" : " >"} ${leg.to}`));
+  assert.deepEqual(ways, [["app > api"], ["api > pay", "pay < api"], ["api > db", "db < api"], ["api > queue"], ["api < app"]]);
+  assert.equal(trip[3][0].gone, true, "nobody waits for the queue");
+});
+
+test("nothing moves in a step that is left out, or after the run stops", () => {
+  const { links, runs } = viewer.open(shop), run = runs.get("order");
+  assert.deepEqual(viewer.journey(run, links, viewer.walk(run, new Set(["queue"])))[3], []);
+  assert.deepEqual(viewer.journey(run, links, viewer.walk(run, new Set(["pay"]))).slice(1).flat(), []);
+});

@@ -8,7 +8,7 @@
   "use strict";
 
   const TIMES = { ms: 1, s: 1e3, min: 6e4, h: 36e5, day: 864e5, week: 6048e5, month: 2592e6 };
-  const SHORTEST = 2;
+  const SHORTEST = 2, SLOW = 0.4;
 
   const entry = (value) => (typeof value === "string" ? { name: value } : value || {});
 
@@ -54,7 +54,7 @@
       const broken = step.needs.filter((id) => off.has(id));
       if (!broken.length) continue;
       if (!index && off.has(step.needs[0]) && !(step.needs[0] in step.without)) {
-        return { result: "stops", skipped, end: index, say: "nothing begins it" };
+        return { result: "stops", skipped, end: index, say: null };
       }
       const [doer] = step.needs;
       if (off.has(doer) && leftOut.has(doer) && !(doer in step.without)) {
@@ -88,6 +88,41 @@
       step.seconds || SHORTEST + spare * (real ? (step.ms || 0) / real : reading[i] / words));
   }
 
+  /**
+   * The way of the moving thing, as legs for each step: in, and back with the answer.
+   * It remembers who still waits for an answer. Before the next step begins somewhere else, the
+   * open answers come back one after the other, the newest one first.
+   */
+  function journey(run, links, walked) {
+    const { steps } = run, out = steps.map(() => []), open = [];
+    const live = (n) => steps[n].link && !walked.skipped.has(n) && n !== walked.end && (walked.end === null || n < walked.end);
+    steps.forEach((step, i) => {
+      if (!live(i)) return;
+      const [from, to] = step.needs, link = links.get(step.link);
+      let next = i + 1;
+      while (next < steps.length && !live(next)) next += 1;
+      const start = next < steps.length ? steps[next].needs[0] : null;
+      let at = to;
+      if (step.back) {
+        out[i].push({ link: step.link, back: true, from, to });
+        while (open.length && open.pop().link !== step.link);
+      } else {
+        const told = steps.findIndex((one, n) => n > i && one.back && one.link === step.link) > 0;
+        out[i].push({ link: step.link, back: false, from, to });
+        if (link.waits === false) { if (start !== to) { out[i][0].gone = true; at = from; } }
+        else if (link.answer || told) open.push({ link: step.link, from, to, told });
+      }
+      while (open.length && at !== start) {
+        const top = open[open.length - 1];
+        if (top.told || top.to !== at) break;
+        open.pop();
+        out[i].push({ link: top.link, back: true, from: top.to, to: top.from });
+        at = top.from;
+      }
+    });
+    return out;
+  }
+
   /** Every part that can be reached by following the arrows one way. */
   function chain(links, id, way) {
     const found = new Set([id]), waiting = [id];
@@ -101,9 +136,11 @@
     return found;
   }
 
-  function start(page) {
-    const $ = (id) => page.getElementById(id);
-    const source = JSON.parse($("drawing").textContent);
+  /** Start one drawing. `hooks` are what the frame around it does, and `say` has its words.
+   *  `end` takes all listeners away, so that the drawing can start again with other times. */
+  function start(page, hooks, { source, say, first = "map" }) {
+    const $ = (id) => page.getElementById(id), life = new AbortController();
+    const on = (node, name, action) => node.addEventListener(name, action, { signal: life.signal });
     const { parts, links, runs } = open(source);
     const svg = page.querySelector("#stage svg");
     const sheets = [...page.querySelectorAll("#stage > [data-view]")];
@@ -116,7 +153,9 @@
     const small = root.matchMedia ? root.matchMedia("(max-width: 900px)") : { matches: false };
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
     const off = new Set();
-    let view = "map";
+    const id0 = runs.keys().next().value;
+    let view = first;
+    let trip = [], moves = {}, flowing = "", told1 = null, turnOf = 0;
     let chosen = null, run = null, clock = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
 
     const make = (tag, props = {}, ...children) => {
@@ -143,9 +182,9 @@
     /** Finding the words in a file is less than a proof, so the page never says "true". */
     function origin(from, text) {
       const line = source.checked?.[`${from}\n${text}`];
-      if (line === undefined) return `from ${from}`;
+      if (line === undefined) return say("from", { x: from });
       const file = from.replace(/:\d+(-\d+)?$/, "");
-      return line ? `found in ${file}, line ${line}` : `from ${from}, but not in these words`;
+      return line ? `found in ${file}, line ${line}` : say("from", { x: from });
     }
 
     function facts(table) {
@@ -156,7 +195,7 @@
         const known = text !== null && text !== undefined && text !== "";
         return [
           make("dt", { textContent: name }),
-          make("dd", { className: known ? "" : "unknown" }, known ? String(text) : "not known",
+          make("dd", { className: known ? "" : "unknown" }, known ? String(text) : say("unknown"),
             known && from ? make("small", { textContent: origin(String(from), String(text)) }) : null),
         ];
       }));
@@ -177,7 +216,7 @@
           press(parts.get(link[side]).name, () => choose(link[side])),
           link.name ? press(link.name, () => choose(link.key), { className: "words" }) : null))),
       ] : [];
-      return [...list("Goes to", out, "end"), ...list("Comes from", into, "start")];
+      return [...list(say("goes_to"), out, "end"), ...list(say("comes_from"), into, "start")];
     }
 
     function follow(way) {
@@ -193,24 +232,19 @@
         return panel();
       }
       halt();
+      hooks.hand();
       const link = links.get(id);
       const near = link ? [link] : [...links.values()].filter((l) => l.start === id || l.end === id);
       light(new Set([...(link ? [] : [id]), ...near.flatMap((l) => [l.start, l.end])]), new Set(near.map((l) => l.key)));
       if (!quietly) mark(id);
       panel();
-      uncover(link ? link.start : id);
+      if (view === "map") hooks.pressed(link ? { parts: [link.start, link.end], link: id } : { parts: [id] });
     }
 
     /** On a phone the facts slide up from below. Closing them also switches everything on again. */
     function close() {
       if (off.size && chosen === null) { off.clear(); refresh(); } else choose(null);
       page.body.classList.remove("open");
-    }
-
-    /** On a phone the facts cover the lower half, so the pressed part moves above them. */
-    function uncover(id) {
-      const at = shapes.get(id)?.getBoundingClientRect();
-      if (small.matches && at && view === "map") root.scrollBy?.({ top: at.top - root.innerHeight * 0.2, behavior: calm.matches ? "auto" : "smooth" });
     }
 
     function mark(id) {
@@ -221,54 +255,65 @@
     function panel() {
       const box = $("panel");
       page.body.classList.toggle("open", chosen !== null || off.size > 0);
-      box.replaceChildren(press("Close", close, { className: "close" }));
+      box.replaceChildren(press(say("close"), close, { className: "close" }));
       if (off.size) box.append(outage());
       const part = parts.get(chosen), link = links.get(chosen);
       if (part) {
         const isOff = off.has(part.id);
         box.append(make("section", {}, ...[
           make("h2", { textContent: part.name }),
-          part.kind || part.outside ? make("p", { className: "kind", textContent: [part.kind, part.outside && "outside our control"].filter(Boolean).join(", ") }) : null,
+          part.kind || part.outside ? make("p", { className: "kind", textContent: [part.kind, part.outside && say("outside")].filter(Boolean).join(", ") }) : null,
           facts(part.facts),
           iconNote(part),
           ...touching(part.id),
           make("div", { className: "row" },
-            press("Follow forwards", () => follow("out")), press("Follow back", () => follow("in"))),
-          runs.size ? press(isOff ? "Switch it on again" : "What if this stops?", () => toggle(part.id), { className: "main" }) : null,
+            press(say("fwd"), () => follow("out")), press(say("bwd"), () => follow("in"))),
+          runs.size ? press(say(isOff ? "on_again" : "what_if"), () => toggle(part.id), { className: "main" }) : null,
         ].filter(Boolean)));
       } else if (link) {
         box.append(make("section", {}, ...[
-          make("h2", { textContent: `${parts.get(link.start).name} to ${parts.get(link.end).name}` }),
-          link.name ? make("p", { className: "kind", textContent: link.name }) : null,
-          link.waits === false ? make("p", { textContent: "It sends this and doesn't wait for an answer." }) : null,
+          make("h2", { textContent: say("a_to_b", { a: parts.get(link.start).name, b: parts.get(link.end).name }) }),
+          link.name && !comes(link) ? make("p", { className: "kind", textContent: link.name }) : null,
+          comes(link) ? make("dl", { className: "both" }, sign("in"), make("dt", { textContent: say("asks") }), make("dd", { textContent: link.name || say("unknown") }),
+            sign("out"), make("dt", { textContent: say("answers") }), make("dd", { textContent: link.answer || say("answers_open") })) : null,
+          link.waits === false ? make("p", { textContent: say("no_wait") }) : null,
           facts(link.facts),
           make("div", { className: "row" }, press(parts.get(link.start).name, () => choose(link.start)),
             press(parts.get(link.end).name, () => choose(link.end))),
         ].filter(Boolean)));
       } else if (!off.size) {
-        box.append(make("section", {}, make("h2", { textContent: "Press a box or an arrow" }),
-          make("p", { textContent: runs.size
-            ? "You see its facts and its neighbours. Then ask: what if this stops?"
-            : "You see its facts and its neighbours." })));
+        box.append(make("section", {}, make("h2", { textContent: say("press_any") }),
+          make("p", { textContent: say("see_facts") })));
       }
     }
 
+    /** Something comes back on this link: the data names it, or a step walks back. */
+    const comes = (link) => Boolean(link.answer) || [...runs.values()].some((one) => one.steps.some((step) => step.back && step.link === link.key));
+    const sign = (way) => {
+      const node = page.createElementNS(svg.namespaceURI, "svg"), draw = (d, filled) => { const p = page.createElementNS(svg.namespaceURI, "path"); p.setAttribute("d", d); p.setAttribute("class", filled ? "full" : "open"); node.append(p); };
+      node.setAttribute("viewBox", "0 0 30 16"); node.setAttribute("aria-hidden", "true");
+      if (way === "in") { draw("M1 8h14"); draw("M29 8l-14-7.5v15z", true); } else { draw("M29 8H9"); draw("M1 8l8-4.6v9.2z", true); }
+      return node;
+    };
+
     function sentence(one, outcome) {
-      if (outcome.result === "works") return "Still works.";
-      if (outcome.result === "works differently") return `Works differently: ${[...outcome.skipped.values()].filter(Boolean).join("; ") || "a step is left out"}.`;
-      if (outcome.result === "stops") return `Stops at step ${outcome.end + 1}${outcome.say ? `: ${outcome.say}` : ""}.`;
-      return `Not known. Nobody said what step ${outcome.end + 1} does without ${parts.get(outcome.missing).name}.`;
+      if (outcome.result === "works") return say("works");
+      if (outcome.result === "works differently") return say("differs", { x: [...outcome.skipped.values()].filter(Boolean).join("; ") || say("left_out_step") });
+      if (outcome.result === "stops") return say("stops_at", { n: outcome.end + 1, x: why(outcome) });
+      return say("not_said", { n: outcome.end + 1, x: parts.get(outcome.missing).name });
     }
 
+    const why = (outcome) => (outcome.say === null ? `: ${say("nobody")}` : outcome.say ? `: ${outcome.say}` : "");
+
     function outage() {
-      const names = [...off].map((id) => parts.get(id).name).join(" and ");
-      return make("section", { className: "outage" }, make("h2", { textContent: `Without ${names}` }),
+      const names = [...off].map((id) => parts.get(id).name).join(say("and"));
+      return make("section", { className: "outage" }, make("h2", { textContent: say("without", { x: names }) }),
         make("ul", {}, ...[...runs.values()].map((one) => {
           const outcome = walk(one, off);
           return make("li", { className: outcome.result.replaceAll(" ", "-") },
             press(one.name, () => { pick(one.id); play(); }), make("span", { textContent: sentence(one, outcome) }));
         })),
-        press("Switch everything on", () => { off.clear(); refresh(); }));
+        press(say("all_on"), () => { off.clear(); refresh(); }));
     }
 
     function toggle(id) {
@@ -299,13 +344,13 @@
       };
       g.setAttribute("class", "badge");
       add("rect", { x: at("x") + at("width") - 42, y: at("y") - 10, width: 34, height: 20, rx: 10 });
-      add("text", { x: at("x") + at("width") - 25, y: at("y") + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 700 }, "off");
+      add("text", { x: at("x") + at("width") - 25, y: at("y") + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 700 }, say("off"));
       return g;
     }
 
     function name(id, g) {
       const part = parts.get(id);
-      g.setAttribute("aria-label", [part.name, part.kind, off.has(id) && "switched off"].filter(Boolean).join(", "));
+      g.setAttribute("aria-label", [part.name, part.kind, off.has(id) && say("is_off")].filter(Boolean).join(", "));
     }
 
     /* ---------- views ---------- */
@@ -319,9 +364,10 @@
       for (const sheet of sheets) {
         sheet.hidden = sheet.dataset.view !== view || Boolean(sheet.dataset.run) && sheet.dataset.run !== run?.id;
       }
-      page.querySelectorAll("#views button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+      hooks.views(view);
       $("dot")?.remove();
-      trace(false);
+      hooks.seen(shown(), view);
+      trace(true);
     }
 
     function trace(scroll) {
@@ -331,7 +377,7 @@
         row.classList.toggle("dead", dead);
         row.classList.toggle("skipped", walked.skipped.has(n));
         row.classList.toggle("broken", n === walked.end);
-        if (n === index && scroll) row.scrollIntoView?.({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+        if (n === index && scroll) hooks.row(row, view, trip[n]);
       }
     }
 
@@ -340,14 +386,16 @@
     function pick(id) {
       halt();
       run = runs.get(id);
-      svg.classList.toggle("other", id !== runs.keys().next().value);
+      svg.classList.toggle("other", id !== id0);
       walked = walk(run, off);
+      trip = journey(run, links, walked); moves = {};
       clock = 0; index = -1;
       $("runs").value = id;
+      hooks.picked();
       $("whole").value = run.seconds || "";
       $("again").checked = Boolean(run.repeat);
       retime();
-      strip();
+      numbers();
       see(view);
       show(-1);
     }
@@ -356,66 +404,82 @@
       seconds = share(run.steps, run.seconds);
       const used = seconds.reduce((sum, s) => sum + s, 0);
       $("whole").placeholder = used.toFixed(0);
-      $("longer").textContent = run.seconds && used > run.seconds + 0.05 ? `Your steps need ${used.toFixed(0)} seconds.` : "";
+      $("longer").textContent = run.seconds && used > run.seconds + 0.05 ? say("need", { n: used.toFixed(0) }) : "";
     }
 
     const lastStep = () => walked.end ?? run.steps.length - 1;
     const startOf = (i) => seconds.slice(0, i).reduce((sum, s) => sum + s, 0);
 
-    function strip() {
-      const slowest = Math.max(...run.steps.map((step) => step.ms || 0));
-      $("strip").replaceChildren(...run.steps.map((step, i) => {
-        const dead = i > lastStep(), skipped = walked.skipped.has(i);
-        const button = press("", () => { halt(); jump(i); }, { disabled: dead, title: step.say });
-        button.append(make("b", { textContent: i + 1 }), make("span", { textContent: step.ms ? sayTime(step.ms) : "not known" }));
-        button.style.flexGrow = seconds[i];
-        button.classList.toggle("slowest", run.steps.length > 1 && slowest > 0 && step.ms === slowest);
-        button.classList.toggle("skipped", skipped);
-        button.classList.toggle("broken", i === walked.end);
-        button.setAttribute("aria-label", `Step ${i + 1}: ${step.say}${skipped ? " Skipped." : ""}`);
-        return button;
-      }));
+    /** The numbers on the lines belong to the chosen run. A press on one opens its step. */
+    function numbers() {
+      svg.querySelectorAll(".own").forEach((node) => node.remove());
+      for (const g of lines.values()) g.classList.remove("mine");
+      if (id0 !== run.id) {
+        const places = new Map();
+        run.steps.forEach((step, i) => { if (step.link) places.set(step.link, [...(places.get(step.link) || []), i]); });
+        for (const [key, steps] of places) {
+          const label = words.get(key), box = label?.querySelector("rect"), path = lines.get(key)?.querySelector(".line"), half = path?.getPointAtLength(path.getTotalLength() / 2);
+          if (!box && !half) continue;
+          let y = box ? +box.getAttribute("y") + box.getAttribute("height") / 2 : half.y, wide = 22 * steps.length;
+          // The numbers of the first run have a place of their own next to the words, so these take it.
+          const old = [...(label?.querySelectorAll(":scope > .nums:not(.own) circle") || [])].at(-1), text = label?.querySelector(":scope > text");
+          let x = old && text ? +old.getAttribute("cx") + 11 - wide / 2 : box && text ? +box.getAttribute("x") - wide / 2 + 4 : box ? +box.getAttribute("x") + box.getAttribute("width") / 2 : half.x;
+          const tight = [...shapes.values()].some((g) => { const b = g.querySelector(".box").getBBox(); return x + wide / 2 > b.x && x - wide / 2 < b.x + b.width && y + 10 > b.y && y - 10 < b.y + b.height; });
+          if (tight && box) { x = +box.getAttribute("x") + box.getAttribute("width") / 2; y -= 21; }
+          const into = label || add(svg, "g", { class: "label own lit", "data-link": key }), group = add(into, "g", { class: "nums own" });
+          lines.get(key)?.classList.add("mine");
+          group.style.setProperty("--aside", `${(box ? +box.getAttribute("x") + box.getAttribute("width") / 2 : half.x) - x}px`); if (tight) group.style.setProperty("--down", "21px");
+          steps.forEach((i, n) => {
+            const g = add(group, "g", { class: "num" }), at = x + (n - (steps.length - 1) / 2) * 22;
+            add(g, "circle", { cx: at, cy: y, r: 10, fill: "var(--signal)" });
+            add(g, "text", { x: at, y: y + 4.3, "font-size": 12.48, "font-weight": 700, fill: "var(--on)", "text-anchor": "middle", "data-size": 12 }, i + 1);
+          });
+        }
+      }
+      for (const g of svg.querySelectorAll(".num")) {
+        const i = Number(g.textContent) - 1, own = g.closest(".own");
+        if (!run.steps[i] || (id0 !== run.id && !own)) continue;
+        g.setAttribute("role", "button"); g.setAttribute("aria-label", say("step_n", { n: i + 1, x: run.steps[i].say }));
+        g.onclick = (event) => { event.stopPropagation(); if (i > lastStep()) return; halt(); jump(i); glimpse(i); };
+      }
     }
 
     function show(i) {
       const step = run.steps[i];
-      index = i;
+      index = i; flowing = ""; tell(null);
       $("dot")?.remove();
-      trace(playing);
-      for (const table of [lines, words, shapes]) for (const g of table.values()) g.classList.remove("now", "been");
-      for (const [n, button] of [...$("strip").children].entries()) {
-        button.classList.toggle("now", n === i);
-        if (n === i) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
-      }
-      $("one").disabled = !step;
-      $("one").value = step?.seconds || "";
-      $("one").placeholder = step ? seconds[i].toFixed(1) : "";
+      trace(true);
+      for (const table of [lines, words, shapes]) for (const g of table.values()) g.classList.remove("now", "been", "back", "in");
+      $("stop").disabled = !step;
+      $("nth").textContent = step ? `${i + 1} / ${run.steps.length}` : "";
       if (!step) {
         light(null);
         $("say").textContent = run.name;
-        $("real").textContent = "Press Run to follow it. The numbers show how long each step really takes.";
+        $("real").textContent = say("hint");
         return;
       }
       const seen = new Set(), used = new Set();
       run.steps.slice(0, i + 1).forEach((old, n) => {
         if (walked.skipped.has(n)) return;
         old.needs.forEach((id) => seen.add(id));
-        if (old.link) { used.add(old.link); lines.get(old.link)?.classList.add(n === i ? "now" : "been"); }
+        if (old.link) { used.add(old.link); const g = lines.get(old.link); g?.classList.add(n === i ? "now" : "been"); }
         if (n === i) old.needs.forEach((id) => shapes.get(id)?.classList.add("now"));
       });
       step.needs.forEach((id) => seen.add(id));
       if (step.link) used.add(step.link);
+      if (view === "map") hooks.step({ parts: [...new Set([...step.needs, ...trip[i].flatMap((leg) => [leg.from, leg.to])])], link: step.link });
       light(seen, used);
+      ways(i, calm.matches || !trip[i].length ? null : 0);
       follows();
       $("say").textContent = told(step, i);
       $("real").textContent = pace(step, i);
     }
 
     function told(step, i) {
-      if (walked.skipped.has(i)) return `Left out: ${walked.skipped.get(i) || step.say}`;
+      if (walked.skipped.has(i)) return say("left_out", { x: walked.skipped.get(i) || step.say });
       if (i !== walked.end) return step.say;
-      if (walked.result === "stops") return `It stops here${walked.say ? `: ${walked.say}` : ""}.`;
-      return `Not known: what happens here without ${parts.get(walked.missing).name}? Ask its owner.`;
+      if (walked.result === "stops") return say("stops_here", { x: why(walked) });
+      return say("ask_owner", { x: parts.get(walked.missing).name });
     }
 
     function pace(step, i) {
@@ -423,31 +487,199 @@
       const past = run.steps.slice(0, i + 1).filter((_, n) => !walked.skipped.has(n));
       const sum = past.reduce((all, one) => all + (one.ms || 0), 0);
       const open = past.some((one) => one.ms === null);
-      const real = sum ? `Real time so far: ${open ? "at least " : ""}${sayTime(sum)}.` : "Real time: not known.";
+      const real = sum ? say(open ? "so_far_least" : "so_far", { x: sayTime(sum) }) : say("real_unknown");
       if (!step.ms || walked.skipped.has(i)) return real;
       const ratio = (seconds[i] * 1000) / step.ms;
-      const speed = ratio >= 1.05 ? `${round(ratio)} times slower` : ratio <= 0.95 ? `${round(1 / ratio)} times faster` : "at real speed";
-      return `${real} This step is shown ${speed}.`;
+      const speed = ratio >= 1.05 ? say("slower", { n: round(ratio) }) : ratio <= 0.95 ? say("faster", { n: round(1 / ratio) }) : say("same_speed");
+      return `${real} ${speed}`;
     }
 
-    const round = (n) => (n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString("en"));
+    const round = (n) => (n < 10 ? Number(n.toFixed(1)) : Math.round(n));
 
-    function move(i, part) {
-      const step = run.steps[i], here = shown();
-      const path = view === "map" ? step.link && lines.get(step.link)?.querySelector(".line")
-        : here.querySelector(`[data-step="${i}"] .line`);
-      if (calm.matches || !path?.getPointAtLength || i === walked.end || walked.skipped.has(i)) return;
+    /** What the moving thing does in one step: it comes from where it was, goes in, waits for
+     *  the answer, and brings it back. Its size on the screen never changes. Everything is worked out from the step alone, so it
+     *  looks the same after a jump, a pause or a change of the view. */
+    function motion(i) {
+      const key = `${run.id} ${view} ${i}`;
+      if (moves.key === key) return moves;
+      const here = shown(), column = (id) => { const b = here.querySelector(`[data-part="${id}"] .box`)?.getBBox(); return b && b.x + b.width / 2; };
+      const angle = (a, b) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      /** One leg as a path that can be asked for any point between 0 and 1. */
+      const road = (leg, row) => {
+        if (view === "map") {
+          const path = lines.get(leg.link)?.querySelector(".line");
+          if (!path) return null;
+          const long = path.getTotalLength(), at = (t) => path.getPointAtLength(long * (leg.back ? 1 - t : t));
+          return { long, at, turn: (t) => angle(at(Math.max(0, t - 0.02)), at(Math.min(1, t + 0.02))) };
+        }
+        const line = view === "steps" && here.querySelector(`[data-step="${row}"] .line`)?.getBBox();
+        const from = line && column(leg.from), to = line && column(leg.to);
+        if (!line || from === undefined || to === undefined) return null;
+        const y = line.y + line.height / 2, side = Math.sign(to - from), a = from + 12 * side, b = to - 12 * side;
+        return { long: Math.abs(b - a), at: (t) => ({ x: a + (b - a) * t, y }), turn: () => (side > 0 ? 0 : 180) };
+      };
+      const parts = [];
+      let end = null;
+      for (let n = i - 1; n >= 0 && !end; n -= 1) {
+        const leg = trip[n].at(-1), way = leg && road(leg, n);
+        if (way) end = leg.gone ? "gone" : { ...spot(way.at(1)), turn: way.turn(1) };
+      }
+      if (end === "gone") end = null;
+      for (const [n, leg] of trip[i].entries()) {
+        const way = road(leg, i);
+        if (!way) continue;
+        const first = { ...spot(way.at(0)), turn: way.turn(0) };
+        if (end) {
+          const far = Math.hypot(first.x - end.x, first.y - end.y), a = end;
+          if (far > 3) parts.push({ kind: "hop", long: Math.min(0.8, Math.max(0.3, far / 220)), a, b: first, n: Math.max(0, n - 1) });
+          else if (leg.back) parts.push({ kind: "wait", long: 0.4, a, b: first, n: Math.max(0, n - 1) });
+        }
+        parts.push({ kind: "go", long: Math.min(1.7, Math.max(0.7, way.long / 200)) * (leg.back ? 0.9 : 1), way, leg, n, appear: !end });
+        end = { ...spot(way.at(1)), turn: way.turn(1) };
+        if (leg.gone) { parts.push({ kind: "gone", long: 0.35, a: end, b: end, n }); end = null; }
+      }
+      moves = { key, parts, need: parts.reduce((sum, one) => sum + one.long, 0), end };
+      return moves;
+    }
+    const spot = ({ x, y }) => ({ x, y });
+    const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+
+    /** Where the moving thing is `t` seconds after the step began, or null when nothing moves. */
+    function where(i, t, total) {
+      if (i === walked.end || walked.skipped.has(i)) return null;
+      const { parts, need } = motion(i);
+      if (!parts.length) return null;
+      // Not enough time: everything goes faster. Time to spare: it waits where the work is done.
+      const room = total * 0.94, fast = Math.max(1, need / room), spare = Math.max(0, room - need);
+      const resting = parts.find((one) => one.kind === "wait");
+      let left = t * fast, now = parts[parts.length - 1], way = 1, worked = 0;
+      for (const one of parts) {
+        const long = one.long + (one === resting ? spare : 0);
+        if (left < long) {
+          now = one;
+          if (one === resting) { worked = Math.min(left, spare); way = Math.max(0, left - spare) / one.long; } else way = left / long;
+          break;
+        }
+        left -= long;
+      }
+      const s = ease(Math.min(1, way)), blend = (a, b) => a + (b - a) * s;
+      let at, turn, clear = 1, ring = null;
+      if (now.kind === "go") {
+        at = now.way.at(s); turn = now.way.turn(s);
+        if (now.appear) clear = Math.min(1, way * 6);
+      } else {
+        const { a, b } = now, round = ((b.turn - a.turn + 540) % 360) - 180;
+        at = { x: blend(a.x, b.x), y: blend(a.y, b.y) }; turn = a.turn + round * s;
+        // While the other side works, a ring goes out from it.
+        if (now.kind === "wait") ring = ((worked + way * now.long) / 0.8) % 1;
+        if (now.kind === "gone") clear = 1 - s;
+      }
+      return { at, turn, clear, ring, n: now.n, kind: now.kind, leg: now.leg };
+    }
+
+    /** Put the moving thing there. */
+    function move(i, t, total) {
+      const now = calm.matches ? null : where(i, t, total);
+      if (!now) return;
+      const { at, turn, clear, ring } = now;
       let dot = $("dot");
       if (!dot) {
-        dot = page.createElementNS(svg.namespaceURI, "circle");
+        dot = page.createElementNS(svg.namespaceURI, "g");
         dot.id = "dot";
-        dot.setAttribute("r", 7);
-        here.append(dot);
+        const same = add(dot, "g", { class: "same" });
+        add(same, "circle", { r: 10, opacity: 0 });
+        add(add(same, "g", {}), "path", { d: hooks.rider().path, transform: "translate(-12 -12)" });
+        shown().append(dot);
       }
-      const way = Math.min(1, part * 1.25), long = path.getTotalLength();
-      const point = path.getPointAtLength(long * (step.back && view === "map" ? 1 - way : way));
-      dot.setAttribute("cx", point.x);
-      dot.setAttribute("cy", point.y);
+      const [circle, rider] = dot.firstChild.children;
+      circle.setAttribute("opacity", ring === null ? 0 : (1 - ring).toFixed(2)); circle.setAttribute("r", (10 + 12 * (ring || 0)).toFixed(1));
+      rider.setAttribute("opacity", clear.toFixed(2)); rider.setAttribute("transform", `rotate(${hooks.rider().turn ? turn : 0})`);
+      dot.dataset.way = now.kind === "go" ? (now.leg.back ? "back" : "in") : now.kind;
+      dot.setAttribute("transform", `translate(${at.x} ${at.y})`);
+      if (now.leg) flow(i, now.leg);
+    }
+
+    /** The arrow shows the same as the moving thing: the way that is used now, and its words. */
+    function flow(i, leg) {
+      const mark = `${run.id} ${i} ${trip[i].indexOf(leg)}`;
+      if (flowing === mark) return;
+      flowing = mark;
+      for (const one of trip[i]) {
+        const g = lines.get(one.link), on = one.link === leg.link;
+        g?.classList.toggle("now", on); g?.classList.toggle("been", !on);
+        g?.classList.add("lit"); words.get(one.link)?.classList.add("lit");
+      }
+      ways(i, trip[i].indexOf(leg));
+      follows();
+      tell(leg.back ? leg.link : null);
+    }
+
+    /** Which heads an arrow shows during a run. The arrow in use shows only the way that is used
+     *  now. An arrow that still waits for its answer keeps the big head. When the answer is there,
+     *  both heads are back. `leg` is the leg that moves now, or null when the step is over. */
+    function ways(i, leg) {
+      const used = new Map();
+      trip.slice(0, i + 1).forEach((legs, n) => legs.forEach((one, k) => {
+        if (n < i || leg === null || k <= leg) used.set(one.link, one.back ? "both" : "in");
+      }));
+      const now = leg === null ? null : trip[i][leg];
+      for (const [key, g] of lines) {
+        const way = key === now?.link ? (now.back ? "back" : "in") : used.get(key);
+        g.classList.toggle("in", way === "in"); g.classList.toggle("back", way === "back");
+      }
+    }
+
+    /** While the answer comes back, the words on the arrow are the words of the answer. */
+    function tell(key) {
+      if (told1) { told1.text.textContent = told1.own; told1.text.removeAttribute("textLength"); told1.text.removeAttribute("lengthAdjust"); told1 = null; }
+      const answer = key && links.get(key).answer, g = answer && words.get(key), text = g?.querySelector(":scope > text");
+      if (!text) return;
+      const own = text.textContent, room = Number(g.querySelector("rect").getAttribute("width")) - 12 - 21 * g.querySelectorAll(".num").length;
+      text.textContent = answer;
+      const long = widthOf(text);
+      told1 = { text, own };
+      if (long > room) { if (room / long < 0.72) return tell(null); text.setAttribute("textLength", room); text.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    }
+
+    /** How wide the words are, also while the zoom hides them. */
+    const ruler = page.createElement("canvas").getContext("2d");
+    function widthOf(text) {
+      ruler.font = `${text.getAttribute("font-weight") || 400} ${text.getAttribute("font-size")}px ${root.getComputedStyle(text).fontFamily}`;
+      return ruler.measureText(text.textContent).width;
+    }
+
+    const add = (into, name, given, text) => {
+      const node = page.createElementNS(svg.namespaceURI, name);
+      for (const [key, value] of Object.entries(given)) node.setAttribute(key, value);
+      if (text !== undefined) node.textContent = text;
+      into.append(node);
+      return node;
+    };
+    /** After a change of the whole time: the same step, with everything that depends on it. */
+    function again() {
+      const here = index;
+      retime(); moves = {};
+      clock = here < 0 ? 0 : startOf(here);
+      show(here);
+    }
+
+    /** The step is over and nothing moves on: the arrows show both ways again. */
+    function rest(i) { tell(null); ways(i, null); follows(); }
+
+    /** A step that people open by hand moves once, so that they see both ways too. */
+    function glimpse(i) {
+      if (calm.matches || playing || !run || i < 0) return;
+      hooks.peek();
+      const mine = turnOf += 1, total = Math.min(seconds[i], motion(i).need / 0.94 + 0.2);
+      let from = 0;
+      const go = (now) => {
+        if (mine !== turnOf || playing || index !== i) return;
+        from ||= now;
+        const t = (now - from) / 1000;
+        move(i, Math.min(t, total), total);
+        if (t < total) root.requestAnimationFrame(go); else rest(i);
+      };
+      root.requestAnimationFrame(go);
     }
 
     function jump(i) {
@@ -463,13 +695,16 @@
       if (index < 0 || clock >= startOf(lastStep() + 1) - 0.01) { clock = 0; chosen = null; panel(); show(0); }
       playing = true;
       last = 0;
-      $("play").textContent = "Pause";
+      hooks.began();
+      $("play").textContent = say("pause");
       root.requestAnimationFrame(tick);
     }
 
     function halt() {
       playing = false;
-      if ($("play")) $("play").textContent = "Run";
+      turnOf += 1;
+      tell(null);
+      if ($("play")) $("play").textContent = say("run");
     }
 
     function tick(now) {
@@ -477,13 +712,13 @@
       if (last) clock += Math.min(0.25, (now - last) / 1000);
       last = now;
       if (clock >= startOf(lastStep() + 1)) {
-        if (!$("again").checked) return halt();
+        if (!$("again").checked) { halt(); rest(lastStep()); return hooks.over(); }
         clock = 0;
       }
       let i = 0;
       while (i < lastStep() && clock >= startOf(i + 1)) i += 1;
       if (i !== index) show(i);
-      move(i, (clock - startOf(i)) / seconds[i]);
+      move(i, clock - startOf(i), seconds[i]);
       root.requestAnimationFrame(tick);
     }
 
@@ -492,7 +727,17 @@
     function step(way) {
       if (!run) return;
       halt();
-      if (index + way < 0) { clock = 0; show(-1); } else jump(index + way);
+      if (index + way < 0) { clock = 0; show(-1); } else { jump(index + way); glimpse(index); }
+    }
+
+    /** Back to the start: nothing runs, no step is open, and people see everything again. */
+    function stop() {
+      if (!run) return;
+      halt();
+      clock = 0; chosen = null;
+      show(-1); panel();
+      hooks.stopped();
+      $("play").focus({ preventScroll: true });
     }
 
     function nearest(id, dx, dy) {
@@ -509,50 +754,12 @@
       return best;
     }
 
-    function save(kind) {
-      const file = (page.title || "drawing").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase();
-      const give = (blob, ending, about = "") => {
-        const link = make("a", { href: URL.createObjectURL(blob), download: `${file}${about}.${ending}` });
-        link.click();
-        root.setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-      };
-      if (kind === "drawio" || kind === "mmd") return give(new Blob([JSON.parse($(`as-${kind}`).textContent)]), kind);
-      if (kind === "json") return give(new Blob([JSON.stringify(source, null, 2)]), kind);
-      const about = view === "map" ? "" : `-${run.id}-${view}`;
-      const picture = new Blob([still()], { type: "image/svg+xml" });
-      if (kind === "svg") return give(picture, kind, about);
-      const image = new Image(), url = URL.createObjectURL(picture);
-      const draw = () => {
-        const paper = make("canvas", { width: image.width * 2, height: image.height * 2 });
-        paper.getContext("2d").drawImage(image, 0, 0, paper.width, paper.height);
-        paper.toBlob((blob) => give(blob, "png", about));
-        URL.revokeObjectURL(url);
-      };
-      // Safari says "loaded" before the icons inside the picture are there.
-      image.onload = () => (shown().querySelector("image") ? root.setTimeout(draw, 300) : draw());
-      image.src = url;
-    }
-
-    function still() {
-      const copy = shown().cloneNode(true), style = root.getComputedStyle(page.documentElement);
-      copy.removeAttribute("class");
-      const [, , wide, high] = copy.dataset.full.split(" ");
-      copy.setAttribute("viewBox", copy.dataset.full);
-      copy.setAttribute("width", wide);
-      copy.setAttribute("height", high);
-      copy.querySelector(".title").removeAttribute("display");
-      copy.querySelectorAll(".badge, #dot").forEach((node) => node.remove());
-      copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label"].forEach((a) => node.removeAttribute(a)));
-      const text = new XMLSerializer().serializeToString(copy);
-      return text.replace(/var\((--[\w-]+)\)/g, (_, key) => style.getPropertyValue(key).trim());
-    }
-
     for (const [id, g] of shapes) {
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
       name(id, g);
-      g.addEventListener("click", (event) => { event.stopPropagation(); choose(chosen === id ? null : id); });
-      g.addEventListener("keydown", (event) => {
+      on(g, "click", (event) => { event.stopPropagation(); choose(chosen === id ? null : id); });
+      on(g, "keydown", (event) => {
         const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key];
         if (event.key === "Enter" || event.key === " ") choose(chosen === id ? null : id);
         else if (way) { const next = nearest(id, ...way); if (next) shapes.get(next).focus(); }
@@ -562,66 +769,36 @@
       });
     }
     for (const table of [lines, words]) {
-      for (const [key, g] of table) g.addEventListener("click", (event) => { event.stopPropagation(); choose(chosen === key ? null : key); });
+      for (const [key, g] of table) on(g, "click", (event) => { event.stopPropagation(); choose(chosen === key ? null : key); });
     }
-    svg.addEventListener("click", () => choose(null));
-    for (const g of heads) g.addEventListener("click", () => choose(chosen === g.dataset.part ? null : g.dataset.part));
+    on(svg, "click", () => choose(null));
+    for (const g of heads) on(g, "click", () => choose(chosen === g.dataset.part ? null : g.dataset.part));
     for (const row of sheets.slice(1).flatMap((sheet) => [...sheet.querySelectorAll("[data-step]")])) {
-      row.addEventListener("click", () => { halt(); jump(Number(row.dataset.step)); });
+      on(row, "click", () => { halt(); jump(Number(row.dataset.step)); glimpse(index); });
     }
-    page.querySelectorAll("#views button").forEach((button) => button.addEventListener("click", () => see(button.dataset.view)));
-    page.addEventListener("keydown", (event) => {
+    on(page, "keydown", (event) => {
       if (event.key === "Escape") choose(null);
-      if (event.target.closest?.("input, select, button, summary")) return;
+      if (event.target.closest?.("input, select, textarea, button, summary, dialog")) return;
       if (event.key === "/") { event.preventDefault(); $("find").focus(); }
       if (event.key === " " && run) { event.preventDefault(); playing ? halt() : play(); }
     });
-    $("names").append(...[...parts.values()].map((part) => make("option", { value: part.name })));
-    $("find").addEventListener("input", () => {
-      const text = $("find").value.trim().toLowerCase();
-      const found = text && [...parts.values()].find((part) => part.name.toLowerCase() === text)
-        || text.length > 2 && [...parts.values()].filter((part) => `${part.name} ${part.kind || ""}`.toLowerCase().includes(text));
-      if (Array.isArray(found) ? found.length === 1 : found) {
-        const id = (Array.isArray(found) ? found[0] : found).id;
-        see("map");
-        choose(id);
-        shapes.get(id).scrollIntoView?.({ block: "center", inline: "center" });
-      }
-    });
-    $("size").addEventListener("click", () => {
-      const big = page.body.classList.toggle("big");
-      $("size").textContent = big ? "Fit" : "Bigger";
-      $("size").setAttribute("aria-pressed", String(big));
-    });
-    $("light").addEventListener("click", () => {
-      const night = page.documentElement.dataset.time !== "night";
-      page.documentElement.dataset.time = night ? "night" : "day";
-      $("light").textContent = night ? "Day" : "Night";
-    });
-    page.querySelectorAll("[data-save]").forEach((button) => button.addEventListener("click", () => {
-      save(button.dataset.save);
-      button.closest("details").open = false;
-    }));
-
     if (runs.size) {
       $("run").hidden = false;
-      $("runs").append(...[...runs.values()].map((one) => make("option", { value: one.id, textContent: one.name })));
-      $("runs").addEventListener("change", () => pick($("runs").value));
-      $("play").addEventListener("click", () => (playing ? halt() : play()));
-      $("back").addEventListener("click", () => step(-1));
-      $("next").addEventListener("click", () => step(1));
-      const time = (input, set) => input.addEventListener("change", () => {
+      $("runs").replaceChildren(...[...runs.values()].map((one) => make("option", { value: one.id, textContent: one.name })));
+      on($("runs"), "change", () => pick($("runs").value));
+      on($("play"), "click", () => (playing ? halt() : play()));
+      on($("stop"), "click", stop);
+      on($("back"), "click", () => step(-1));
+      on($("next"), "click", () => step(1));
+      const typed = (input, set) => on(input, "change", () => {
         const value = Number(input.value);
         set(input.value !== "" && value > 0 ? Math.min(value, 3600) : undefined);
-        const here = index;
-        retime(); strip();
-        clock = here < 0 ? 0 : startOf(here);
-        show(here);
+        again();
       });
-      time($("whole"), (value) => { run.seconds = value; });
-      time($("one"), (value) => { if (index >= 0) run.steps[index].seconds = value; });
+      typed($("whole"), (value) => { run.seconds = value; hooks.timed(run.id, "whole", { seconds: value }); });
       pick(([...runs.values()].find((one) => one.start === "auto") || runs.values().next().value).id);
     }
+    else { $("run").hidden = true; see(view); }
     let asked = "";
     try { asked = decodeURIComponent(root.location.hash.slice(1)); } catch { /* a broken link opens the whole drawing */ }
     if (parts.has(asked) || links.has(asked)) choose(asked, true);
@@ -629,9 +806,12 @@
       panel();
       if (run?.start === "auto" && !calm.matches) play();
     }
+    return { shown, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, end() { playing = false; life.abort(); $("dot")?.remove(); },
+      back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
+    };
   }
 
-  const api = { timeOf, sayTime, open, walk, share, chain };
+  const api = { timeOf, sayTime, open, walk, share, chain, journey };
   if (typeof module === "object" && module.exports) module.exports = api;
-  else start(root.document);
+  else root.Drawing = { start };
 })(typeof window === "object" ? window : globalThis);

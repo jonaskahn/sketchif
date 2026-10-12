@@ -57,7 +57,9 @@ def paint(drawing, sheet, look, colours=None):
         ),
         '</g><g class="links">',
         *(
-            draw_link(drawing.links[k], sheet.lines[k], pens[k], k in steps, k in back)
+            draw_link(
+                drawing.links[k], sheet.lines[k], pens[k], k in steps, k in back, bool(colours)
+            )
             for k in sorted(sheet.lines, key=lambda k: k in steps)
         ),
         *(_bridge(sheet, pens, steps, ground, *one) for one in crossings(sheet.lines)),
@@ -161,7 +163,7 @@ def _pen(look, ink, main):
     return ink["line"], max(1, look["line"] * 0.875), round(NORMAL * grow, 1)
 
 
-def draw_link(link, line, pen, main, back=False):
+def draw_link(link, line, pen, main, back=False, page=False):
     """An arrow. The big head is where something goes in. A small one of the same shape at the
     start says that an answer comes back."""
     colour, wide, far = pen
@@ -174,25 +176,36 @@ def draw_link(link, line, pen, main, back=False):
     neck = _toward(tip, last, far)
     path.append(f"L{neck[0]:g} {neck[1]:g}")
     dash = "" if link.waits else ' stroke-dasharray="7 5"'
-    heads = _head("head", tip, last, far, colour)
+    heads = _head("head", tip, last, far, colour, page)
     if back:
-        heads += _head("tail", line[0], line[1], far * SMALL, colour)
+        heads += _head("tail", line[0], line[1], far * SMALL, colour, page)
+    if back and page:
+        heads += _stub("out", line[0], start, pen) + _stub("into", tip, neck, pen)
     return (
         f'<g class="link{" main" if main else ""}" data-link="{escape(link.key)}"><path class="line" d="{"".join(path)}" '
         f'fill="none" stroke="{colour}" stroke-width="{wide:g}"{dash}/>{heads}</g>'
     )
 
 
-def _head(name, tip, before, far, colour):
+def _stub(name, one, two, pen):
+    """A piece of line under a head. A page shows it when it hides that head during a run."""
+    return (
+        f'<path class="stub {name}" d="M{one[0]:g} {one[1]:g}L{two[0]:g} {two[1]:g}" '
+        f'stroke="{pen[0]}" stroke-width="{pen[1]:g}" opacity="0"/>'
+    )
+
+
+def _head(name, tip, before, far, colour, page=False):
     """The head at `tip`, for a line that comes from `before`."""
     dx, dy = (
         (before[0] > tip[0]) - (before[0] < tip[0]),
         (before[1] > tip[1]) - (before[1] < tip[1]),
     )
     x, y, half = tip[0] + far * dx, tip[1] + far * dy, far * 0.57
+    spot = f' data-tip="{tip[0]} {tip[1]}"' if page else ""  # the page can make it bigger there
     return (
         f'<path class="{name}" d="M{tip[0]} {tip[1]}L{x + half * dy:g} {y + half * dx:g}'
-        f'L{x - half * dy:g} {y - half * dx:g}Z" fill="{colour}" stroke="{colour}" '
+        f'L{x - half * dy:g} {y - half * dx:g}Z"{spot} fill="{colour}" stroke="{colour}" '
         'stroke-width="1.5" stroke-linejoin="round"/>'
     )
 
