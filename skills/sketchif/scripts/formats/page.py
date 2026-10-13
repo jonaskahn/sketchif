@@ -28,6 +28,7 @@ SCRIPTS = (
     "camera",
     "tips",
     "save",
+    "film",
     "viewer",
     "timing",
     "card",
@@ -221,7 +222,7 @@ def _card(drawing):
 EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
 <form method="dialog"><h2 id="exporter-t">Export the drawing</h2><button class="x">Close</button></form>
 <div class="two">
-<figure><img id="look-first" alt="Preview of the picture"><figcaption id="look-size"></figcaption></figure>
+<figure><img id="look-first" alt="Preview of the picture"><canvas id="film-now" hidden></canvas><video id="film-done" muted loop playsinline hidden></video><div id="reel" hidden><i></i></div><figcaption id="look-size"></figcaption></figure>
 <div>
 <fieldset><legend>What</legend>
 <label class="tick"><input type="radio" name="what" value="all" checked> The whole drawing</label>
@@ -231,6 +232,13 @@ EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
 <label class="tick"><input type="radio" name="when" value="night"> Night</label></fieldset>
 <h3>As a picture</h3>
 <div class="row"><button type="button" class="main" data-save="png">PNG</button><button type="button" data-save="svg">SVG</button></div>
+<div id="as-video"><h3>As a video</h3>
+<div class="ticks" role="radiogroup" aria-label="Shape of the video">
+<label class="tick"><input type="radio" name="shape" value="wide" checked> Wide</label>
+<label class="tick"><input type="radio" name="shape" value="square"> Square</label>
+<label class="tick"><input type="radio" name="shape" value="tall"> Tall</label></div>
+<label class="tick"><input type="checkbox" id="film-follow" checked> The view follows the run</label>
+<div class="row"><button type="button" id="film">Make the video</button></div></div>
 <h3>For another tool</h3>
 <div class="row"><button type="button" data-save="drawio">draw.io</button><button type="button" data-save="mmd">Mermaid</button><button type="button" data-save="json">The data</button><button type="button" data-save="look">This theme</button></div>
 <p id="saved" role="status"></p>

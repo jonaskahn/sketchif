@@ -970,7 +970,9 @@
     if (run && hooks.changed()) { rowTimes(); }
     return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, end() { closePen(); playing = false; life.abort(); $("dot")?.remove(); },
       back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
-    };
+      /** For the film: `pose` puts the drawing in the state of one leg of a step. */
+      get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,
+      pose(i, n = 0) { if (i !== index) show(i); if (n === null) rest(i); else if (trip[i]?.[n]) flow(i, trip[i][n]); }, replay: () => { $("dot")?.remove(); } };
   }
 
   const api = { timeOf, sayTime, open, walk, share, chain, journey };

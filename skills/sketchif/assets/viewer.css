@@ -208,6 +208,11 @@ dialog::backdrop { background: #00000080; }
 dialog form { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; }
 .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 22px; }
 figure img { width: 100%; max-height: 420px; object-fit: contain; object-position: top; border: 1.5px solid var(--rim); border-radius: 4px; display: block; background: var(--zone); }
+figure :is(canvas, video) { width: 100%; max-height: 420px; object-fit: contain; object-position: top; display: block; border: 1.5px solid var(--rim); border-radius: 4px; background: var(--zone); }
+figure video { cursor: pointer; }
+#reel { height: 6px; margin-top: 10px; border-radius: 3px; background: var(--rim); overflow: hidden; }
+#reel i { display: block; height: 100%; width: 0; background: var(--signal); }
+.ticks { display: flex; flex-wrap: wrap; gap: 0 18px; }
 figcaption, #saved { font-size: 14px; color: var(--quiet); margin-top: 6px; }
 fieldset { border: 0; padding: 0; }
 fieldset + fieldset { margin-top: 14px; }

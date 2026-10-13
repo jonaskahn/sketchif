@@ -155,7 +155,7 @@
   }
 
   /* ---------- what the drawing asks from its frame ---------- */
-  /** What the running step wants to show.  */
+  /** What the running step wants to show. The page and the film both ask for it. */
   app.goal = null;
   const go = app.showStep = (more) => { if (!app.goal) return; const { box, how } = app.goal(narrow.matches); camera.see(box, { ...how, ...more }); };
   const mayFollow = () => app.running && app.following && $("follow").checked;

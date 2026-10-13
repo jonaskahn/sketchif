@@ -9,7 +9,7 @@ const path = require("node:path");
 
 const ASSETS = path.join(__dirname, "../../skills/sketchif/assets");
 const load = (name) => require(path.join(ASSETS, `${name}.js`));
-const say = load("words"), Camera = load("camera"), Timing = load("timing");
+const say = load("words"), Camera = load("camera"), Film = load("film"), Timing = load("timing");
 const files = fs.readdirSync(ASSETS).filter((name) => name.endsWith(".js"));
 
 test("every word that the page asks for is there", () => {
@@ -55,6 +55,15 @@ test("a long list begins at its top, in a size that people can read", () => {
 test("names stay from far, and facts come close up", () => {
   assert.deepEqual([0.2, 0.6, 1, 2].map((k) => Camera.level(k, "map", 0.8)), ["far", "mid", "", "near"]);
   assert.equal(Camera.level(0.2, "steps", 0.8), "");
+});
+
+test("a video file has its parts in order, and points at its pictures", async () => {
+  const chunks = [0, 1, 2].map((frame) => ({ data: new Uint8Array([1, 2, 3, frame]), key: frame === 0, frame }));
+  const bytes = Buffer.from(await Film.mp4({ chunks, w: 1920, h: 1080, about: [1, 100, 0, 40] }).arrayBuffer()), names = [];
+  for (let at = 0; at < bytes.length; at += bytes.readUInt32BE(at)) names.push(bytes.toString("latin1", at + 4, at + 8));
+  assert.deepEqual(names, ["ftyp", "moov", "mdat"]);
+  const start = bytes.readUInt32BE(bytes.indexOf("stco") + 12);
+  assert.deepEqual([...bytes.subarray(start, start + 4)], [1, 2, 3, 0]);
 });
 
 test("own times go on top of the data, and the data stays as it was", () => {
