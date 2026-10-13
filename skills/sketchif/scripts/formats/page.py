@@ -30,10 +30,24 @@ SCRIPTS = (
     "save",
     "viewer",
     "timing",
+    "card",
     "export",
     "page",
 )
 PAINT = {"steps": paint_steps, "lanes": paint_lanes}
+PLACES = {
+    "desk": "On their own screen",
+    "room": "Meeting room with a projector",
+    "call": "Shared in a video call",
+    "wall": "Big screen in a dark room",
+    "sun": "On a phone, outside",
+    "print": "On paper",
+}
+READERS = {
+    "makers": "People who build it",
+    "deciders": "People who decide",
+    "new": "People who are new to it",
+}
 
 
 def to_page(drawing, sheet):
@@ -65,6 +79,7 @@ def to_page(drawing, sheet):
 {_stage("".join(sheets))}
 {RUN}
 <div id="tip" role="tooltip" hidden></div>
+{_card(drawing)}
 {EXPORT}
 <noscript>Turn on JavaScript to press the boxes.</noscript>
 <script type="application/json" id="drawing">{_json(drawing.source)}</script>
@@ -118,6 +133,7 @@ def _head(drawing):
 <div class="tools">
 <div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Find a part" aria-label="Find a part"></div>
 <button type="button" id="light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
+<button type="button" id="theme" data-hint="Theme" aria-label="Theme" aria-expanded="false" aria-controls="card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12.5 12.5h8v8h-8z M16 4.5h4.5 M4 20.5l3.5-4.5"/></svg><span>Theme</span></button>
 <button type="button" id="export" data-hint="Export" aria-label="Export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 12v8h14v-8"/></svg><span>Export</span></button>
 </div>
 </header>"""
@@ -162,6 +178,44 @@ RUN = """<section id="run" aria-label="Run" hidden>
 </div>
 <p id="real" data-clip></p>
 </section>"""
+
+
+def _card(drawing):
+    def options(names, chosen):
+        return "".join(
+            f'<option value="{value}"{" selected" if value == chosen else ""}>{name}</option>'
+            for value, name in names.items()
+        )
+
+    return f"""<dialog id="card" class="side" aria-labelledby="card-t">
+<form method="dialog"><h2 id="card-t" tabindex="-1" autofocus>Theme</h2><button class="x">Close</button></form>
+<div class="pair">
+<div><label for="who">Who sees it?</label><select id="who">{options(READERS, drawing.audience["who"])}</select></div>
+<div><label for="where">Where do they see it?</label><select id="where">{options(PLACES, drawing.audience["where"])}</select></div>
+</div>
+<p id="place-why" class="soft"></p>
+<h3>Themes</h3>
+<div id="themes" role="group" aria-label="Theme"></div>
+<fieldset><legend>Light</legend>
+<label class="tick"><input type="radio" name="light" value="day"> Day</label>
+<label class="tick"><input type="radio" name="light" value="night"> Night</label></fieldset>
+<h3>Ask for a new one</h3>
+<label for="context" class="soft">What is it for? One sentence is enough. You get the words for your AI, and sketchif makes the theme.</label>
+<textarea id="context" rows="2" maxlength="400" placeholder="The help desk of a flower market. Sellers see it at 4 in the morning."></textarea>
+<div class="row"><button type="button" id="make">Write the request</button></div>
+<p id="made" role="status"></p>
+<div id="ask" hidden><p id="ask-text"></p><button type="button" id="ask-copy" class="main">Copy</button></div>
+<h3>What the page checks</h3>
+<ul id="checks"></ul>
+<button type="button" id="data-open">See its data</button>
+</dialog>
+<dialog id="look-data" class="side" aria-labelledby="look-data-t">
+<form method="dialog"><h2 id="look-data-t">This is the whole theme</h2><button class="x">Close</button></form>
+<label for="json" class="soft">Change something, for example corner or a colour, and watch the page. Export saves it.</label>
+<textarea id="json" spellcheck="false" rows="16"></textarea>
+<ul id="wrong" aria-live="polite"></ul>
+<div class="row"><button type="button" id="undo">Undo my changes</button></div>
+</dialog>"""
 
 
 EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">

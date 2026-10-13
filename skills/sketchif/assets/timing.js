@@ -30,6 +30,7 @@ const Timing = (() => {
     }
     for (const button of buttons) button.addEventListener("click", () => { kind = button.dataset.kind; show(); app.drawing.times(kind); });
     box.addEventListener("toggle", () => app.keeping(() => {
+      if (box.open) app.closeCard?.();
       app.side = box.open ? 292 : 0;
       show();
       app.drawing.times(hooks.timing());

@@ -311,7 +311,7 @@
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
   Tips.start();
   app.wear(); app.dress(); stickAll();
-  Timing.start(app); Export.start(app);
+  Card.start(app); Timing.start(app); Export.start(app);
   app.open();
   if (!app.running) camera.fit(true);
   // Words get their real width when the fonts are there.
