@@ -106,6 +106,7 @@
   };
   /** How much of the stage the cards cover. */
   function covered() {
+    if (body.classList.contains("present")) return {};
     const bottom = app.view?.parentNode.dataset.view === "map" ? 60 : 0, low = $("panel").getBoundingClientRect();
     if (body.classList.contains("open")) return narrow.matches ? { bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { right: 324, bottom };
     if (narrow.matches) return { bottom: $("timing").open ? $("timing").querySelector(".menu").offsetHeight : bottom };
@@ -276,7 +277,7 @@
     if (event.key === "+" || event.key === "=") zoom(1.4);
     else if (event.key === "-" || event.key === "−") zoom(1 / 1.4);
     else if (event.key === "0") $("fit").click();
-    else if (event.target === stage && event.key.startsWith("Arrow")) {
+    else if (event.target === stage && event.key.startsWith("Arrow") && !body.classList.contains("present")) {
       const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key], now = camera.now;
       camera.byHand(); camera.go({ x: now.x + (dx * 120) / now.k, y: now.y + (dy * 120) / now.k, k: now.k });
     } else return;
@@ -295,6 +296,25 @@
     label: say("parts"), none: () => say("no_part"), all: () => Object.entries(own.parts).map(([value, one]) => ({ value, name: one.name || (typeof one === "string" ? one : value), more: one.kind })),
     choose(id) { app.drawing.see("map"); app.drawing.choose(id); camera.see(boxOf([id]), { least: 0.85, most: 1.25, air: 90 }); },
   });
+
+  /* ---------- present ---------- */
+  async function present(yes) {
+    body.classList.toggle("present", yes);
+    $("leave").hidden = !yes;
+    if (yes) {
+      app.closeCard();
+      $("timing").open = false;
+      try { await root.requestFullscreen?.(); } catch { /* the frame around may refuse */ }
+      app.drawing.play();
+    } else {
+      if (document.fullscreenElement) document.exitFullscreen();
+      $("show").focus();
+    }
+  }
+  $("show")?.addEventListener("click", () => present(true));
+  on("leave", "click", () => present(false));
+  addEventListener("keydown", (event) => { if (event.key === "Escape" && body.classList.contains("present")) present(false); });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && body.classList.contains("present")) present(false); });
 
   /* ---------- begin ---------- */
   /** Start the drawing, or start it again with other times. */

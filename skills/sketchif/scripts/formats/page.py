@@ -134,10 +134,14 @@ def _head(drawing):
 <div class="tools">
 <div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Find a part" aria-label="Find a part"></div>
 <button type="button" id="light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
+{PRESENT if drawing.runs else ""}
 <button type="button" id="theme" data-hint="Theme" aria-label="Theme" aria-expanded="false" aria-controls="card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12.5 12.5h8v8h-8z M16 4.5h4.5 M4 20.5l3.5-4.5"/></svg><span>Theme</span></button>
 <button type="button" id="export" data-hint="Export" aria-label="Export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 12v8h14v-8"/></svg><span>Export</span></button>
 </div>
 </header>"""
+
+
+PRESENT = """<button type="button" id="show" data-hint="Present" aria-label="Present"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM12 17v4M8 21h8M10.5 8.5v5l4-2.5z"/></svg><span>Present</span></button>"""
 
 
 def _stage(sheets):
@@ -176,6 +180,7 @@ RUN = """<section id="run" aria-label="Run" hidden>
 <label class="tick"><input type="checkbox" id="follow" checked> The view follows the run</label>
 <span id="longer"></span>
 <button type="button" id="put-back" hidden>Put all times back</button></div></details>
+<button type="button" id="leave" hidden>Leave</button>
 </div>
 <p id="real" data-clip></p>
 </section>"""

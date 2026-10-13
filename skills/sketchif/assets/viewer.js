@@ -939,6 +939,8 @@
       if (event.target.closest?.("input, select, textarea, button, summary, dialog")) return;
       if (event.key === "/") { event.preventDefault(); $("find").focus(); }
       if (event.key === " " && run) { event.preventDefault(); playing ? halt() : play(); }
+      if (page.body.classList.contains("present") && event.key === "ArrowRight") step(1);
+      if (page.body.classList.contains("present") && event.key === "ArrowLeft") step(-1);
     });
     if (runs.size) {
       $("run").hidden = false;

@@ -133,6 +133,11 @@ class Command(unittest.TestCase):
         )
         self.assertEqual(looks(audience={"where": "wall"})["audience"]["where"], "wall")
 
+    def test_a_drawing_without_a_run_has_nothing_to_present(self):
+        page = self.page_of({"parts": {"a": "A"}})
+        self.assertNotIn('id="show"', page)
+        self.assertIn('id="export"', page)
+
     def page_of(self, data):
         small = self.folder / "small.json"
         small.write_text(json.dumps(data))
