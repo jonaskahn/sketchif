@@ -47,8 +47,8 @@ The lines below are examples. Your own words work too.
 draw what docker-compose.yml describes
 ```
 
-You get one HTML file. It works offline, by day and by night, with a mouse or a keyboard. Press a box or
-an arrow for its facts, and see where each fact comes from.
+You get one HTML file. It works offline, by day and by night, with a mouse, a finger or a keyboard. Press
+a box or an arrow for its facts, and see where each fact comes from. Double-click a box to go close.
 
 ### Ask what still works
 
@@ -84,6 +84,24 @@ Lanes show who does what.
   <img src="docs/diagrams/shop-steps.svg" alt="A customer orders, in five steps: each row has the sentence, the real time, the arrow between two parts, and what happens without the part that it reaches." width="820" />
 </p>
 
+Press **Timing** to see every time on its line, and change it there.
+
+### Give it a theme
+
+```text
+make a theme for a flower market, people see it on a big screen at 4 in the morning
+```
+
+The agent takes the theme from real things of that business. The script checks the contrast, also for
+colour-blind people, and fits the colours to the place: a projector, a phone in the sun, a printer.
+Readers can change it with the **Theme** button. A theme can carry an open font inside the page. An
+example is [a new teammate](examples/new-teammate.html), made from sticky notes and a door key.
+
+### Show it to others
+
+**Present** runs it on the full screen. **Export** gives a picture or a video of the run, wide, square
+or tall, in the theme that you see. All of it happens in the browser, and nothing is sent anywhere.
+
 ### Change a small thing
 
 ```text
@@ -107,7 +125,7 @@ Both versions are on one picture. New, gone and changed parts are red. Under it 
 give me this for draw.io, and a narrow picture for my phone
 ```
 
-SVG, PNG, draw.io, Mermaid and JSON come from the same data.
+SVG, PNG, video, draw.io, Mermaid and JSON come from the same data.
 
 ### See the products that you use
 

@@ -35,7 +35,25 @@ make package    # one ZIP, unpacked and tried in an empty place
 `steps.py` and `lanes.py` draw one run. They need no search, because every step has its own row.
 `compare.py` finds the differences between two versions, and `redline.py` draws them.
 
+`look.py` checks a look, `colour.py` measures it, `taste.py` warns, and `dress.py` puts it on a file.
+`fonts.py` carries open fonts.
+
 A box with a saved place is never moved, so none of this happens in an update.
+
+## How the page works
+
+| File in `assets/` | What it does |
+| --- | --- |
+| `viewer.js` | The drawing: facts, runs, "what if this stops?", and the times on the lines |
+| `page.js` | The frame around it. It joins everything below |
+| `camera.js` | Zoom, move, and fly to a part |
+| `skin.js` | Puts a look on a finished drawing, and fits it to a place. No box ever moves |
+| `card.js`, `timing.js`, `export.js` | The Theme card, the Timing menu and the Export card |
+| `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
+| `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |
+| `words.js` | The words that change while people use the page |
+
+`skin.js` and `look.py` know the same rules. `skin.test.js` asks both and compares the answers.
 
 ## A few rules
 
