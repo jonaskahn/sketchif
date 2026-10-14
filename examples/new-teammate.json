@@ -3,6 +3,18 @@
   "title": "A new teammate starts",
   "question": "Who can hold up the first day?",
   "times": "made up",
+  "look": {
+    "name": "Sticky notes",
+    "from": ["sticky note on a new desk", "door key", "badge on a blue ribbon"],
+    "day": { "page": "#FBF2C8", "zone": "#F2E08F", "box": "#FFFDF2", "ink": "#29281B", "quiet": "#55523A", "line": "#77724F", "rim": "#A9A06A", "signal": "#0B57A4" },
+    "night": { "page": "#1D1C12", "zone": "#2C2A1A", "box": "#38351F", "ink": "#FBF3CF", "quiet": "#CFC79C", "line": "#A39C74", "rim": "#6F6A48", "signal": "#8FC7FF" },
+    "font": { "title": "'Trebuchet MS', 'Segoe UI', sans-serif", "text": "Verdana, 'DejaVu Sans', sans-serif" },
+    "corner": 2,
+    "line": 2,
+    "edge": "block",
+    "sign": [["signal", "M21 2h6v11h-6z"], ["ink", "M9 13h30v31h-30z"], ["page", "M24 18a5 5 0 1 1 0 10a5 5 0 1 1 0-10z"], ["page", "M15 40c0-6 4-10 9-10s9 4 9 10z"]],
+    "rider": { "path": "M7 6a6 6 0 1 0 5.7 8H15v3h3v-3h3v-4h-8.3A6 6 0 0 0 7 6zM7 10a2 2 0 1 1 0 4a2 2 0 1 1 0-4z", "turn": true }
+  },
   "groups": { "company": "Our company" },
   "parts": {
     "lead": { "name": "Team lead", "kind": "person", "is": "person", "in": "company" },
