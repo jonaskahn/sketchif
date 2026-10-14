@@ -130,6 +130,18 @@
         "Says that README.md names the Money team and not the Shop team",
         "Changes nothing before the user asks"
       ]
+    },
+    {
+      "id": "theme-from-context",
+      "prompt": "Make shop.html look right for a flower market. The sellers see it on a big screen in the dark hall at 4 in the morning.",
+      "fixture": "examples/shop.html",
+      "assertions": [
+        "Reads references/look.md, and shows no list of ready themes",
+        "\"from\" names at least two real things of a flower market",
+        "Writes \"audience\" with \"wall\" as the place",
+        "Runs sketchif.py change once, and every box keeps its place",
+        "Uses no font file without an open licence"
+      ]
     }
   ]
 }

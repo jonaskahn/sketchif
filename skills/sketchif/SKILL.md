@@ -1,6 +1,6 @@
 ---
 name: sketchif
-description: Draws, updates and questions diagrams of systems and the work around them. From one small data file it makes an offline page that people can press and run, plus SVG, PNG, draw.io and Mermaid. Use when someone wants to see what connects to what, follow what happens step by step, see who does what, compare two versions, or ask what still works when a part stops ("draw our checkout", "what if the queue is down?", "add a cache to this diagram"). Do NOT use for charts from numbers, app screens, logos or decoration.
+description: Draws, updates and questions diagrams of systems and the work around them. From one small data file it makes an offline page that people can press and run, plus SVG, PNG, a video of a run, draw.io and Mermaid. Use when someone wants to see what connects to what, follow what happens step by step, see who does what, compare two versions, or ask what still works when a part stops ("draw our checkout", "what if the queue is down?", "add a cache to this diagram"). Do NOT use for charts from numbers, app screens, logos or decoration.
 ---
 
 # sketchif
@@ -28,15 +28,18 @@ or positions by hand, and never read a finished page back.
 1. Collect the parts, links and facts as `references/ask.md` says.
 2. Write the data as `references/data.md` says.
 3. Known products, like a framework or a database: give them icons as
-   `references/icons.md` says. Look: read `references/look.md` only when the project has its
-   own style, or the user asks for one.
-4. `S make drawing.json -o drawing.html`
-5. A line starts with `Fix:`: change the data and run it again. "Look again" is a fact that
+   `references/icons.md` says.
+4. Look: read `references/look.md` and make one from this context. Skip it only when the context
+   says nothing, or when the user wants a quick draft. The plain look is red and black.
+5. `S make drawing.json -o drawing.html`
+6. A line starts with `Fix:`: change the data and run it again. "Look again" is a fact that
    its file doesn't say in these words: use the file's words, or name the right source.
    "Not known" and "Nobody said" lines aren't errors. Tell the user about them.
-6. You can see pictures: export the SVG, look at it once, and fix what's hard to read.
-7. Give the page. Say in one line what isn't known, and offer the other formats once. A PNG
-   comes from the page's own button, and a picture for a phone from `export FILE svg --tall`.
+   A line with the name of your look is a warning: change the look, or know why not.
+7. You can see pictures: export the SVG, look at it once, and fix what's hard to read.
+8. Give the page. Say in one line what isn't known, and offer the other formats once. A PNG and
+   a video of the run come from the page's Export button, and a picture for a phone from
+   `export FILE svg --tall`.
 
 The page shows each run on the map, as steps and in lanes. A sequence diagram or "who does
 what" is a good run and `S export FILE svg --view steps` or `--view lanes`.
@@ -75,5 +78,5 @@ what" is a good run and `S export FILE svg --view steps` or `--view lanes`.
 | A new drawing: what to ask, and where facts come from | references/ask.md |
 | The shape of the data, with an example | references/data.md |
 | A part is a known product: its icon, or its letters | references/icons.md |
-| The user's own style | references/look.md |
+| The theme: from the context, or the user's own style | references/look.md |
 | A command that you don't know | `S --help` |

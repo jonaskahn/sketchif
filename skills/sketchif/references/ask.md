@@ -8,6 +8,9 @@
 - **What does it do?** One to three runs, from start to end, in the user's own words.
 - **What if a part stops?** For each step, what happens without each part it needs?
 
+- **Who will see it, and where?** On their own screen, in a meeting room, in a call, outside, on
+  paper. Write it as `audience`. People at their own desk need no question.
+
 Read the user's files first. Ask only what they don't answer: one message, three
 questions at most, each with the answer that you'd pick. All clear? Ask nothing.
 
@@ -33,6 +36,8 @@ access". Not "service A calls service B".
 - Start with the person or event that begins it, and end with what they get.
 - `takes` is the real time. Take it from logs, a plan or the user. Leave it out if
   nobody knows. Hours and days are fine: an approval can take "2 days".
+- `times` on top says where these times come from. Made-up ones are `"made up"`.
+- Something comes back? Give the link its `answer`, or let a step walk back with `"a < b"`.
 - `without` says what happens when a part is off. Only write what someone told you or
   what the code shows, like a retry or a missing `catch`. An empty answer is useful, because
   the page shows it as an open question for the owner.
