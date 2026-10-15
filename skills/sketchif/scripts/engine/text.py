@@ -22,7 +22,10 @@ WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
 
 def width(text, size):
     """The width of one line in pixels, for common sans-serif fonts in semibold."""
-    return sum(_em(char) for char in unicodedata.normalize("NFD", text)) * size
+    ems = sum(_em(char) for char in unicodedata.normalize("NFD", text))
+    return (
+        round(ems, 2) * size
+    )  # since Python 3.12 `sum` adds in another way, and nobody should see it
 
 
 def wrap(text, size, limit):

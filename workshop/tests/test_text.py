@@ -12,6 +12,10 @@ class Text(unittest.TestCase):
     def test_japanese_is_wide(self):
         self.assertGreater(width("注文", 14), 28)
 
+    def test_every_python_finds_the_same_width(self):
+        for text in ("Support site", "Payment service for very large customers", "staff directory"):
+            self.assertEqual(width(text, 1), round(width(text, 1), 2))
+
     def test_every_line_fits(self):
         for text in (
             "Payment service for very large customers",
