@@ -9,7 +9,7 @@ from itertools import pairwise
 
 from .measure import length
 from .place import GROUP_PAD, NUMBER, UNIT, Box, label_width, title_width
-from .runs import numbers
+from .runs import answers, numbers
 
 TALL, TIP, CORNER = 20, 16, 8
 LETTER = 24
@@ -27,7 +27,7 @@ def put_labels(drawing, boxes, borders, lines, short=()):
     solid += [_tip(line) for line in lines.values()]
     pieces = {key: [_strip(a, b) for a, b in pairwise(line)] for key, line in lines.items()}
     rims = [strip for b in borders.values() for strip in _rim(b)]
-    free, steps = {}, numbers(drawing)
+    free, steps, back = {}, numbers(drawing), answers(drawing)
     for key, line in lines.items():
         count = len(steps.get(key, ()))
         wide = (
@@ -35,7 +35,8 @@ def put_labels(drawing, boxes, borders, lines, short=()):
         )
         if wide:
             others = [strip for owner in pieces if owner != key for strip in pieces[owner]]
-            free[key] = _free(line, wide, solid + others, rims)
+            small = [_tip(line[::-1])] if key in back else []
+            free[key] = _free(line, wide, solid + others, rims, small)
     order, best = sorted(free, key=lambda key: len(free[key])), {}
     for _ in range(6):
         spots = {}
@@ -78,8 +79,9 @@ def _tip(line):
     )
 
 
-def _free(line, wide, taken, rims):
-    """The free spots on one line. The best is flat, near the middle and on no group border."""
+def _free(line, wide, taken, rims, small=()):
+    """The free spots on one line. The best is flat, near the middle, on no group border, and never
+    on the `small` head of an answer when there is another one."""
     whole, walked, found = length(line), 0, []
     for a, b in pairwise(line):
         long = abs(a[0] - b[0]) + abs(a[1] - b[1])
@@ -97,6 +99,7 @@ def _free(line, wide, taken, rims):
             spot = Box(int(x - wide / 2), int(y - TALL / 2), wide, TALL)
             if not any(spot.hits(box) for box in near):
                 off = abs(walked + step - whole / 2) / whole + (0 if flat else 0.25)
-                found.append((any(spot.hits(box) for box in borders), off, x, y, spot))
+                hides = any(spot.hits(box) for box in small)
+                found.append((hides, any(spot.hits(box) for box in borders), off, x, y, spot))
         walked += long
-    return [spot for *_, spot in sorted(found, key=lambda one: one[:4])]
+    return [spot for *_, spot in sorted(found, key=lambda one: one[:5])]

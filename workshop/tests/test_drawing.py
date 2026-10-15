@@ -14,8 +14,8 @@ from engine.look import PLAIN, full_look, letters_of, look_problems, looks_probl
 from engine.measure import crossings
 from engine.model import build
 from engine.paint import paint
-from engine.place import UNIT
-from engine.runs import main_run, numbers, starter, walk
+from engine.place import UNIT, Box
+from engine.runs import answers, main_run, numbers, starter, walk
 from engine.taste import habits, look_notes
 from tests.support import drawing, example, random_system
 
@@ -437,6 +437,15 @@ class Look(unittest.TestCase):
                     if float(base) > float(tip) and float(tip) >= box.bottom:
                         seen.append((ends[name], float(tip) - box.bottom))
             self.assertEqual(sorted(seen), [("a", side), ("a", side), ("out", 0)])
+
+    def test_words_leave_the_head_of_an_answer_free(self):
+        drawing = build(example("shop"))
+        sheet = compose(drawing)
+        self.assertIn("app > api", sheet.labels)
+        for key in answers(drawing) & set(sheet.labels):
+            (x, y), words = sheet.lines[key][0], sheet.labels[key]
+            near = Box(x - 5, y - 5, 10, 10)
+            self.assertFalse(near.grow(4).hits(words), key)
 
 
 if __name__ == "__main__":
