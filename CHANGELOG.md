@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0
+
+- **A new page.** The drawing has the whole screen. Zoom with the wheel, two fingers or a double-click,
+  and the view follows the run. From far you read the names, and close up you see every fact.
+- **Themes from the context.** The agent makes a theme from real things of your business: colours for
+  day and night, two fonts, an edge, a paper, a sign, and the thing that travels on the arrows. The
+  script checks it, also for colour-blind people, and warns about what every AI page looks like.
+- **Who sees it, and where?** A projector, a video call, a dark room, the sun or a printer: the Theme
+  card makes colours, lines and words strong enough for it.
+- **Arrows go both ways.** A big head goes in, and a small one of the same shape brings the answer. The
+  moving point goes in, waits, and comes back. A dashed line means that nobody waits.
+- **Times on the lines.** Press Timing to see them, and press one to change it, also on a phone. The
+  drawing says where its times come from, also when they are made up.
+- **Export, and a video.** A picture with a preview, or a video of the run: wide, square or tall. It's
+  made in your browser. draw.io and Mermaid get the theme too.
+- **Present** runs it on the full screen, and **Stop** brings you back to the whole drawing.
+- **Open fonts travel inside the page**, with their source and licence. Other fonts are refused.
+- Old files still work. Draw them again with `make` or `change` to get the new page.
+
 ## 0.5.0
 
 - **Step by step.** The page switches between the map, the steps and the lanes. The steps show who
