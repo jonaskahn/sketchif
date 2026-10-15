@@ -8,6 +8,7 @@ from collections import Counter
 from .check import problems
 from .compare import CHANGED, GONE, NEW, say, stops, unsaid
 from .compose import compose
+from .dress import in_sight
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
 from .paint import BIG, NORMAL, Ground, draw_group, draw_label, draw_link, draw_part, open_svg
@@ -58,7 +59,8 @@ def redline(found, drawing, sheet, look, time="day"):
     back = answers(found.before) | answers(found.after)
     red, line = {**ink, "line": ink["signal"]}, look["line"]
     plain, thick = (ink["line"], line * 0.875, NORMAL), (ink["signal"], line * 1.5, BIG)
-    links = sorted(sheet.lines, key=lambda key: key in found.links)
+    lines = in_sight(drawing, sheet, look)
+    links = sorted(lines, key=lambda key: key in found.links)
     head, above = title(drawing.title, question, frame.x, frame.y, frame.w, look, ink)
     foot, below = _legend(found, drawing, sheet, look, ink)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
@@ -70,7 +72,7 @@ def redline(found, drawing, sheet, look, time="day"):
     for key in links:
         change = found.links.get(key)
         pen = thick if change else plain
-        one = draw_link(drawing.links[key], sheet.lines[key], pen, False, key in back)
+        one = draw_link(drawing.links[key], lines[key], pen, False, key in back)
         if change and change.kind == GONE:
             one = one.replace(' stroke-dasharray="7 5"', "").replace(
                 'class="line"', 'class="line" stroke-dasharray="2 6" stroke-linecap="round"'

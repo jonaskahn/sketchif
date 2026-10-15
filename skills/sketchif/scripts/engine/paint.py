@@ -4,7 +4,7 @@
 
 from html import escape
 
-from .dress import paper
+from .dress import in_sight, paper
 from .fonts import faces, font_notes
 from .legend import legend, title
 from .measure import crossings
@@ -40,6 +40,7 @@ def paint(drawing, sheet, look, colours=None):
     ground, steps = Ground(drawing, sheet, ink), numbers(drawing)
     ends, back = fates(drawing), answers(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
+    lines = in_sight(drawing, sheet, look)
     frame = sheet.frame
     head, above = title(drawing.title, drawing.question, frame.x, frame.y, frame.w, look, ink)
     foot, below = legend(drawing, sheet, frame.x, frame.bottom, frame.w, look, ink)
@@ -57,10 +58,8 @@ def paint(drawing, sheet, look, colours=None):
         ),
         '</g><g class="links">',
         *(
-            draw_link(
-                drawing.links[k], sheet.lines[k], pens[k], k in steps, k in back, bool(colours)
-            )
-            for k in sorted(sheet.lines, key=lambda k: k in steps)
+            draw_link(drawing.links[k], lines[k], pens[k], k in steps, k in back, bool(colours))
+            for k in sorted(lines, key=lambda k: k in steps)
         ),
         *(_bridge(sheet, pens, steps, ground, *one) for one in crossings(sheet.lines)),
         '</g><g class="labels">',

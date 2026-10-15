@@ -109,7 +109,10 @@ const Skin = (() => {
     for (const line of svg.querySelectorAll(".row > path.line")) line.setAttribute("stroke-width", look.line * 1.75);
     // Thick lines need bigger heads. Both grow together, so the small one stays the small one.
     const grow = Math.min(1.4, Math.max(1, look.line / 2));
-    for (const head of svg.querySelectorAll(".link [data-tip]")) { const [x, y] = head.dataset.tip.split(" "); head.setAttribute("transform", `translate(${x} ${y}) scale(${grow}) translate(${-x} ${-y})`); }
+    for (const head of svg.querySelectorAll(".link [data-tip]")) {
+      const [x, y] = head.dataset.tip.split(" ").map(Number);
+      head.setAttribute("transform", `translate(${x} ${y + under(svg, look, head, y)}) scale(${grow}) translate(${-x} ${-y})`);
+    }
     for (const box of svg.querySelectorAll(".row > rect:first-child:not(.press)")) { box.setAttribute("rx", look.corner); box.setAttribute("stroke-width", look.line); }
     const size = fit(svg, look);
     for (const g of svg.querySelectorAll(".part")) part(g, look, size, source, say);
@@ -120,6 +123,15 @@ const Skin = (() => {
       if (own.length) g.style.setProperty("--aside", `${num(back, "x") + num(back, "width") / 2 - (num(first, "cx") + num(end, "cx")) / 2}px`);
     }
     if (svg.parentNode.dataset.view === "map") plates(svg, look, source);
+  }
+
+  /** The darker side of a box hides what comes from below. So there a head ends under that side. */
+  const SIDE = 6;
+  const hidden = (edge, away, bottom, tip, base) => (edge === "block" && !away && tip === bottom && base > tip ? SIDE : 0);
+  function under(svg, look, head, y) {
+    const [from, to] = head.parentNode.dataset.link.split(" #")[0].split(" > "), id = head.classList.contains("tail") ? from : to;
+    const box = svg.querySelector(`[data-part="${id}"] .box`), b = frame(box), base = Number(/L[-\d.]+ ([-\d.]+)/.exec(head.getAttribute("d"))[1]);
+    return hidden(look.edge, box.hasAttribute("stroke-dasharray"), b.y + b.h, y, base);
   }
 
   /** The names that stay on the map from far away. They keep their size on the screen. */
@@ -199,8 +211,8 @@ const Skin = (() => {
       tile.setAttribute("d", tile.dataset.bar === "true" ? top(b, c) : side(b, c));
     }
     if (look.edge === "block" && !away) {
-      box.before(make("rect", { class: "extra lip", x: b.x - 1, y: b.y + 5, width: b.w + 2, height: b.h + 1, rx: c, fill: own }));
-      box.before(make("rect", { class: "extra lip", x: b.x - 1, y: b.y + 5, width: b.w + 2, height: b.h + 1, rx: c, fill: "#000000", "fill-opacity": 0.28 }));
+      box.before(make("rect", { class: "extra lip", x: b.x - 1, y: b.y + 5, width: b.w + 2, height: b.h + SIDE - 5, rx: c, fill: own }));
+      box.before(make("rect", { class: "extra lip", x: b.x - 1, y: b.y + 5, width: b.w + 2, height: b.h + SIDE - 5, rx: c, fill: "#000000", "fill-opacity": 0.28 }));
     }
     if (look.edge === "double" && !away) {
       const down = tile?.dataset.bar === "true" ? BAR : 0;
@@ -371,6 +383,6 @@ const Skin = (() => {
     return { words, blind: blind(c), grey: apart(c.signal, c.line, "grey") };
   }
 
-  return { problems, colours, contrast, mix, wear, sign, make, frame, wide, suit, habits, measured, PLACES };
+  return { problems, hidden, colours, contrast, mix, wear, sign, make, frame, wide, suit, habits, measured, PLACES };
 })();
 if (typeof module === "object") module.exports = Skin;

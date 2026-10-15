@@ -9,6 +9,7 @@ from itertools import pairwise
 from engine.check import notes, problems
 from engine.colour import apart, contrast
 from engine.compose import LONGEST_GAP, compose
+from engine.dress import SIDE
 from engine.look import PLAIN, full_look, letters_of, look_problems, looks_problems
 from engine.measure import crossings
 from engine.model import build
@@ -418,6 +419,24 @@ class Look(unittest.TestCase):
             spots[edge] = re.findall(r'class="box" x="(\d+)" y="(\d+)"', svg)
         self.assertEqual(spots["line"], spots["double"])
         self.assertEqual(spots["line"], spots["block"])
+
+    def test_no_arrow_head_hides_under_a_box(self):
+        places = {"a": [0, 0], "b": [0, 240], "out": [240, 0]}
+        links = {"a > b": {"answer": "yes"}, "b > a": "tells", "b > out": "asks"}
+        parts = {"a": "A", "b": "B", "out": {"name": "Out", "outside": True}}
+        drawing = build({"parts": parts, "links": links, "places": places})
+        sheet = compose(drawing)
+        for look, side in (({}, 0), ({"edge": "block"}, SIDE)):
+            svg, seen = paint(drawing, sheet, full_look(look)), []
+            for key, inside in re.findall(r'data-link="([^"]+)">(.*?)</g>', svg):
+                ends = dict(zip(("tail", "head"), key.split(" &gt; "), strict=True))
+                for name, tip, base in re.findall(
+                    r'"(head|tail)" d="M\S+ (\S+)L\S+ ([^L]+)L', inside
+                ):
+                    box = sheet.boxes[ends[name]]
+                    if float(base) > float(tip) and float(tip) >= box.bottom:
+                        seen.append((ends[name], float(tip) - box.bottom))
+            self.assertEqual(sorted(seen), [("a", side), ("a", side), ("out", 0)])
 
 
 if __name__ == "__main__":
