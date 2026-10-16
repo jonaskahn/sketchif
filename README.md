@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="" width="128" />
+</p>
 <h1 align="center">sketchif</h1>
 <p align="center">
   <strong>A drawing that you can run.</strong><br />
