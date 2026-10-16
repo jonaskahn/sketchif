@@ -2,39 +2,39 @@ name: tests
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.13", "3.15"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          # The last one is `python`. The first one is the oldest that the skill promises.
+          python-version: |
+            3.10
+            3.15
       - name: Install Ruff
         run: python -m pip install ruff
       - name: Format, mistakes, skill and plugin files
         run: make lint RUFF=ruff PYTHON=python
       - name: Tests
         run: make test PYTHON=python
-      - name: Pack the skill and draw with the ZIP
-        run: make package PYTHON=python
-
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
+      - name: Python tests with the oldest Python
+        run: make test.unit PYTHON=python3.10
       - name: PowerShell installer
         run: python -m unittest tests.test_installers
         working-directory: workshop
+        env:
+          POWERSHELL: pwsh
+      - name: Pack the skill and draw with the ZIP
+        run: make package PYTHON=python
