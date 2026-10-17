@@ -27,17 +27,17 @@ from .place import (
     part_text,
 )
 from .runs import WORKS, answers, fates, numbers
-from .shapes import body, fate_mark, filled, text
+from .shapes import body, fate_mark, filled, stamp, text
 
-CORNER = 10
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
+RAIL = 2.2  # how much wider the main run is as a rail
 SMALL = 0.6  # the head of an answer, next to the one of a question
 
 
 def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
-    ground, steps = Ground(drawing, sheet, ink), numbers(drawing)
+    ground, steps = Ground(drawing, sheet, ink, look), numbers(drawing)
     ends, back = fates(drawing), answers(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}
     lines = in_sight(drawing, sheet, look)
@@ -58,13 +58,17 @@ def paint(drawing, sheet, look, colours=None):
         ),
         '</g><g class="links">',
         *(
-            draw_link(drawing.links[k], lines[k], pens[k], k in steps, k in back, bool(colours))
+            draw_link(
+                drawing.links[k], lines[k], pens[k], k in steps, k in back, bool(colours), look
+            )
             for k in sorted(lines, key=lambda k: k in steps)
         ),
-        *(_bridge(sheet, pens, steps, ground, *one) for one in crossings(sheet.lines)),
+        *(_bridge(sheet, pens, steps, ground, look, *one) for one in crossings(sheet.lines)),
         '</g><g class="labels">',
         *(
-            draw_label(drawing.links[k], box, ink, ground, sheet.keys.get(k), steps.get(k, ()))
+            draw_label(
+                drawing.links[k], box, ink, ground, sheet.keys.get(k), steps.get(k, ()), look
+            )
             for k, box in sheet.labels.items()
         ),
         '</g><g class="parts">',
@@ -107,7 +111,7 @@ class Ground:
     """The colour behind a point. A group inside a group is light again, so both can be seen.
     Without a sheet, everything is the page."""
 
-    def __init__(self, drawing, sheet, ink):
+    def __init__(self, drawing, sheet, ink, look=None):
         def depth(id_):
             return 0 if id_ is None else 1 + depth(drawing.groups[id_].group)
 
@@ -117,6 +121,8 @@ class Ground:
             return
         for n, id_ in enumerate(drawing.groups):
             own = ink.get(f"zone{n}", ink["zone"])
+            if look and look["ground"] != "fill":
+                own = ink["page"]
             self.fill[id_] = own if depth(id_) % 2 else ink["page"]
         self.areas = [
             (sheet.borders[id_], self.fill[id_]) for id_ in sorted(sheet.borders, key=depth)
@@ -140,14 +146,22 @@ class Ground:
         return "".join(out)
 
 
-def _rect(box, fill, round_=0):
-    return f'<rect x="{box.x:g}" y="{box.y:g}" width="{box.w:g}" height="{box.h:g}" rx="{round_}" fill="{fill}"/>'
+def _rect(box, fill, round_=0, more=""):
+    return f'<rect x="{box.x:g}" y="{box.y:g}" width="{box.w:g}" height="{box.h:g}" rx="{round_}" fill="{fill}"{more}/>'
+
+
+def rule(look, ink):
+    """The line of an area that has a line and no colour: a group, a row or a lane."""
+    if look["ground"] in ("fill", "none"):
+        return ""
+    dash = ' stroke-dasharray="3 5" stroke-linecap="round"' if look["ground"] == "dash" else ""
+    return f' stroke="{ink["rim"]}" stroke-width="1.25"{dash}'
 
 
 def draw_group(group, box, look, ink, ground):
     x, y = box.x + GROUP_PAD, box.y + 13
     return (
-        f'<g class="group">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4))}'
+        f'<g class="group">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4), rule(look, ink))}'
         f'<rect x="{x}" y="{y}" width="11" height="11" rx="{min(5.5, look["corner"] / 4):g}" fill="{ink["ink"]}"/>'
         + text(x + 19, y + 11, TITLE_SIZE, 700, ink["ink"], group.name, font=look["font"]["title"])
         + "</g>"
@@ -156,20 +170,22 @@ def draw_group(group, box, look, ink, ground):
 
 def _pen(look, ink, main):
     """Colour, width and arrow size. The main run is thick and in the signal colour."""
+    big = BIG * 1.4 if look["run"] == "rail" else BIG
     grow = min(1.4, max(1, look["line"] / 2))
     if main:
-        return ink["signal"], look["line"] * 1.75, round(BIG * grow, 1)
+        return ink["signal"], look["line"] * 1.75, round(big * grow, 1)
     return ink["line"], max(1, look["line"] * 0.875), round(NORMAL * grow, 1)
 
 
-def draw_link(link, line, pen, main, back=False, page=False):
+def draw_link(link, line, pen, main, back=False, page=False, look=None):
     """An arrow. The big head is where something goes in. A small one of the same shape at the
     start says that an answer comes back."""
     colour, wide, far = pen
+    bend = look["bend"] if look else 10
     start = _toward(line[0], line[1], far * SMALL) if back else line[0]
     path = [f"M{start[0]:g} {start[1]:g}"]
     for before, here, after in zip(line, line[1:], line[2:], strict=False):
-        a, b = _toward(here, before, CORNER), _toward(here, after, CORNER)
+        a, b = _toward(here, before, bend), _toward(here, after, bend)
         path.append(f"L{a[0]:g} {a[1]:g}Q{here[0]} {here[1]} {b[0]:g} {b[1]:g}")
     tip, last = line[-1], line[-2]
     neck = _toward(tip, last, far)
@@ -180,10 +196,20 @@ def draw_link(link, line, pen, main, back=False, page=False):
         heads += _head("tail", line[0], line[1], far * SMALL, colour, page)
     if back and page:
         heads += _stub("out", line[0], start, pen) + _stub("into", tip, neck, pen)
+    way = "".join(path)
+    rail = main and look and look["run"] == "rail"
+    if rail:
+        wide *= RAIL
+    inner = inside(way, wide, look, dash) if rail else ""
     return (
-        f'<g class="link{" main" if main else ""}" data-link="{escape(link.key)}"><path class="line" d="{"".join(path)}" '
-        f'fill="none" stroke="{colour}" stroke-width="{wide:g}"{dash}/>{heads}</g>'
+        f'<g class="link{" main" if main else ""}" data-link="{escape(link.key)}"><path class="line" d="{way}" '
+        f'fill="none" stroke="{colour}" stroke-width="{wide:g}"{"" if rail else dash}/>{inner}{heads}</g>'
     )
+
+
+def inside(way, wide, look, dash=""):
+    """The light line in the middle of a rail. It's dashed when nobody waits."""
+    return f'<path class="inner" d="{way}" fill="none" stroke="{look["day"]["page"]}" stroke-width="{wide * 0.28:g}"{dash}/>'
 
 
 def _stub(name, one, two, pen):
@@ -209,19 +235,21 @@ def _head(name, tip, before, far, colour, page=False):
     )
 
 
-def _bridge(sheet, pens, steps, ground, one, two, at):
+def _bridge(sheet, pens, steps, ground, look, one, two, at):
     """Where two arrows cross, the main run goes over the other one. Or else the upright one."""
     x, y = at
     upright = one if _stands(sheet.lines[one], x, y) else two
     over = upright if (one in steps) == (two in steps) else one if one in steps else two
     colour, wide, _ = pens[over]
+    rail = over in steps and look["run"] == "rail"
+    wide *= RAIL if rail else 1
     gap = wide / 2 + 4
     patch, way = Box(x - gap, y - 4, 2 * gap, 8), f"M{x} {y - 5}V{y + 5}"
     if over != upright:
         patch, way = Box(x - 4, y - gap, 8, 2 * gap), f"M{x - 5} {y}H{x + 5}"
     return (
         f'<g class="bridge{" main" if over in steps else ""}" data-link="{escape(over)}">{ground.under(patch, 0)}'
-        f'<path class="line" d="{way}" stroke="{colour}" stroke-width="{wide:g}"/></g>'
+        f'<path class="line" d="{way}" stroke="{colour}" stroke-width="{wide:g}"/>{inside(way, wide, look) if rail else ""}</g>'
     )
 
 
@@ -232,13 +260,13 @@ def _stands(line, x, y):
     )
 
 
-def draw_label(link, box, ink, ground, letter, steps):
+def draw_label(link, box, ink, ground, letter, steps, look):
     """The words on an arrow, after the numbers of its steps in the main run."""
     left, y = box.x + 7, box.y + box.h / 2
     out = [f'<g class="label" data-link="{escape(link.key)}">{ground.under(box)}']
     for n in steps:
         out.append(
-            f'<g class="num"><circle cx="{left + 9:g}" cy="{y:g}" r="10" fill="{ink["signal"]}"/>'
+            f'<g class="num">{stamp(left + 9, y, 10, look, ink)}'
             + text(left + 9, y + 4.3, 12, 700, ink["on"], n, "middle")
             + "</g>"
         )
@@ -258,7 +286,7 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
     names, kinds = part_text(part)
     fact = part_fact(part, drawing.show)
     number = next((n for n, id_ in enumerate(drawing.groups) if id_ == part.group), None)
-    bold, quiet = (ink["page"], ink["pale"]) if filled(part) else (ink["ink"], ink["quiet"])
+    bold, quiet = (ink["page"], ink["pale"]) if filled(part, look) else (ink["ink"], ink["quiet"])
     tall = len(names) * NAME_LINE + len(kinds) * KIND_LINE
     tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
     bar = SCREEN_BAR if part.mark == "screen" and not part.outside else 0
@@ -276,7 +304,7 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
     ]
     y += len(kinds) * KIND_LINE + FACT_GAP
     known = any(f.name == drawing.show and f.value for f in part.facts)
-    gap = bold if filled(part) else ink["alarm"]
+    gap = bold if filled(part, look) else ink["alarm"]
     out += [
         text(x, y + i * FACT_LINE + 12, FACT_SIZE, 600, bold if known else gap, line)
         for i, line in enumerate(fact)

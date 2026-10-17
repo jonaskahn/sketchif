@@ -4,7 +4,7 @@
 
 from html import escape
 
-from .dress import block, second_line
+from .dress import block, corners, hand, second_line, shadow
 from .look import letters_of
 from .place import SCREEN_BAR, TILE
 from .runs import STOPS, UNKNOWN
@@ -31,9 +31,32 @@ def text(x, y, size, weight, colour, words, anchor="start", font=""):
     return f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{colour}"{side}{own}>{escape(str(words))}</text>'
 
 
-def filled(part):
-    """A store is one dark block, so its words need light colours."""
-    return part.mark == "store" and not part.outside
+def filled(part, look=None):
+    """A store is one dark block, so its words need light colours. In a look without dark sides
+    it isn't."""
+    dark = look is None or look["side"] == "solid"
+    return dark and part.mark == "store" and not part.outside
+
+
+def frame(box, round_, fill, edge, look, wide=None, dash="", kind="box"):
+    """A box with the edge of the look, and nothing inside it yet."""
+    how, wide = look["edge"], look["line"] if wide is None else wide
+    under = shadow(box, round_) if how == "shadow" and not dash else ""
+    drawn = "" if dash else {"corners": corners, "hand": hand}.get(how)
+    own = "none" if not dash and how in ("none", "shadow", "corners", "hand") else edge
+    return (
+        f'{under}<rect class="{kind}" x="{box.x:g}" y="{box.y:g}" width="{box.w:g}" height="{box.h:g}" '
+        f'rx="{round_:g}" fill="{fill}" stroke="{own}" stroke-width="{wide:g}"{dash}/>',
+        drawn(box, round_, edge, wide) if drawn else "",
+    )
+
+
+def stamp(x, y, r, look, ink):
+    """The ground of a step number."""
+    if look["number"] == "square":
+        r -= 0.5
+        return f'<rect x="{x - r:g}" y="{y - r:g}" width="{2 * r:g}" height="{2 * r:g}" rx="{min(3, look["corner"] / 3):g}" fill="{ink["signal"]}"/>'
+    return f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{ink["signal"]}"/>'
 
 
 def body(part, part_group, box, look, ink, ground):
@@ -41,35 +64,49 @@ def body(part, part_group, box, look, ink, ground):
     and `part_group` the number of its group, for a look with a colour for each group."""
     x, y, w, h = box.x, box.y, box.w, box.h
     edge, wide, out = ink["ink"], look["line"], []
-    tile = ink.get(f"tile{part_group}", edge)
+    solid, store = look["side"] == "solid", part.mark == "store"
+    tile = strong = ink.get(f"tile{part_group}", edge)
+    if not solid:
+        tile = ink["box"] if look["side"] == "open" else ink.get(f"soft{part_group}", ink["soft"])
+        edge = strong
     round_ = max(24, look["corner"]) if part.mark == "person" else look["corner"]
-    fill = ground if part.outside else tile if filled(part) else ink["box"]
+    fill = ground if part.outside else tile if store else ink["box"]
     if look["edge"] == "block" and not part.outside:
-        edge, wide = tile, 2
-        out.append(block(box, round_, tile))
-    out.append(
-        f'<rect class="box" x="{x}" y="{y}" width="{w}" height="{h}" rx="{round_:g}" fill="{fill}" '
-        f'stroke="{edge}" stroke-width="{wide:g}"{DASH if part.outside else ""}/>'
-    )
-    glyph, top = ink["page"], 0
+        edge, wide = strong, 2
+        out.append(block(box, round_, strong))
+    base, over = frame(box, round_, fill, edge, look, wide, DASH if part.outside else "")
+    out.append(base)
+    glyph, top = ink["page"] if solid else strong, 0
     if part.outside:
         glyph = ink["ink"]
         out.append(_upright(x + TILE, y + 1, y + h - 1, edge, 1.5, DASH))
-    elif part.mark == "store":
-        out.append(_upright(x + TILE, y + 12, y + h - 12, ink["pale"], 1.25))
+    elif store:
+        out.append(
+            _upright(x + TILE, y + 12, y + h - 12, ink["pale"] if solid else ink["rim"], 1.25)
+        )
+        if not solid:  # the rim of a jar, so a store is still a store without the dark
+            out += [
+                _level(x + round_ / 2 + 6, x + w - round_ / 2 - 6, y + at, strong, 1.25)
+                for at in (5, h - 5)
+            ]
     elif part.mark == "screen":
         glyph, top = ink["ink"], SCREEN_BAR
         out.append(_bar(x, y, w, round_, tile))
+        if not solid:
+            out.append(_level(x, x + w, y + SCREEN_BAR, ink["rim"], 1))
         out += [
-            f'<circle cx="{x + 14 + i * 9:g}" cy="{y + 6.5:g}" r="2.4" fill="{ink["signal" if i == 0 else "page"]}"/>'
+            f'<circle cx="{x + 14 + i * 9:g}" cy="{y + 6.5:g}" r="2.4" fill="{ink["signal" if i == 0 else "page" if solid else "rim"]}"/>'
             for i in range(3)
         ]
     else:
         out.append(_side(x, y, h, round_, tile))
+        if look["side"] == "open":
+            out.append(_upright(x + TILE, y + 12, y + h - 12, ink["rim"], 1))
     if look["edge"] == "double" and not part.outside:
         out.append(second_line(box, round_, top, ink["rim"]))
     if part.mark == "queue" and not part.outside:
         out += [_upright(x + w - 10 - i * 7, y + 1, y + h - 1, edge, 2.5) for i in range(3)]
+    out.append(over)
     return "".join(out) + mark(part, x + TILE / 2, y + top / 2 + h / 2, look, glyph)
 
 
@@ -117,6 +154,10 @@ def fate_mark(x, y, result, ink):
 
 def _upright(x, top, bottom, colour, wide, dash=""):
     return f'<path d="M{x:g} {top:g}V{bottom:g}" stroke="{colour}" stroke-width="{wide}"{dash}/>'
+
+
+def _level(left, right, y, colour, wide):
+    return f'<path d="M{left:g} {y:g}H{right:g}" stroke="{colour}" stroke-width="{wide}"/>'
 
 
 def _side(x, y, h, c, colour):

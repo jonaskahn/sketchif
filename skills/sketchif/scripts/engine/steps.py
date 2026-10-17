@@ -9,10 +9,10 @@ part does.
 from dataclasses import dataclass, field
 
 from .legend import EDGE, WORDS, title
-from .paint import BIG, SMALL, Ground, draw_part, open_svg
+from .paint import BIG, RAIL, SMALL, Ground, draw_part, inside, open_svg, rule
 from .place import LABEL_SIZE, Box, part_size
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, say_time, touches, walk
-from .shapes import fate_mark, text
+from .shapes import fate_mark, stamp, text
 from .text import width, wrap
 
 STORY, ANSWER = 270, 250
@@ -104,11 +104,13 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
         row.lines = wrap(row.say, SAY, STORY - 30)
         why = wrap(row.why, SAY, ANSWER - 50) if row.why else []
         high = max(ROW, TEXT_LINE * (len(row.lines) + 1) + 22, TEXT_LINE * len(why) + 22)
-        if row.number % 2:
+        if look["ground"] in ("line", "dash"):
+            bands.append(f'<path d="M0 {y + high}H{wide:g}" fill="none"{rule(look, ink)}/>')
+        elif row.number % 2 and look["ground"] == "fill":
             bands.append(
                 f'<rect x="0" y="{y}" width="{wide:g}" height="{high}" rx="10" fill="{ink["zone"]}"/>'
             )
-        back = ink["zone"] if row.number % 2 else ink["page"]
+        back = ink["zone"] if row.number % 2 and look["ground"] == "fill" else ink["page"]
         body.append(_row(row, y, high, middle, right + GAP, why, look, ink, back))
         y += high
     threads = [
@@ -198,9 +200,13 @@ def _row(row, y, high, middle, answer, why, look, ink, back):
     if a != b:
         side = 1 if b > a else -1
         dash = "" if row.waits else ' stroke-dasharray="7 5"'
-        far = BIG * SMALL if row.back else BIG
+        far = (BIG * SMALL if row.back else BIG) * (1.4 if look["run"] == "rail" else 1)
+        way, inner = f"M{a:g} {at:g}H{b - far * side:g}", ""
+        if look["run"] == "rail":
+            thick *= RAIL
+            dash, inner = "", inside(way, thick, look, dash)
         out.append(
-            f'<path class="line" d="M{a:g} {at:g}H{b - far * side:g}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>'
+            f'<path class="line" d="{way}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>{inner}'
             f'<path class="head" d="M{b:g} {at:g}l{-far * side:g} {-far * 0.57:g}v{far * 1.14:g}Z" fill="{ink["signal"]}" stroke="{ink["signal"]}" '
             'stroke-width="1.5" stroke-linejoin="round"/>'
         )
@@ -211,8 +217,7 @@ def _row(row, y, high, middle, answer, why, look, ink, back):
             + text(mid, at - 14, LABEL_SIZE, 600, ink["ink"], row.name, "middle")
         )
     out.append(
-        f'<circle cx="{a:g}" cy="{at:g}" r="11" fill="{ink["signal"]}"/>'
-        + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
+        stamp(a, at, 11, look, ink) + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
     )
     if row.why and row.without != WORKS:
         out.append(fate_mark(answer + 13, centre, row.without, ink))

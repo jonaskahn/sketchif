@@ -2,9 +2,11 @@
 # Copyright (C) 2026 jonaskahn
 """Who does what in a run. There is one lane for each owner or group, and the steps go down."""
 
+from .dress import block, second_line
 from .legend import EDGE, WORDS
+from .paint import rule
 from .place import LABEL_SIZE, Box
-from .shapes import text
+from .shapes import frame, stamp, text
 from .steps import SAY, TEXT_LINE, framed, rows, times_from
 from .text import wrap
 
@@ -56,10 +58,13 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     bottom, wide = y - BETWEEN + 24, LANE * len(names)
     out = []
     for n, (name, lines) in enumerate(zip(names, heads, strict=True)):
-        fill = ink["zone"] if n % 2 == 0 else ink["page"]
-        out.append(
-            f'<rect class="lane" x="{left[name]}" y="0" width="{LANE}" height="{bottom}" fill="{fill}"/>'
-        )
+        if look["ground"] == "fill":
+            fill = ink["zone"] if n % 2 == 0 else ink["page"]
+            out.append(
+                f'<rect class="lane" x="{left[name]}" y="0" width="{LANE}" height="{bottom}" fill="{fill}"/>'
+            )
+        elif n and look["ground"] != "none":
+            out.append(f'<path d="M{left[name]} 0V{bottom}" fill="none"{rule(look, ink)}/>')
         out += [
             text(
                 left[name] + (LANE - BOX) / 2,
@@ -73,7 +78,11 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
         ]
     out.append(
         f'<path d="M0 {top}H{wide}" stroke="{ink["rim"]}" stroke-width="1.5"/>'
-        f'<rect x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+        + (
+            f'<rect x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+            if look["ground"] in ("fill", "line")
+            else ""
+        )
     )
     note = f"One lane for each {what.lower()}. {times_from(drawing)}".strip()
     lines = wrap(note, WORDS, max(wide, 300))
@@ -99,12 +108,17 @@ def _step(drawing, row, x, y, look, ink):
     time = wrap(("slowest: " if row.slowest else "") + row.so_far, 12, BOX - 2 * PAD)
     high = 2 * PAD + TEXT_LINE * (len(say) + len(where) + len(time)) + 6
     edge = ink["alarm"] if row.slowest else ink["ink"]
+    card = Box(x, y, BOX, high)
+    base, over = frame(card, look["corner"], ink["box"], edge, look, kind="card")
+    if look["edge"] == "block":
+        base = block(card, look["corner"], edge) + base
+    elif look["edge"] == "double":
+        over = second_line(card, look["corner"], 0, ink["rim"])
     out = [
         f'<g class="row" data-step="{row.number - 1}">'
-        f'<rect x="{x:g}" y="{y}" width="{BOX}" height="{high}" rx="{look["corner"]}" fill="{ink["box"]}" '
-        f'stroke="{edge}" stroke-width="{look["line"]}"/>'
+        f"{base}{over}"
         f'<rect class="press" x="{x:g}" y="{y}" width="{BOX}" height="{high}" rx="{look["corner"]}" fill="none" pointer-events="all"/>'
-        f'<circle cx="{x + PAD + 9:g}" cy="{y + PAD + 8}" r="11" fill="{ink["signal"]}"/>'
+        f"{stamp(x + PAD + 9, y + PAD + 8, 11, look, ink)}"
         + text(x + PAD + 9, y + PAD + 12.3, 12, 700, ink["on"], row.number, "middle")
     ]
     at = y + PAD + 12.5
@@ -137,7 +151,7 @@ def _then(a, start, b, end, look, ink):
     turn, tip = start + (end - start) / 2 - 3, end - 11
     way = f"M{a:g} {start}V{end - 11}"
     if a != b:
-        side, round_ = (1 if b > a else -1), 10
+        side, round_ = (1 if b > a else -1), min(look["bend"], abs(b - a) / 2, 16)
         way = (
             f"M{a:g} {start}V{turn - round_:g}Q{a:g} {turn:g} {a + side * round_:g} {turn:g}"
             f"H{b - side * round_:g}Q{b:g} {turn:g} {b:g} {turn + round_:g}V{tip}"

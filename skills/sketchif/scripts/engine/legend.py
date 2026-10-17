@@ -23,7 +23,15 @@ def title(name, question, x, y, wide, look, ink):
     x, y = x + EDGE, y - high + EDGE
     out, font = [sign(look, x, y, ink)], look["font"]["title"]
     out += [
-        text(x + 60, y + 22 + 31 * i, TITLE, 700, ink["ink"], line, font=font)
+        text(
+            x + 60,
+            y + 22 + 31 * i,
+            TITLE,
+            look["font"].get("weight", 700),
+            ink["ink"],
+            line,
+            font=font,
+        )
         for i, line in enumerate(names)
     ]
     y += 31 * len(names)

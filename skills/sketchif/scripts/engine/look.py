@@ -42,6 +42,11 @@ PLAIN = {
     "corner": 12,
     "line": 2,
     "edge": "line",
+    "side": "solid",
+    "ground": "fill",
+    "run": "line",
+    "number": "round",
+    "bend": 10,
     "bar": "page",
     "paper": None,
     "sign": [
@@ -74,10 +79,14 @@ RULES = (
 OWN = {"day", "night", "font"}
 CHOICES = {
     "colour": ("role", "group"),
-    "edge": ("line", "double", "block"),
+    "edge": ("line", "double", "block", "none", "shadow", "corners", "hand"),
+    "side": ("solid", "soft", "open"),
+    "ground": ("fill", "line", "dash", "none"),
+    "run": ("line", "rail"),
+    "number": ("round", "square"),
     "bar": ("page", "ink"),
 }
-RANGES = {"corner": (0, 28), "line": (0, 4), "pace": (200, 1500)}
+RANGES = {"corner": (0, 28), "line": (0, 4), "pace": (200, 1500), "bend": (0, 24)}
 PAPER = {"size": (8, 200), "wide": (0.3, 8), "strong": (0.02, 0.2)}
 INKS = ("ink", "page", "signal", "box", "quiet", "line", "tile0", "tile1", "tile2")
 MOST_SHAPES, LONGEST_PATH = 6, 1500
@@ -96,7 +105,11 @@ def full_look(look, groups=()):
         if own := look["groups"]:
             for n in range(count):
                 zone, tile = _group_colours(own[n % len(own)], ink, time == "day")
-                ink |= {f"zone{n}": zone, f"tile{n}": tile}
+                ink |= {
+                    f"zone{n}": zone,
+                    f"tile{n}": tile,
+                    f"soft{n}": _soft(ink, own[n % len(own)]),
+                }
         look[time] = ink
     return look
 
@@ -108,6 +121,14 @@ def look_for_page(look, groups):
     for time in ("day", "night"):
         full[time] = {name: full[time][name] for name in PLAIN["day"]}
     return {name: value for name, value in full.items() if name not in ("icons", "fonts", "colour")}
+
+
+def _soft(ink, own):
+    """A pale side. Words can stand on it too, because a store is that colour as a whole."""
+    parts = (0.24 - step / 33 for step in range(8))
+    soft = (mix(ink["box"], own, max(0, part)) for part in parts)
+    names = ("ink", "quiet")
+    return next((c for c in soft if min(contrast(ink[n], c) for n in names) >= 4.5), ink["box"])
 
 
 def _group_colours(own, ink, day):
@@ -147,9 +168,10 @@ def _merged(look):
 
 
 def _following(ink):
-    """`pale` is for quiet words on ink, `on` for words on the signal colour, and `alarm` for a
-    gap on a box."""
+    """`pale` is for quiet words on ink, `on` for words on the signal colour, `alarm` for a gap on
+    a box, and `soft` for the side of a box that isn't dark."""
     return {
+        "soft": _soft(ink, ink["line"]),
         "pale": mix(ink["page"], ink["ink"], 0.12),
         "on": max((ink["page"], ink["ink"]), key=lambda one: contrast(one, ink["signal"])),
         "alarm": ink["signal"] if contrast(ink["signal"], ink["box"]) >= 4.5 else ink["ink"],
@@ -170,7 +192,9 @@ def look_problems(look):
     look = _merged(look)
     found = [line for time in ("day", "night") for line in _colour_problems(time, look[time])]
     font = look["font"] if isinstance(look["font"], dict) else {"font": look["font"]}
-    if not all(isinstance(one, str) and FONT.match(one) for one in font.values()):
+    if not _between(font.get("weight", 700), 300, 900):
+        found.append('The "weight" of the font must be a number from 300 to 900.')
+    if not all(isinstance(v, str) and FONT.match(v) for k, v in font.items() if k != "weight"):
         found.append("The font may only hold names, commas and single quotes.")
     if not _is_words(look["name"]) or not all(map(_is_words, _list(look["from"]))):
         found.append('"name" is one short text, and "from" is a list of short texts.')

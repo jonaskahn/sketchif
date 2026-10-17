@@ -8,7 +8,7 @@ from collections import Counter
 from .check import problems
 from .compare import CHANGED, GONE, NEW, say, stops, unsaid
 from .compose import compose
-from .dress import in_sight
+from .dress import hand, in_sight
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
 from .paint import BIG, NORMAL, Ground, draw_group, draw_label, draw_link, draw_part, open_svg
@@ -49,7 +49,7 @@ def together(found, tall=False):
 def redline(found, drawing, sheet, look, time="day"):
     """Draw the SVG."""
     ink, frame = look[time], sheet.frame
-    ground = Ground(drawing, sheet, ink)
+    ground = Ground(drawing, sheet, ink, look)
     counts = Counter(
         one.kind for table in (found.parts, found.links, found.runs) for one in table.values()
     )
@@ -72,7 +72,7 @@ def redline(found, drawing, sheet, look, time="day"):
     for key in links:
         change = found.links.get(key)
         pen = thick if change else plain
-        one = draw_link(drawing.links[key], lines[key], pen, False, key in back)
+        one = draw_link(drawing.links[key], lines[key], pen, False, key in back, look=look)
         if change and change.kind == GONE:
             one = one.replace(' stroke-dasharray="7 5"', "").replace(
                 'class="line"', 'class="line" stroke-dasharray="2 6" stroke-linecap="round"'
@@ -81,7 +81,9 @@ def redline(found, drawing, sheet, look, time="day"):
     for key, box in sheet.labels.items():
         change = found.links.get(key)
         words = red if change else {**ink, "ink": ink["quiet"]}
-        out.append(draw_label(drawing.links[key], box, words, ground, sheet.keys.get(key), ()))
+        out.append(
+            draw_label(drawing.links[key], box, words, ground, sheet.keys.get(key), (), look)
+        )
         if change and change.kind == GONE:
             out.append(_stroke(f"M{box.x + 4} {box.y + box.h / 2:g}H{box.right - 4}", ink, 1.5))
     for id_, box in sheet.boxes.items():
@@ -90,7 +92,7 @@ def redline(found, drawing, sheet, look, time="day"):
         kind = change and change.kind
         out.append(_faded(one, PALE if not kind else FADED if kind == GONE else 1))
         if kind:
-            out.append(_frame(box, kind, _old_name(change), ink))
+            out.append(_frame(box, kind, _old_name(change), look, ink))
     return "".join(out) + "</svg>"
 
 
@@ -108,18 +110,23 @@ def _old_name(change):
     return f"was {old[10:].split(chr(34))[0]}" if old else change.kind
 
 
-def _frame(box, kind, tag, ink):
+def _frame(box, kind, tag, look, ink):
     x, y, w, h = box.x - 5, box.y - 5, box.w + 10, box.h + 10
     dots = ' stroke-dasharray="2 7" stroke-linecap="round"' if kind == GONE else ""
-    out = [
-        f'<rect class="{kind}" x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="none" '
-        f'stroke="{ink["signal"]}" stroke-width="3"{dots}/>'
-    ]
+    round_ = look["corner"] and look["corner"] + 5
+    if look["edge"] == "hand" and kind != GONE:
+        ring = hand(Box(x, y, w, h), 14, ink["signal"], 3.6)
+    else:
+        ring = (
+            f'<rect class="{kind}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{round_:g}" fill="none" '
+            f'stroke="{ink["signal"]}" stroke-width="3"{dots}/>'
+        )
+    out = [ring]
     # On the right, because a group's name can stand above the left corner.
     long = min(width(tag, 12) + 18, box.w)
     left = box.right - 10 - long
     out.append(
-        f'<rect x="{left:g}" y="{y - 9}" width="{long:g}" height="19" rx="9.5" '
+        f'<rect x="{left:g}" y="{y - 9}" width="{long:g}" height="19" rx="{min(9.5, look["corner"]):g}" '
         f'fill="{ink["signal"]}"/>' + text(left + 9, y + 5, 12, 700, ink["on"], tag)
     )
     return "".join(out)

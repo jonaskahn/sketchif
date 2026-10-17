@@ -42,6 +42,51 @@ def block(box, round_, colour):
     return f'{side}fill="{colour}"/>{side}fill="#000000" fill-opacity="0.28"/>'
 
 
+def shadow(box, round_):
+    """A soft shadow from flat shapes, because not every tool can draw a blur."""
+    return "".join(
+        f'<rect x="{box.x - far:g}" y="{box.y - far + 4:g}" width="{box.w + 2 * far:g}" '
+        f'height="{box.h + 2 * far:g}" rx="{round_ + far:g}" fill="#000000" fill-opacity="0.035"/>'
+        for far in (6, 4, 2, 0.5)
+    )
+
+
+def corners(box, round_, colour, wide):
+    """Only the four corners, as on a technical drawing, with a hair line between them."""
+    long, x, y, right, low = 13, box.x, box.y, box.x + box.w, box.y + box.h
+    ends = ((x, y, 1, 1), (right, y, -1, 1), (right, low, -1, -1), (x, low, 1, -1))
+    way = "".join(
+        f"M{a:g} {b + long * down:g}V{b:g}H{a + long * side:g}" for a, b, side, down in ends
+    )
+    return (
+        f'<rect x="{x:g}" y="{y:g}" width="{box.w:g}" height="{box.h:g}" fill="none" '
+        f'stroke="{colour}" stroke-width="0.6" stroke-opacity="0.55"/>'
+        f'<path d="{way}" fill="none" stroke="{colour}" stroke-width="{max(1.5, wide * 1.25):g}"/>'
+    )
+
+
+def hand(box, round_, colour, wide):
+    """Two loose lines around the box, like a pencil. The same box always gets the same lines."""
+    out = []
+    for turn in (0, 1):
+        a = [
+            ((box.x * 7 + box.y * 13 + turn * 31 + n * 17) % 11 / 10 - 0.5) * 3.2 for n in range(12)
+        ]
+        x, y, right, low = box.x, box.y, box.x + box.w, box.y + box.h
+        mid, half, c = (x + right) / 2, (y + low) / 2, min(round_, 10)
+        out.append(
+            f"M{x + c + a[0]:.1f} {y + a[1]:.1f}Q{mid:.1f} {y + a[2]:.1f} {right - c:.1f} {y + a[3]:.1f}"
+            f"Q{right:.1f} {y:.1f} {right + a[4]:.1f} {y + c:.1f}Q{right + a[5]:.1f} {half:.1f} {right + a[6]:.1f} {low - c:.1f}"
+            f"Q{right:.1f} {low:.1f} {right - c:.1f} {low + a[7]:.1f}Q{mid:.1f} {low + a[8]:.1f} {x + c:.1f} {low + a[9]:.1f}"
+            f"Q{x:.1f} {low:.1f} {x + a[10]:.1f} {low - c:.1f}Q{x + a[11]:.1f} {half:.1f} {x + a[0]:.1f} {y + c:.1f}"
+            f"Q{x:.1f} {y:.1f} {x + c + 5:.1f} {y + a[2]:.1f}"
+        )
+    return (
+        f'<path d="{"".join(out)}" fill="none" stroke="{colour}" stroke-width="{max(0.8, wide * 0.7):g}" '
+        'stroke-linecap="round"/>'
+    )
+
+
 def in_sight(drawing, sheet, look):
     """The arrows as people see them: {link key: points}. The darker side of a box hides what
     comes from below, so there an arrow ends under that side."""
