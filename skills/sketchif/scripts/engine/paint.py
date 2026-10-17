@@ -4,9 +4,10 @@
 
 from html import escape
 
-from .dress import in_sight, paper
+from .dress import edge, in_sight, paper
 from .fonts import faces, font_notes
 from .legend import legend, title
+from .look import words_on
 from .measure import crossings
 from .place import (
     FACT_GAP,
@@ -59,7 +60,7 @@ def paint(drawing, sheet, look, colours=None):
         '</g><g class="links">',
         *(
             draw_link(
-                drawing.links[k], lines[k], pens[k], k in steps, k in back, bool(colours), look
+                drawing.links[k], lines[k], pens[k], k in steps, k in back, bool(colours), look, ink
             )
             for k in sorted(lines, key=lambda k: k in steps)
         ),
@@ -159,11 +160,12 @@ def rule(look, ink):
 
 
 def draw_group(group, box, look, ink, ground):
+    word = words_on(ground.fill[group.id], ink) if look["zones"] else ink["ink"]
     x, y = box.x + GROUP_PAD, box.y + 13
     return (
         f'<g class="group">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4), rule(look, ink))}'
-        f'<rect x="{x}" y="{y}" width="11" height="11" rx="{min(5.5, look["corner"] / 4):g}" fill="{ink["ink"]}"/>'
-        + text(x + 19, y + 11, TITLE_SIZE, 700, ink["ink"], group.name, font=look["font"]["title"])
+        f'<rect x="{x}" y="{y}" width="11" height="11" rx="{min(5.5, look["corner"] / 4):g}" fill="{word}"/>'
+        + text(x + 19, y + 11, TITLE_SIZE, 700, word, group.name, font=look["font"]["title"])
         + "</g>"
     )
 
@@ -171,13 +173,13 @@ def draw_group(group, box, look, ink, ground):
 def _pen(look, ink, main):
     """Colour, width and arrow size. The main run is thick and in the signal colour."""
     big = BIG * 1.4 if look["run"] == "rail" else BIG
-    grow = min(1.4, max(1, look["line"] / 2))
+    grow = min(1.4, max(1, look["line"] / 2)) * look["head"]
     if main:
         return ink["signal"], look["line"] * 1.75, round(big * grow, 1)
     return ink["line"], max(1, look["line"] * 0.875), round(NORMAL * grow, 1)
 
 
-def draw_link(link, line, pen, main, back=False, page=False, look=None):
+def draw_link(link, line, pen, main, back=False, page=False, look=None, ink=None):
     """An arrow. The big head is where something goes in. A small one of the same shape at the
     start says that an answer comes back."""
     colour, wide, far = pen
@@ -191,9 +193,10 @@ def draw_link(link, line, pen, main, back=False, page=False, look=None):
     neck = _toward(tip, last, far)
     path.append(f"L{neck[0]:g} {neck[1]:g}")
     dash = "" if link.waits else ' stroke-dasharray="7 5"'
-    heads = _head("head", tip, last, far, colour, page)
+    case = ink["case"] if ink and colour == ink["signal"] else ""
+    heads = _head("head", tip, last, far, colour, page, case)
     if back:
-        heads += _head("tail", line[0], line[1], far * SMALL, colour, page)
+        heads += _head("tail", line[0], line[1], far * SMALL, colour, page, case)
     if back and page:
         heads += _stub("out", line[0], start, pen) + _stub("into", tip, neck, pen)
     way = "".join(path)
@@ -202,7 +205,7 @@ def draw_link(link, line, pen, main, back=False, page=False, look=None):
         wide *= RAIL
     inner = inside(way, wide, look, dash) if rail else ""
     return (
-        f'<g class="link{" main" if main else ""}" data-link="{escape(link.key)}"><path class="line" d="{way}" '
+        f'<g class="link{" main" if main else ""}" data-link="{escape(link.key)}">{edge(way, colour, wide, ink, "" if rail else dash) if ink else ""}<path class="line" d="{way}" '
         f'fill="none" stroke="{colour}" stroke-width="{wide:g}"{"" if rail else dash}/>{inner}{heads}</g>'
     )
 
@@ -220,7 +223,7 @@ def _stub(name, one, two, pen):
     )
 
 
-def _head(name, tip, before, far, colour, page=False):
+def _head(name, tip, before, far, colour, page=False, case=""):
     """The head at `tip`, for a line that comes from `before`."""
     dx, dy = (
         (before[0] > tip[0]) - (before[0] < tip[0]),
@@ -230,7 +233,7 @@ def _head(name, tip, before, far, colour, page=False):
     spot = f' data-tip="{tip[0]} {tip[1]}"' if page else ""  # the page can make it bigger there
     return (
         f'<path class="{name}" d="M{tip[0]} {tip[1]}L{x + half * dy:g} {y + half * dx:g}'
-        f'L{x - half * dy:g} {y - half * dx:g}Z"{spot} fill="{colour}" stroke="{colour}" '
+        f'L{x - half * dy:g} {y - half * dx:g}Z"{spot} fill="{colour}" stroke="{case or colour}" '
         'stroke-width="1.5" stroke-linejoin="round"/>'
     )
 
@@ -282,14 +285,32 @@ def draw_label(link, box, ink, ground, letter, steps, look):
     return "".join(out) + "</g>"
 
 
+def dressed(drawing, part, look, ink):
+    """The colours of one part, when the look has a colour for each role, group or part."""
+    if not look["fills"] or part.outside:
+        return ink
+    order = {
+        "role": ["work", "screen", "door", "store", "queue", "person"],
+        "group": [*drawing.groups, None],
+        "part": list(drawing.parts),
+    }[look["colour"]]
+    own = {"role": part.mark, "group": part.group, "part": part.id}[look["colour"]]
+    n = order.index(own) % len(look["fills"])
+    box, word, hush = (ink[f"{name}{n}"] for name in ("fill", "word", "hush"))
+    return {**ink, "edge": ink["ink"], "box": box, "ink": word, "quiet": hush, "alarm": word}
+
+
 def draw_part(drawing, part, box, look, ink, ground, fate):
+    plain, ink = ink, dressed(drawing, part, look, ink)
     names, kinds = part_text(part)
     fact = part_fact(part, drawing.show)
     number = next((n for n, id_ in enumerate(drawing.groups) if id_ == part.group), None)
     bold, quiet = (ink["page"], ink["pale"]) if filled(part, look) else (ink["ink"], ink["quiet"])
     tall = len(names) * NAME_LINE + len(kinds) * KIND_LINE
     tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
-    bar = SCREEN_BAR if part.mark == "screen" and not part.outside else 0
+    bar = (
+        SCREEN_BAR if part.mark == "screen" and not part.outside and look["side"] != "badge" else 0
+    )
     x, y = box.x + MARK_ROOM, box.y + bar + (box.h - bar - tall) / 2
     out = [
         f'<g class="part" data-part="{part.id}">',
@@ -310,7 +331,7 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
         for i, line in enumerate(fact)
     ]
     if fate and fate != WORKS:
-        out.append(fate_mark(box.right - 4, box.y + 4, fate, ink))
+        out.append(fate_mark(box.right - 4, box.y + 4, fate, plain))
     return "".join(out) + "</g>"
 
 

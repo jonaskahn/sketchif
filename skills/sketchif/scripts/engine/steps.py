@@ -8,6 +8,7 @@ part does.
 
 from dataclasses import dataclass, field
 
+from .dress import edge
 from .legend import EDGE, WORDS, title
 from .paint import BIG, RAIL, SMALL, Ground, draw_part, inside, open_svg, rule
 from .place import LABEL_SIZE, Box, part_size
@@ -15,9 +16,9 @@ from .runs import CHANGED, NEVER, UNKNOWN, WORKS, say_time, touches, walk
 from .shapes import fate_mark, stamp, text
 from .text import width, wrap
 
-STORY, ANSWER = 270, 250
-GAP, ROW, TEXT_LINE = 20, 64, 17
-SAY = 13
+STORY, ANSWER = 290, 230
+GAP, ROW, TEXT_LINE = 20, 66, 18
+SAY = 14.5
 SLOW = 0.4
 
 
@@ -82,8 +83,7 @@ def _why(end, number):
     if end.say == NEVER:
         return ""
     if end.result == UNKNOWN:
-        later = f" what step {end.end + 1} does then" if end.end + 1 != number else ""
-        return f"nobody has said{later}"
+        return "not known"
     said = end.say or "; ".join(filter(None, end.skipped.values()))
     return said or {CHANGED: "it goes on, but changes", WORKS: "it still works"}.get(
         end.result, "the run stops"
@@ -202,14 +202,20 @@ def _row(row, y, high, middle, answer, why, look, ink, back):
     if a != b:
         side = 1 if b > a else -1
         dash = "" if row.waits else ' stroke-dasharray="7 5"'
-        far = (BIG * SMALL if row.back else BIG) * (1.4 if look["run"] == "rail" else 1)
+        far = (
+            (BIG * SMALL if row.back else BIG)
+            * (1.4 if look["run"] == "rail" else 1)
+            * look["head"]
+            * max(1, look["line"] / 2)
+        )
         way, inner = f"M{a:g} {at:g}H{b - far * side:g}", ""
         if look["run"] == "rail":
             thick *= RAIL
             dash, inner = "", inside(way, thick, look, dash)
         out.append(
-            f'<path class="line" d="{way}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>{inner}'
-            f'<path class="head" d="M{b:g} {at:g}l{-far * side:g} {-far * 0.57:g}v{far * 1.14:g}Z" fill="{ink["signal"]}" stroke="{ink["signal"]}" '
+            edge(way, ink["signal"], thick, ink, dash)
+            + f'<path class="line" d="{way}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>{inner}'
+            f'<path class="head" d="M{b:g} {at:g}l{-far * side:g} {-far * 0.57:g}v{far * 1.14:g}Z" fill="{ink["signal"]}" stroke="{ink["case"] or ink["signal"]}" '
             'stroke-width="1.5" stroke-linejoin="round"/>'
         )
     if row.name:
@@ -225,7 +231,14 @@ def _row(row, y, high, middle, answer, why, look, ink, back):
         out.append(fate_mark(answer + 13, centre, row.without, ink))
     top = centre - TEXT_LINE * len(why) / 2 + 13
     out += [
-        text(answer + 36, top + TEXT_LINE * n, SAY, 400, ink["ink"], line)
+        text(
+            answer + 36,
+            top + TEXT_LINE * n,
+            SAY,
+            400,
+            ink["quiet" if row.without == UNKNOWN else "ink"],
+            line,
+        )
         for n, line in enumerate(why)
     ]
     return "".join(out) + "</g>"

@@ -47,6 +47,9 @@ PLAIN = {
     "run": "line",
     "number": "round",
     "bend": 10,
+    "head": 1,
+    "fills": [],
+    "zones": [],
     "bar": "page",
     "paper": None,
     "sign": [
@@ -72,23 +75,38 @@ RULES = (
     ("ink", "zone", 4.5),
     ("quiet", "zone", 4.5),
     ("line", "page", 3),
-    ("signal", "page", 3),
-    ("signal", "box", 3),
 )
 # With one of these, the look has a face of its own.
 OWN = {"day", "night", "font"}
 CHOICES = {
-    "colour": ("role", "group"),
+    "colour": ("role", "group", "part"),
     "edge": ("line", "double", "block", "none", "shadow", "corners", "hand"),
-    "side": ("solid", "soft", "open"),
+    "side": ("solid", "soft", "open", "badge"),
     "ground": ("fill", "line", "dash", "none"),
     "run": ("line", "rail"),
     "number": ("round", "square"),
     "bar": ("page", "ink"),
 }
-RANGES = {"corner": (0, 28), "line": (0, 4), "pace": (200, 1500), "bend": (0, 24)}
+RANGES = {
+    "corner": (0, 28),
+    "line": (0, 4),
+    "pace": (200, 1500),
+    "bend": (0, 24),
+    "head": (0.6, 1.2),
+}
 PAPER = {"size": (8, 200), "wide": (0.3, 8), "strong": (0.02, 0.2)}
-INKS = ("ink", "page", "signal", "box", "quiet", "line", "tile0", "tile1", "tile2")
+INKS = (
+    "ink",
+    "page",
+    "signal",
+    "box",
+    "quiet",
+    "line",
+    "tile0",
+    "tile1",
+    "tile2",
+    *(f"{kind}{n}" for kind in ("fill", "zone") for n in range(6)),
+)
 MOST_SHAPES, LONGEST_PATH = 6, 1500
 
 
@@ -110,8 +128,24 @@ def full_look(look, groups=()):
                     f"tile{n}": tile,
                     f"soft{n}": _soft(ink, own[n % len(own)]),
                 }
+        for n, fill in enumerate(look["fills"]):
+            word = words_on(fill, ink)
+            hush = mix(word, fill, 0.2)
+            ink |= {f"fill{n}": fill, f"word{n}": word}
+            ink[f"hush{n}"] = hush if contrast(hush, fill) >= 4.5 else word
+        for n in range(count if look["zones"] else 0):
+            ink[f"zone{n}"] = look["zones"][n % len(look["zones"])]
         look[time] = ink
     return look
+
+
+def words_on(ground, ink):
+    """The colour of the words on a strong colour: the first one that people read with ease."""
+    deep = mix(ink["page"], "#000000", 0.72)
+    ways = (ink["ink"], ink["page"], deep, "#FFFFFF")
+    return next((c for c in ways if contrast(c, ground) >= 5.5), None) or max(
+        ways, key=lambda c: contrast(c, ground)
+    )
 
 
 def look_for_page(look, groups):
@@ -172,6 +206,8 @@ def _following(ink):
     a box, and `soft` for the side of a box that isn't dark."""
     return {
         "soft": _soft(ink, ink["line"]),
+        # A bright signal gets a dark edge. So every hue is free, and people still see the run.
+        "case": "" if contrast(ink["signal"], ink["page"]) >= 3 else ink["ink"],
         "pale": mix(ink["page"], ink["ink"], 0.12),
         "on": max((ink["page"], ink["ink"]), key=lambda one: contrast(one, ink["signal"])),
         "alarm": ink["signal"] if contrast(ink["signal"], ink["box"]) >= 4.5 else ink["ink"],
@@ -190,11 +226,19 @@ def look_problems(look):
     if not isinstance(look, dict):
         return ["A look must be an object."]
     look = _merged(look)
-    found = [line for time in ("day", "night") for line in _colour_problems(time, look[time])]
+    found = [
+        line
+        for time in ("day", "night")
+        for line in _colour_problems(time, look[time], bool(look["fills"]))
+    ]
     font = look["font"] if isinstance(look["font"], dict) else {"font": look["font"]}
+    if not _between(font.get("size", 26), 20, 60):
+        found.append('The "size" of the title must be a number from 20 to 60.')
     if not _between(font.get("weight", 700), 300, 900):
         found.append('The "weight" of the font must be a number from 300 to 900.')
-    if not all(isinstance(v, str) and FONT.match(v) for k, v in font.items() if k != "weight"):
+    if not all(
+        isinstance(v, str) and FONT.match(v) for k, v in font.items() if k not in ("weight", "size")
+    ):
         found.append("The font may only hold names, commas and single quotes.")
     if not _is_words(look["name"]) or not all(map(_is_words, _list(look["from"]))):
         found.append('"name" is one short text, and "from" is a list of short texts.')
@@ -205,8 +249,9 @@ def look_problems(look):
         if look[name] not in words:
             said = " or ".join(f'"{word}"' for word in words)
             found.append(f'"{name}" is {said}.')
-    if not all(HEX.match(str(one)) for one in _list(look["groups"])):
-        found.append('Every colour in "groups" must look like #1A2B3C.')
+    for name in ("groups", "fills", "zones"):
+        if not all(HEX.match(str(one)) for one in _list(look[name])):
+            found.append(f'Every colour in "{name}" must look like #1A2B3C.')
     found += [*_shape_problems(look), *font_problems(look)]
     for name, icon in look["icons"].items():
         why = _product_problems(icon) if isinstance(icon, dict) else _icon_problems(icon)
@@ -214,7 +259,7 @@ def look_problems(look):
     return found
 
 
-def _colour_problems(time, colours):
+def _colour_problems(time, colours, filled=False):
     wrong = [
         f'{time} colour "{name}" must look like #1A2B3C.'
         for name, value in colours.items()
@@ -225,6 +270,7 @@ def _colour_problems(time, colours):
     ratios = [
         (front, back, least, contrast(colours[front], colours[back]))
         for front, back, least in RULES
+        if not (filled and back == "box")
     ]
     return [
         f"{time}: {front} on {back} has contrast {ratio:.1f}. It needs {least}."

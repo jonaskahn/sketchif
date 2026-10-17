@@ -48,7 +48,12 @@ def habits(look):
     cream = page["bright"] > 0.75 and 25 < page["hue"] < 65 and page["full"] > 0.03
     if cream and clay and re.search(r"(?<!sans-)serif\s*$", title):
         yield "cream paper, a serif and a clay colour: many AI pages look like this."
-    if page["bright"] < 0.03 and signal["full"] > 0.75 and signal["bright"] > 0.3:
+    if (
+        len(look["fills"]) + len(look["zones"]) < 3
+        and page["bright"] < 0.03
+        and signal["full"] > 0.75
+        and signal["bright"] > 0.3
+    ):
         yield 'nearly black with one neon colour: the usual "tech" look.'
     if first.lower() in EVERYWHERE:
         yield f"{first} is a font that is everywhere."

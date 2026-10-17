@@ -2,7 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """The title above the drawing and the legend below it, so that a saved picture explains itself."""
 
-from .dress import sign
+from .dress import edge, sign
 from .place import LABEL_SIZE
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
 from .shapes import DASH, fate_mark, text
@@ -15,18 +15,21 @@ FATES = {STOPS: "the run stops", CHANGED: "it goes on, but changes", UNKNOWN: "n
 
 def title(name, question, x, y, wide, look, ink):
     """The title and the question: (svg, height). `x` and `y` are the corner above the drawing."""
-    room = wide - 2 * EDGE - 60
-    names, asks = wrap(name, TITLE, room), []
+    big = look["font"].get("size", TITLE)
+    tall, icon = big * 31 / 26, 44 * big / 26 if big < 34 else 60
+    left = icon + 16
+    room = wide - 2 * EDGE - left
+    names, asks = wrap(name, big, room), []
     if question:
         asks = wrap(question, QUESTION, room)
-    high = EDGE + max(44, 31 * len(names) + 21 * len(asks)) - 6
+    high = round(EDGE + max(icon, tall * len(names) + 21 * len(asks)) - 6 + (big > TITLE) * 14)
     x, y = x + EDGE, y - high + EDGE
-    out, font = [sign(look, x, y, ink)], look["font"]["title"]
+    out, font = [sign(look, x, y, ink, icon)], look["font"]["title"]
     out += [
         text(
-            x + 60,
-            y + 22 + 31 * i,
-            TITLE,
+            x + left,
+            y + tall * 0.72 + tall * i,
+            big,
             look["font"].get("weight", 700),
             ink["ink"],
             line,
@@ -34,9 +37,9 @@ def title(name, question, x, y, wide, look, ink):
         )
         for i, line in enumerate(names)
     ]
-    y += 31 * len(names)
+    y += tall * len(names)
     out += [
-        text(x + 60, y + 13 + 21 * i, QUESTION, 400, ink["quiet"], line)
+        text(x + left, y + 13 + 21 * i, QUESTION, 400, ink["quiet"], line)
         for i, line in enumerate(asks)
     ]
     return "".join(out), high
@@ -67,7 +70,8 @@ def legend(drawing, sheet, x, y, wide, look, ink):
 def _signs(drawing, sheet, look, ink):
     def line(colour, thick, dash=""):
         return lambda x, y: (
-            f'<path d="M{x} {y}h30" stroke="{colour}" stroke-width="{thick:g}"{dash}/>'
+            edge(f"M{x} {y}h30", colour, thick, ink, dash)
+            + f'<path d="M{x} {y}h30" stroke="{colour}" stroke-width="{thick:g}"{dash}/>'
         )
 
     run, thick = main_run(drawing), look["line"]

@@ -27,19 +27,26 @@ def paper(look, box, id_, ink):
     )
 
 
-def sign(look, x, y, ink):
+def sign(look, x, y, ink, size=SIGN):
     """The sign of the look, in front of the title."""
     shapes = "".join(
         f'<path d="{escape(path)}" fill="{ink.get(colour, ink["ink"])}"/>'
         for colour, path in look["sign"]
     )
-    return f'<g class="sign" transform="translate({x} {y}) scale({SIGN / 48:.4f})">{shapes}</g>'
+    return f'<g class="sign" transform="translate({x} {y}) scale({size / 48:.4f})">{shapes}</g>'
 
 
 def block(box, round_, colour):
     """A box on a darker side, so it looks like something that people can press."""
     side = f'<rect x="{box.x - 1}" y="{box.y + 5}" width="{box.w + 2}" height="{box.h + SIDE - 5}" rx="{round_:g}" '
     return f'{side}fill="{colour}"/>{side}fill="#000000" fill-opacity="0.28"/>'
+
+
+def edge(way, colour, wide, ink, dash=""):
+    """A thin dark edge on both sides of a line that is too bright for the page."""
+    if colour != ink["signal"] or not ink["case"]:
+        return ""
+    return f'<path d="{way}" fill="none" stroke="{ink["case"]}" stroke-width="{wide + 3:g}"{dash}/>'
 
 
 def shadow(box, round_):

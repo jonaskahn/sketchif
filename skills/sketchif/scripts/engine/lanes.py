@@ -4,6 +4,7 @@
 
 from .dress import block, second_line
 from .legend import EDGE, WORDS
+from .look import words_on
 from .paint import rule
 from .place import LABEL_SIZE, Box
 from .shapes import frame, stamp, text
@@ -40,6 +41,7 @@ def lane_of(drawing, run):
 def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink, table = colours or look["day"], rows(drawing, run)
+    plain = ink
     what, lane = lane_of(drawing, run)
     names = list(dict.fromkeys(lane[row.start] for row in table))
     heads = [wrap(name, HEAD_SIZE, BOX) for name in names]
@@ -48,18 +50,27 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     y, boxes, arrows, before = top + 20, [], [], None
     for row in table:
         x = left[lane[row.start]] + (LANE - BOX) / 2
-        step, high = _step(drawing, row, x, y, look, ink)
+        own = plain
+        if look["fills"]:
+            n = names.index(lane[row.start]) % len(look["fills"])
+            own = {**ink, "box": ink[f"fill{n}"], "ink": ink[f"word{n}"], "quiet": ink[f"hush{n}"]}
+            own |= {"alarm": own["ink"], "edge": own["ink"], "case": ""}
+        step, high = _step(drawing, row, x, y, look, own)
         middle = x + BOX / 2
         if before:
-            arrows.append(_then(*before, middle, y, look, ink))
+            ways = words_on(look["zones"][0], ink) if look["zones"] else ink["line"]
+            arrows.append(_then(*before, middle, y, look, {**ink, "line": ways}))
         boxes.append(step)
         before = middle, y + high
         y += high + BETWEEN
     bottom, wide = y - BETWEEN + 24, LANE * len(names)
     out = []
     for n, (name, lines) in enumerate(zip(names, heads, strict=True)):
+        word = words_on(look["zones"][n % len(look["zones"])], ink) if look["zones"] else ink["ink"]
         if look["ground"] == "fill":
             fill = ink["zone"] if n % 2 == 0 else ink["page"]
+            if look["zones"]:
+                fill = look["zones"][n % len(look["zones"])]
             out.append(
                 f'<rect class="lane" x="{left[name]}" y="0" width="{LANE}" height="{bottom}" fill="{fill}"/>'
             )
@@ -71,16 +82,20 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
                 26 + HEAD_LINE * i,
                 HEAD_SIZE,
                 700,
-                ink["alarm"] if name == NOBODY else ink["ink"],
+                ink["alarm"] if name == NOBODY else word,
                 line,
             )
             for i, line in enumerate(lines)
         ]
     out.append(
-        f'<path d="M0 {top}H{wide}" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+        (
+            f'<path d="M0 {top}H{wide}" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+            if not look["zones"]
+            else ""
+        )
         + (
             f'<rect x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
-            if look["ground"] in ("fill", "line")
+            if look["ground"] in ("fill", "line") and not look["zones"]
             else ""
         )
     )

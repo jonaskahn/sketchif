@@ -53,17 +53,20 @@ def frame(box, round_, fill, edge, look, wide=None, dash="", kind="box"):
 
 def stamp(x, y, r, look, ink):
     """The ground of a step number."""
+    rim = f' stroke="{ink["case"]}" stroke-width="1.5"' if ink["case"] else ""
     if look["number"] == "square":
         r -= 0.5
-        return f'<rect x="{x - r:g}" y="{y - r:g}" width="{2 * r:g}" height="{2 * r:g}" rx="{min(3, look["corner"] / 3):g}" fill="{ink["signal"]}"/>'
-    return f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{ink["signal"]}"/>'
+        return f'<rect x="{x - r:g}" y="{y - r:g}" width="{2 * r:g}" height="{2 * r:g}" rx="{min(3, look["corner"] / 3):g}" fill="{ink["signal"]}"{rim}/>'
+    return f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{ink["signal"]}"{rim}/>'
 
 
 def body(part, part_group, box, look, ink, ground):
     """The box itself, with the mark of its role on the left. `ground` is the colour behind it,
     and `part_group` the number of its group, for a look with a colour for each group."""
     x, y, w, h = box.x, box.y, box.w, box.h
-    edge, wide, out = ink["ink"], look["line"], []
+    edge, wide, out = ink.get("edge", ink["ink"]), look["line"], []
+    if look["side"] == "badge":
+        return _badge(part, box, look, ink, ground, edge)
     solid, store = look["side"] == "solid", part.mark == "store"
     tile = strong = ink.get(f"tile{part_group}", edge)
     if not solid:
@@ -113,6 +116,27 @@ def body(part, part_group, box, look, ink, ground):
     return "".join(out) + mark(part, x + TILE / 2, y + top / 2 + h / 2, look, glyph)
 
 
+def _badge(part, box, look, ink, ground, edge):
+    """A plain box with its sign in a disc. The sign alone says what the part does."""
+    away = part.outside
+    round_ = min(max(24, look["corner"]) if part.mark == "person" else look["corner"], box.h / 2)
+    under = block(box, round_, edge) if look["edge"] == "block" and not away else ""
+    base, over = frame(
+        box, round_, ground if away else ink["box"], edge, look, None, DASH if away else ""
+    )
+    x, y = box.x + TILE / 2 + 3, box.y + box.h / 2
+    disc, sign = ink["ink"], ground if away else ink["box"]
+    r = min(17, box.h / 2 - 8)
+    shape = (
+        f'<rect x="{x - r:g}" y="{y - r:g}" width="{2 * r:g}" height="{2 * r:g}" rx="{look["corner"] / 3:g}" fill="{disc}"/>'
+        if look["number"] == "square"
+        else f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{disc}"/>'
+    )
+    icon = look["icons"].get(part.icon)
+    path = icon if isinstance(icon, str) else GLYPHS[part.mark]
+    return under + base + shape + _line_icon(path, x, y, sign, 0.8) + over
+
+
 def mark(part, x, y, look, colour):
     """The icon of the look around this middle, or else the sign of the role."""
     icon = look["icons"].get(part.icon)
@@ -140,15 +164,16 @@ def _line_icon(path, x, y, colour, size):
 def fate_mark(x, y, result, ink):
     """What the main run does without a part: it stops, it goes on but changes, or nobody knows."""
     red, page = ink["signal"], ink["page"]
+    rim = ink["case"] or red
     out = f'<g class="fate {result.replace(" ", "-")}"><circle cx="{x}" cy="{y}" r="13.5" fill="{page}"/>'
     if result == STOPS:
         return (
-            f'{out}<circle cx="{x}" cy="{y}" r="11" fill="{red}"/>'
+            f'{out}<circle cx="{x}" cy="{y}" r="10.5" fill="{red}" stroke="{rim}" stroke-width="1"/>'
             f'<rect x="{x - 4}" y="{y - 4}" width="8" height="8" fill="{ink["on"]}"/></g>'
         )
     if result == UNKNOWN:
-        ring = f'<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{red}" stroke-width="2"/>'
-        return out + ring + text(x, y + 5, 14, 700, red, "?", "middle") + "</g>"
+        ring = f'<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{rim}" stroke-width="2"/>'
+        return out + ring + text(x, y + 5, 14, 700, rim, "?", "middle") + "</g>"
     return (
         f'{out}<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{ink["ink"]}" stroke-width="2"/>'
         f'<path d="M{x - 3} {y - 4.5}L{x + 5} {y}L{x - 3} {y + 4.5}Z" fill="{ink["ink"]}"/></g>'

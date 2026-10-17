@@ -73,8 +73,16 @@ def redline(found, drawing, sheet, look, time="day"):
     for key in links:
         change = found.links.get(key)
         pen = thick if change else plain
-        one = draw_link(drawing.links[key], lines[key], pen, False, key in back, look=look)
+        one = draw_link(drawing.links[key], lines[key], pen, False, key in back, look=look, ink=ink)
         if change and change.kind == GONE:
+            one = draw_link(
+                drawing.links[key],
+                lines[key],
+                (ink["case"] or ink["signal"], line, NORMAL),
+                False,
+                key in back,
+                look=look,
+            )
             one = one.replace(' stroke-dasharray="7 5"', "").replace(
                 'class="line"', 'class="line" stroke-dasharray="2 6" stroke-linecap="round"'
             )
@@ -91,9 +99,20 @@ def redline(found, drawing, sheet, look, time="day"):
         change = found.parts.get(id_)
         kind = change and change.kind
         how = (look, ink) if kind in (NEW, CHANGED) else (calm_look, calm_ink)
+        if look["fills"]:  # one colour for what is new, one for what is changed, one for the rest
+            n = {NEW: 0, CHANGED: 1}.get(kind, 2) % len(look["fills"])
+            how = (
+                {**look, "fills": [look["fills"][n]]},
+                {**ink, **{f"{k}0": ink[f"{k}{n}"] for k in ("fill", "word", "hush")}},
+            )
+            if kind == GONE:
+                how = (
+                    {**calm_look, "fills": [], "side": look["side"], "edge": "none"},
+                    {**ink, "box": ink["page"], "quiet": ink["ink"]},
+                )
         out.append(draw_part(drawing, drawing.parts[id_], box, *how, ground, None))
         if kind:
-            out.append(_frame(box, kind, _old_name(change), look, ink))
+            out.append(_frame(box, kind, _old_name(change), look, ink, lines.values()))
     return "".join(out) + "</svg>"
 
 
@@ -102,13 +121,14 @@ def _calm(look, ink):
     never paler than that, because people still have to read them."""
     calm = {**ink, "ink": ink["quiet"], "signal": ink["quiet"], "box": ink["page"]}
     calm["line"] = mix(ink["line"], ink["page"], 0.35)
+    calm["case"] = ""
     calm |= {name: ink["quiet"] for name in ink if name.startswith("tile")}
     edge = "line" if look["edge"] in ("block", "double", "shadow", "none") else look["edge"]
     return calm, {**look, "side": "open", "edge": edge, "line": min(look["line"], 1.25)}
 
 
 def _stroke(way, ink, wide, dash=""):
-    return f'<path d="{way}" fill="none" stroke="{ink["signal"]}" stroke-width="{wide}"{dash}/>'
+    return f'<path d="{way}" fill="none" stroke="{ink["case"] or ink["signal"]}" stroke-width="{wide}"{dash}/>'
 
 
 def _old_name(change):
@@ -117,7 +137,7 @@ def _old_name(change):
     return f"was {old[10:].split(chr(34))[0]}" if old else change.kind
 
 
-def _frame(box, kind, tag, look, ink):
+def _frame(box, kind, tag, look, ink, lines):
     x, y, w, h = box.x - 5, box.y - 5, box.w + 10, box.h + 10
     dots = ' stroke-dasharray="2 7" stroke-linecap="round"' if kind == GONE else ""
     round_ = look["corner"] and look["corner"] + 5
@@ -126,17 +146,28 @@ def _frame(box, kind, tag, look, ink):
     else:
         ring = (
             f'<rect class="{kind}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{round_:g}" fill="none" '
-            f'stroke="{ink["signal"]}" stroke-width="3"{dots}/>'
+            f'stroke="{ink["case"] or ink["signal"]}" stroke-width="{2 if ink["case"] else 3}"{dots}/>'
         )
     out = [ring]
     # On the right, because a group's name can stand above the left corner.
     long = min(width(tag, 12) + 18, box.w)
     left = box.right - 10 - long
+    ends = {p for line in lines for p in (line[0], line[-1]) if left - 8 < p[0] < left + long + 8}
+    if any(at == box.y for _, at in ends) and all(at != box.bottom for _, at in ends):
+        y = box.bottom + 5  # an arrow is there, so the tag goes to the lower edge
     out.append(
         f'<rect x="{left:g}" y="{y - 9}" width="{long:g}" height="19" rx="{min(9.5, look["corner"]):g}" '
-        f'fill="{ink["signal"]}"/>' + text(left + 9, y + 5, 12, 700, ink["on"], tag)
+        f'fill="{ink["case"] or ink["signal"]}"/>'
+        + text(left + 9, y + 5, 12, 700, ink["signal"] if ink["case"] else ink["on"], tag)
     )
     return "".join(out)
+
+
+def _swatch(x, y, fill, rim, dots=""):
+    return (
+        f'<rect x="{x}" y="{y - 9}" width="28" height="18" rx="6" fill="{fill}" '
+        f'stroke="{rim}" stroke-width="2"{dots}/>'
+    )
 
 
 def _legend(found, drawing, sheet, look, ink):
@@ -148,14 +179,22 @@ def _legend(found, drawing, sheet, look, ink):
     for kind, words in SIGNS.items():
         if kind in kinds:
             dots = ' stroke-dasharray="2 5" stroke-linecap="round"' if kind == GONE else ""
-            fill = ink["signal"] if kind == NEW else "none"
+            fill, rim = ink["signal"] if kind == NEW else "none", ink["signal"]
+            if look["fills"]:
+                rim = ink["case"] or rim
+                fill = {NEW: ink["fill0"], CHANGED: look["fills"][1 % len(look["fills"])]}.get(
+                    kind, "none"
+                )
             out.append(
-                f'<rect x="{x}" y="{y - 9}" width="28" height="18" rx="6" fill="{fill}" '
-                f'stroke="{ink["signal"]}" stroke-width="2.5"{dots}/>'
+                _swatch(x, y, fill, rim, dots)
                 + text(x + 38, y + 4.5, WORDS, 400, ink["quiet"], words)
             )
             x += round(38 + width(words, WORDS) + 24)
-    out.append(text(x, y + 4.5, WORDS, 400, ink["quiet"], "Thin: the same as before"))
+    same = "Thin: the same as before"
+    if look["fills"]:
+        out.append(_swatch(x, y, look["fills"][2 % len(look["fills"])], "none"))
+        x, same = x + 38, "the same as before"
+    out.append(text(x, y + 4.5, WORDS, 400, ink["quiet"], same))
     y, room = y + LINE, frame.w - 2 * EDGE
     letters = [f"{k}: {drawing.links[key].name}" for key, k in sheet.keys.items() if k]
     changed = [line for line in say(found) if not line.startswith(("New:", "Gone:"))]
