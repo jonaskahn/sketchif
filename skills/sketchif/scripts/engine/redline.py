@@ -6,6 +6,7 @@ import copy
 from collections import Counter
 
 from .check import problems
+from .colour import mix
 from .compare import CHANGED, GONE, NEW, say, stops, unsaid
 from .compose import compose
 from .dress import hand, in_sight
@@ -17,7 +18,6 @@ from .runs import answers
 from .shapes import text
 from .text import width, wrap
 
-PALE, FADED = 0.4, 0.55
 SIGNS = {NEW: "new", GONE: "taken out", CHANGED: "changed"}
 
 
@@ -57,8 +57,9 @@ def redline(found, drawing, sheet, look, time="day"):
         ", ".join(f"{counts[kind]} {kind}" for kind in SIGNS if counts[kind]) or "nothing"
     )
     back = answers(found.before) | answers(found.after)
+    calm_ink, calm_look = _calm(look, ink)
     red, line = {**ink, "line": ink["signal"]}, look["line"]
-    plain, thick = (ink["line"], line * 0.875, NORMAL), (ink["signal"], line * 1.5, BIG)
+    plain, thick = (calm_ink["line"], line * 0.875, NORMAL), (ink["signal"], line * 1.5, BIG)
     lines = in_sight(drawing, sheet, look)
     links = sorted(lines, key=lambda key: key in found.links)
     head, above = title(drawing.title, question, frame.x, frame.y, frame.w, look, ink)
@@ -77,7 +78,7 @@ def redline(found, drawing, sheet, look, time="day"):
             one = one.replace(' stroke-dasharray="7 5"', "").replace(
                 'class="line"', 'class="line" stroke-dasharray="2 6" stroke-linecap="round"'
             )
-        out.append(_faded(one, 1 if change else PALE))
+        out.append(one)
     for key, box in sheet.labels.items():
         change = found.links.get(key)
         words = red if change else {**ink, "ink": ink["quiet"]}
@@ -88,16 +89,22 @@ def redline(found, drawing, sheet, look, time="day"):
             out.append(_stroke(f"M{box.x + 4} {box.y + box.h / 2:g}H{box.right - 4}", ink, 1.5))
     for id_, box in sheet.boxes.items():
         change = found.parts.get(id_)
-        one = draw_part(drawing, drawing.parts[id_], box, look, ink, ground, None)
         kind = change and change.kind
-        out.append(_faded(one, PALE if not kind else FADED if kind == GONE else 1))
+        how = (look, ink) if kind in (NEW, CHANGED) else (calm_look, calm_ink)
+        out.append(draw_part(drawing, drawing.parts[id_], box, *how, ground, None))
         if kind:
             out.append(_frame(box, kind, _old_name(change), look, ink))
     return "".join(out) + "</svg>"
 
 
-def _faded(one, how_much):
-    return one if how_much == 1 else f'<g opacity="{how_much}">{one}</g>'
+def _calm(look, ink):
+    """What stays the same steps back: thin, without dark sides, and with quiet words. They are
+    never paler than that, because people still have to read them."""
+    calm = {**ink, "ink": ink["quiet"], "signal": ink["quiet"], "box": ink["page"]}
+    calm["line"] = mix(ink["line"], ink["page"], 0.35)
+    calm |= {name: ink["quiet"] for name in ink if name.startswith("tile")}
+    edge = "line" if look["edge"] in ("block", "double", "shadow", "none") else look["edge"]
+    return calm, {**look, "side": "open", "edge": edge, "line": min(look["line"], 1.25)}
 
 
 def _stroke(way, ink, wide, dash=""):
@@ -148,7 +155,7 @@ def _legend(found, drawing, sheet, look, ink):
                 + text(x + 38, y + 4.5, WORDS, 400, ink["quiet"], words)
             )
             x += round(38 + width(words, WORDS) + 24)
-    out.append(text(x, y + 4.5, WORDS, 400, ink["quiet"], "Pale: the same as before"))
+    out.append(text(x, y + 4.5, WORDS, 400, ink["quiet"], "Thin: the same as before"))
     y, room = y + LINE, frame.w - 2 * EDGE
     letters = [f"{k}: {drawing.links[key].name}" for key, k in sheet.keys.items() if k]
     changed = [line for line in say(found) if not line.startswith(("New:", "Gone:"))]

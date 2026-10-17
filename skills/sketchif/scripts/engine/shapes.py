@@ -106,6 +106,9 @@ def body(part, part_group, box, look, ink, ground):
         out.append(second_line(box, round_, top, ink["rim"]))
     if part.mark == "queue" and not part.outside:
         out += [_upright(x + w - 10 - i * 7, y + 1, y + h - 1, edge, 2.5) for i in range(3)]
+    if not solid and not part.outside and look["edge"] in ("line", "double", "block"):
+        # A pale side would hide half of the edge.
+        over = f'<rect class="edge" x="{x}" y="{y}" width="{w}" height="{h}" rx="{round_:g}" fill="none" stroke="{edge}" stroke-width="{wide:g}"/>'
     out.append(over)
     return "".join(out) + mark(part, x + TILE / 2, y + top / 2 + h / 2, look, glyph)
 

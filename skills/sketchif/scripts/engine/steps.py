@@ -48,6 +48,8 @@ def rows(drawing, run):
         link = drawing.links.get(step.link)
         total, sure = total + (step.takes or 0), sure and step.takes is not None
         so_far = "time not known" if step.takes is None else say_time(step.takes)
+        if not known:  # one note below the drawing is enough
+            so_far = ""
         if number > 1 and total:
             so_far += f", {'' if sure else 'at least '}{say_time(total)} so far"
         end = walk(run, drawing, {ends[-1]})

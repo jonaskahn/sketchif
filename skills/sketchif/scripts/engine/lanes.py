@@ -105,7 +105,9 @@ def _step(drawing, row, x, y, look, ink):
     say = wrap(row.say, SAY, BOX - 2 * PAD - 26)
     doer, to = drawing.parts[row.start].name, drawing.parts[row.end].name
     where = wrap(doer if row.start == row.end else f"{doer} to {to}", LABEL_SIZE, BOX - 2 * PAD)
-    time = wrap(("slowest: " if row.slowest else "") + row.so_far, 12, BOX - 2 * PAD)
+    time = [
+        t for t in wrap(("slowest: " if row.slowest else "") + row.so_far, 12, BOX - 2 * PAD) if t
+    ]
     high = 2 * PAD + TEXT_LINE * (len(say) + len(where) + len(time)) + 6
     edge = ink["alarm"] if row.slowest else ink["ink"]
     card = Box(x, y, BOX, high)

@@ -92,8 +92,11 @@ def walk(run, drawing, off=()):
 
 def fates(drawing):
     """How the main run ends without each of its parts: {part id: result}. The part that begins it
-    has a mark only when the data says what happens."""
+    has a mark only when the data says what happens. When it says nothing about the whole run, a
+    question mark on every part would tell nobody anything."""
     run = main_run(drawing)
+    if run and not any(step.without for step in run.steps):
+        return {}
     used = dict.fromkeys(id_ for step in run.steps for id_ in touches(step, drawing)) if run else ()
     ends = {id_: walk(run, drawing, {id_}) for id_ in used}
     return {id_: end.result for id_, end in ends.items() if end.say != NEVER}
