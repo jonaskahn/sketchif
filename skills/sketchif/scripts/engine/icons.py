@@ -11,7 +11,7 @@ import json
 from .files import read_inside
 from .look import letters_of
 from .model import DrawingError
-from .picture import as_copy, why_not
+from .picture import as_copy, ratio, why_not
 
 KNOWN = "icons/icons.json"
 
@@ -35,7 +35,7 @@ def bring_icons(drawing, folders):
         elif why := why_not(data):
             wrong.append(f'Icon "{name}" ({icon["file"]}) {why}')
         else:
-            icons[name] = {**icon, "copy": as_copy(data)}
+            icons[name] = {**icon, "copy": as_copy(data), "wide": ratio(data)}
     if wrong:
         raise DrawingError(wrong)
     if icons:

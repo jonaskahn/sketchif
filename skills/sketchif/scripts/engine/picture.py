@@ -41,6 +41,21 @@ def why_not(data):
     return next(filter(None, map(_unsafe, root.iter())), None)
 
 
+def ratio(data):
+    """How wide a picture is for its height. 1 when the file doesn't say it."""
+    if data.startswith(PNG) and len(data) > 24:
+        wide, high = (int.from_bytes(data[at : at + 4], "big") for at in (16, 20))
+    else:
+        about = xml.fromstring(data).attrib
+        numbers = re.findall(r"\d+\.?\d*", about.get("viewBox", "")) if data[:1] != b"\x89" else []
+        size = numbers[-2:] if len(numbers) > 3 else [about.get("width"), about.get("height")]
+        try:
+            wide, high = (float(re.sub(r"[a-z]+$", "", str(one))) for one in size)
+        except ValueError:
+            return 1
+    return round(wide / high, 2) if high else 1
+
+
 def as_copy(data):
     """The file as text that fits into the page."""
     kind = "png" if data.startswith(PNG) else "svg+xml"

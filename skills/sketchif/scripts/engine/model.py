@@ -61,6 +61,7 @@ class Part:
     outside: bool = False
     group: str | None = None
     icon: str | None = None
+    icons: list[str] = field(default_factory=list)
     facts: list[Fact] = field(default_factory=list)
 
 
@@ -267,9 +268,19 @@ def _parts(table, groups, problems):
             bool(entry.get("outside")),
             entry.get("in"),
             entry.get("icon"),
+            _names(entry, f'Part "{id_}"', problems),
             _facts(entry, f'part "{id_}"', problems),
         )
     return parts
+
+
+def _names(entry, where, problems):
+    """The other icons that somebody suggests for a part."""
+    names = entry.get("icons") or []
+    if isinstance(names, list) and all(isinstance(name, str) for name in names):
+        return names
+    problems.append(f'{where}: "icons" is a list of names, like ["truck", "box"].')
+    return []
 
 
 def _links(table, parts, problems):
