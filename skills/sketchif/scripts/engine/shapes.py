@@ -2,9 +2,10 @@
 # Copyright (C) 2026 jonaskahn
 """One shape for each role, so people see what a part does before they read its name."""
 
+from dataclasses import replace
 from html import escape
 
-from .dress import block, corners, hand, second_line, shadow
+from .dress import SHIFT, block, corners, hand, outline, second_line, shadow
 from .look import letters_of
 from .place import SCREEN_BAR, TILE
 from .runs import STOPS, UNKNOWN
@@ -43,11 +44,26 @@ def frame(box, round_, fill, edge, look, wide=None, dash="", kind="box"):
     how, wide = look["edge"], look["line"] if wide is None else wide
     under = shadow(box, round_) if how == "shadow" and not dash else ""
     drawn = "" if dash else {"corners": corners, "hand": hand}.get(how)
-    own = "none" if not dash and how in ("none", "shadow", "corners", "hand") else edge
+    own = (
+        "none"
+        if not dash and how in ("none", "shadow", "corners", "hand", "offset", "under")
+        else edge
+    )
+    line = f'fill="none" stroke="{edge}" stroke-width="{wide:g}"'
+    way, over = outline(box, round_, look["shape"]), drawn(box, round_, edge, wide) if drawn else ""
+    at = box
+    if how == "offset" and not dash:  # the colour sits beside its line, as in a quick print
+        at = replace(box, x=box.x + SHIFT, y=box.y + SHIFT)
+        over = f'<path class="edge" d="{way}" {line}/>'
+    elif how == "under" and not dash:
+        low = box.y + box.h
+        over = f'<path class="edge" d="M{box.x:g} {low:g}H{box.x + box.w:g}" {line}/>'
+    plate = f'rect x="{at.x:g}" y="{at.y:g}" width="{at.w:g}" height="{at.h:g}" rx="{round_:g}"'
+    if look["shape"] != "round":
+        plate = f'path d="{outline(at, round_, look["shape"])}"'
     return (
-        f'{under}<rect class="{kind}" x="{box.x:g}" y="{box.y:g}" width="{box.w:g}" height="{box.h:g}" '
-        f'rx="{round_:g}" fill="{fill}" stroke="{own}" stroke-width="{wide:g}"{dash}/>',
-        drawn(box, round_, edge, wide) if drawn else "",
+        f'{under}<{plate} class="{kind}" fill="{fill}" stroke="{own}" stroke-width="{wide:g}"{dash}/>',
+        over,
     )
 
 
@@ -65,7 +81,7 @@ def body(part, part_group, box, look, ink, ground):
     and `part_group` the number of its group, for a look with a colour for each group."""
     x, y, w, h = box.x, box.y, box.w, box.h
     edge, wide, out = ink.get("edge", ink["ink"]), look["line"], []
-    if look["side"] == "badge":
+    if look["side"] in ("badge", "plain", "none"):
         return _badge(part, box, look, ink, ground, edge)
     solid, store = look["side"] == "solid", part.mark == "store"
     tile = strong = ink.get(f"tile{part_group}", edge)
@@ -119,12 +135,24 @@ def body(part, part_group, box, look, ink, ground):
 def _badge(part, box, look, ink, ground, edge):
     """A plain box with its sign in a disc. The sign alone says what the part does."""
     away = part.outside
-    round_ = min(max(24, look["corner"]) if part.mark == "person" else look["corner"], box.h / 2)
-    under = block(box, round_, edge) if look["edge"] == "block" and not away else ""
+    person = (
+        part.mark == "person"
+        and look["side"] == "badge"
+        and look["shape"] == "round"
+        and look["corner"]
+    )
+    round_ = min(max(24, look["corner"]) if person else look["corner"], box.h / 2)
+    under = block(box, round_, edge, look["shape"]) if look["edge"] == "block" and not away else ""
     base, over = frame(
         box, round_, ground if away else ink["box"], edge, look, None, DASH if away else ""
     )
+    if look["edge"] == "double" and not away:
+        over = second_line(box, round_, 0, ink["rim"], look["shape"])
+    if look["side"] == "none":
+        return under + base + over
     x, y = box.x + TILE / 2 + 3, box.y + box.h / 2
+    if look["side"] == "plain":
+        return under + base + over + mark(part, x + 2, y, look, ink["ink"])
     disc, sign = ink["ink"], ground if away else ink["box"]
     r = min(17, box.h / 2 - 8)
     shape = (

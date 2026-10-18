@@ -309,25 +309,32 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
     tall = len(names) * NAME_LINE + len(kinds) * KIND_LINE
     tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
     bar = (
-        SCREEN_BAR if part.mark == "screen" and not part.outside and look["side"] != "badge" else 0
+        SCREEN_BAR
+        if part.mark == "screen" and not part.outside and look["side"] in ("solid", "soft", "open")
+        else 0
     )
     x, y = box.x + MARK_ROOM, box.y + bar + (box.h - bar - tall) / 2
+    anchor, face = "start", look["font"]["title"] if look["font"].get("names") == "title" else ""
+    if look["side"] == "none":  # only words, so they stand in the middle
+        x, anchor = box.x + box.w / 2, "middle"
     out = [
         f'<g class="part" data-part="{part.id}">',
         body(part, number, box, look, ink, ground.at(*box.middle)),
     ]
     out += [
-        text(x, y + i * NAME_LINE + 14, NAME_SIZE, 700, bold, line) for i, line in enumerate(names)
+        text(x, y + i * NAME_LINE + 14, NAME_SIZE, 700, bold, line, anchor, face)
+        for i, line in enumerate(names)
     ]
     y += len(names) * NAME_LINE
     out += [
-        text(x, y + i * KIND_LINE + 12, KIND_SIZE, 400, quiet, line) for i, line in enumerate(kinds)
+        text(x, y + i * KIND_LINE + 12, KIND_SIZE, 400, quiet, line, anchor)
+        for i, line in enumerate(kinds)
     ]
     y += len(kinds) * KIND_LINE + FACT_GAP
     known = any(f.name == drawing.show and f.value for f in part.facts)
     gap = bold if filled(part, look) else ink["alarm"]
     out += [
-        text(x, y + i * FACT_LINE + 12, FACT_SIZE, 600, bold if known else gap, line)
+        text(x, y + i * FACT_LINE + 12, FACT_SIZE, 600, bold if known else gap, line, anchor)
         for i, line in enumerate(fact)
     ]
     if fate and fate != WORKS:

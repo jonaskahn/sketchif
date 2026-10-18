@@ -112,7 +112,17 @@ def redline(found, drawing, sheet, look, time="day"):
                 )
         out.append(draw_part(drawing, drawing.parts[id_], box, *how, ground, None))
         if kind:
-            out.append(_frame(box, kind, _old_name(change), look, ink, lines.values()))
+            out.append(
+                _frame(
+                    box,
+                    kind,
+                    _old_name(change),
+                    look,
+                    ink,
+                    lines.values(),
+                    ring=kind == GONE or not look["fills"],
+                )
+            )
     return "".join(out) + "</svg>"
 
 
@@ -137,11 +147,15 @@ def _old_name(change):
     return f"was {old[10:].split(chr(34))[0]}" if old else change.kind
 
 
-def _frame(box, kind, tag, look, ink, lines):
-    x, y, w, h = box.x - 5, box.y - 5, box.w + 10, box.h + 10
+def _frame(box, kind, tag, look, ink, lines, ring=True):
+    """What says that a part is new, gone or changed. With a colour for each, a ring is too much."""
+    far = 5 if ring else 0
+    x, y, w, h = box.x - far, box.y - far, box.w + 2 * far, box.h + 2 * far
     dots = ' stroke-dasharray="2 7" stroke-linecap="round"' if kind == GONE else ""
     round_ = look["corner"] and look["corner"] + 5
-    if look["edge"] == "hand" and kind != GONE:
+    if not ring:
+        ring = ""
+    elif look["edge"] == "hand" and kind != GONE:
         ring = hand(Box(x, y, w, h), 14, ink["signal"], 3.6)
     else:
         ring = (
@@ -154,7 +168,9 @@ def _frame(box, kind, tag, look, ink, lines):
     left = box.right - 10 - long
     ends = {p for line in lines for p in (line[0], line[-1]) if left - 8 < p[0] < left + long + 8}
     if any(at == box.y for _, at in ends) and all(at != box.bottom for _, at in ends):
-        y = box.bottom + 5  # an arrow is there, so the tag goes to the lower edge
+        y = box.bottom + far  # an arrow is there, so the tag goes to the lower edge
+    elif ends:  # arrows on both edges, so the tag starts beside them
+        left = max(left, max(at for at, _ in ends) + 12)
     out.append(
         f'<rect x="{left:g}" y="{y - 9}" width="{long:g}" height="19" rx="{min(9.5, look["corner"]):g}" '
         f'fill="{ink["case"] or ink["signal"]}"/>'

@@ -97,14 +97,17 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     head = {part: part_size(drawing.parts[part], drawing.show) for part in seen}
     middle = _columns(drawing, seen, head, table)
     left, right = STORY + EDGE, max(middle[part] + head[part][0] / 2 for part in seen)
-    wide, tall = right + GAP + ANSWER, max(high for _, high in head.values())
+    told = any(row.why and row.without != UNKNOWN for row in table)
+    side = ANSWER if told else 0  # a column that only says "not known" helps nobody
+    wide, tall = right + GAP + side, max(high for _, high in head.values())
     top = tall + 20
     out = [_words(left - 20, top - 30, 600, "What happens", ink, "end")]
-    out.append(_words(right + GAP, top - 30, 600, "Without the part it reaches", ink))
+    if told:
+        out.append(_words(right + GAP, top - 30, 600, "Without the part it reaches", ink))
     y, bands, body = top, [], []
     for row in table:
         row.lines = wrap(row.say, SAY, STORY - 30)
-        why = wrap(row.why, SAY, ANSWER - 50) if row.why else []
+        why = wrap(row.why, SAY, ANSWER - 50) if row.why and told else []
         high = max(ROW, TEXT_LINE * (len(row.lines) + 1) + 22, TEXT_LINE * len(why) + 22)
         if look["ground"] in ("line", "dash"):
             bands.append(f'<path d="M0 {y + high}H{wide:g}" fill="none"{rule(look, ink)}/>')
@@ -113,7 +116,7 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
                 f'<rect x="0" y="{y}" width="{wide:g}" height="{high}" rx="10" fill="{ink["zone"]}"/>'
             )
         back = ink["zone"] if row.number % 2 and look["ground"] == "fill" else ink["page"]
-        body.append(_row(row, y, high, middle, right + GAP, why, look, ink, back))
+        body.append(_row(row, y, high, middle, right + GAP, wide, why, look, ink, back))
         y += high
     threads = [
         f'<path d="M{middle[part]:g} {tall}V{y}" stroke="{ink["line"]}" stroke-width="1.25" stroke-dasharray="2 5"/>'
@@ -153,7 +156,7 @@ def times_from(drawing):
 def framed(drawing, run, frame, look, ink, picture, id_, page, view):
     """The picture with its title. A page has its own title, so it hides this one."""
     name = f"{run.name}, {view}"
-    head, above = title(name, drawing.title, frame.x, frame.y, frame.w, look, ink)
+    head, above = title(drawing.title, name, frame.x, frame.y, frame.w, look, ink)
     said = " ".join(f"{n}. {step.say}" for n, step in enumerate(run.steps, 1))
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
     return (
@@ -181,13 +184,13 @@ def _columns(drawing, seen, head, table):
     return middle
 
 
-def _row(row, y, high, middle, answer, why, look, ink, back):
+def _row(row, y, high, middle, answer, wide, why, look, ink, back):
     centre = y + high / 2
     first = centre - TEXT_LINE * (len(row.lines) + 1) / 2 + 13
     x = STORY + EDGE - 20
     out = [f'<g class="row" data-step="{row.number - 1}">']
     out.append(
-        f'<rect class="press" x="0" y="{y}" width="{answer + ANSWER:g}" height="{high}" fill="none" pointer-events="all"/>'
+        f'<rect class="press" x="0" y="{y}" width="{wide:g}" height="{high}" fill="none" pointer-events="all"/>'
     )
     out += [
         text(x, first + TEXT_LINE * n, SAY, 600, ink["ink"], line, "end")
@@ -227,7 +230,7 @@ def _row(row, y, high, middle, answer, why, look, ink, back):
     out.append(
         stamp(a, at, 11, look, ink) + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
     )
-    if row.why and row.without != WORKS:
+    if why and row.without != WORKS:
         out.append(fate_mark(answer + 13, centre, row.without, ink))
     top = centre - TEXT_LINE * len(why) / 2 + 13
     out += [

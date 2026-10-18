@@ -41,6 +41,7 @@ PLAIN = {
     },
     "corner": 12,
     "line": 2,
+    "shape": "round",
     "edge": "line",
     "side": "solid",
     "ground": "fill",
@@ -80,8 +81,9 @@ RULES = (
 OWN = {"day", "night", "font"}
 CHOICES = {
     "colour": ("role", "group", "part"),
-    "edge": ("line", "double", "block", "none", "shadow", "corners", "hand"),
-    "side": ("solid", "soft", "open", "badge"),
+    "shape": ("round", "cut", "leaf", "scoop", "pill"),
+    "edge": ("line", "double", "block", "none", "shadow", "corners", "hand", "offset", "under"),
+    "side": ("solid", "soft", "open", "badge", "plain", "none"),
     "ground": ("fill", "line", "dash", "none"),
     "run": ("line", "rail"),
     "number": ("round", "square"),
@@ -234,10 +236,14 @@ def look_problems(look):
     font = look["font"] if isinstance(look["font"], dict) else {"font": look["font"]}
     if not _between(font.get("size", 26), 20, 60):
         found.append('The "size" of the title must be a number from 20 to 60.')
+    if font.get("names", "text") not in ("text", "title"):
+        found.append('"names" of the font is "text" or "title".')
     if not _between(font.get("weight", 700), 300, 900):
         found.append('The "weight" of the font must be a number from 300 to 900.')
     if not all(
-        isinstance(v, str) and FONT.match(v) for k, v in font.items() if k not in ("weight", "size")
+        isinstance(v, str) and FONT.match(v)
+        for k, v in font.items()
+        if k not in ("weight", "size", "names")
     ):
         found.append("The font may only hold names, commas and single quotes.")
     if not _is_words(look["name"]) or not all(map(_is_words, _list(look["from"]))):
@@ -249,6 +255,8 @@ def look_problems(look):
         if look[name] not in words:
             said = " or ".join(f'"{word}"' for word in words)
             found.append(f'"{name}" is {said}.')
+    if look["shape"] != "round" and look["side"] in ("solid", "soft", "open"):
+        found.append('A "shape" needs "side": "badge", "plain" or "none".')
     for name in ("groups", "fills", "zones"):
         if not all(HEX.match(str(one)) for one in _list(look[name])):
             found.append(f'Every colour in "{name}" must look like #1A2B3C.')

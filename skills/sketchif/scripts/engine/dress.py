@@ -5,11 +5,13 @@
 A page puts these on by itself, because people can change the look there.
 """
 
+from dataclasses import replace
 from html import escape
 
 from .colour import mix
 
 SIGN = 44
+SHIFT = 5  # how far the colour is beside its line, in a look with "offset"
 SIDE = 6  # how far the darker side of a box reaches below it
 
 
@@ -36,9 +38,34 @@ def sign(look, x, y, ink, size=SIGN):
     return f'<g class="sign" transform="translate({x} {y}) scale({size / 48:.4f})">{shapes}</g>'
 
 
-def block(box, round_, colour):
+def outline(box, round_, shape="round"):
+    """The way around a box. Every shape stays inside the same box, so a look moves nothing."""
+    x, y, right, low = box.x, box.y, box.x + box.w, box.y + box.h
+    c = min(round_, box.w / 2, box.h / 2)
+    if shape == "pill":
+        c = box.h / 2 if box.h < 90 else 36
+    if not c:
+        return f"M{x:g} {y:g}H{right:g}V{low:g}H{x:g}Z"
+    ends = ((x, y, 1, 1), (right, y, -1, 1), (right, low, -1, -1), (x, low, 1, -1))
+    out = []
+    for n, (a, b, across, down) in enumerate(ends):
+        one, two = (a, b + c * down), (a + c * across, b)
+        if n % 2:
+            one, two = two, one
+        out.append(f"{'L' if out else 'M'}{one[0]:g} {one[1]:g}")
+        if shape == "cut":
+            out.append(f"L{two[0]:g} {two[1]:g}")
+        elif shape == "leaf" and n % 2:
+            out.append(f"L{a:g} {b:g}L{two[0]:g} {two[1]:g}")
+        else:
+            out.append(f"A{c:g} {c:g} 0 0 {0 if shape == 'scoop' else 1} {two[0]:g} {two[1]:g}")
+    return "".join(out) + "Z"
+
+
+def block(box, round_, colour, shape="round"):
     """A box on a darker side, so it looks like something that people can press."""
-    side = f'<rect x="{box.x - 1}" y="{box.y + 5}" width="{box.w + 2}" height="{box.h + SIDE - 5}" rx="{round_:g}" '
+    low = replace(box, x=box.x - 1, y=box.y + 5, w=box.w + 2, h=box.h + SIDE - 5)
+    side = f'<path d="{outline(low, round_, shape)}" '
     return f'{side}fill="{colour}"/>{side}fill="#000000" fill-opacity="0.28"/>'
 
 
@@ -114,9 +141,10 @@ def in_sight(drawing, sheet, look):
     }
 
 
-def second_line(box, round_, top, colour):
+def second_line(box, round_, top, colour, shape="round"):
     """A thin line inside the edge. `top` is the room that a bar needs."""
+    inner = replace(box, x=box.x + 4, y=box.y + 4 + top, w=box.w - 8, h=box.h - 8 - top)
+    c = round_ if shape in ("cut", "scoop") else max(0, round_ - 4)
     return (
-        f'<rect x="{box.x + 4}" y="{box.y + 4 + top}" width="{box.w - 8}" height="{box.h - 8 - top}" '
-        f'rx="{max(0, round_ - 4):g}" fill="none" stroke="{colour}" stroke-width="0.8"/>'
+        f'<path d="{outline(inner, c, shape)}" fill="none" stroke="{colour}" stroke-width="0.8"/>'
     )

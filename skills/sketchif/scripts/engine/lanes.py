@@ -128,9 +128,9 @@ def _step(drawing, row, x, y, look, ink):
     card = Box(x, y, BOX, high)
     base, over = frame(card, look["corner"], ink["box"], edge, look, kind="card")
     if look["edge"] == "block":
-        base = block(card, look["corner"], edge) + base
+        base = block(card, look["corner"], edge, look["shape"]) + base
     elif look["edge"] == "double":
-        over = second_line(card, look["corner"], 0, ink["rim"])
+        over = second_line(card, look["corner"], 0, ink["rim"], look["shape"])
     out = [
         f'<g class="row" data-step="{row.number - 1}">'
         f"{base}{over}"
