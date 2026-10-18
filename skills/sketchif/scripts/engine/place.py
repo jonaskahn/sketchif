@@ -99,7 +99,7 @@ def part_size(part, show=""):
 
 def label_width(name, steps=0):
     """The room for the words on an arrow, with a number for each step of the main run."""
-    return int(width(name, LABEL_SIZE)) + 14 + NUMBER * steps if name or steps else 0
+    return int(width(name, LABEL_SIZE)) + 20 + NUMBER * steps if name or steps else 0
 
 
 def title_width(name):

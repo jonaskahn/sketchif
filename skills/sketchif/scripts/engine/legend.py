@@ -2,7 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """The title above the drawing and the legend below it, so that a saved picture explains itself."""
 
-from .dress import edge, sign
+from .dress import edge, sign, sign_width
 from .place import LABEL_SIZE
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
 from .shapes import DASH, fate_mark, text
@@ -17,7 +17,7 @@ def title(name, question, x, y, wide, look, ink):
     """The title and the question: (svg, height). `x` and `y` are the corner above the drawing."""
     big = look["font"].get("size", TITLE)
     tall, icon = big * 31 / 26, 44 * big / 26 if big < 34 else 60
-    left = icon + 16
+    left = sign_width(look, icon) + 16
     room = wide - 2 * EDGE - left
     names, asks = wrap(name, big, room), []
     if question:

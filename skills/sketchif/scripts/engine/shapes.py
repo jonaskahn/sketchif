@@ -153,6 +153,9 @@ def _badge(part, box, look, ink, ground, edge):
     x, y = box.x + TILE / 2 + 3, box.y + box.h / 2
     if look["side"] == "plain":
         return under + base + over + mark(part, x + 2, y, look, ink["ink"])
+    icon = look["icons"].get(part.icon)
+    if isinstance(icon, dict):
+        return under + base + over + mark(part, x + 2, y, look, ink["ink"])
     disc, sign = ink["ink"], ground if away else ink["box"]
     r = min(17, box.h / 2 - 8)
     shape = (
@@ -160,8 +163,7 @@ def _badge(part, box, look, ink, ground, edge):
         if look["number"] == "square"
         else f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{disc}"/>'
     )
-    icon = look["icons"].get(part.icon)
-    path = icon if isinstance(icon, str) else GLYPHS[part.mark]
+    path = icon or GLYPHS[part.mark]
     return under + base + shape + _line_icon(path, x, y, sign, 0.8) + over
 
 

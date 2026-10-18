@@ -4,7 +4,7 @@
 
 from html import escape
 
-from .dress import edge, in_sight, paper
+from .dress import credits, edge, in_sight, paper
 from .fonts import faces, font_notes
 from .legend import legend, title
 from .look import words_on
@@ -93,7 +93,14 @@ def open_svg(shown, full, look, id_, name, said, ink):
         f"{font_notes(look)}{f'<style>{style}</style>' if style else ''}"
         f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>'
         + paper(look, full, id_, ink)
+        + _credit(look, full, ink)
     )
+
+
+def _credit(look, full, ink):
+    say = credits(look)
+    x, y = full.x + full.w - 14, full.y + full.h - 12
+    return text(x, y, 10, 400, ink["quiet"], say, "end") if say else ""
 
 
 def describe(drawing):
@@ -265,8 +272,9 @@ def _stands(line, x, y):
 
 def draw_label(link, box, ink, ground, letter, steps, look):
     """The words on an arrow, after the numbers of its steps in the main run."""
-    left, y = box.x + 7, box.y + box.h / 2
+    left, y = box.x + 10, box.y + box.h / 2
     out = [f'<g class="label" data-link="{escape(link.key)}">{ground.under(box)}']
+    left += 0 if letter or link.name else 2
     for n in steps:
         out.append(
             f'<g class="num">{stamp(left + 9, y, 10, look, ink)}'
@@ -274,7 +282,7 @@ def draw_label(link, box, ink, ground, letter, steps, look):
             + "</g>"
         )
         left += NUMBER
-    x = (left + box.right - 7) / 2
+    x = (left + box.right - 10) / 2
     if letter:
         out.append(
             f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{ink["page"]}" stroke="{ink["line"]}" stroke-width="1.5"/>'

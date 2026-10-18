@@ -290,7 +290,11 @@ def _colour_problems(time, colours, filled=False):
 def _shape_problems(look):
     """The paper, the sign and the rider are drawn by paths, and a path can't carry code."""
     found, sign, rider, paper = [], look["sign"], look["rider"], look["paper"]
-    if not isinstance(sign, list) or not 0 < len(sign) <= MOST_SHAPES:
+    if isinstance(sign, dict):
+        icon = look["icons"].get(sign.get("icon"))
+        if not isinstance(icon, dict) or "copy" not in icon:
+            found.append('"sign" can be {"icon": "name"}, when that icon has a file.')
+    elif not isinstance(sign, list) or not 0 < len(sign) <= MOST_SHAPES:
         found.append(f'"sign" needs one to {MOST_SHAPES} shapes, like [["ink", "M4 4h40v40H4z"]].')
     else:
         for one in sign:

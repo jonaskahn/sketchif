@@ -11,14 +11,15 @@ from dataclasses import dataclass, field
 from .dress import edge
 from .legend import EDGE, WORDS, title
 from .paint import BIG, RAIL, SMALL, Ground, draw_part, inside, open_svg, rule
-from .place import LABEL_SIZE, Box, part_size
+from .place import Box, part_size
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, say_time, touches, walk
 from .shapes import fate_mark, stamp, text
 from .text import width, wrap
 
-STORY, ANSWER = 290, 230
-GAP, ROW, TEXT_LINE = 20, 66, 18
-SAY = 14.5
+STORY, ANSWER = 330, 250
+GAP, ROW, TEXT_LINE = 20, 72, 21
+SAY, ON_LINE = 17, 15
+HEAD = 1.15  # people read the names from the same distance as the steps
 SLOW = 0.4
 
 
@@ -95,11 +96,12 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     ink, table = colours or look["day"], rows(drawing, run)
     seen = list(dict.fromkeys(part for row in table for part in (row.start, row.end)))
     head = {part: part_size(drawing.parts[part], drawing.show) for part in seen}
+    head = {part: (w * HEAD, h * HEAD) for part, (w, h) in head.items()}
     middle = _columns(drawing, seen, head, table)
     left, right = STORY + EDGE, max(middle[part] + head[part][0] / 2 for part in seen)
     told = any(row.why and row.without != UNKNOWN for row in table)
     side = ANSWER if told else 0  # a column that only says "not known" helps nobody
-    wide, tall = right + GAP + side, max(high for _, high in head.values())
+    wide, tall = right + GAP + side, round(max(high for _, high in head.values()))
     top = tall + 20
     out = [_words(left - 20, top - 30, 600, "What happens", ink, "end")]
     if told:
@@ -108,7 +110,9 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     for row in table:
         row.lines = wrap(row.say, SAY, STORY - 30)
         why = wrap(row.why, SAY, ANSWER - 50) if row.why and told else []
-        high = max(ROW, TEXT_LINE * (len(row.lines) + 1) + 22, TEXT_LINE * len(why) + 22)
+        high = max(
+            ROW, TEXT_LINE * (len(row.lines) + bool(row.so_far)) + 30, TEXT_LINE * len(why) + 22
+        )
         if look["ground"] in ("line", "dash"):
             bands.append(f'<path d="M0 {y + high}H{wide:g}" fill="none"{rule(look, ink)}/>')
         elif row.number % 2 and look["ground"] == "fill":
@@ -127,7 +131,7 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
         draw_part(
             drawing,
             drawing.parts[part],
-            Box(round(middle[part] - w / 2), 0, w, tall),
+            Box((middle[part] - w / 2) / HEAD, 0, w / HEAD, tall / HEAD),
             look,
             ink,
             ground,
@@ -142,7 +146,9 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     note = f"{note}The numbers are the steps on the map. {times_from(drawing)}".strip()
     foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note))
     frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
-    picture = "".join([*out, *bands, *threads, *boxes, *body, *foot])
+    picture = "".join(
+        [*out, *bands, *threads, f'<g transform="scale({HEAD})">', *boxes, "</g>", *body, *foot]
+    )
     return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "step by step")
 
 
@@ -177,7 +183,7 @@ def _columns(drawing, seen, head, table):
         if n:
             before = seen[n - 1]
             words = [row.name for row in table if {row.start, row.end} == {part, before}]
-            room = max((width(name, LABEL_SIZE) + 50 for name in words), default=0)
+            room = max((width(name, ON_LINE) + 50 for name in words), default=0)
             x = max(x, middle[before] + room)
         middle[part] = round(x)
         x = middle[part] + far + GAP
@@ -186,7 +192,8 @@ def _columns(drawing, seen, head, table):
 
 def _row(row, y, high, middle, answer, wide, why, look, ink, back):
     centre = y + high / 2
-    first = centre - TEXT_LINE * (len(row.lines) + 1) / 2 + 13
+    told = len(row.lines) + bool(row.so_far)
+    first = centre - TEXT_LINE * told / 2 + 15
     x = STORY + EDGE - 20
     out = [f'<g class="row" data-step="{row.number - 1}">']
     out.append(
@@ -199,7 +206,8 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
     slow = "slowest: " if row.slowest else ""
     colour = ink["alarm"] if row.slowest else ink["quiet"]
     last = first + TEXT_LINE * len(row.lines)
-    out.append(text(x, last, 12, 600 if slow else 400, colour, slow + row.so_far, "end"))
+    if row.so_far:
+        out.append(text(x, last, 13, 600 if slow else 400, colour, slow + row.so_far, "end"))
     a, b, thick = middle[row.start], middle[row.end], look["line"] * 1.75
     at = centre + (8 if row.name else 0)
     if a != b:
@@ -222,10 +230,10 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
             'stroke-width="1.5" stroke-linejoin="round"/>'
         )
     if row.name:
-        long, mid = width(row.name, LABEL_SIZE) + 12, (a + b) / 2
+        long, mid = width(row.name, ON_LINE) + 12, (a + b) / 2
         out.append(
-            f'<rect x="{mid - long / 2:g}" y="{at - 27:g}" width="{long:g}" height="18" fill="{back}"/>'
-            + text(mid, at - 14, LABEL_SIZE, 600, ink["ink"], row.name, "middle")
+            f'<rect x="{mid - long / 2:g}" y="{at - 31:g}" width="{long:g}" height="21" fill="{back}"/>'
+            + text(mid, at - 15.5, ON_LINE, 600, ink["ink"], row.name, "middle")
         )
     out.append(
         stamp(a, at, 11, look, ink) + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
@@ -248,4 +256,4 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
 
 
 def _words(x, y, weight, words, ink, anchor="start"):
-    return text(x, y, 12.5, weight, ink["quiet"], words, anchor)
+    return text(x, y, 14, weight, ink["quiet"], words, anchor)

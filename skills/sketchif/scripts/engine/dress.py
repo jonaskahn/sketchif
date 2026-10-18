@@ -30,12 +30,38 @@ def paper(look, box, id_, ink):
 
 
 def sign(look, x, y, ink, size=SIGN):
-    """The sign of the look, in front of the title."""
+    """The sign of the look, in front of the title. It can be the logo of a product, unchanged."""
+    if isinstance(look["sign"], dict):
+        copy, wide = look["icons"][look["sign"]["icon"]]["copy"], sign_width(look, size)
+        high = min(size, size * 0.55 if wide > size else size)
+        return (
+            f'<image class="sign" x="{x:g}" y="{y + (size - high) / 2:g}" width="{wide:g}" '
+            f'height="{high:g}" href="{escape(copy)}"/>'
+        )
     shapes = "".join(
         f'<path d="{escape(path)}" fill="{ink.get(colour, ink["ink"])}"/>'
         for colour, path in look["sign"]
     )
     return f'<g class="sign" transform="translate({x} {y}) scale({size / 48:.4f})">{shapes}</g>'
+
+
+def sign_width(look, size):
+    """A wide logo is less high than a square one, and takes more room before the title."""
+    if not isinstance(look["sign"], dict):
+        return size
+    return (
+        round(size * 0.55 * min(6, ratio)) if (ratio := look["sign"].get("wide", 1)) > 1.5 else size
+    )
+
+
+def credits(look):
+    """The words that the owners of the logos in this picture ask for."""
+    used = [
+        icon["credit"]
+        for icon in look["icons"].values()
+        if isinstance(icon, dict) and icon.get("credit")
+    ]
+    return " ".join(dict.fromkeys(used))
 
 
 def outline(box, round_, shape="round"):

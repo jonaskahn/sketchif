@@ -174,7 +174,15 @@ def _frame(box, kind, tag, look, ink, lines, ring=True):
     out.append(
         f'<rect x="{left:g}" y="{y - 9}" width="{long:g}" height="19" rx="{min(9.5, look["corner"]):g}" '
         f'fill="{ink["case"] or ink["signal"]}"/>'
-        + text(left + 9, y + 5, 12, 700, ink["signal"] if ink["case"] else ink["on"], tag)
+        + text(
+            left + long / 2,
+            y + 5,
+            12,
+            700,
+            ink["signal"] if ink["case"] else ink["on"],
+            tag,
+            "middle",
+        )
     )
     return "".join(out)
 

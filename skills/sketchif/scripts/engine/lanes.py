@@ -8,11 +8,12 @@ from .look import words_on
 from .paint import rule
 from .place import LABEL_SIZE, Box
 from .shapes import frame, stamp, text
-from .steps import SAY, TEXT_LINE, framed, rows, times_from
+from .steps import framed, rows, times_from
 from .text import wrap
 
-LANE, BOX, PAD, BETWEEN = 232, 200, 14, 44
-HEAD_LINE, HEAD_SIZE = 18, 14
+LANE, BOX, PAD, BETWEEN = 232, 204, 14, 40
+SAY, TEXT_LINE = 15, 18.5
+HEAD_LINE, HEAD_SIZE = 20, 16
 NOBODY = "Not known"
 
 
