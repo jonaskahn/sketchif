@@ -2,6 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """One shape for each role, so people see what a part does before they read its name."""
 
+import math
 from dataclasses import replace
 from html import escape
 
@@ -42,6 +43,7 @@ def filled(part, look=None):
 def frame(box, round_, fill, edge, look, wide=None, dash="", kind="box"):
     """A box with the edge of the look, and nothing inside it yet."""
     how, wide = look["edge"], look["line"] if wide is None else wide
+    wide = max(1, wide) if dash else wide  # only a line can say "not ours"
     under = shadow(box, round_) if how == "shadow" and not dash else ""
     drawn = "" if dash else {"corners": corners, "hand": hand}.get(how)
     own = (
@@ -127,7 +129,7 @@ def body(part, part_group, box, look, ink, ground):
         out += [_upright(x + w - 10 - i * 7, y + 1, y + h - 1, edge, 2.5) for i in range(3)]
     if not solid and not part.outside and look["edge"] in ("line", "double", "block"):
         # A pale side would hide half of the edge.
-        over = f'<rect class="edge" x="{x}" y="{y}" width="{w}" height="{h}" rx="{round_:g}" fill="none" stroke="{edge}" stroke-width="{wide:g}"/>'
+        over = f'<rect class="edge" x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{round_:g}" fill="none" stroke="{edge}" stroke-width="{wide:g}"/>'
     out.append(over)
     return "".join(out) + mark(part, x + TILE / 2, y + top / 2 + h / 2, look, glyph)
 
@@ -153,7 +155,7 @@ def _badge(part, box, look, ink, ground, edge):
     x, y = box.x + TILE / 2 + 3, box.y + box.h / 2
     if look["side"] == "plain":
         return under + base + over + mark(part, x + 2, y, look, ink["ink"])
-    icon = look["icons"].get(part.icon)
+    icon = chosen(part, look)
     if isinstance(icon, dict):
         return under + base + over + mark(part, x + 2, y, look, ink["ink"])
     disc, sign = ink["ink"], ground if away else ink["box"]
@@ -167,9 +169,19 @@ def _badge(part, box, look, ink, ground, edge):
     return under + base + shape + _line_icon(path, x, y, sign, 0.8) + over
 
 
+def chosen(part, look):
+    """The icon that a part shows in this look: a logo, letters, a line, or nothing for its role.
+    A look can say "no logos". Then the first line icon of the other suggestions stands in."""
+    own = look["icons"].get(part.icon)
+    if look["logos"] != "none" or not isinstance(own, dict):
+        return own
+    others = (look["icons"].get(name) for name in part.icons)
+    return next((one for one in others if isinstance(one, str)), None)
+
+
 def mark(part, x, y, look, colour):
     """The icon of the look around this middle, or else the sign of the role."""
-    icon = look["icons"].get(part.icon)
+    icon = chosen(part, look)
     if isinstance(icon, dict) and "copy" in icon:
         return (
             f'<rect class="plate" x="{x - 18:g}" y="{y - 18:g}" width="36" height="36" rx="8" fill="#FFFFFF"/>'
@@ -194,7 +206,7 @@ def _line_icon(path, x, y, colour, size):
 def fate_mark(x, y, result, ink):
     """What the main run does without a part: it stops, it goes on but changes, or nobody knows."""
     red, page = ink["signal"], ink["page"]
-    rim = ink["case"] or red
+    rim = ink["tip"]
     out = f'<g class="fate {result.replace(" ", "-")}"><circle cx="{x}" cy="{y}" r="13.5" fill="{page}"/>'
     if result == STOPS:
         return (
@@ -220,14 +232,17 @@ def _level(left, right, y, colour, wide):
 
 def _side(x, y, h, c, colour):
     return (
-        f'<path class="tile" d="M{x + c:g} {y}H{x + TILE}V{y + h}H{x + c:g}A{c:g} {c:g} 0 0 1 {x} {y + h - c:g}'
-        f'V{y + c:g}A{c:g} {c:g} 0 0 1 {x + c:g} {y}Z" fill="{colour}"/>'
+        f'<path class="tile" d="M{x + c:g} {y:g}H{x + TILE:g}V{y + h:g}H{x + c:g}A{c:g} {c:g} 0 0 1 {x:g} {y + h - c:g}'
+        f'V{y + c:g}A{c:g} {c:g} 0 0 1 {x + c:g} {y:g}Z" fill="{colour}"/>'
     )
 
 
 def _bar(x, y, w, c, colour):
-    c = min(c, SCREEN_BAR)
+    """The bar of a screen follows the round corner, also when the corner is bigger than the bar."""
+    into = c - math.sqrt(c * c - (c - SCREEN_BAR) ** 2) if c > SCREEN_BAR else 0
+    down, end = min(c, SCREEN_BAR), y + SCREEN_BAR
+    start = f"V{y + c:g}" if c < SCREEN_BAR else ""
     return (
-        f'<path class="tile" d="M{x} {y + SCREEN_BAR}V{y + c:g}A{c:g} {c:g} 0 0 1 {x + c:g} {y}H{x + w - c:g}'
-        f'A{c:g} {c:g} 0 0 1 {x + w} {y + c:g}V{y + SCREEN_BAR}Z" fill="{colour}"/>'
+        f'<path class="tile" d="M{x + into:g} {end:g}{start}A{c:g} {c:g} 0 0 1 {x + c:g} {y:g}H{x + w - c:g}'
+        f'A{c:g} {c:g} 0 0 1 {x + w - into:g} {y + down:g}V{end:g}Z" fill="{colour}"/>'
     )

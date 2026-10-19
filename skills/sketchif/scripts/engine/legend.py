@@ -74,7 +74,7 @@ def _signs(drawing, sheet, look, ink):
             + f'<path d="M{x} {y}h30" stroke="{colour}" stroke-width="{thick:g}"{dash}/>'
         )
 
-    run, thick = main_run(drawing), look["line"]
+    run, thick = main_run(drawing), max(1, look["line"])
     if run and numbers(drawing):
         yield 40, line(ink["signal"], thick * 1.75), run.name
     if answers(drawing):

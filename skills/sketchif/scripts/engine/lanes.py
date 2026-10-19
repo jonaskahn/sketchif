@@ -15,6 +15,7 @@ LANE, BOX, PAD, BETWEEN = 232, 204, 14, 40
 SAY, TEXT_LINE = 15, 18.5
 HEAD_LINE, HEAD_SIZE = 20, 16
 NOBODY = "Not known"
+SLOWEST = ' data-slow="1"'
 
 
 def lane_of(drawing, run):
@@ -56,7 +57,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
             n = names.index(lane[row.start]) % len(look["fills"])
             own = {**ink, "box": ink[f"fill{n}"], "ink": ink[f"word{n}"], "quiet": ink[f"hush{n}"]}
             own |= {"alarm": own["ink"], "edge": own["ink"], "case": ""}
-        step, high = _step(drawing, row, x, y, look, own)
+        step, high = _step(drawing, row, names.index(lane[row.start]), x, y, look, own)
         middle = x + BOX / 2
         if before:
             ways = words_on(look["zones"][0], ink) if look["zones"] else ink["line"]
@@ -85,17 +86,17 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
                 700,
                 ink["alarm"] if name == NOBODY else word,
                 line,
-            )
+            ).replace("<text", f'<text class="lane-name" data-lane="{n}"', 1)
             for i, line in enumerate(lines)
         ]
     out.append(
         (
-            f'<path d="M0 {top}H{wide}" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+            f'<path class="lane-top" d="M0 {top}H{wide}" stroke="{ink["rim"]}" stroke-width="1.5"/>'
             if not look["zones"]
             else ""
         )
         + (
-            f'<rect x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+            f'<rect class="lane-frame" x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
             if look["ground"] in ("fill", "line") and not look["zones"]
             else ""
         )
@@ -116,7 +117,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "who does what")
 
 
-def _step(drawing, row, x, y, look, ink):
+def _step(drawing, row, lane, x, y, look, ink):
     """One box: the number, the sentence, the part that does it, and the time."""
     say = wrap(row.say, SAY, BOX - 2 * PAD - 26)
     doer, to = drawing.parts[row.start].name, drawing.parts[row.end].name
@@ -133,7 +134,7 @@ def _step(drawing, row, x, y, look, ink):
     elif look["edge"] == "double":
         over = second_line(card, look["corner"], 0, ink["rim"], look["shape"])
     out = [
-        f'<g class="row" data-step="{row.number - 1}">'
+        f'<g class="row" data-step="{row.number - 1}" data-lane="{lane}"{SLOWEST if row.slowest else ""}>'
         f"{base}{over}"
         f'<rect class="press" x="{x:g}" y="{y}" width="{BOX}" height="{high}" rx="{look["corner"]}" fill="none" pointer-events="all"/>'
         f"{stamp(x + PAD + 9, y + PAD + 8, 11, look, ink)}"
@@ -175,6 +176,6 @@ def _then(a, start, b, end, look, ink):
             f"H{b - side * round_:g}Q{b:g} {turn:g} {b:g} {turn + round_:g}V{tip}"
         )
     return (
-        f'<path d="{way}" fill="none" stroke="{ink["line"]}" stroke-width="{look["line"]}"/>'
-        f'<path d="M{b:g} {end}l-5.5 -11h11Z" fill="{ink["line"]}"/>'
+        f'<path class="then" d="{way}" fill="none" stroke="{ink["line"]}" stroke-width="{max(1, look["line"])}"/>'
+        f'<path class="then-head" d="M{b:g} {end}l-5.5 -11h11Z" fill="{ink["line"]}"/>'
     )

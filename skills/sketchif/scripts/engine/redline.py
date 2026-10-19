@@ -3,6 +3,7 @@
 """Two versions on one sheet. What is new, gone or changed is red, and the rest is pale."""
 
 import copy
+import re
 from collections import Counter
 
 from .check import problems
@@ -12,12 +13,23 @@ from .compose import compose
 from .dress import hand, in_sight
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
-from .paint import BIG, NORMAL, Ground, draw_group, draw_label, draw_link, draw_part, open_svg
+from .paint import (
+    BIG,
+    NORMAL,
+    Ground,
+    draw_group,
+    draw_label,
+    draw_link,
+    draw_part,
+    icons_of,
+    open_svg,
+)
 from .place import LABEL_SIZE, SIZES, Box
 from .runs import answers
 from .shapes import text
 from .text import width, wrap
 
+COLUMN, MOST = 300, 9  # how wide a column of old words is, and how many of them there are
 SIGNS = {NEW: "new", GONE: "taken out", CHANGED: "changed"}
 
 
@@ -58,7 +70,7 @@ def redline(found, drawing, sheet, look, time="day"):
     )
     back = answers(found.before) | answers(found.after)
     calm_ink, calm_look = _calm(look, ink)
-    red, line = {**ink, "line": ink["signal"]}, look["line"]
+    red, line = {**ink, "line": ink["signal"]}, max(1, look["line"])
     plain, thick = (calm_ink["line"], line * 0.875, NORMAL), (ink["signal"], line * 1.5, BIG)
     lines = in_sight(drawing, sheet, look)
     links = sorted(lines, key=lambda key: key in found.links)
@@ -66,7 +78,9 @@ def redline(found, drawing, sheet, look, time="day"):
     foot, below = _legend(found, drawing, sheet, look, ink)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
     out = [
-        open_svg(full, full, look, "changes", drawing.title, " ".join(say(found)), ink),
+        open_svg(
+            full, full, look, "changes", drawing.title, " ".join(say(found)), ink, icons_of(drawing)
+        ),
         head + foot,
     ]
     out += [draw_group(drawing.groups[k], b, look, ink, ground) for k, b in sheet.borders.items()]
@@ -194,6 +208,19 @@ def _swatch(x, y, fill, rim, dots=""):
     )
 
 
+def _before(found):
+    """What was there before, one short text for each change. The drawing shows what is there now,
+    and the tag of a renamed part has its old name."""
+    out = []
+    for table in (found.parts, found.links, found.runs):
+        for one in (one for one in table.values() if one.kind == CHANGED):
+            what = [w for w in one.what if not (table is found.parts and w.startswith("name was "))]
+            said = [re.sub(r"^(?:kind |name )?was (.+), now .+$", r"was \1", w) for w in what]
+            if said:
+                out.append(f"{one.name}: {'; '.join(said)}")
+    return out + found.groups
+
+
 def _legend(found, drawing, sheet, look, ink):
     """What the red signs mean, and the old and new words of everything that changed."""
     frame, kinds = sheet.frame, {one.kind for one in (*found.parts.values(), *found.links.values())}
@@ -205,7 +232,7 @@ def _legend(found, drawing, sheet, look, ink):
             dots = ' stroke-dasharray="2 5" stroke-linecap="round"' if kind == GONE else ""
             fill, rim = ink["signal"] if kind == NEW else "none", ink["signal"]
             if look["fills"]:
-                rim = ink["case"] or rim
+                rim = (ink["case"] or rim) if kind == GONE else "none"
                 fill = {NEW: ink["fill0"], CHANGED: look["fills"][1 % len(look["fills"])]}.get(
                     kind, "none"
                 )
@@ -221,9 +248,21 @@ def _legend(found, drawing, sheet, look, ink):
     out.append(text(x, y + 4.5, WORDS, 400, ink["quiet"], same))
     y, room = y + LINE, frame.w - 2 * EDGE
     letters = [f"{k}: {drawing.links[key].name}" for key, k in sheet.keys.items() if k]
-    changed = [line for line in say(found) if not line.startswith(("New:", "Gone:"))]
-    for bold, lines in ((400, [*letters, *changed]), (700, [*stops(found), *unsaid(found)])):
-        for words in (words for line in lines for words in wrap(line, LABEL_SIZE, room)):
-            out.append(text(left, y + 4.5, LABEL_SIZE, bold, ink["ink"], words))
-            y += 20
+    many = max(1, min(3, int(room // COLUMN)))
+    before = _before(found)
+    for bold, lines, columns in (
+        (400, letters, many),
+        (400, before[:MOST] if len(before) > MOST + 1 else before, many),
+        (400, [f"And {len(before) - MOST} more."] if len(before) > MOST + 1 else [], 1),
+        (700, [*stops(found), *unsaid(found)], 1),
+    ):
+        wide = room / columns
+        for row in (lines[n : n + columns] for n in range(0, len(lines), columns)):
+            cells = [wrap(line, LABEL_SIZE, wide - 16) for line in row]
+            for n, cell in enumerate(cells):
+                out += [
+                    text(left + n * wide, y + 4.5 + 18 * i, LABEL_SIZE, bold, ink["ink"], words)
+                    for i, words in enumerate(cell)
+                ]
+            y += 18 * max(map(len, cells)) + 4
     return "".join(out), y + 4 - frame.bottom

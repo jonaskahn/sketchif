@@ -266,7 +266,7 @@ class Shapes(unittest.TestCase):
         groups = {"out": "Outer", "in": {"name": "Inner", "in": "out"}}
         drawing = build({"groups": groups, "parts": {"a": {"name": "A", "in": "in"}}})
         svg = paint(drawing, compose(drawing), full_look({}))
-        fills = re.findall(r'class="group"><rect [^>]*fill="([^"]+)"', svg)
+        fills = re.findall(r'class="group"[^>]*><rect [^>]*fill="([^"]+)"', svg)
         self.assertEqual(len(set(fills)), 2)
 
     def test_the_words_on_a_dark_box_are_light(self):

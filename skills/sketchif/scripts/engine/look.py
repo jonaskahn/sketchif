@@ -60,6 +60,8 @@ PLAIN = {
     "rider": {"path": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z", "turn": False},
     "pace": 750,
     "colour": "role",
+    "logos": "real",
+    "why": "",
     "groups": [],
     "icons": {},
     "fonts": {},
@@ -87,6 +89,7 @@ CHOICES = {
     "ground": ("fill", "line", "dash", "none"),
     "run": ("line", "rail"),
     "number": ("round", "square"),
+    "logos": ("real", "none"),
     "bar": ("page", "ink"),
 }
 RANGES = {
@@ -144,7 +147,7 @@ def full_look(look, groups=()):
 def words_on(ground, ink):
     """The colour of the words on a strong colour: the first one that people read with ease."""
     deep = mix(ink["page"], "#000000", 0.72)
-    ways = (ink["ink"], ink["page"], deep, "#FFFFFF")
+    ways = (ink["ink"], ink["page"], deep, "#FFFFFF", "#000000")
     return next((c for c in ways if contrast(c, ground) >= 5.5), None) or max(
         ways, key=lambda c: contrast(c, ground)
     )
@@ -156,7 +159,7 @@ def look_for_page(look, groups):
     full = full_look(look, groups)
     for time in ("day", "night"):
         full[time] = {name: full[time][name] for name in PLAIN["day"]}
-    return {name: value for name, value in full.items() if name not in ("icons", "fonts", "colour")}
+    return {name: value for name, value in full.items() if name not in ("icons", "fonts")}
 
 
 def _soft(ink, own):
@@ -205,11 +208,13 @@ def _merged(look):
 
 def _following(ink):
     """`pale` is for quiet words on ink, `on` for words on the signal colour, `alarm` for a gap on
-    a box, and `soft` for the side of a box that isn't dark."""
+    a box, `soft` for the side of a box that isn't dark, and `tip` for the edge of an arrow head."""
+    clear = contrast(ink["signal"], ink["page"]) >= 3
     return {
         "soft": _soft(ink, ink["line"]),
         # A bright signal gets a dark edge. So every hue is free, and people still see the run.
-        "case": "" if contrast(ink["signal"], ink["page"]) >= 3 else ink["ink"],
+        "case": "" if clear else ink["ink"],
+        "tip": ink["signal"] if clear else ink["ink"],
         "pale": mix(ink["page"], ink["ink"], 0.12),
         "on": max((ink["page"], ink["ink"]), key=lambda one: contrast(one, ink["signal"])),
         "alarm": ink["signal"] if contrast(ink["signal"], ink["box"]) >= 4.5 else ink["ink"],
@@ -218,7 +223,11 @@ def _following(ink):
 
 def looks_problems(drawing):
     """What is wrong in the look of a drawing, and in the other looks that people can choose."""
-    others = drawing.looks.items()
+    # A look that waits in the page can use the icons of the drawing, as in `chosen`.
+    icons = drawing.look.get("icons") or {}
+    others = [
+        (id_, {**look, "icons": look.get("icons") or icons}) for id_, look in drawing.looks.items()
+    ]
     more = [f'Look "{id_}": {line}' for id_, look in others for line in look_problems(look)]
     return look_problems(drawing.look) + more
 
@@ -246,6 +255,8 @@ def look_problems(look):
         if k not in ("weight", "size", "names")
     ):
         found.append("The font may only hold names, commas and single quotes.")
+    if not isinstance(look["why"], str) or len(look["why"]) > 160:
+        found.append('"why" is one short sentence: the reason to recommend this look.')
     if not _is_words(look["name"]) or not all(map(_is_words, _list(look["from"]))):
         found.append('"name" is one short text, and "from" is a list of short texts.')
     for name, (low, high) in RANGES.items():

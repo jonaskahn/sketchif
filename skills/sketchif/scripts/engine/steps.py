@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from .dress import edge
 from .legend import EDGE, WORDS, title
-from .paint import BIG, RAIL, SMALL, Ground, draw_part, inside, open_svg, rule
+from .paint import BIG, RAIL, SMALL, Ground, draw_part, icons_of, inside, open_svg, rule, said_again
 from .place import Box, part_size
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, say_time, touches, walk
 from .shapes import fate_mark, stamp, text
@@ -117,7 +117,7 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
             bands.append(f'<path d="M0 {y + high}H{wide:g}" fill="none"{rule(look, ink)}/>')
         elif row.number % 2 and look["ground"] == "fill":
             bands.append(
-                f'<rect x="0" y="{y}" width="{wide:g}" height="{high}" rx="10" fill="{ink["zone"]}"/>'
+                f'<rect class="band" x="0" y="{y}" width="{wide:g}" height="{high}" rx="10" fill="{ink["zone"]}"/>'
             )
         back = ink["zone"] if row.number % 2 and look["ground"] == "fill" else ink["page"]
         body.append(_row(row, y, high, middle, right + GAP, wide, why, look, ink, back))
@@ -147,9 +147,18 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note))
     frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
     picture = "".join(
-        [*out, *bands, *threads, f'<g transform="scale({HEAD})">', *boxes, "</g>", *body, *foot]
+        [
+            *out,
+            *bands,
+            *threads,
+            f'<g class="heads-at" data-scale="{HEAD}" transform="scale({HEAD})">',
+            *boxes,
+            "</g>",
+            *body,
+            *foot,
+        ]
     )
-    return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "step by step")
+    return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "step by step", seen)
 
 
 def times_from(drawing):
@@ -159,15 +168,18 @@ def times_from(drawing):
     return f"The times come from: {drawing.times}." if drawing.times else ""
 
 
-def framed(drawing, run, frame, look, ink, picture, id_, page, view):
-    """The picture with its title. A page has its own title, so it hides this one."""
+def framed(drawing, run, frame, look, ink, picture, id_, page, view, shown=()):
+    """The picture with its title. A page has its own title, so it hides this one. `shown` are the
+    parts that have a box here."""
     name = f"{run.name}, {view}"
     head, above = title(drawing.title, name, frame.x, frame.y, frame.w, look, ink)
     said = " ".join(f"{n}. {step.say}" for n, step in enumerate(run.steps, 1))
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
     return (
-        open_svg(frame if page else full, full, look, id_, name, said, ink)
-        + f'<g class="title"{HIDDEN if page else ""}>{head}</g>{picture}</svg>'
+        open_svg(
+            frame if page else full, full, look, id_, name, said, ink, icons_of(drawing, shown)
+        )
+        + f'<g class="title"{HIDDEN if page else ""}{said_again(drawing.title, name, frame, page)}>{head}</g>{picture}</svg>'
     )
 
 
@@ -208,7 +220,7 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
     last = first + TEXT_LINE * len(row.lines)
     if row.so_far:
         out.append(text(x, last, 13, 600 if slow else 400, colour, slow + row.so_far, "end"))
-    a, b, thick = middle[row.start], middle[row.end], look["line"] * 1.75
+    a, b, thick = middle[row.start], middle[row.end], max(1, look["line"]) * 1.75
     at = centre + (8 if row.name else 0)
     if a != b:
         side = 1 if b > a else -1
@@ -222,17 +234,17 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
         way, inner = f"M{a:g} {at:g}H{b - far * side:g}", ""
         if look["run"] == "rail":
             thick *= RAIL
-            dash, inner = "", inside(way, thick, look, dash)
+            dash, inner = "", inside(way, thick, ink, dash)
         out.append(
             edge(way, ink["signal"], thick, ink, dash)
             + f'<path class="line" d="{way}" stroke="{ink["signal"]}" stroke-width="{thick:g}"{dash}/>{inner}'
-            f'<path class="head" d="M{b:g} {at:g}l{-far * side:g} {-far * 0.57:g}v{far * 1.14:g}Z" fill="{ink["signal"]}" stroke="{ink["case"] or ink["signal"]}" '
+            f'<path class="head" d="M{b:g} {at:g}l{-far * side:g} {-far * 0.57:g}v{far * 1.14:g}Z" fill="{ink["signal"]}" stroke="{ink["tip"]}" '
             'stroke-width="1.5" stroke-linejoin="round"/>'
         )
     if row.name:
         long, mid = width(row.name, ON_LINE) + 12, (a + b) / 2
         out.append(
-            f'<rect x="{mid - long / 2:g}" y="{at - 31:g}" width="{long:g}" height="21" fill="{back}"/>'
+            f'<rect x="{mid - long / 2:g}" y="{at - 31:g}" width="{long:g}" height="21" class="patch" fill="{back}"/>'
             + text(mid, at - 15.5, ON_LINE, 600, ink["ink"], row.name, "middle")
         )
     out.append(

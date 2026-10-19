@@ -5,6 +5,7 @@
 A page puts these on by itself, because people can change the look there.
 """
 
+import re
 from dataclasses import replace
 from html import escape
 
@@ -49,19 +50,17 @@ def sign_width(look, size):
     """A wide logo is less high than a square one, and takes more room before the title."""
     if not isinstance(look["sign"], dict):
         return size
-    return (
-        round(size * 0.55 * min(6, ratio)) if (ratio := look["sign"].get("wide", 1)) > 1.5 else size
-    )
+    ratio = look["icons"][look["sign"]["icon"]].get("wide", 1)
+    return round(size * 0.55 * min(6, ratio)) if ratio > 1.5 else size
 
 
-def credits(look):
+def credits(look, icons):
     """The words that the owners of the logos in this picture ask for."""
-    used = [
-        icon["credit"]
-        for icon in look["icons"].values()
-        if isinstance(icon, dict) and icon.get("credit")
-    ]
-    return " ".join(dict.fromkeys(used))
+    sign = look["sign"].get("icon") if isinstance(look["sign"], dict) else None
+    shown = {sign, *(icons if look["logos"] == "real" else ())}
+    used = [look["icons"][name] for name in look["icons"] if name in shown]
+    said = [icon["credit"] for icon in used if isinstance(icon, dict) and icon.get("credit")]
+    return re.sub(r"\.? \| ", ". ", " | ".join(dict.fromkeys(said)))
 
 
 def outline(box, round_, shape="round"):
@@ -91,7 +90,7 @@ def outline(box, round_, shape="round"):
 def block(box, round_, colour, shape="round"):
     """A box on a darker side, so it looks like something that people can press."""
     low = replace(box, x=box.x - 1, y=box.y + 5, w=box.w + 2, h=box.h + SIDE - 5)
-    side = f'<path d="{outline(low, round_, shape)}" '
+    side = f'<path class="lip" d="{outline(low, round_, shape)}" '
     return f'{side}fill="{colour}"/>{side}fill="#000000" fill-opacity="0.28"/>'
 
 
@@ -99,7 +98,7 @@ def edge(way, colour, wide, ink, dash=""):
     """A thin dark edge on both sides of a line that is too bright for the page."""
     if colour != ink["signal"] or not ink["case"]:
         return ""
-    return f'<path d="{way}" fill="none" stroke="{ink["case"]}" stroke-width="{wide + 3:g}"{dash}/>'
+    return f'<path class="case" d="{way}" fill="none" stroke="{ink["case"]}" stroke-width="{wide + 3:g}"{dash}/>'
 
 
 def shadow(box, round_):
@@ -130,7 +129,8 @@ def hand(box, round_, colour, wide):
     out = []
     for turn in (0, 1):
         a = [
-            ((box.x * 7 + box.y * 13 + turn * 31 + n * 17) % 11 / 10 - 0.5) * 3.2 for n in range(12)
+            ((int(box.x) * 7 + int(box.y) * 13 + turn * 31 + n * 17) % 11 / 10 - 0.5) * 3.2
+            for n in range(12)
         ]
         x, y, right, low = box.x, box.y, box.x + box.w, box.y + box.h
         mid, half, c = (x + right) / 2, (y + low) / 2, min(round_, 10)
