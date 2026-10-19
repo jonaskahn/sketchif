@@ -423,8 +423,8 @@
           if (!box && !half) continue;
           let y = box ? +box.getAttribute("y") + box.getAttribute("height") / 2 : half.y, wide = 22 * steps.length;
           // The numbers of the first run have a place of their own next to the words, so these take it.
-          const old = [...(label?.querySelectorAll(":scope > .nums:not(.own) circle") || [])].at(-1), text = label?.querySelector(":scope > text");
-          let x = old && text ? +old.getAttribute("cx") + 11 - wide / 2 : box && text ? +box.getAttribute("x") - wide / 2 + 4 : box ? +box.getAttribute("x") + box.getAttribute("width") / 2 : half.x;
+          const old = [...(label?.querySelectorAll(":scope > .nums:not(.own) .num > text") || [])].at(-1), text = label?.querySelector(":scope > text");
+          let x = old && text ? +old.getAttribute("x") + 11 - wide / 2 : box && text ? +box.getAttribute("x") - wide / 2 + 4 : box ? +box.getAttribute("x") + box.getAttribute("width") / 2 : half.x;
           const tight = [...shapes.values()].some((g) => { const b = g.querySelector(".box").getBBox(); return x + wide / 2 > b.x && x - wide / 2 < b.x + b.width && y + 10 > b.y && y - 10 < b.y + b.height; });
           if (tight && box) { x = +box.getAttribute("x") + box.getAttribute("width") / 2; y -= 21; }
           const into = label || add(svg, "g", { class: "label own lit", "data-link": key }), group = add(into, "g", { class: "nums own" });
@@ -437,6 +437,7 @@
           });
         }
       }
+      hooks.numbered?.(svg);
       for (const g of svg.querySelectorAll(".num")) {
         const i = Number(g.textContent) - 1, own = g.closest(".own");
         if (!run.steps[i] || (id0 !== run.id && !own)) continue;
@@ -504,7 +505,10 @@
     function motion(i) {
       const key = `${run.id} ${view} ${i}`;
       if (moves.key === key) return moves;
-      const here = shown(), column = (id) => { const b = here.querySelector(`[data-part="${id}"] .box`)?.getBBox(); return b && b.x + b.width / 2; };
+      const here = shown(), column = (id) => { const b = here.querySelector(`[data-part="${id}"] .box`);
+        // The heads of the steps are a little bigger than on the map.
+        return b && (Number(b.getAttribute("x")) + b.getAttribute("width") / 2) * Number(b.closest("[data-scale]")?.dataset.scale || 1);
+      };
       const angle = (a, b) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
       /** One leg as a path that can be asked for any point between 0 and 1. */
       const road = (leg, row) => {
@@ -688,7 +692,7 @@
           at = [{ x: +texts[0].getAttribute("x") - 3, y: +texts[0].getAttribute("y") - 1, off: 0, left: true }];
         } else {
           const row = here.querySelector(`[data-step="${i}"]`), line = row?.querySelector(".line")?.getBBox();
-          for (const text of row?.querySelectorAll("rect + text[text-anchor=middle]") || []) if (text.previousElementSibling.getAttribute("fill")?.startsWith("var(--")) { text.classList.add("row-words"); text.previousElementSibling.classList.add("row-words"); }
+          for (const text of row?.querySelectorAll(".patch + text") || []) { text.classList.add("row-words"); text.previousElementSibling.classList.add("row-words"); }
           if (line) at = [{ x: line.x + line.width / 2, y: line.y + line.height / 2, off: 0 }];
         }
         if (!at) return;

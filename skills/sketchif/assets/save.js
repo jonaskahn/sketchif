@@ -18,6 +18,8 @@ const Saver = (() => {
       copy.setAttribute("width", wide); copy.setAttribute("height", high);
       copy.querySelector(".title")?.removeAttribute("display");
       copy.querySelectorAll(".far-words, .near-words, .plates, .badge, #dot, .stuck").forEach((node) => node.remove());
+      // Only the run needs a dark edge, and only a running arrow shows what is under its heads.
+      copy.querySelectorAll(".link:not(.main) .case, .stub").forEach((node) => node.remove());
       copy.querySelectorAll(".heads").forEach((node) => node.removeAttribute("transform"));
       copy.querySelectorAll(".row, .part, .link, .label, .bridge, .rule, .bar").forEach((node) => node.classList.remove("now", "been", "lit", "dead", "skipped", "broken", "off", "back", "in"));
       copy.querySelectorAll(".page, .paper").forEach((node) => { for (const [name, value] of Object.entries({ x, y, width: wide, height: high })) node.setAttribute(name, value); });
@@ -25,6 +27,8 @@ const Saver = (() => {
       copy.setAttribute("width", stage.w); copy.setAttribute("height", stage.h);
       copy.querySelectorAll(".page, .paper").forEach((node) => { for (const [name, value] of Object.entries({ x: seen.x, y: seen.y, width: seen.w, height: seen.h })) node.setAttribute(name, value); });
       copy.style.setProperty("--large", large);
+      const k = stage.w / seen.w, credit = copy.querySelector(".credit text");
+      for (const [name, value] of Object.entries({ x: seen.x + seen.w - 14 / k, y: seen.y + seen.h - 12 / k, "font-size": 10 / k })) credit?.setAttribute(name, value);
       inside.push(css());
     }
     // One picture of a film: the zoom is told, and heads that stay in sight are a picture of their own.
@@ -41,9 +45,9 @@ const Saver = (() => {
     // Times on the lines go into the picture without their pencils.
     copy.querySelectorAll(".times .pencil").forEach((node) => { const box = node.parentNode.querySelector(".back"); box.setAttribute("width", box.getAttribute("width") - 17); node.parentNode.parentNode.setAttribute("transform", "translate(8.5 0)"); node.remove(); });
     if (all && svg.classList.contains("timed")) copy.querySelectorAll(".label, .row-words").forEach((node) => node.remove());
-    if (still) copy.querySelectorAll(".legend").forEach((node) => node.remove());
+    if (still) copy.querySelectorAll(".legend, .credit").forEach((node) => node.remove());
     copy.removeAttribute("data-full"); page.removeAttribute("data-full");
-    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-tip", "data-person", "data-bar"].forEach((a) => node.removeAttribute(a)));
+    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-tip", "data-group", "data-at", "data-own-fill", "data-own-y", "data-own-d", "data-own-dasharray", "data-way", "data-scale", "data-lane", "data-slow"].forEach((a) => node.removeAttribute(a)));
     const words = copy.outerHTML;
     for (const [name, files] of Object.entries(fonts)) {
       if (!words.includes(name)) continue;
@@ -51,7 +55,7 @@ const Saver = (() => {
     }
     if (inside.length) { const style = document.createElementNS(svg.namespaceURI, "style"); style.textContent = inside.join("\n"); copy.prepend(style); }
     const text = new XMLSerializer().serializeToString(copy);
-    return text.replace(/var\(--([\w-]+)\)/g, (whole, name) => colours[name] ?? whole);
+    return text.replace(/var\(--([\w-]+)\)/g, (whole, name) => (name in colours ? colours[name] || "none" : whole));
   }
 
   /** Twice as sharp as the screen, but never bigger than a phone can hold. */

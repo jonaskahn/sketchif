@@ -17,8 +17,8 @@ const Card = (() => {
     /* ---------- what the card shows ---------- */
     app.worn = () => {
       $("themes").replaceChildren(...app.looks.map((one) => {
-        const { id } = one, look = app.edited[id] || one.look, c = Skin.colours(look, state.time, app.count), svg = Skin.make("svg", { viewBox: "0 0 48 48", "aria-hidden": "true" });
-        svg.append(...look.sign.map(([colour, d]) => Skin.make("path", { d, fill: c[colour] || c.ink })));
+        const { id } = one, look = app.edited[id] || one.look, c = Skin.colours(look, state.time, app.count), svg = Wear.make("svg", { viewBox: "0 0 48 48", "aria-hidden": "true" });
+        svg.append(...Wear.sign(look, {}, (name) => c[name] || c.ink));
         const chip = element("span", { className: "chip" }, svg), button = element("button", { type: "button", onclick: () => choose(id) }, chip, element("span", {}, element("b", { textContent: look.name }), element("small", { textContent: look.from.join(", ") })));
         chip.style.background = c.page; chip.style.borderColor = c.rim;
         button.dataset.theme = id;
@@ -33,8 +33,8 @@ const Card = (() => {
     function checks() {
       const { look, suited, raw } = app, now = Skin.measured(look, state.time), list = [];
       const add = (good, text) => {
-        const svg = Skin.make("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" });
-        svg.append(Skin.make("path", { d: good ? "M3 8.5l3.2 3.2L13 5" : "M8 3v6.5M8 12.6v.1" }));
+        const svg = Wear.make("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" });
+        svg.append(Wear.make("path", { d: good ? "M3 8.5l3.2 3.2L13 5" : "M8 3v6.5M8 12.6v.1" }));
         list.push(element("li", { className: good ? "good" : "look-at" }, svg, element("span", { textContent: text })));
       };
       add(now.words >= suited.words - 0.05, say("c_words", { n: Math.floor(now.words * 10) / 10, m: suited.words }));

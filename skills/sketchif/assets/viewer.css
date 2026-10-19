@@ -24,7 +24,7 @@ input[type=radio]:checked::before { content: ""; width: 8px; height: 8px; border
 input[type=number] { appearance: textfield; -moz-appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .number { display: flex; margin-top: 4px; border: 1.5px solid var(--rim); border-radius: var(--soft); background: var(--box); overflow: hidden; }
-.number:focus-within { outline: 3px solid var(--signal); outline-offset: 2px; }
+.number:focus-within { outline: 3px solid var(--tip); outline-offset: 2px; }
 .number input { flex: 1; width: 0; min-width: 0; border: 0; border-radius: 0; background: none; text-align: center; font-variant-numeric: tabular-nums; outline: none; }
 .number button { border: 0; border-radius: 0; background: none; min-width: 44px; }
 .number button:hover { background: var(--zone); }
@@ -48,7 +48,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 * { scrollbar-color: var(--rim) transparent; scrollbar-width: thin; }
 ::selection { background: var(--signal); color: var(--on); }
 @media (forced-colors: active) { input[type=checkbox], input[type=radio] { appearance: auto; -webkit-appearance: auto; } }
-:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--tip); outline-offset: 2px; }
 .main { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
 .main:active { background: var(--quiet); }
 [hidden] { display: none !important; }
@@ -58,13 +58,13 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 /* The edge of the look also reaches the buttons and cards. */
 [data-edge=double] :is(#panel, dialog, .menu, .main, .options) { box-shadow: inset 0 0 0 3px var(--box), inset 0 0 0 4px var(--rim); }
 [data-edge=double] .main { box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px var(--pale); }
-[data-edge=block] .main { background: var(--signal); border-color: var(--signal); color: var(--on); }
+[data-edge=block] .main { background: var(--signal); border-color: var(--tip); color: var(--on); }
 
 /* ---------- head ---------- */
 #head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 16px; background: var(--page); color: var(--ink); }
 [data-bar=ink] #head { --keep: var(--ink); background: var(--bar); color: var(--bar-words); }
 [data-bar=ink] #head p { color: var(--bar-quiet); }
-#sign { width: 40px; height: 40px; }
+#sign { width: calc(40px * var(--broad, 1)); height: 40px; }
 h1 { font-size: 21px; line-height: 1.15; font-weight: 700; text-wrap: balance; }
 #head p { color: var(--quiet); font-size: 14px; }
 #views { display: flex; }
@@ -72,7 +72,7 @@ h1 { font-size: 21px; line-height: 1.15; font-weight: 700; text-wrap: balance; }
 #views button:first-child { border-radius: var(--soft) 0 0 var(--soft); margin-left: 0; }
 #views button:last-child { border-radius: 0 var(--soft) var(--soft) 0; }
 #views [aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 600; }
-[data-bar=ink] #views [aria-pressed=true] { background: var(--signal); color: var(--on); border-color: var(--signal); }
+[data-bar=ink] #views [aria-pressed=true] { background: var(--signal); color: var(--on); border-color: var(--tip); }
 .tools { display: flex; gap: 8px; justify-content: flex-end; }
 #find { width: 150px; min-width: 0; }
 .tools svg { display: none; flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -84,7 +84,7 @@ main { position: relative; min-width: 0; overflow: hidden; margin: 8px 12px 0; b
 #stage.held { cursor: grabbing; }
 #stage > div, #stage svg { width: 100%; height: 100%; display: block; }
 #stage svg > :is(.page, .paper) { x: -9000px; y: -9000px; width: 20000px; height: 20000px; }
-#stage .legend { display: none; }
+#stage :is(.legend, .credit) { display: none; }
 #stage .part:focus { outline: none; }
 #zoom { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; background: var(--box); border: 1.5px solid var(--rim); border-radius: var(--soft); }
 #zoom button { border: 0; background: none; min-width: 40px; padding: 6px 10px; }
@@ -96,6 +96,7 @@ main { position: relative; min-width: 0; overflow: hidden; margin: 8px 12px 0; b
 #signs { position: absolute; left: 12px; bottom: 12px; font-size: 14px; }
 #signs summary { display: none; }
 #signs ul { display: flex; gap: 2px 10px; margin: 0; padding: 9px 11px; list-style: none; color: var(--ink); background: var(--page); border: 1.5px solid var(--rim); border-radius: var(--soft); }
+#signs .credit { color: var(--quiet); font-size: 12px; }
 #signs li { display: flex; gap: 8px; align-items: center; }
 #signs svg { width: 30px; height: 22px; flex: none; }
 #again-follow { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); }
@@ -138,7 +139,7 @@ main:has(+ #run[hidden]) { margin-bottom: 12px; }
 /* Long words wrap. What still doesn't fit ends with dots, and the full text is in the tooltip. */
 #say, #head :is(h1, p), #real { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 #real { -webkit-line-clamp: 1; }
-[data-clip][tabindex]:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+[data-clip][tabindex]:focus-visible { outline: 3px solid var(--tip); outline-offset: 2px; }
 #tip { position: fixed; z-index: 20; max-width: min(440px, calc(100vw - 24px)); padding: 9px 13px; background: var(--ink); color: var(--page); border-radius: var(--soft); font-size: 15px; line-height: 1.4; pointer-events: none; overflow-wrap: anywhere; }
 #tip[hidden] { display: none; }
 #stop svg { display: none; width: 14px; height: 14px; fill: currentColor; }
@@ -170,7 +171,7 @@ body:not(.timing-motion) .for-motion { display: none; }
 #pen input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
 #pen p { margin: 8px 0 0; font-size: 13px; color: var(--quiet); }
 #pen.wrong p { color: var(--ink); font-weight: 600; }
-#pen.wrong input { border-color: var(--signal); }
+#pen.wrong input { border-color: var(--tip); }
 .present #pen { display: none; }
 .present svg .time { pointer-events: none; }
 .present svg .time .pencil { display: none; }
@@ -236,9 +237,10 @@ code { font: 13px ui-monospace, Menlo, monospace; }
 
 /*draw*/
 svg .part, svg .link, svg .label { cursor: pointer; transition: opacity .2s; }
-svg .part:hover .box { stroke: var(--signal); }
+/* Some looks draw the edge over the box, so it is the one that answers. */
+svg .part:hover :is(.edge, .box:not(:has(~ .edge))) { stroke: var(--tip); }
 svg .part:focus-visible { outline: none; }
-svg .part:focus-visible .box { stroke: var(--signal); stroke-width: 4; }
+svg .part:focus-visible :is(.edge, .box:not(:has(~ .edge))) { stroke: var(--tip); stroke-width: 4; }
 svg .link .line { pointer-events: stroke; }
 svg .far-words, svg .near-words, svg .plates { display: none; }
 svg:is(.mid, .far, .near) .plain-words { display: none; }
@@ -252,49 +254,54 @@ svg.far .fate, svg.far .part > text { display: none; }
 svg .plates text { font-size: min(calc(var(--big) * var(--large, 1) * 1px / var(--k)), var(--room)); stroke: var(--halo); stroke-width: calc(5px / var(--k)); paint-order: stroke; stroke-linejoin: round; }
 svg.far .part { opacity: .55; }
 svg.far .part.now { opacity: 1; }
-svg.quiet .part:not(.lit), svg.quiet .link:not(.lit), svg.quiet .label:not(.lit) :is(text, circle) { opacity: .22; }
+svg.quiet .part:not(.lit), svg.quiet .link:not(.lit), svg.quiet .label:not(.lit) :is(text, circle, .stamp) { opacity: .22; }
 svg .been .line, svg .now .line { stroke: var(--signal); }
-svg .been .head, svg .now .head { fill: var(--signal); stroke: var(--signal); }
-svg .been .tail, svg .now .tail { fill: var(--signal); stroke: var(--signal); }
+svg .been .head, svg .now .head { fill: var(--signal); stroke: var(--tip); }
+svg .been .tail, svg .now .tail { fill: var(--signal); stroke: var(--tip); }
 /* A running arrow shows only the head of the way that is used now. The line then reaches the box. */
 svg .link .head, svg .link .tail { transition: opacity .2s; }
 svg .link .stub { opacity: 0; stroke: var(--signal); transition: opacity .2s; }
 svg .link.in .tail, svg .link.back .head { opacity: 0; }
 svg .link.in .stub.out, svg .link.back .stub.into { opacity: 1; }
-svg .now .line, svg .now .stub { stroke-width: 4.5; }
+svg .now .line, svg .now .stub { stroke-width: var(--now, 4.5); }
+/* The dark edge of a bright run, and the light middle of a rail. */
+svg .link .case { opacity: 0; }
+svg :is(.link, .bridge):is(.main, .been, .now, .mine) .case { opacity: 1; }
+svg .link.now .case { stroke-width: calc(var(--now, 4.5) * 1px + 3px); }
+svg.other .main:not(.been, .now) :is(.case, .inner) { opacity: 0; }
 svg.other .num, svg.other .fate, svg .off .fate { display: none; }
 svg.other .main:not(.been, .now) .line { stroke: var(--line); stroke-width: 1.75; }
 svg.other .main:not(.been, .now) .head { fill: var(--line); stroke: var(--line); }
 svg.other .main:not(.been, .now) .stub { stroke: var(--line); }
 svg.other .main:not(.been, .now) .tail { fill: var(--line); stroke: var(--line); }
-svg .part.now .box { stroke: var(--signal); stroke-width: 3.5; }
-svg .off .box { stroke: var(--signal); stroke-width: 3.5; stroke-dasharray: 3 5; }
-svg .off > *:not(.badge, .box) { opacity: .4; }
+svg .part.now :is(.edge, .box:not(:has(~ .edge))) { stroke: var(--tip); stroke-width: 3.5; }
+svg .off .box { stroke: var(--tip); stroke-width: 3.5; stroke-dasharray: 3 5; }
+svg .off > *:not(.badge, .box, .edge) { opacity: .4; }
 svg.quiet .bridge:not(.lit) { opacity: 0; }
 svg.quiet .legend { opacity: .5; }
 /* Timing: the words on the lines make room for the times, which keep a size that people can read. */
 svg.timed .label, svg.timed .row-words { display: none; }
 svg .time { cursor: pointer; }
 svg .time .size { transform: scale(clamp(1, 0.85 / var(--k, 1), 1.6)); }
-svg .time:is(:hover, :focus-visible, .now) .back { stroke: var(--signal); stroke-width: 2.5; }
+svg .time:is(:hover, :focus-visible, .now) .back { stroke: var(--tip); stroke-width: 2.5; }
 svg .time:focus-visible { outline: none; }
 svg .num { cursor: pointer; }
-svg .num:hover circle { stroke: var(--ink); stroke-width: 2; }
+svg .num:hover .stamp { stroke: var(--ink); stroke-width: 2; }
 svg.other .own .num { display: inline; }
 svg.other .mine:not(.now) .line { stroke: var(--signal) !important; stroke-width: 3.5 !important; }
-svg.other .mine :is(.head, .tail) { fill: var(--signal) !important; stroke: var(--signal) !important; }
+svg.other .mine :is(.head, .tail) { fill: var(--signal) !important; stroke: var(--tip) !important; }
 svg.other .mine .stub { stroke: var(--signal) !important; }
 svg .row { cursor: pointer; transition: opacity .2s; }
 svg .row.now .press { fill: var(--signal); fill-opacity: .14; }
 svg .row.dead { opacity: .22; }
 svg .row.skipped .line { stroke: var(--line); }
-svg .row.skipped .head, svg .row.skipped circle { opacity: .4; }
+svg .row.skipped .head, svg .row.skipped .stamp { opacity: .4; }
 svg .badge rect { fill: var(--signal); }
 svg .badge text { fill: var(--on); }
-#dot path { fill: var(--signal); stroke: var(--page); stroke-width: 1.6; paint-order: stroke; fill-rule: evenodd; }
+#dot path { fill: var(--signal); stroke: var(--dot); stroke-width: 1.6; paint-order: stroke; fill-rule: evenodd; }
 /* The moving thing has one size on the screen, whatever the zoom is. */
 #dot .same { transform: scale(calc(1.1 * var(--large, 1) / var(--k, 1))); }
-#dot circle { fill: none; stroke: var(--signal); stroke-width: 2; }
+#dot circle { fill: none; stroke: var(--tip); stroke-width: 2; }
 #dot { pointer-events: none; }
 /*end*/
 
@@ -313,7 +320,7 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   #views button { flex: 1; min-width: 0; }
   h1 { font-size: 17px; }
   #head p { font-size: 13px; line-height: 1.3; }
-  #sign { width: 34px; height: 34px; }
+  #sign { width: calc(34px * min(2, var(--broad, 1))); height: 34px; }
   .tools { gap: 6px; }
   main { margin: 8px 8px 0; }
   .field, #show, #small, #light { display: none; }

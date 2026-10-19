@@ -167,7 +167,7 @@ const Film = (() => {
    * Make the video. `drawing` gives the pictures, `run` moves it, `c` are the colours and `look`
    * is the theme. `canvas` shows the film while it is made.
    */
-  async function make({ canvas, shape, follow, run, home, kind, names, pace, snap, look, c, title, bar, big, signal, told, slowly }) {
+  async function make({ canvas, shape, follow, run, home, kind, names, pace, snap, look, c, title, logo, credit, bar, big, signal, told, slowly }) {
     const { w, h, sharp } = SHAPES[shape], tall = shape === "tall", top = 60, foot = tall ? 184 : 134;
     const free = { w: w - 24, h: h - top - foot - 24 }, pictures = new Map();
     canvas.width = Math.round((w * sharp) / 2) * 2; canvas.height = Math.round((h * sharp) / 2) * 2;
@@ -184,6 +184,8 @@ const Film = (() => {
       // Fonts inside a picture need a moment, as for a PNG.
       await new Promise((done) => setTimeout(done, 200));
       signal.throwIfAborted();
+      const own = logo && Object.assign(new Image(), { src: logo });
+      await own?.decode();
       const [area] = [snap.area], rider = new Path2D(look.rider.path), total = run.seconds.slice(0, run.last + 1).reduce((sum, s) => sum + s, 0);
       const band = bar ? { back: c.ink, ink: c.page, quiet: c.pale } : { back: c.page, ink: c.ink, quiet: c.quiet };
       const middle = { x: w / 2, y: top + 12 + free.h / 2 };
@@ -202,8 +204,11 @@ const Film = (() => {
         under.fillStyle = c.page; under.fillRect(0, h - foot, w, foot);
         under.fillStyle = c.rim; if (!bar) under.fillRect(0, top - 1.5, w, 1.5); under.fillRect(0, h - foot, w, 1.5);
         const flip = bar ? { ink: "page", page: "ink" } : {};
-        for (const [colour, d] of look.sign) { under.save(); under.translate(20, 11); under.scale(38 / 48, 38 / 48); under.fillStyle = c[flip[colour] || colour] || band.ink; under.fill(new Path2D(d)); under.restore(); }
-        under.textBaseline = "alphabetic"; under.textAlign = "left";
+        if (own) { const k = Math.min(38 / own.naturalWidth, 38 / own.naturalHeight); under.drawImage(own, 39 - own.naturalWidth * k / 2, 30 - own.naturalHeight * k / 2, own.naturalWidth * k, own.naturalHeight * k); }
+        else for (const [colour, d] of look.sign) { under.save(); under.translate(20, 11); under.scale(38 / 48, 38 / 48); under.fillStyle = c[flip[colour] || colour] || band.ink; under.fill(new Path2D(d)); under.restore(); }
+        under.textBaseline = "alphabetic";
+        if (credit) { under.font = `400 10px ${look.font.text}`; under.fillStyle = c.quiet; under.textAlign = "right"; under.fillText(credit, w - 12, h - 6); }
+        under.textAlign = "left";
         under.fillStyle = band.ink; under.font = `700 21px ${look.font.title}`;
         const room = w - 72 - 20, one = lines(under, title, tall ? room : room * 0.6, 1)[0];
         under.fillText(one, 72, 37);
@@ -255,7 +260,7 @@ const Film = (() => {
         if (dot.ring !== null) { pen.globalAlpha = 1 - dot.ring; pen.strokeStyle = c.signal; pen.lineWidth = 2; pen.beginPath(); pen.arc(0, 0, 10 + 12 * dot.ring, 0, 7); pen.stroke(); }
         pen.globalAlpha = dot.clear;
         pen.rotate(((look.rider.turn ? dot.turn : 0) * Math.PI) / 180); pen.translate(-12, -12);
-        pen.strokeStyle = c.page; pen.lineWidth = 1.6; pen.stroke(rider);
+        pen.strokeStyle = c.case || c.page; pen.lineWidth = 1.6; pen.stroke(rider);
         pen.fillStyle = c.signal; pen.fill(rider, "evenodd");
         pen.restore();
       };

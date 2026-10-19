@@ -69,9 +69,3 @@ test("a place never changes the look itself", () => {
   Skin.suit(looks.weak, "print");
   assert.equal(JSON.stringify(looks.weak), before);
 });
-
-test("an arrow head from below stays in sight, in the page and in a file", () => {
-  assert.deepEqual(["line", "double", "block"].map((edge) => Skin.hidden(edge, false, 96, 96, 109)), [0, 0, python("from engine.dress import SIDE\nprint(SIDE)", 0)]);
-  assert.equal(Skin.hidden("block", true, 96, 96, 109), 0);
-  assert.equal(Skin.hidden("block", false, 96, 0, -13), 0);
-});

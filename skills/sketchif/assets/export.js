@@ -47,7 +47,7 @@ const Export = (() => {
       try {
         const made = await Film.make({
           canvas: $("film-now"), shape, follow: $("film-follow").checked, home, kind, names: app.names, pace: look.pace, snap, look, c, big: suited.big,
-          title: app.source.title || "", bar: look.bar === "ink", signal: stopper.signal, told, slowly,
+          title: app.source.title || "", logo: Wear.logoOf(look), credit: Wear.credits(look, app.source), bar: look.bar === "ink", signal: stopper.signal, told, slowly,
           run: {
             name: drawing.run.name, question: app.source.question || "", seconds: [...drawing.seconds], last: drawing.last, size: 1.1 * suited.big, where: drawing.where,
             words: () => ({ say: $("say").textContent, real: $("real").textContent }),

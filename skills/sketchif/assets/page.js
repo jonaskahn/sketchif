@@ -9,7 +9,8 @@
   const read = (id) => JSON.parse($(id).textContent);
   const stage = $("stage"), narrow = matchMedia("(max-width: 820px)");
   const own = read("drawing"), about = read("looks"), sheets = [...stage.querySelectorAll("svg")];
-  const frame = Skin.frame, on = (id, name, action) => $(id).addEventListener(name, action);
+  Wear.use(read("drawing").look?.icons);
+  const frame = Wear.frame, on = (id, name, action) => $(id).addEventListener(name, action);
 
   /** What the cards beside the drawing share. */
   const app = {
@@ -41,12 +42,15 @@
     const { state } = app;
     app.suited = Skin.suit(app.raw, state.where);
     const look = app.look = app.suited.look, c = app.colours(state.time), set = (name, value) => root.style.setProperty(`--${name}`, value);
-    for (const [name, value] of Object.entries(c)) set(name, value);
+    for (const [name, value] of Object.entries(c)) set(name, value || "none");
+    set("dot", c.case || c.page);
     set("font", look.font.text); set("title", look.font.title); set("round", `${look.corner}px`); set("large", app.suited.big);
     set("bar", c.ink); set("bar-words", c.page); set("bar-quiet", c.pale);
     Object.assign(root.dataset, { time: state.time, edge: look.edge, bar: look.bar, where: state.where });
     root.style.colorScheme = state.time === "night" ? "dark" : "light";
-    $("sign").replaceChildren(...Skin.sign(look, look.bar === "ink" ? { ink: "page", page: "ink" } : {}));
+    const broad = Wear.logoWidth(look, 48);
+    $("sign").setAttribute("viewBox", `0 0 ${broad} 48`); $("sign").style.setProperty("--broad", broad / 48);
+    $("sign").replaceChildren(...Wear.sign(look, look.bar === "ink" ? { ink: "page", page: "ink" } : {}, undefined, broad));
     if (app.camera) app.camera.pace = look.pace;
     const other = say(state.time === "night" ? "day" : "night");
     $("light").querySelector("span").textContent = other; $("light").setAttribute("aria-label", other);
@@ -54,7 +58,8 @@
   };
   /** The same look on the drawing itself. */
   app.dress = () => {
-    for (const svg of sheets) Skin.wear(svg, app.look, app.source, { unknown: say("unknown") });
+    for (const svg of sheets) Wear.wear(svg, app.look, app.source, { unknown: say("unknown") });
+    if (app.drawing) signs();
     stage.querySelector("#dot path")?.setAttribute("d", app.look.rider.path);
     app.camera?.draw();
   };
@@ -66,18 +71,18 @@
     for (const svg of sheets) {
       const kind = svg.parentNode.dataset.view;
       if (kind === "map") continue;
-      const heads = Skin.make("g", { class: "heads" }), row = Math.min(...[...svg.querySelectorAll(".row .press")].map((r) => frame(r).y));
+      const heads = Wear.make("g", { class: "heads" }), row = Math.min(...[...svg.querySelectorAll(".row .press")].map((r) => frame(r).y));
       const home = frame(svg.querySelector("rect.page")), above = (node) => Number(node.getAttribute("y")) < row;
       if (kind === "steps") {
         const parts = [...svg.querySelectorAll(".part")], at = frame(parts[0].querySelector(".box"));
         const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title, .part") && above(t));
-        heads.append(Skin.make("rect", { class: "stuck", x: home.x, y: at.y - 14, width: home.w, height: at.h + 28, fill: "var(--page)", opacity: 0 }), ...words, ...parts);
+        heads.append(Wear.make("rect", { class: "stuck", x: home.x, y: at.y - 14, width: home.w, height: at.h + 28, fill: "var(--page)", opacity: 0 }), ...words, svg.querySelector(".heads-at"));
         heads.dataset.top = at.y - 14; heads.dataset.high = at.h + 28;
       } else {
         const high = row - 20, lanes = [...svg.querySelectorAll("rect.lane")];
         const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title") && Number(t.getAttribute("y")) < high && Number(t.getAttribute("y")) > 0);
-        heads.append(Skin.make("rect", { class: "stuck", x: 0, y: -14, width: lanes.reduce((sum, r) => sum + frame(r).w, 0), height: 14, fill: "var(--page)", opacity: 0 }));
-        for (const lane of lanes) { const copy = lane.cloneNode(); copy.setAttribute("height", high); copy.setAttribute("class", "stuck"); heads.append(copy); }
+        heads.append(Wear.make("rect", { class: "stuck", x: 0, y: -14, width: lanes.reduce((sum, r) => sum + frame(r).w, 0), height: 14, fill: "var(--page)", opacity: 0 }));
+        for (const lane of lanes) { const copy = lane.cloneNode(); copy.setAttribute("height", high); copy.setAttribute("class", "stuck copy"); heads.append(copy); }
         heads.append(...words);
         heads.dataset.top = 0; heads.dataset.high = high;
       }
@@ -208,18 +213,20 @@
       $("again-follow").hidden = true;
     },
     rider: () => app.look.rider,
+    /** The numbers of another run wear the look too. */
+    numbered: (svg) => Wear.stamps(svg, app.look),
   };
   stage.addEventListener("taken", () => { if (app.running && app.following) { app.following = false; $("again-follow").hidden = !$("follow").checked; } });
   on("again-follow", "click", () => { app.following = true; $("again-follow").hidden = true; go(); });
 
   /* ---------- the small map ---------- */
   function map(home) {
-    const rect = (r, more) => { const b = frame(r); return Skin.make("rect", { x: b.x, y: b.y, width: b.w, height: b.h, ...more }); };
+    const rect = (r, more) => { const b = frame(r); return Wear.make("rect", { x: b.x, y: b.y, width: b.w, height: b.h, ...more }); };
     const groups = [...app.view.querySelectorAll(".group rect:first-child")].map((r) => rect(r, { fill: r.getAttribute("fill") }));
-    const parts = [...app.view.querySelectorAll(".part .box, .row > rect:first-child")].map((r) => rect(r, { fill: r.closest(".row") ? "var(--rim)" : "var(--quiet)", rx: 10 }));
+    const parts = [...app.view.querySelectorAll(".part .box, .row > .press")].map((r) => rect(r, { fill: r.closest(".row") ? "var(--rim)" : "var(--quiet)", rx: 10 }));
     $("small").setAttribute("viewBox", `${home.x} ${home.y} ${home.w} ${home.h}`);
     $("small").style.aspectRatio = `${home.w} / ${home.h}`;
-    $("small").replaceChildren(...groups, ...parts, Skin.make("rect", { id: "here", fill: "var(--signal)", "fill-opacity": 0.14, stroke: "var(--signal)", "stroke-width": home.w / 70 }));
+    $("small").replaceChildren(...groups, ...parts, Wear.make("rect", { id: "here", fill: "var(--signal)", "fill-opacity": 0.14, stroke: "var(--signal)", "stroke-width": home.w / 70 }));
   }
   function small() {
     const here = $("here"), { seen } = app;
@@ -238,22 +245,24 @@
   function signs() {
     const parts = Object.values(own.parts), links = Object.values(own.links || {}), all = Object.values(own.runs || {}), steps = all.flatMap((one) => one.steps);
     const run = own.runs?.[app.drawing?.about().run] || all[0], marked = (end) => sheets[0].querySelector(`.fate.${end}`);
-    const line = (d, more) => Skin.make("path", { d, fill: "none", stroke: "var(--ink)", "stroke-width": 1.75, ...more }), solid = (d) => Skin.make("path", { d, fill: "var(--ink)" });
+    const line = (d, more) => Wear.make("path", { d, fill: "none", stroke: "var(--ink)", "stroke-width": 1.75, ...more }), solid = (d) => Wear.make("path", { d, fill: "var(--ink)" });
     const list = [
       [run, () => [line("M1 11h28", { stroke: "var(--signal)", "stroke-width": 3.5 })], run?.name || say("run")],
       [links.some((one) => one.answer) || steps.some((one) => one.on.includes(" < ")), () => [line("M8 11h18", { "stroke-width": 2 }), solid("M39 11l-14-7.5v15zM1 11l8-4.6v9.2z")], say("s_two"), 40],
       [links.some((one) => one.waits === false), () => [line("M1 11h28", { "stroke-dasharray": "5 4" })], say("s_wait")],
       [parts.some((one) => one.outside), () => [line("M2 3h26v16h-26z", { "stroke-dasharray": "5 4" })], say("s_not")],
-      [marked("stops"), () => [Skin.make("circle", { cx: 15, cy: 11, r: 10.5, fill: "var(--signal)" }), Skin.make("rect", { x: 11, y: 7, width: 8, height: 8, fill: "var(--on)" })], say("s_stop")],
-      [marked("works-differently"), () => [Skin.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }), solid("M12 6.5l8 4.5-8 4.5z")], say("s_go")],
-      [marked("not-known"), () => [Skin.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--signal)", "stroke-width": 2 }), Skin.make("text", { x: 15, y: 15.8, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "var(--signal)" }, "?")], say("s_ask")],
+      [marked("stops"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 10.5, fill: "var(--signal)" }), Wear.make("rect", { x: 11, y: 7, width: 8, height: 8, fill: "var(--on)" })], say("s_stop")],
+      [marked("works-differently"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }), solid("M12 6.5l8 4.5-8 4.5z")], say("s_go")],
+      [marked("not-known"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--signal)", "stroke-width": 2 }), Wear.make("text", { x: 15, y: 15.8, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "var(--signal)" }, "?")], say("s_ask")],
     ];
     $("signs").querySelector("ul").replaceChildren(...list.filter(([there]) => there).map(([, draw, words, wide = 30]) => {
-      const li = document.createElement("li"), svg = Skin.make("svg", { viewBox: `0 0 ${wide} 22`, "aria-hidden": "true" });
+      const li = document.createElement("li"), svg = Wear.make("svg", { viewBox: `0 0 ${wide} 22`, "aria-hidden": "true" });
       svg.style.width = `${wide}px`;
       svg.append(...draw()); li.append(svg, words);
       return li;
     }));
+    const credit = Wear.credits(app.look, own);
+    if (credit) $("signs").querySelector("ul").append(Object.assign(document.createElement("li"), { className: "credit", textContent: credit }));
   }
   /** The signs stand in one row when there is room for it. Or else they wait behind a button. */
   let inOneRow = false;

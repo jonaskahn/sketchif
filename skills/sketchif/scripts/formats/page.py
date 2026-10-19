@@ -24,7 +24,9 @@ DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>'
 SCRIPTS = (
     "words",
     "controls",
+    "shapes",
     "skin",
+    "wear",
     "camera",
     "tips",
     "save",
