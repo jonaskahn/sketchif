@@ -74,15 +74,32 @@ const Saver = (() => {
     });
   }
 
+  /** The colours of one part or group, for a tool that can't wear a look: its box, words and edge. */
+  function plainly(kind, id, look, c, source) {
+    const order = { parts: Object.keys(source.parts), groups: Object.keys(source.groups || {}) };
+    if (kind === "group") {
+      const n = order.groups.indexOf(id), box = look.ground === "fill" ? c[`zone${n}`] || c.zone : "none";
+      return { box, ink: look.zones.length && box !== "none" ? Skin.wordsOn(box, c) : c.ink };
+    }
+    const about = Wear.whole(source, id), own = Shapes.dressed(about, look, c, order);
+    return Shapes.filled(about, look) ? { box: c.ink, ink: c.page, edge: c.ink } : { box: own.box, ink: own.ink, edge: own.edge || c.ink };
+  }
   /** draw.io gets real colours too: each stand-in colour becomes the one of the look. */
-  function drawio(text, stand, colours) {
-    for (const [name, code] of Object.entries(stand)) text = text.replaceAll(code, colours[name] ?? colours.ink);
+  function drawio(text, stand, c, look, source) {
+    for (const [name, code] of Object.entries(stand)) {
+      const [kind, what, ...id] = name.split(" ");
+      text = text.replaceAll(code, what ? plainly(kind, id.join(" "), look, c, source)[what] : c[name] || c.ink);
+    }
     return text;
   }
 
-  const mermaid = (text, c, look) => ["---", "config:", "  theme: base", "  themeVariables:",
+  const mermaid = (text, c, look, source) => ["---", "config:", "  theme: base", "  themeVariables:",
     ...Object.entries({ background: c.page, primaryColor: c.box, primaryTextColor: c.ink, primaryBorderColor: c.ink, lineColor: c.line, clusterBkg: c.zone, clusterBorder: c.rim, edgeLabelBackground: c.page, titleColor: c.ink })
-      .map(([name, value]) => `    ${name}: "${value}"`), `    fontFamily: "${look.font.text}"`, "---", text].join("\n");
+      .map(([name, value]) => `    ${name}: "${value}"`), `    fontFamily: "${look.font.text}"`, "---", text.trimEnd(),
+    ...(look.fills.length ? Object.keys(source.parts).flatMap((id, n) => {
+      const own = plainly("part", id, look, c, source);
+      return Wear.whole(source, id).outside ? [] : [`  style n${n + 1} fill:${own.box},color:${own.ink},stroke:${own.edge}`];
+    }) : []), ""].join("\n");
 
   /** A real file saves by itself. A shared page has to ask the app around it. */
   async function give(blob, name, room) {

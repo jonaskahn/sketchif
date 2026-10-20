@@ -2,6 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """Mermaid text: names, arrows and groups. Places and facts can't travel in this format."""
 
+from engine.paint import dressed
 from engine.runs import answers
 
 SHAPES = {
@@ -14,8 +15,8 @@ SHAPES = {
 }
 
 
-def to_mermaid(drawing):
-    """Write the drawing as a Mermaid flowchart."""
+def to_mermaid(drawing, look=None):
+    """Write the drawing as a Mermaid flowchart, with the colours of the boxes from a full look."""
     ids = {id_: f"n{index}" for index, id_ in enumerate(drawing.parts, 1)}
     out, both = ["flowchart LR"], answers(drawing)
 
@@ -39,6 +40,11 @@ def to_mermaid(drawing):
         # Mermaid has only one size of head, so both ends get the same one.
         arrow = f"<{arrow}" if link.key in both else arrow
         out.append(f"  {ids[link.start]} {arrow}{words} {ids[link.end]}")
+    for part in drawing.parts.values() if look and look["fills"] else ():
+        if not part.outside:
+            own = dressed(drawing, part, look, look["day"])
+            colours = f"fill:{own['box']},color:{own['ink']},stroke:{own['edge']}"
+            out.append(f"  style {ids[part.id]} {colours}")
     return "\n".join(out) + "\n"
 
 

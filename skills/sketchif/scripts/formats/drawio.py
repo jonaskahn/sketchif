@@ -5,7 +5,8 @@
 import xml.etree.ElementTree as xml
 
 from engine.compose import MARGIN
-from engine.look import letters_of
+from engine.look import letters_of, words_on
+from engine.paint import dressed
 from engine.place import LABEL_SIZE, NAME_SIZE, TITLE_SIZE, part_fact
 from engine.runs import answers, numbers
 from engine.shapes import filled
@@ -15,12 +16,22 @@ SHAPES = {
     "queue": {"shape": "cylinder3", "size": 8, "direction": "south"},
     "door": {"shape": "process", "size": 0.06},
 }
+# The nearest that draw.io has for the edges of a look.
+EDGES = {
+    "double": {"double": 1},
+    "none": {"strokeColor": "none"},
+    "shadow": {"strokeColor": "none", "shadow": 1},
+    "offset": {"shadow": 1},
+    "hand": {"sketch": 1},
+}
 ICON = 28
 RESERVED = {"id", "label", "placeholders", "tooltip", "link"}
 
 
-def to_drawio(drawing, sheet, look):
-    """Write the drawing as an uncompressed draw.io file."""
+def to_drawio(drawing, sheet, look, colours=None):
+    """Write the drawing as an uncompressed draw.io file. A page gives a function in `colours`:
+    it makes a stand-in for each part and group, because people can choose another look there."""
+    colours = colours or _real(drawing, look)
     ink, frame = look["day"], sheet.frame
     file = xml.Element("mxfile", host="sketchif")
     page = xml.SubElement(file, "diagram", id="drawing", name=drawing.title[:60])
@@ -31,7 +42,7 @@ def to_drawio(drawing, sheet, look):
     xml.SubElement(root, "mxCell", id="0")
     xml.SubElement(root, "mxCell", id="1", parent="0")
     move = -frame.x, -frame.y
-    _title(root, drawing, ink["ink"])
+    _title(root, drawing, ink["ink"], look)
     for id_, box in sheet.borders.items():
         _shape(
             root,
@@ -44,15 +55,16 @@ def to_drawio(drawing, sheet, look):
                 rounded=1,
                 arcSize=16,
                 absoluteArcSize=1,
-                fillColor=ink.get(f"zone{list(drawing.groups).index(id_)}", ink["zone"]),
-                strokeColor="none",
+                fillColor=colours("group", id_)["box"],
+                strokeColor=ink["rim"] if look["ground"] in ("line", "dash") else "none",
+                dashed=int(look["ground"] == "dash"),
                 align="left",
                 verticalAlign="top",
                 spacingLeft=20,
                 spacingTop=6,
                 fontStyle=1,
                 fontSize=TITLE_SIZE,
-                fontColor=ink["ink"],
+                fontColor=colours("group", id_)["ink"],
             ),
         )
     for id_, box in sheet.boxes.items():
@@ -60,7 +72,7 @@ def to_drawio(drawing, sheet, look):
         fact = " ".join(part_fact(part, drawing.show))
         label = "\n".join(filter(None, (part.name, part.kind, fact)))
         icon = look["icons"].get(part.icon)
-        dark = filled(part)
+        own = colours("part", id_)
         _shape(
             root,
             f"part:{id_}",
@@ -69,22 +81,25 @@ def to_drawio(drawing, sheet, look):
             move,
             part.facts,
             _style(
-                rounded=1,
-                arcSize=box.h if part.mark == "person" else look["corner"] * 2,
+                rounded=int(look["shape"] != "cut"),
+                arcSize=_round(part, box, look),
                 absoluteArcSize=1,
                 whiteSpace="wrap",
-                fillColor="none" if part.outside else ink["ink"] if dark else ink["box"],
-                strokeColor=ink["ink"],
-                strokeWidth=look["line"],
-                fontColor=ink["page"] if dark else ink["ink"],
+                fillColor="none" if part.outside else own["box"],
+                strokeWidth=max(1, look["line"]) if part.outside else look["line"],
+                fontColor=own["ink"],
                 fontSize=NAME_SIZE,
                 dashed=int(part.outside),
                 spacingLeft=ICON + 12 if isinstance(icon, dict) else 4,
-                **SHAPES.get(part.mark, {}),
+                **(SHAPES.get(part.mark, {}) if look["shape"] == "round" else {}),
+                **{
+                    "strokeColor": own["edge"],
+                    **(EDGES.get(look["edge"], {}) if not part.outside else {}),
+                },
             ),
         )
         if isinstance(icon, dict):
-            _icon(root, part, icon, box, ink["page"] if dark else ink["ink"])
+            _icon(root, part, icon, box, own["ink"])
     steps, back = numbers(drawing), answers(drawing)
     for key, line in sheet.lines.items():
         main = key in steps
@@ -97,16 +112,17 @@ def to_drawio(drawing, sheet, look):
             move,
             _style(
                 edgeStyle="orthogonalEdgeStyle",
-                rounded=1,
+                rounded=int(look["bend"] > 0),
+                arcSize=look["bend"] * 2,
                 endArrow="block",
                 endFill=1,
-                endSize=9,
+                endSize=round(9 * look["head"]),
                 startArrow="block" if key in back else "none",
                 startFill=1,
                 startSize=4,
                 dashed=int(not drawing.links[key].waits),
                 strokeColor=ink["signal"] if main else ink["line"],
-                strokeWidth=look["line"] * (1.75 if main else 1),
+                strokeWidth=max(1, look["line"]) * (1.75 if main else 1),
                 fontColor=ink["ink"],
                 fontStyle=int(main),
                 fontSize=LABEL_SIZE,
@@ -117,6 +133,30 @@ def to_drawio(drawing, sheet, look):
         )
     xml.indent(file)
     return xml.tostring(file, encoding="unicode") + "\n"
+
+
+def _real(drawing, look):
+    ink, groups = look["day"], list(drawing.groups)
+
+    def colours(kind, id_):
+        if kind == "group":
+            box = ink.get(f"zone{groups.index(id_)}", ink["zone"])
+            box = box if look["ground"] == "fill" else "none"
+            word = words_on(box, ink) if look["zones"] and box != "none" else ink["ink"]
+            return {"box": box, "ink": word}
+        part = drawing.parts[id_]
+        own = dressed(drawing, part, look, ink)
+        if filled(part, look):
+            own = {**own, "edge": ink["ink"], "box": ink["ink"], "ink": ink["page"]}
+        return {"edge": own.get("edge", ink["ink"]), "box": own["box"], "ink": own["ink"]}
+
+    return colours
+
+
+def _round(part, box, look):
+    if look["shape"] == "pill" or part.mark == "person":
+        return box.h
+    return look["corner"] * 2
 
 
 def _style(**values):
@@ -177,7 +217,7 @@ def _icon(root, part, icon, box, colour):
     xml.SubElement(cell, "mxGeometry", {"x": "10", "y": str((box.h - ICON) // 2), **size})
 
 
-def _title(root, drawing, colour):
+def _title(root, drawing, colour, look):
     """The title stands above the shapes, and people can move it like one."""
     words = "\n".join(filter(None, (drawing.title, drawing.question)))
     cell = xml.SubElement(
@@ -190,7 +230,7 @@ def _title(root, drawing, colour):
             fillColor="none",
             fontColor=colour,
             align="left",
-            fontSize=16,
+            fontSize=max(16, round(look["font"].get("size", 26) * 0.62)),
             fontStyle=1,
         ),
         vertex="1",

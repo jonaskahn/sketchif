@@ -45,6 +45,15 @@ from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
 
 VIEWS = {"steps": paint_steps, "lanes": paint_lanes}
+NAMES = (
+    "make",
+    "show",
+    "change",
+    "without",
+    "check",
+    "compare",
+    "export",
+)
 ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
 
 
@@ -54,7 +63,7 @@ def main(words=None):
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("make", "show", "change", "without", "check", "compare", "export"):
+    for name in NAMES:
         one = commands.add_parser(name)
         one.add_argument("file", type=Path)
         if name in ("make", "compare", "export"):
@@ -187,8 +196,6 @@ def _export(asked):
     out = asked.out or asked.file.with_suffix(f".{ENDINGS[asked.format]}")
     if asked.format == "json":
         text = to_text(drawing.source)
-    elif asked.format == "mermaid":
-        text = to_mermaid(drawing)
     else:
         found = looks_problems(drawing)
         if found:
@@ -196,12 +203,11 @@ def _export(asked):
         look = full_look(drawing.look, drawing.groups)
         if asked.view:
             return _export_run(drawing, look, asked, out)
-        sheet = compose(drawing)
-        text = (
-            paint(drawing, sheet, look)
-            if asked.format == "svg"
-            else to_drawio(drawing, sheet, look)
-        )
+        text = {
+            "svg": lambda: paint(drawing, compose(drawing), look),
+            "drawio": lambda: to_drawio(drawing, compose(drawing), look),
+            "mermaid": lambda: to_mermaid(drawing, look),
+        }[asked.format]()
     _save(out, text)
     print(f"Saved {out}")
 

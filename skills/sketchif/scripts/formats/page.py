@@ -115,9 +115,16 @@ def _looks(drawing):
 def _drawio(drawing, sheet):
     """draw.io needs real colours. So each one gets a stand-in, and the page puts the colour of
     the chosen look there."""
-    look = full_look({**drawing.look, "colour": "group"}, drawing.groups)
-    stand = {name: f"#0{n:02X}0{n:02X}" for n, name in enumerate(look["day"], 17)}
-    return {"text": to_drawio(drawing, sheet, {**look, "day": stand}), "stand": stand}
+    look, stand = full_look(drawing.look, drawing.groups), {}
+
+    def code(name):
+        return stand.setdefault(name, f"#0{len(stand) + 257:04X}0")
+
+    def own(kind, id_):
+        return {name: code(f"{kind} {name} {id_}") for name in ("edge", "box", "ink")}
+
+    day = {name: code(name) for name in look["day"]}
+    return {"text": to_drawio(drawing, sheet, {**look, "day": day}, own), "stand": stand}
 
 
 def _head(drawing):
