@@ -4,6 +4,7 @@
 """The one command of sketchif. It needs Python 3.10 or newer and nothing else.
 
   sketchif.py make DATA.json [-o PAGE.html]     draw the page from the data
+  sketchif.py looks FILE [-o LOOKS.svg]         draw `look` and `looks` side by side, to choose from
   sketchif.py show FILE [ID]                    print the data, or only one part, link or run
   sketchif.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
   sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
@@ -25,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.change import change, piece
 from engine.check import notes, problems
+from engine.choice import board, options
 from engine.compare import compare, say, stops, unsaid
 from engine.compose import compose
 from engine.fonts import bring_fonts
@@ -39,6 +41,7 @@ from engine.runs import main_run, walk
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
 from engine.steps import paint_steps
+from engine.taste import look_notes, too_close
 from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
@@ -47,6 +50,7 @@ from formats.page import data_of, to_page
 VIEWS = {"steps": paint_steps, "lanes": paint_lanes}
 NAMES = (
     "make",
+    "looks",
     "show",
     "change",
     "without",
@@ -66,7 +70,7 @@ def main(words=None):
     for name in NAMES:
         one = commands.add_parser(name)
         one.add_argument("file", type=Path)
-        if name in ("make", "compare", "export"):
+        if name in ("make", "looks", "compare", "export"):
             one.add_argument("-o", "--out", type=Path)
     commands.choices["show"].add_argument("id", nargs="?")
     commands.choices["change"].add_argument("patch")
@@ -99,6 +103,26 @@ def main(words=None):
 def _make(asked):
     out = asked.out or asked.file.with_suffix(".html")
     return _draw(_open(asked.file), out)
+
+
+def _looks(asked):
+    drawing = _open(asked.file)
+    if unsafe := looks_problems(drawing):
+        return _fail(unsafe)
+    looks = [full_look(look, drawing.groups) for _, look in options(drawing)]
+    if len(looks) < 2:
+        return _fail(['To choose, people need two or three looks: one in "look", more in "looks".'])
+    out = asked.out or asked.file.with_name(f"{asked.file.stem}-looks.svg")
+    _save(out, board(drawing, compose(drawing)))
+    print(f"Saved {out}")
+    for n, look in enumerate(looks, 1):
+        best = f" (recommended: {look['why']})" if look["why"] else ""
+        print("\n".join([f"{n}. {look['name']}{best}", *look_notes(look)]))
+        for m, other in enumerate(looks[n:], n + 1):
+            if why := too_close(look, other):
+                print(f"Looks {n} and {m} are too close: {why}. Make one of them again.")
+    if sum(bool(look["why"]) for look in looks) != 1:
+        print('Recommend exactly one: give it a "why", one short sentence.')
 
 
 def _show(asked):

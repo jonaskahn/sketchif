@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""Two or three looks of one drawing in one picture, so that people can choose. And what they
+chose: a whole look, or the colours of one with the icons of another. The project remembers it.
+"""
+
+import re
+from html import escape
+
+from .look import OWN, full_look
+from .paint import paint
+from .shapes import text
+from .text import width, wrap
+
+MOST = 3
+PLACES = {
+    "solid": "in a dark strip",
+    "soft": "in a pale strip",
+    "open": "in an open strip",
+    "plain": "alone",
+    "none": "none, only words",
+}
+EDGE, GAP, PAD, SWATCH = 80, 48, 16, 58
+FONT = "'Helvetica Neue', Arial, sans-serif"
+WALL, CARD, INK, QUIET, RIM, RED = "#ECEBE7", "#FFFFFF", "#141210", "#5A5248", "#CFCBC2", "#D0021B"
+ANSWERS = ("1", "colours of 2, icons of 1", "our blue, #1F55D6", "three more")
+
+
+def options(drawing):
+    """The looks that people choose from, the first one in front: [(id, look)]."""
+    icons = drawing.look.get("icons") or {}
+    own = [("look", drawing.look)] if OWN & set(drawing.look) else []
+    more = [(id_, {**look, "icons": icons}) for id_, look in drawing.looks.items()]
+    return [*own, *more][:MOST]
+
+
+def board(drawing, sheet):
+    """The picture. Wide drawings stand below each other, because their words get small."""
+    looks = [full_look(look, drawing.groups) for _, look in options(drawing)]
+    pictures = [_small(paint(drawing, sheet, look), n) for n, look in enumerate(looks)]
+    rows = max(w / h for _, w, h in pictures) > 1.7
+    room = 1240 if rows else (2400 - 2 * EDGE - (len(looks) - 1) * GAP) / len(looks) - 2 * PAD
+    side = 800 if rows else room
+    tallest = max(room * h / w for _, w, h in pictures)
+    out, x, y, low = [], EDGE, 200, 0
+    for n, (look, (draw, w, h)) in enumerate(zip(looks, pictures, strict=True)):
+        high = room * h / w
+        about = (x + PAD + room + 32, y + PAD) if rows else (x + PAD, y + 2 * PAD + tallest)
+        words, end = _about(n + 1, look, *about, side - (40 if rows else 0))
+        low = max(low, end, y + PAD + high)
+        out.append((x, y, n, f"{draw(x + PAD, y + PAD, room, high)}{words}", bool(look["why"])))
+        if rows:
+            out[-1] = (*out[-1], low + PAD)
+            y, low = low + 2 * PAD + GAP, 0
+        else:
+            x += room + 2 * PAD + GAP
+    wide = room + 2 * PAD + (side + 32 if rows else 0)
+    cards = "".join(
+        _card(one[0], one[1], wide, (one[5] if rows else low + PAD) - one[1], one[3], one[4])
+        for one in out
+    )
+    foot = (out[-1][5] if rows else low + PAD) + 70
+    full = 2 * EDGE + (wide if rows else 2400 - 2 * EDGE)
+    count = "Two" if len(looks) == 2 else "Three"
+    head = text(EDGE, 108, 46, 800, INK, f"{count} looks for {drawing.title}")
+    head += text(EDGE, 152, 25, 400, QUIET, "Made for this drawing. Take one, or mix them.")
+    foot_words = text(EDGE, foot, 24, 700, INK, "You can answer:")
+    x = EDGE + 220
+    for one in ANSWERS:
+        long = width(one, 23) + 44
+        foot_words += (
+            f'<rect x="{x:g}" y="{foot - 33:g}" width="{long:g}" height="48" rx="24" fill="{INK}"/>'
+            + text(x + long / 2, foot, 23, 600, CARD, one, "middle")
+        )
+        x += long + 16
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {full:g} {foot + 70:g}" '
+        f'width="{full:g}" height="{foot + 70:g}" font-family="{FONT}">'
+        f'<rect width="100%" height="100%" fill="{WALL}"/>{head}{cards}{foot_words}</svg>'
+    )
+
+
+def _small(svg, n):
+    """A drawing as a piece of a bigger picture. Its ids may not meet those of the others."""
+    size = re.search(r'viewBox="([^"]+)" width="([\d.]+)" height="([\d.]+)"', svg)
+    svg = re.sub(r'(id="|labelledby="|#| )map-(?=paper|[td]\b)', rf"\1look{n}-", svg)
+
+    def draw(x, y, w, h):
+        where = f'x="{x:g}" y="{y:g}" viewBox="{size[1]}" width="{w:g}" height="{h:g}"'
+        return svg.replace(size[0], where, 1)
+
+    return draw, float(size[2]), float(size[3])
+
+
+def _card(x, y, w, h, inside, best):
+    line = f'stroke="{RED}" stroke-width="5"' if best else f'stroke="{RIM}" stroke-width="1.5"'
+    mark = ""
+    if best:
+        mark = (
+            f'<rect x="{x + w - 250:g}" y="{y - 26:g}" width="226" height="50" rx="25" fill="{RED}"/>'
+            + text(x + w - 137, y + 8, 25, 700, CARD, "Recommended", "middle")
+        )
+    return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="22" fill="{CARD}" {line}/>{inside}{mark}'
+
+
+def _about(number, look, x, y, room):
+    """The name of a look, its colours, where it comes from and why it's the best one."""
+    out, y = [text(x, y + 38, 34, 800, INK, f"{number}. {look['name']}")], y + 58
+    day = look["day"]
+    colours = [day["page"], *(look["fills"] or [day["box"]]), day["ink"], day["signal"]]
+    colours = list(dict.fromkeys(colours))[:7]
+    step = min(130, (room + 10) / len(colours))
+    for n, colour in enumerate(colours):
+        out.append(
+            f'<rect x="{x + n * step:g}" y="{y:g}" width="{step - 10:g}" height="{SWATCH}" rx="10" '
+            f'fill="{escape(colour)}" stroke="{RIM}" stroke-width="1.5"/>'
+        )
+        out.append(
+            text(x + n * step + (step - 10) / 2, y + SWATCH + 24, 17, 400, QUIET, colour, "middle")
+        )
+    y += SWATCH + 62
+    said = [
+        ("From: " + ", ".join(look["from"]), QUIET, 400),
+        (f"Icons: {icon_words(look)}", QUIET, 400),
+    ]
+    said += [("Why: " + look["why"], RED, 700)] if look["why"] else []
+    for words, colour, weight in said:
+        for line in wrap(words, 23, room):
+            out.append(text(x, y, 23, weight, colour, line))
+            y += 31
+        y += 6
+    return "".join(out), y
+
+
+def icon_words(look):
+    """How a look shows its icons, in plain words."""
+    disc = "in a square" if look["number"] == "square" else "in a disc"
+    style = "line icons, all in one style" if look["logos"] == "none" else "real ones first"
+    place = PLACES.get(look["side"], disc)
+    return place if look["side"] == "none" else f"{place}, {style}"

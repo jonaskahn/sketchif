@@ -20,6 +20,7 @@ known-first-party = ["engine", "formats", "sketchif", "tests", "package", "valid
 "skills/sketchif/scripts/sketchif.py" = ["E402"]
 # These hold SVG and HTML, which reads better on one long line.
 "skills/sketchif/scripts/engine/dress.py" = ["E501"]
+"skills/sketchif/scripts/engine/choice.py" = ["E501"]
 "skills/sketchif/scripts/engine/legend.py" = ["E501"]
 "skills/sketchif/scripts/engine/redline.py" = ["E501"]
 "skills/sketchif/scripts/engine/steps.py" = ["E501"]
