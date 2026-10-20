@@ -35,6 +35,23 @@ def look_notes(look, grey=False):
     return [f"{look['name']}: {line}" for line in (*seen, *habits(look))]
 
 
+def too_close(one, two):
+    """Why people would take one full look for the other. None when they are clearly different."""
+    day, other = one["day"], two["day"]
+    near = {name: _near(day[name], other[name]) for name in ("page", "signal")}
+    if near["page"] < 9 and near["signal"] < 18:
+        return "they have almost the same page colour and main colour"
+    faces = [look["font"]["title"].split(",")[0].strip("' ").lower() for look in (one, two)]
+    boxes = [(look["shape"], look["edge"], look["side"]) for look in (one, two)]
+    if faces[0] == faces[1] and boxes[0] == boxes[1]:
+        return "they have the same title font and the same boxes"
+    return None
+
+
+def _near(one, two):
+    return apart(one, two, "every")
+
+
 def habits(look):
     """What looks as if nobody chose it. An AI does these things when it has no idea."""
     page, signal = _tone(look["day"]["page"]), _tone(look["day"]["signal"])

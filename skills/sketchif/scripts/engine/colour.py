@@ -9,6 +9,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # What eyes with a colour deficiency see, on linear light. The numbers are from Machado, Oliveira
 # and Fernandes, "A physiologically-based model for simulation of color vision deficiency", 2009.
 EYES = {
+    "every": ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
     "protan": (
         (0.152286, 1.052583, -0.204868),
         (0.114503, 0.786281, 0.099216),
