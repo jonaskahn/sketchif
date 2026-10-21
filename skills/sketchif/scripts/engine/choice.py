@@ -4,15 +4,22 @@
 chose: a whole look, or the colours of one with the icons of another. The project remembers it.
 """
 
+import json
 import re
 from html import escape
 
-from .look import OWN, full_look
+from .files import read_inside
+from .look import OWN, PLAIN, full_look, look_problems
+from .model import DrawingError
 from .paint import paint
 from .shapes import text
 from .text import width, wrap
 
+KEPT = "looks/chosen.json"
 MOST = 3
+ROLES = ("work", "screen", "door", "store", "queue", "person")
+COLOURS = ("day", "night", "fills", "zones", "groups", "colour")
+ICONS = ("side", "logos")
 PLACES = {
     "solid": "in a dark strip",
     "soft": "in a pale strip",
@@ -138,3 +145,70 @@ def icon_words(look):
     style = "line icons, all in one style" if look["logos"] == "none" else "real ones first"
     place = PLACES.get(look["side"], disc)
     return place if look["side"] == "none" else f"{place}, {style}"
+
+
+def mixed(drawing, look, colours=None, icons=None):
+    """The look with this number, maybe with the colours or the icons of another one."""
+    found = options(drawing)
+    for number in (look, colours, icons):
+        if number is not None and not 1 <= number <= len(found):
+            raise DrawingError([f"There is no look {number}. There are {len(found)}."])
+    id_, one = found[look - 1]
+    one = {name: value for name, value in one.items() if name != "why"}
+    for number, names in ((icons, ICONS), (colours, COLOURS)):
+        if number and number != look:
+            other = found[number - 1][1]
+            one |= {name: other.get(name, PLAIN[name]) for name in names}
+            both = [part.get("name", "") for part in (one, other)]
+            one["name"] = " and ".join(filter(None, both))[:80]
+            one["from"] = [thing for part in (one, other) for thing in part.get("from", [])[:2]]
+    if colours and colours != look:
+        one["fills"] = as_seen(found[colours - 1][1], one)
+    if one.get("side", "solid") in ("solid", "soft", "open"):
+        one.pop("shape", None)  # only a plain box has room for a strip
+    if wrong := look_problems(one):
+        raise DrawingError([f"These two don't fit together. {line}" for line in wrong])
+    return id_, one
+
+
+def as_seen(before, after):
+    """The box colours of one look for another one. With a dark strip, a store is dark as a whole.
+    Without the strip it needs that colour in the list, or else people get what they never saw."""
+    fills = list(before.get("fills") or [])
+    dark = before.get("side", PLAIN["side"]) == "solid" != after.get("side", PLAIN["side"])
+    if not fills or not dark or before.get("colour", PLAIN["colour"]) != "role":
+        return fills
+    ink = {**PLAIN["day"], **(before.get("day") or {})}["ink"]
+    return [ink if role == "store" else fills[n % len(fills)] for n, role in enumerate(ROLES)]
+
+
+def to_keep(look):
+    """What the project remembers: the look without the icons that only this drawing needs."""
+    icons, sign = look.get("icons") or {}, look.get("sign")
+    own = sign.get("icon") if isinstance(sign, dict) else None
+    icons = {own: {k: v for k, v in icons[own].items() if k != "copy"}} if own in icons else {}
+    kept = {name: value for name, value in look.items() if name != "icons"}
+    return (
+        json.dumps(
+            {"look": {**kept, **({"icons": icons} if icons else {})}}, indent=2, ensure_ascii=False
+        )
+        + "\n"
+    )
+
+
+def remembered(drawing, folders):
+    """A drawing without a look of its own takes the one that the project chose."""
+    text_ = None if OWN & set(drawing.look) else read_inside(KEPT, folders)
+    if text_ is None:
+        return []
+    try:
+        look = json.loads(text_)["look"]
+        icons = {**(look.get("icons") or {}), **(drawing.look.get("icons") or {})}
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise DrawingError([f'{KEPT} must look like {{"look": {{...}}}}.']) from error
+    drawing.look = drawing.source["look"] = {
+        **look,
+        **drawing.look,
+        **({"icons": icons} if icons else {}),
+    }
+    return [f"This is the look that the project chose: {look.get('name')} ({KEPT})."]

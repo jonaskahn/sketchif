@@ -5,6 +5,8 @@
 
   sketchif.py make DATA.json [-o PAGE.html]     draw the page from the data
   sketchif.py looks FILE [-o LOOKS.svg]         draw `look` and `looks` side by side, to choose from
+  sketchif.py choose FILE 1 [--colours 2] [--icons 3]
+                                                take a look, or mix them, and remember it
   sketchif.py show FILE [ID]                    print the data, or only one part, link or run
   sketchif.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
   sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
@@ -26,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.change import change, piece
 from engine.check import notes, problems
-from engine.choice import board, options
+from engine.choice import KEPT, board, mixed, options, remembered, to_keep
 from engine.compare import compare, say, stops, unsaid
 from engine.compose import compose
 from engine.fonts import bring_fonts
@@ -51,6 +53,7 @@ VIEWS = {"steps": paint_steps, "lanes": paint_lanes}
 NAMES = (
     "make",
     "looks",
+    "choose",
     "show",
     "change",
     "without",
@@ -72,6 +75,9 @@ def main(words=None):
         one.add_argument("file", type=Path)
         if name in ("make", "looks", "compare", "export"):
             one.add_argument("-o", "--out", type=Path)
+    commands.choices["choose"].add_argument("number", type=int, help="the number in the picture")
+    for name in ("colours", "icons"):
+        commands.choices["choose"].add_argument(f"--{name}", type=int, metavar="NUMBER")
     commands.choices["show"].add_argument("id", nargs="?")
     commands.choices["change"].add_argument("patch")
     commands.choices["change"].add_argument(
@@ -102,7 +108,7 @@ def main(words=None):
 
 def _make(asked):
     out = asked.out or asked.file.with_suffix(".html")
-    return _draw(_open(asked.file), out)
+    return _draw(_open(asked.file, new=True), out)
 
 
 def _looks(asked):
@@ -123,6 +129,27 @@ def _looks(asked):
                 print(f"Looks {n} and {m} are too close: {why}. Make one of them again.")
     if sum(bool(look["why"]) for look in looks) != 1:
         print('Recommend exactly one: give it a "why", one short sentence.')
+
+
+def _choose(asked):
+    drawing = _open(asked.file)
+    taken, look = mixed(drawing, asked.number, asked.colours, asked.icons)
+    # The other looks stay, so people can still switch in the page.
+    left = {}
+    for n, (id_, other) in enumerate(options(drawing), 1):
+        if id_ != taken:
+            bare = {name: value for name, value in other.items() if name not in ("icons", "why")}
+            left[f"look-{n}" if id_ == "look" else id_] = bare
+    drawing.look = drawing.source["look"] = look
+    drawing.looks = drawing.source["looks"] = left
+    kept = Path(KEPT)
+    kept.parent.mkdir(exist_ok=True)
+    _save(kept, to_keep(look))
+    said = [f"Took {look.get('name', 'the look')}. The project remembers it in {KEPT}."]
+    if asked.file.suffix != ".json":
+        return _draw(drawing, asked.file, said)
+    _save(asked.file, to_text(drawing.source))
+    print("\n".join([*said, f"Saved {asked.file}. Now make the page from it."]))
 
 
 def _show(asked):
@@ -281,13 +308,14 @@ def _report(drawing, sheet, wrong=(), know=()):
     return 1 if found else 0
 
 
-def _open(path, text=None):
+def _open(path, text=None, new=False):
     """The drawing with its icon and font files. They are beside the data, or where this runs."""
     drawing = read(text or _text(path))
     if found := secrets(drawing.source):
         raise DrawingError(found)
     folders = path.resolve().parent, Path.cwd()
-    said = bring_icons(drawing, folders)
+    said = remembered(drawing, folders) if new else []
+    said += bring_icons(drawing, folders)
     if drawing.look.get("fonts"):
         drawing.look, more = bring_fonts(drawing.look, folders)
         drawing.source["look"] = drawing.look
