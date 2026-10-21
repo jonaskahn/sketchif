@@ -4,6 +4,7 @@
 """The one command of sketchif. It needs Python 3.10 or newer and nothing else.
 
   sketchif.py make DATA.json [-o PAGE.html]     draw the page from the data
+  sketchif.py brand FOLDER                      find the project's logos, icons, colours and fonts
   sketchif.py looks FILE [-o LOOKS.svg]         draw `look` and `looks` side by side, to choose from
   sketchif.py choose FILE 1 [--colours 2] [--icons 3]
                                                 take a look, or mix them, and remember it
@@ -26,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from engine.brand import brand
 from engine.change import change, piece
 from engine.check import notes, problems
 from engine.choice import KEPT, board, mixed, options, remembered, to_keep
@@ -52,6 +54,7 @@ from formats.page import data_of, to_page
 VIEWS = {"steps": paint_steps, "lanes": paint_lanes}
 NAMES = (
     "make",
+    "brand",
     "looks",
     "choose",
     "show",
@@ -109,6 +112,13 @@ def main(words=None):
 def _make(asked):
     out = asked.out or asked.file.with_suffix(".html")
     return _draw(_open(asked.file, new=True), out)
+
+
+def _brand(asked):
+    if not asked.file.is_dir():
+        return _fail([f"{asked.file} isn't a folder."])
+    for kind, lines in brand(asked.file).items():
+        print("\n  ".join([f"{kind}:", *(lines or ["none found"])]))
 
 
 def _looks(asked):
