@@ -51,6 +51,21 @@ def notes(drawing, sheet):
     strange = dict.fromkeys(p.icon for p in drawing.parts.values() if p.icon not in (None, *icons))
     if strange:
         found.append(f"Icons that nobody added yet: {_short(list(strange))}.")
+    shown = {
+        p.icon: icons[p.icon] for p in drawing.parts.values() if isinstance(icons.get(p.icon), dict)
+    }
+    asks = [name for name, icon in shown.items() if icon.get("ask")]
+    if asks:
+        found.append(
+            f"Their owners decide, so ask the user once: {_short(asks)}. Until then, letters."
+        )
+    letters = [
+        f"{name} ({icon['rule']})"
+        for name, icon in shown.items()
+        if icon.get("rule") and "copy" not in icon and name not in asks
+    ]
+    if letters:
+        found.append(f"Letters in place of a logo: {_short(letters)}.")
     facts = [
         (owner, f)
         for owner in (*drawing.parts.values(), *drawing.links.values())
