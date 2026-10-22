@@ -120,6 +120,29 @@ const Skin = (() => {
     return now;
   }
 
+  /** One colour is new. The others follow it where people couldn't read them any more. Returns the
+   *  whole set and the names of the colours that had to change. */
+  function steady(look, time, changes) {
+    const c = { ...look[time], ...changes }, own = Object.keys(changes), changed = new Set(), filled = look.fills.length > 0;
+    const put = (name, value) => { if (c[name] !== value && !own.includes(name)) { c[name] = value; changed.add(name); } };
+    const end = contrast(c.page, "#000000") > contrast(c.page, "#FFFFFF") ? "#000000" : "#FFFFFF";
+    const until = (one, backs, least) => {
+      for (let part = 0; part <= 1; part += 0.05) { const now = mix(one, end, part); if (backs.every((back) => contrast(now, back) >= least)) return now; }
+      return null;
+    };
+    if (own.includes("page")) { put("zone", mix(c.page, c.ink, 0.06)); put("rim", mix(c.page, end, 0.35)); }
+    // A box that is light on a dark page leaves no colour for the words, so the box follows.
+    if (!filled && !until(end, [c.box], 4.5)) put("box", mix(c.page, end === "#000000" ? "#FFFFFF" : end, end === "#000000" ? 0.6 : 0.08));
+    if (!until(end, [c.zone], 4.5)) put("zone", mix(c.page, end, 0.05));
+    const under = filled ? [c.page, c.zone] : [c.page, c.zone, c.box];
+    // Words that have to change anyway become strong ones.
+    for (const [name, strong] of [["ink", 9], ["quiet", 5.5]]) {
+      if (under.some((back) => contrast(c[name], back) < 4.5)) put(name, until(c[name], under, strong) || end);
+    }
+    put("line", until(c.line, [c.page], 3) || end);
+    return { colours: c, changed: [...changed] };
+  }
+
   /* ---------- who and where: rules, not a new theme ---------- */
 
   const lin = (hex) => rgb(hex).map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -236,6 +259,6 @@ const Skin = (() => {
     return { words, blind: blind(c), grey: apart(c.signal, c.line, "grey") };
   }
 
-  return { problems, colours, contrast, mix, wordsOn, suit, habits, measured, PLACES, COLOURS, CHOICES };
+  return { problems, colours, contrast, mix, wordsOn, steady, suit, habits, measured, PLACES, COLOURS, CHOICES };
 })();
 if (typeof module === "object") module.exports = Skin;

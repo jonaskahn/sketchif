@@ -17,7 +17,7 @@
     $, narrow, say, sheets, name: about.file,
     looks: about.looks, fonts: {}, edited: {},
     state: { theme: about.looks[0].id, time: "day", ...about.audience },
-    source: own, count: Math.max(3, Object.keys(own.groups || {}).length),
+    source: own, first: structuredClone(own.parts), count: Math.max(3, Object.keys(own.groups || {}).length),
     look: null, suited: null, view: null, seen: null, camera: null, drawing: null,
     side: 0, running: false, following: true,
     /** The chosen look as it was made, before it fits a place. */
@@ -213,6 +213,7 @@
       $("again-follow").hidden = true;
     },
     rider: () => app.look.rider,
+    icons: (id) => app.icons?.(id),
     /** The numbers of another run wear the look too. */
     numbered: (svg) => Wear.stamps(svg, app.look),
   };

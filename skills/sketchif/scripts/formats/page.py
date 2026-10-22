@@ -211,9 +211,19 @@ def _card(drawing):
 <p id="place-why" class="soft"></p>
 <h3>Themes</h3>
 <div id="themes" role="group" aria-label="Theme"></div>
+<button type="button" id="own-back" hidden>Put this theme back</button>
 <fieldset><legend>Light</legend>
 <label class="tick"><input type="radio" name="light" value="day"> Day</label>
 <label class="tick"><input type="radio" name="light" value="night"> Night</label></fieldset>
+<h3>Colours</h3>
+<div class="pair"><div id="mix"><label for="palette">All colours of</label><select id="palette"></select></div></div>
+<div id="inks" role="group" aria-label="Colours"></div>
+<p id="inks-why" class="soft" role="status"></p>
+<h3>Icons</h3>
+<div class="pair"><div><label for="stand">Where they stand</label><select id="stand"></select></div></div>
+<fieldset id="logos" hidden><legend>Style</legend>
+<label class="tick"><input type="radio" name="logos" value="real"> Real ones</label>
+<label class="tick"><input type="radio" name="logos" value="none"> One style</label></fieldset>
 <h3>Ask for a new one</h3>
 <label for="context" class="soft">What is it for? One sentence is enough. You get the words for your AI, and sketchif makes the theme.</label>
 <textarea id="context" rows="2" maxlength="400" placeholder="The help desk of a flower market. Sellers see it at 4 in the morning."></textarea>

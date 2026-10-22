@@ -190,6 +190,18 @@ body:not(.timing-motion) .for-motion { display: none; }
 #themes b { display: block; font-weight: 600; line-height: 1.25; }
 #themes small { display: block; font-size: 13px; line-height: 1.3; color: var(--quiet); }
 #themes [aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--zone); }
+#themes em { margin-left: auto; padding: 2px 9px; border-radius: 99px; background: var(--ink); color: var(--page); font-size: 12px; font-style: normal; font-weight: 600; }
+#own-back { margin-top: 10px; }
+#inks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 12px; }
+#inks label { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 8px; align-items: center; font-size: 13px; }
+#inks span { grid-column: 1 / -1; }
+#inks i { width: 34px; height: 40px; border: 1.5px solid var(--rim); border-radius: calc(var(--soft) * .7); }
+#inks input { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+#inks [aria-invalid=true] { border-color: var(--tip); border-style: dashed; }
+.picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.picks button { display: grid; place-items: center; width: 48px; height: 48px; padding: 3px; }
+.picks [aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--zone); }
+#panel .picks svg { width: 38px; height: 38px; }
 .chip { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid; border-radius: calc(var(--soft) * .7); }
 .chip svg { width: 28px; height: 28px; }
 #card fieldset { display: flex; gap: 20px; margin-top: 20px; }

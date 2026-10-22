@@ -19,7 +19,7 @@ const Card = (() => {
       $("themes").replaceChildren(...app.looks.map((one) => {
         const { id } = one, look = app.edited[id] || one.look, c = Skin.colours(look, state.time, app.count), svg = Wear.make("svg", { viewBox: "0 0 48 48", "aria-hidden": "true" });
         svg.append(...Wear.sign(look, {}, (name) => c[name] || c.ink));
-        const chip = element("span", { className: "chip" }, svg), button = element("button", { type: "button", onclick: () => choose(id) }, chip, element("span", {}, element("b", { textContent: look.name }), element("small", { textContent: look.from.join(", ") })));
+        const chip = element("span", { className: "chip" }, svg), button = element("button", { type: "button", onclick: () => choose(id) }, chip, element("span", {}, element("b", { textContent: look.name }), element("small", { textContent: look.why || look.from.join(", ") })), ...(look.why ? [element("em", { textContent: say("best") })] : []));
         chip.style.background = c.page; chip.style.borderColor = c.rim;
         button.dataset.theme = id;
         button.setAttribute("aria-pressed", String(id === state.theme));
@@ -27,6 +27,7 @@ const Card = (() => {
       }));
       card.querySelector(`input[name="light"][value="${state.time}"]`).checked = true;
       $("place-why").textContent = say(`d_${state.where}`);
+      colours(); places();
       checks();
     };
 
@@ -45,6 +46,90 @@ const Card = (() => {
       if (!habits.length) add(true, say("c_own", { x: raw.from.join(", ") }));
       $("checks").replaceChildren(...list);
     }
+
+    /* ---------- colours and icons of one's own ---------- */
+    /** The chosen look with something else in it. The one from the file stays as it was. */
+    function other(more) {
+      app.edited[state.theme] = { ...app.raw, ...more };
+      app.wear(); app.dress();
+    }
+    /** With a dark strip, a store is dark as a whole. Without it, the store needs that colour in the list. */
+    const asSeen = ({ fills, side, colour, day }, next) => (!fills.length || side !== "solid" || next.side === "solid" || colour !== "role" ? fills
+      : Shapes.ROLES.map((role, n) => (role === "store" ? day.ink : fills[n % fills.length])));
+    const palette = Controls.select($("palette"), say("mix_of")), stand = Controls.select($("stand"), say("stand"));
+    const MIXED = ["day", "night", "fills", "zones", "groups", "colour"], STRIPS = ["solid", "soft", "open"];
+    $("palette").addEventListener("change", () => {
+      const from = app.looks.find((one) => one.id === $("palette").value).look;
+      $("inks-why").textContent = "";
+      other({ ...Object.fromEntries(MIXED.map((name) => [name, from[name]])), fills: asSeen(from, app.raw) });
+    });
+    $("stand").addEventListener("change", () => other({ side: $("stand").value }));
+    for (const one of card.querySelectorAll('input[name="logos"]')) one.addEventListener("change", () => other({ logos: one.value }));
+    $("own-back").addEventListener("click", () => { delete app.edited[state.theme]; $("inks-why").textContent = ""; choose(state.theme); $("card-t").focus(); });
+
+    const option = (value, text, chosen) => element("option", { value, textContent: text, selected: chosen });
+    function places() {
+      const { raw } = app, own = Object.values(app.source.look?.icons || {}).some((icon) => typeof icon === "object");
+      const same = app.looks.find((one) => MIXED.every((name) => JSON.stringify(name === "fills" ? asSeen(one.look, raw) : one.look[name]) === JSON.stringify(raw[name])));
+      $("mix").hidden = app.looks.length < 2;
+      $("palette").replaceChildren(...(same ? [] : [option("", "", true)]), ...app.looks.map(({ id, look }) => option(id, look.name, id === same?.id)));
+      // Only a plain box has room for a strip.
+      $("stand").replaceChildren(...Skin.CHOICES.side.filter((side) => raw.shape === "round" || !STRIPS.includes(side)).map((side) => option(side, say(`p_${side}`), side === raw.side)));
+      palette.sync(); stand.sync();
+      $("logos").hidden = !own;
+      card.querySelector(`input[name="logos"][value="${raw.logos}"]`).checked = true;
+      $("own-back").hidden = !app.edited[state.theme];
+    }
+
+    function colours() {
+      const { raw } = app, { time } = state, rows = [["page", say("i_page")], ...(raw.fills.length ? [] : [["box", say("i_box")]]), ["ink", say("i_ink")], ["signal", say("i_signal")]];
+      const list = [...rows.map(([name, text]) => [text, raw[time][name], (value) => {
+        const next = Skin.steady(raw, time, { [name]: value });
+        $("inks-why").textContent = next.changed.length ? say("i_moved", { x: next.changed.map((one) => say(`n_${one}`)).join(", ") }) : say("i_same");
+        other({ [time]: next.colours });
+      }]), ...raw.fills.map((fill, n) => [say("i_fill", { n: n + 1 }), fill, (value) => {
+        $("inks-why").textContent = say("i_same");
+        other({ fills: raw.fills.map((one, i) => (i === n ? value : one)) });
+      }])];
+      if ($("inks").contains(document.activeElement)) return void list.forEach(([, value], n) => {
+        const [swatch, field] = $("inks").children[n].querySelectorAll("i, input");
+        swatch.style.background = value; if (field !== document.activeElement) field.value = value;
+      });
+      $("inks").replaceChildren(...list.map(([text, value, take], n) => {
+        const field = element("input", { type: "text", id: `ink-${n}`, value, maxLength: 7, spellcheck: false, autocomplete: "off" }), swatch = element("i");
+        swatch.style.background = value;
+        field.addEventListener("change", () => {
+          const colour = `#${field.value.trim().replace(/^#/, "").toUpperCase()}`, good = /^#[0-9A-F]{6}$/.test(colour);
+          field.setAttribute("aria-invalid", String(!good));
+          if (good) take(colour); else $("inks-why").textContent = say("i_bad");
+        });
+        return element("label", { htmlFor: field.id }, element("span", { textContent: text }), swatch, field);
+      }));
+    }
+
+    /** The icons that one part can have: the native one first, then the others, then its role. */
+    app.icons = (id) => {
+      const given = app.source.look?.icons || {}, own = app.first[id], names = [...new Set([own?.icon, ...(own?.icons || [])])].filter((name) => given[name]);
+      if (!names.length) return null;
+      const now = app.source.parts[id].icon, box = element("div", { className: "picks" });
+      box.setAttribute("role", "group"); box.setAttribute("aria-label", say("its_icon"));
+      box.append(...[...names, undefined].map((name) => {
+        const svg = Wear.make("svg", { viewBox: "4 4 40 40", "aria-hidden": "true" }), button = element("button", { type: "button" }), about = { ...Wear.whole(app.source, id), icon: name, icons: [] };
+        svg.innerHTML = Shapes.mark(about, 24, 24, { ...app.look, icons: given, logos: "real" }, "var(--ink)");
+        button.append(svg);
+        button.dataset.hint = name || say("i_role"); button.setAttribute("aria-label", name || say("i_role"));
+        button.setAttribute("aria-pressed", String(name === (given[now] ? now : undefined)));
+        button.addEventListener("click", () => {
+          const part = app.source.parts[id];
+          part.icons = names.filter((one) => one !== name);
+          if (name) part.icon = name; else delete part.icon;
+          app.dress(); app.drawing.choose(id, true);
+          $("panel").querySelector(".picks [aria-pressed=true]")?.focus();
+        });
+        return button;
+      }));
+      return element("div", {}, element("h3", { textContent: say("its_icon") }), box);
+    };
 
     /* ---------- choose ---------- */
     function choose(id) {
