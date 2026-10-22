@@ -45,6 +45,7 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | `outside` | `true` when somebody else controls it. The border is dashed |
 | `in` | The group around it. A group can be `in` another group |
 | `icon` | The name of a product or of a line icon, like `"harbor-pay"` |
+| `icons` | Other icons that fit, like `["card", "coin"]`. People can choose one on the page |
 | `facts` | `"Name": ["value", "source"]`. `[]` means not known. A source in a file has its line, like `"README.md:12"` |
 
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.
@@ -81,11 +82,14 @@ the answer wherever there is one.
 
 `without` is about parts that the step needs. The part that begins the run needs no answer.
 
-The first run is the main one. The map always shows it, as a thick red line with the step
+The first run is the main one. The map always shows it, as a thick line with the step
 numbers. So put the run that answers the question first.
 
 On the run itself: `seconds` for the whole run, `start` is `click` (default) or `auto`,
 and `repeat` is `true` or `false`.
+
+The script may say that "the run hasn't been there yet". That's fine when a step begins at something
+that waits there from the start, like a settings file. Or else a step is missing.
 
 In a change, `steps` is one list: send all of it, also the steps that stay the same.
 
