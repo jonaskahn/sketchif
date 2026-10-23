@@ -47,6 +47,20 @@ Lanes show who does what.
 
 Press **Timing** to see every time on its line, and change it there.
 
+## Choose how it looks
+
+```text
+draw how a new teammate starts, and let me choose the look
+```
+
+You get three looks of your own drawing in one picture, and one of them is recommended, with the reason.
+Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The
+project remembers your choice in `looks/chosen.json`.
+
+<p align="center">
+  <img src="diagrams/looks.svg" alt="Three looks of one drawing: sticky notes in four colours, a blue one with yellow boxes, and a brown one with thin double lines. The first one is recommended." width="820" />
+</p>
+
 ## Give it a theme
 
 ```text
@@ -55,7 +69,8 @@ make a theme for a flower market, people see it on a big screen at 4 in the morn
 
 The agent takes the theme from real things of that business. The script checks the contrast, also for
 colour-blind people, and fits the colours to the place: a projector, a phone in the sun, a printer.
-Readers can change it with the **Theme** button. A theme can carry an open font inside the page. An
+Readers can change it with the **Theme** button: another look, single colours, and where the icons stand.
+The words on a new colour stay readable by themselves. A theme can carry an open font inside the page. An
 example is [a new teammate](../examples/new-teammate.html), made from sticky notes and a door key.
 
 ## Show it to others
@@ -77,7 +92,7 @@ Only the piece that changes is written. Every old box keeps its place.
 what is different from last month's drawing, and what breaks now that didn't before?
 ```
 
-Both versions are on one picture. New, gone and changed parts are red. Under it you read things like
+Both versions are on one picture. New, gone and changed parts stand out. Under it you read things like
 "Without Orders DB, a customer orders: it stops at step 6. Before: it goes on, but changes."
 
 ## Use it somewhere else
@@ -94,8 +109,10 @@ SVG, PNG, video, draw.io, Mermaid and JSON come from the same data.
 draw our Spring Boot services, with icons
 ```
 
-The agent looks each icon up and keeps its source in `icons/icons.json`. Some owners limit their logo.
-Then it asks you once for the project, or draws letters like "Sb".
+The agent takes the native icon first: from your project, from the product, or from your business. It
+reads what the owner allows, keeps the source in `icons/icons.json`, and writes the credit into every
+picture. Some owners limit their logo. Then it asks you once for the project, or draws letters like "Sb".
+Press a part to choose another icon.
 
 ## Try it without an agent
 

@@ -36,7 +36,8 @@ make package    # one ZIP, unpacked and tried in an empty place
 `compare.py` finds the differences between two versions, and `redline.py` draws them.
 
 `look.py` checks a look, `colour.py` measures it, `taste.py` warns, and `dress.py` puts it on a file.
-`fonts.py` carries open fonts.
+`choice.py` draws two or three looks side by side and mixes them, and `brand.py` finds what a project
+already looks like. `fonts.py` carries open fonts.
 
 A box with a saved place is never moved, so none of this happens in an update.
 
@@ -47,13 +48,15 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `viewer.js` | The drawing: facts, runs, "what if this stops?", and the times on the lines |
 | `page.js` | The frame around it. It joins everything below |
 | `camera.js` | Zoom, move, and fly to a part |
-| `skin.js` | Puts a look on a finished drawing, and fits it to a place. No box ever moves |
+| `skin.js` | The colours of a look, its checks, and how it fits a place |
+| `shapes.js`, `wear.js` | Draw every shape of a look, and put it on a finished drawing. No box ever moves |
 | `card.js`, `timing.js`, `export.js` | The Theme card, the Timing menu and the Export card |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
 | `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |
 | `words.js` | The words that change while people use the page |
 
-`skin.js` and `look.py` know the same rules. `skin.test.js` asks both and compares the answers.
+`skin.js` and `look.py` know the same rules, and `shapes.js` draws the same shapes as `shapes.py` and
+`dress.py`. `skin.test.js` and `shapes.test.js` ask both sides and compare the answers letter by letter.
 
 ## A few rules
 
