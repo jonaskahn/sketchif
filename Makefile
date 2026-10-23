@@ -39,6 +39,7 @@ examples: ## draw the examples and the README pictures again
 	$(SKETCHIF) make examples/shop.json
 	$(SKETCHIF) make examples/new-teammate.json
 	$(SKETCHIF) export examples/shop.html svg -o docs/diagrams/shop.svg
+	$(SKETCHIF) looks examples/new-teammate.json -o docs/diagrams/looks.svg
 	$(SKETCHIF) export examples/shop.html svg --view steps -o docs/diagrams/shop-steps.svg
 
 package: package.zip package.verify ## one ZIP for apps that take a skill as an upload
