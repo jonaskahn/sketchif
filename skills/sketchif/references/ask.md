@@ -12,7 +12,8 @@
   paper. Write it as `audience`. People at their own desk need no question.
 
 Read the user's files first. Ask only what they don't answer: one message, three
-questions at most, each with the answer that you'd pick. All clear? Ask nothing.
+questions at most, each with the answer that you'd pick. All clear? Ask nothing. The look has its
+own question later, with a picture and the logos, and it doesn't count here.
 
 ## Where names and facts come from
 

@@ -7,20 +7,44 @@ choose from. The page's frame never changes, so people learn it once.
 
 Stop at the first one that answers:
 
-1. The project's own style: a design file, theme file or stylesheet.
-2. A picture or website that the user shows, or their own words, like "dark, for a big screen".
-3. The context, as described below.
-4. Nothing at all: leave `look` out. The plain look is red and black.
+1. The user's own words, like "our blue" or "dark, for a big screen", or a picture that they show.
+2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so.
+3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts.
+4. The context, as described below. Then let the user choose: see "Three looks to choose from".
+5. Nothing at all: leave `look` out. The plain look is red and black.
 
 From the context:
 
 1. Name three things that people can touch or see in exactly this business: a tool, a paper, a
    sign, a uniform, a material. No feelings, and nothing that fits every business. Write them into
    `from`, because the page shows them.
-2. Take every choice from these things: page and signal colour, edge, corner, paper, sign, rider,
-   font.
-3. Swap test: could another business use it with no change? Then start again.
-4. Red doesn't mean "bad" everywhere. For money, and for another country, ask first.
+2. Take every choice from these things: colours, shape, edge, paper, sign, rider, font.
+3. Look further than the thing itself: a place, a time of day, an old kind of print, a material.
+4. Swap test: could another business use it with no change? Then start again.
+5. Red doesn't mean "bad" everywhere. For money, and for another country, ask first.
+
+## Three looks to choose from
+
+A new drawing with no style of its own gets three looks and one question.
+
+1. Make them clearly different: one calm, one colourful, one dark. Give each its own page colour, title
+   font and boxes. Does the project have a colour? Then one of the three begins with it.
+2. Put the best one in `look` and the other two in `looks`. Only the best one gets a `why`: one short
+   reason about this drawing, like how many parts it has and where people see it.
+3. `S looks drawing.json` checks all three and draws them side by side. Fix what it says, and look at
+   the picture yourself.
+4. Show the picture and ask once: "Which one: 1, 2 or 3? You can mix them, like the colours of 2 with
+   the icons of 1. I recommend 1, because ...". Put the question about strict logos in the same message.
+5. Take the answer:
+   - "2": `S choose drawing.json 2`
+   - "colours of 2, icons of 1": `S choose drawing.json 1 --colours 2`
+   - "our blue, #1F55D6": change the colour, run `looks` again, and choose.
+   - "three more": make three new ones, and don't repeat a colour or a font.
+
+The project remembers the choice in `looks/chosen.json`, so the next drawing doesn't ask again.
+
+Don't ask when the user already said what they want, when they say "just draw it", or when nobody is
+there to answer. Then take your own recommendation and say so in one line.
 
 ```json
 "look": {
@@ -40,21 +64,31 @@ From the context:
 | Field | Meaning |
 | --- | --- |
 | `name`, `from` | One to three words, and the real things that it comes from |
+| `why` | Only on the look that you recommend: the reason, at most 160 characters |
 | `day`, `night` | The colours. Night is the same idea in the dark, not only black |
-| `font` | One for all, or `{"title": "...", "text": "..."}`. End each one with a common font |
+| `fills` | One to six colours for the boxes. `"colour": "role"` gives them out in this order: work, screen, door, store, queue, person. `"group"` and `"part"` go through the groups or the parts. A short list begins again |
+| `zones` | Colours for the groups and the lanes, one after another |
+| `groups` | Your own colours for the groups and the sides of their boxes, or only `"colour": "group"` for calm ones |
+| `font` | One for all, or `{"title": "...", "text": "...", "size": 26, "weight": 700}`. The title has 20 to 60, and 300 to 900. `"names": "title"` puts the title font on the boxes too. End each one with a common font |
 | `fonts` | The files of a font that travels inside the page. See below |
+| `shape` | `round`, or `cut`, `leaf`, `scoop` like a plaque, and `pill`. The last four need `side` as `badge`, `plain` or `none` |
 | `corner`, `line` | How round (0 to 28) and how thick (0 to 4) |
-| `edge` | `line`, `double` like a certificate, or `block`, which stands on a darker side |
+| `edge` | `line`, `double` like a certificate, `block` on a darker side, `shadow`, `corners` like a technical drawing, `hand` like a pencil, `offset` with the colour beside its line, `under` with only a line below, or `none` |
+| `side` | Where the icon stands: in a `solid`, `soft` or `open` strip, in a small shape (`badge`), `plain` without anything, or `none` for only words |
+| `logos` | `real`, or `none` for line icons in one style |
+| `ground` | Groups and rows have a `fill`, a `line`, a `dash` or `none` |
+| `run`, `bend`, `head`, `number` | The main run is a `line` or a double `rail`. Arrows bend from 0 (square) to 24, their heads are 0.6 to 1.2, and step numbers are `round` or `square` |
 | `bar` | The head of the page is like the `page`, or dark like the `ink` |
 | `paper` | One line path that repeats: `{"size": 48, "path": "M0 24h48", "wide": 1, "strong": 0.08}` |
-| `sign` | One to six filled shapes on a 48 by 48 grid, each `[colour, path]` |
+| `sign` | One to six filled shapes on a 48 by 48 grid, each `[colour, path]`. Or the logo of the system: `{"icon": "harbor-pay"}` |
 | `rider` | What travels on the arrows: one filled shape on a 24 by 24 grid that people know at 20 pixels. It points to the right, and `turn` lets it follow the arrow |
 | `pace` | How fast the view moves, in milliseconds (200 to 1500) |
-| `groups` | Your own colours for the groups, or `"colour": "group"` for calm ones |
 
 Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark shapes), `quiet`
 (kinds and notes), `line` (arrows), `rim` (thin lines) and `signal`. The signal is the only loud
-one: the main run, and what stops it. A colour that you leave out comes from the plain look, so
+one: the main run, and what stops it. It can be any colour. When it's too pale for the page, the script
+puts a thin dark edge around it. Words on `fills` and `zones` get a light or dark colour by themselves.
+A colour that you leave out comes from the plain look, so
 write all eight when the page has another tone.
 
 The script refuses weak contrast and says which pair is wrong. It also warns, and you decide: a
@@ -63,6 +97,9 @@ picks by habit, like violet, cream with a serif and clay, black with one neon co
 that is everywhere. A flower shop may really be violet. Then say so and keep it.
 
 ## More than one look
+
+Two drawings of one project can share a look on purpose. When they shouldn't, give each its own page
+colour, title font and shape.
 
 `look` is what people see first. Others for the same drawing go into `looks`, each with its own id:
 `"looks": { "night-shift": { "name": "Night shift", ... } }`. People choose on the page's Theme card.
@@ -92,8 +129,8 @@ A page works offline, so it can't load a font. A font that people don't have nee
 
 ## Line icons for general ideas
 
-Every part has a sign for its role. For real products, read `icons.md`. A line icon is for a
-general idea that needs its own sign, like a truck. It's one line path on a 24 by 24 grid:
+Every part has a sign for its role. A product, a team or a thing of this business has a native icon, so
+read `icons.md` first. A line icon is for a general idea that has none, like a truck. It's one line path on a 24 by 24 grid:
 
 ```json
 "look": { "icons": { "truck": "M3 7h11v9H3z M14 10h4l3 3v3h-7" } },
