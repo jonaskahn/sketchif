@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0
+
+- **Free looks.** Any main colour, one to six colours for the boxes, and own colours for groups and lanes.
+  Four new box shapes, six new edges, six places for the icon, and a title from 20 to 60. Words stay
+  readable on every colour: the script picks light or dark ones.
+- **You choose.** The agent makes three looks of your own drawing and recommends one. Take one, or mix
+  them, like the colours of 2 with the icons of 1. The project remembers it.
+- **Native icons first.** From your project, from the product, or from your business. The logo of a
+  system can stand beside its title, and the credit that an owner asks for is in every picture.
+- **Choose on the page, too.** Change single colours, where the icons stand, and the icon of a part. When a
+  new colour makes words hard to read, the page corrects them and says so.
+- **What changed** has colours that stay easy to read, and a short list of what is new.
+- **Steps and lanes** have bigger words and the name of the system on top. The column about missing parts
+  only comes when somebody knows something.
+- draw.io and Mermaid get the colours of the boxes too.
+- New commands: `looks`, `choose` and `brand`. Old files still work, and nobody has to change them.
+
 ## 0.6.0
 
 - **A new page.** The drawing has the whole screen. Zoom with the wheel, two fingers or a double-click,
