@@ -34,8 +34,9 @@ const Camera = (() => {
   /** Everything, or for a long list its start in a size that people can read. */
   function first(home, free, kind) {
     const k = whole(home, free);
-    if (kind === "map" || k >= 0.75) return { ...middle(home), k: Math.min(k, 1.5) };
-    const read = clamp(free.w / home.w, 0.75, 1.1);
+    const clear = kind === "steps" ? 0.6 : 0.75;  // the words of the steps are bigger
+    if (kind === "map" || k >= clear) return { ...middle(home), k: Math.min(k, 1.5) };
+    const read = clamp(free.w / home.w, clear, 1.1);
     return { k: read, x: Math.min(home.x + free.w / read / 2, home.x + home.w / 2 + Math.max(0, home.w - free.w / read) / 2), y: home.y + free.h / read / 2 };
   }
 

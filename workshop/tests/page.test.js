@@ -48,6 +48,9 @@ test("a long list begins at its top, in a size that people can read", () => {
   const home = { x: 0, y: 0, w: 900, h: 9000 }, free = { w: 1000, h: 600 };
   const { k, y } = Camera.first(home, free, "steps");
   assert.ok(k >= 0.75);
+  const wide = { x: 0, y: 0, w: 1500, h: 700 };  // the steps have bigger words, so they can be further away
+  assert.ok(Camera.first(wide, free, "steps").k < 0.7);
+  assert.ok(Camera.first(wide, free, "lanes").k >= 0.75);
   assert.equal(y - free.h / k / 2, 0);
   assert.ok(Camera.first(home, free, "map").k < 0.1);
 });
