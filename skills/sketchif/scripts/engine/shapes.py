@@ -26,11 +26,13 @@ GLYPHS = {
 DASH = ' stroke-dasharray="6 4"'
 
 
-def text(x, y, size, weight, colour, words, anchor="start", font=""):
-    """One line of text. Without `font` it has the one of the whole picture."""
+def text(x, y, size, weight, colour, words, anchor="start", font="", fit=None):
+    """One line of text. Without `font` it has the one of the whole picture. `fit` is its kind and
+    the room that it has, so that `fitted` can make it smaller in a wide font."""
     own = f' font-family="{escape(font)}"' if font else ""
     side = "" if anchor == "start" else f' text-anchor="{anchor}"'
-    return f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{colour}"{side}{own}>{escape(str(words))}</text>'
+    room = f' data-fit="{fit[0]} {fit[1]:g}"' if fit else ""
+    return f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{colour}"{side}{own}{room}>{escape(str(words))}</text>'
 
 
 def filled(part, look=None):

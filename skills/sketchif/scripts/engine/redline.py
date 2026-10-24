@@ -10,7 +10,8 @@ from .check import problems
 from .colour import mix
 from .compare import CHANGED, GONE, NEW, say, stops, unsaid
 from .compose import compose
-from .dress import hand, in_sight
+from .dress import credits, hand, in_sight
+from .fit import fitted
 from .legend import EDGE, LINE, WORDS, title
 from .model import build
 from .paint import (
@@ -43,6 +44,9 @@ def together(found, tall=False):
         data[table] = {**(data.get(table) or {})}
         for id_, one in (before.get(table) or {}).items():
             data[table].setdefault(id_, copy.deepcopy(one))
+    icons = {**_icons(before), **_icons(after)}  # a part that is gone keeps its icon
+    if icons:
+        data["look"] = {**(data.get("look") or {}), "icons": icons}
     places = {} if tall else after.get("places")
     if not places:
         alone = build({**after, "places": {}, "shape": data["shape"]})
@@ -56,6 +60,10 @@ def together(found, tall=False):
             return drawing, sheet
     drawing = build({**data, "places": {}})
     return drawing, compose(drawing)
+
+
+def _icons(source):
+    return (source.get("look") or {}).get("icons") or {}
 
 
 def redline(found, drawing, sheet, look, time="day"):
@@ -76,6 +84,7 @@ def redline(found, drawing, sheet, look, time="day"):
     links = sorted(lines, key=lambda key: key in found.links)
     head, above = title(drawing.title, question, frame.x, frame.y, frame.w, look, ink)
     foot, below = _legend(found, drawing, sheet, look, ink)
+    below += 16 if credits(look, icons_of(drawing)) else 0
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
     out = [
         open_svg(
@@ -137,7 +146,7 @@ def redline(found, drawing, sheet, look, time="day"):
                     ring=kind == GONE or not look["fills"],
                 )
             )
-    return "".join(out) + "</svg>"
+    return fitted("".join(out) + "</svg>", look["font"]["text"])
 
 
 def _calm(look, ink):
@@ -180,11 +189,11 @@ def _frame(box, kind, tag, look, ink, lines, ring=True):
     # On the right, because a group's name can stand above the left corner.
     long = min(width(tag, 12) + 18, box.w)
     left = box.right - 10 - long
-    ends = {p for line in lines for p in (line[0], line[-1]) if left - 8 < p[0] < left + long + 8}
-    if any(at == box.y for _, at in ends) and all(at != box.bottom for _, at in ends):
-        y = box.bottom + far  # an arrow is there, so the tag goes to the lower edge
-    elif ends:  # arrows on both edges, so the tag starts beside them
-        left = max(left, max(at for at, _ in ends) + 12)
+    # An arrow can stand there. Then the tag goes to a free place on one of the two edges.
+    spots = [(left, y), (left, y + h), (x + 10, y + h), (box.right - 4, y)]
+    left, y = min(
+        spots, key=lambda at: (_covers(Box(at[0], at[1] - 10, long, 21), lines), spots.index(at))
+    )
     out.append(
         f'<rect x="{left:g}" y="{y - 9}" width="{long:g}" height="19" rx="{min(9.5, look["corner"]):g}" '
         f'fill="{ink["case"] or ink["signal"]}"/>'
@@ -196,9 +205,22 @@ def _frame(box, kind, tag, look, ink, lines, ring=True):
             ink["signal"] if ink["case"] else ink["on"],
             tag,
             "middle",
+            fit=("tag", long - 8),
         )
     )
     return "".join(out)
+
+
+def _covers(tag, lines):
+    """How many arrows go through this place."""
+    return sum(
+        min(a[0], b[0]) < tag.right + 5
+        and max(a[0], b[0]) > tag.x - 5
+        and min(a[1], b[1]) < tag.bottom + 2
+        and max(a[1], b[1]) > tag.y - 2
+        for line in lines
+        for a, b in zip(line, line[1:], strict=False)
+    )
 
 
 def _swatch(x, y, fill, rim, dots=""):
@@ -261,7 +283,15 @@ def _legend(found, drawing, sheet, look, ink):
             cells = [wrap(line, LABEL_SIZE, wide - 16) for line in row]
             for n, cell in enumerate(cells):
                 out += [
-                    text(left + n * wide, y + 4.5 + 18 * i, LABEL_SIZE, bold, ink["ink"], words)
+                    text(
+                        left + n * wide,
+                        y + 4.5 + 18 * i,
+                        LABEL_SIZE,
+                        bold,
+                        ink["ink"],
+                        words,
+                        fit=("key", wide - 10),
+                    )
                     for i, words in enumerate(cell)
                 ]
             y += 18 * max(map(len, cells)) + 4

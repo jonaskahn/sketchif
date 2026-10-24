@@ -34,12 +34,13 @@ def title(name, question, x, y, wide, look, ink):
             ink["ink"],
             line,
             font=font,
+            fit=("title", room),
         )
         for i, line in enumerate(names)
     ]
     y += tall * len(names)
     out += [
-        text(x + left, y + 13 + 21 * i, QUESTION, 400, ink["quiet"], line)
+        text(x + left, y + 13 + 21 * i, QUESTION, 400, ink["quiet"], line, fit=("ask", room))
         for i, line in enumerate(asks)
     ]
     return "".join(out), high
@@ -58,11 +59,15 @@ def legend(drawing, sheet, x, y, wide, look, ink):
         long = room + width(say, WORDS)
         if x > left and x + long > right:
             x, y = left, y + LINE
-        out.append(draw(x, y) + text(x + room, y + 4.5, WORDS, 400, ink["quiet"], say))
+        out.append(
+            draw(x, y)
+            + text(x + room, y + 4.5, WORDS, 400, ink["quiet"], say, fit=("sign", long - room + 10))
+        )
         x += round(long + 24)
     y += LINE if signs else 0
     out += [
-        text(left, y + 4.5 + 20 * i, LABEL_SIZE, 400, ink["ink"], t) for i, t in enumerate(words)
+        text(left, y + 4.5 + 20 * i, LABEL_SIZE, 400, ink["ink"], t, fit=("key", wide - 2 * EDGE))
+        for i, t in enumerate(words)
     ]
     return "".join(out), y + 20 * len(words) + 4 - top
 
@@ -109,7 +114,7 @@ def _both(colour, thick):
 def _fate(first, room, result, ink):
     """The words in front stay on one line with the first sign."""
     return lambda x, y: (
-        (text(x, y + 4.5, WORDS, 700, ink["ink"], first) if first else "")
+        (text(x, y + 4.5, WORDS, 700, ink["ink"], first, fit=("sign", room - 36)) if first else "")
         + fate_mark(x + room - 19, y, result, ink)
     )
 

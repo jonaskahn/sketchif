@@ -10,8 +10,8 @@ from engine.compare import CHANGED, GONE, NEW, compare, say, stops, unsaid
 from engine.compose import compose
 from engine.look import full_look
 from engine.model import build
-from engine.place import SIZES
-from engine.redline import redline, together
+from engine.place import SIZES, Box
+from engine.redline import _covers, _frame, redline, together
 from tests.support import drawing, example
 
 SHOP = example("shop")
@@ -136,6 +136,27 @@ class Redline(unittest.TestCase):
                 self.assertEqual(svg.count(f'<rect class="{kind}"'), 1, kind)
             self.assertIn(">was Orders DB<", svg)
             self.assertIn("3 new, 2 gone, 1 changed", svg)
+
+    def test_a_tag_stays_beside_the_arrows(self):
+        look, box = full_look({}), Box(100, 100, 200, 72)
+        for lines in (
+            [[(270, 0), (270, 100)]],
+            [[(270, 0), (270, 100)], [(270, 172), (270, 300)]],
+            [[(20, 100), (400, 100)]],
+        ):
+            tag = _frame(box, CHANGED, "changed", look, look["day"], lines, ring=False)
+            x, y, wide = (
+                float(tag.split(f'{name}="')[1].split('"')[0]) for name in ("x", "y", "width")
+            )
+            self.assertEqual(_covers(Box(x, y, wide, 19), lines), 0, lines)
+
+    def test_a_part_that_is_gone_keeps_its_icon(self):
+        look = {"icons": {"truck": "M3 7h11v9H3z"}}
+        parts = {"van": {"name": "Van", "icon": "truck"}, "shop": "Shop"}
+        found = compare(build({"parts": parts, "look": look}), build({"parts": {"shop": "Shop"}}))
+        both, sheet = together(found)
+        svg = redline(found, both, sheet, full_look(both.look))
+        self.assertIn("M3 7h11v9H3z", svg)
 
     def test_old_places_stay(self):
         data = drawing("platform")

@@ -47,7 +47,7 @@ const Saver = (() => {
     if (all && svg.classList.contains("timed")) copy.querySelectorAll(".label, .row-words").forEach((node) => node.remove());
     if (still) copy.querySelectorAll(".legend, .credit").forEach((node) => node.remove());
     copy.removeAttribute("data-full"); page.removeAttribute("data-full");
-    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-tip", "data-group", "data-at", "data-own-fill", "data-own-y", "data-own-d", "data-own-dasharray", "data-way", "data-scale", "data-lane", "data-slow"].forEach((a) => node.removeAttribute(a)));
+    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-fit", "data-tip", "data-group", "data-at", "data-own-fill", "data-own-y", "data-own-d", "data-own-dasharray", "data-way", "data-scale", "data-lane", "data-slow"].forEach((a) => node.removeAttribute(a)));
     const words = copy.outerHTML;
     for (const [name, files] of Object.entries(fonts)) {
       if (!words.includes(name)) continue;

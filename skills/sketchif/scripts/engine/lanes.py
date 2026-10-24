@@ -86,6 +86,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
                 700,
                 ink["alarm"] if name == NOBODY else word,
                 line,
+                fit=("head", LANE - 20),
             ).replace("<text", f'<text class="lane-name" data-lane="{n}"', 1)
             for i, line in enumerate(lines)
         ]
@@ -104,7 +105,15 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     note = f"One lane for each {what.lower()}. {times_from(drawing)}".strip()
     lines = wrap(note, WORDS, max(wide, 300))
     out += [
-        text(0, bottom + 30 + TEXT_LINE * n, WORDS, 400, ink["quiet"], line)
+        text(
+            0,
+            bottom + 30 + TEXT_LINE * n,
+            WORDS,
+            400,
+            ink["quiet"],
+            line,
+            fit=("note", max(wide, 300)),
+        )
         for n, line in enumerate(lines)
     ]
     frame = Box(
@@ -142,12 +151,28 @@ def _step(drawing, row, lane, x, y, look, ink):
     ]
     at = y + PAD + 12.5
     out += [
-        text(x + PAD + 26, at + TEXT_LINE * n, SAY, 600, ink["ink"], line)
+        text(
+            x + PAD + 26,
+            at + TEXT_LINE * n,
+            SAY,
+            600,
+            ink["ink"],
+            line,
+            fit=("say", BOX - PAD - 34),
+        )
         for n, line in enumerate(say)
     ]
     at += TEXT_LINE * len(say) + 6
     out += [
-        text(x + PAD, at + TEXT_LINE * n, LABEL_SIZE, 400, ink["quiet"], line)
+        text(
+            x + PAD,
+            at + TEXT_LINE * n,
+            LABEL_SIZE,
+            400,
+            ink["quiet"],
+            line,
+            fit=("where", BOX - PAD - 8),
+        )
         for n, line in enumerate(where)
     ]
     at += TEXT_LINE * len(where)
@@ -159,6 +184,7 @@ def _step(drawing, row, lane, x, y, look, ink):
             600 if row.slowest else 400,
             edge if row.slowest else ink["quiet"],
             line,
+            fit=("time", BOX - PAD - 8),
         )
         for n, line in enumerate(time)
     ]

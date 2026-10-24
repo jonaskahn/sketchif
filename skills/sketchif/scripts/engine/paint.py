@@ -5,6 +5,7 @@
 from html import escape
 
 from .dress import credits, edge, in_sight, paper
+from .fit import fitted
 from .fonts import faces, font_notes
 from .legend import legend, title
 from .look import words_on
@@ -81,7 +82,7 @@ def paint(drawing, sheet, look, colours=None):
         ),
         "</g></svg>",
     ]
-    return "".join(out)
+    return "".join(out) if colours else fitted("".join(out), look["font"]["text"])
 
 
 def icons_of(drawing, shown=None):
@@ -196,7 +197,16 @@ def draw_group(group, box, look, ink, ground):
     return (
         f'<g class="group" data-group="{group.id}">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4), rule(look, ink))}'
         f'<rect x="{x}" y="{y}" width="11" height="11" rx="{min(5.5, look["corner"] / 4):g}" fill="{word}"/>'
-        + text(x + 19, y + 11, TITLE_SIZE, 700, word, group.name, font=look["font"]["title"])
+        + text(
+            x + 19,
+            y + 11,
+            TITLE_SIZE,
+            700,
+            word,
+            group.name,
+            font=look["font"]["title"],
+            fit=("group", box.right - x - 24),
+        )
         + "</g>"
     )
 
@@ -314,7 +324,18 @@ def draw_label(link, box, ink, ground, letter, steps, look):
         )
     bold = 700 if letter else 600 if steps else 400
     if letter or link.name:
-        out.append(text(x, y + 4.5, LABEL_SIZE, bold, ink["ink"], letter or link.name, "middle"))
+        out.append(
+            text(
+                x,
+                y + 4.5,
+                LABEL_SIZE,
+                bold,
+                ink["ink"],
+                letter or link.name,
+                "middle",
+                fit=None if letter else ("label", box.right - 9 - left),
+            )
+        )
     return "".join(out) + "</g>"
 
 
@@ -348,26 +369,37 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
     )
     x, y = box.x + MARK_ROOM, box.y + bar + (box.h - bar - tall) / 2
     anchor, face = "start", look["font"]["title"] if look["font"].get("names") == "title" else ""
+    tail = part.mark == "queue" and not part.outside and look["side"] in ("solid", "soft", "open")
+    room = box.w - MARK_ROOM - (36 if tail else 14)
     if look["side"] == "none":  # only words, so they stand in the middle
-        x, anchor = box.x + box.w / 2, "middle"
+        x, anchor, room = box.x + box.w / 2, "middle", box.w - 28
     out = [
         f'<g class="part" data-part="{part.id}">',
         body(part, number, box, look, ink, ground.at(*box.middle)),
     ]
     out += [
-        text(x, y + i * NAME_LINE + 14, NAME_SIZE, 700, bold, line, anchor, face)
+        text(x, y + i * NAME_LINE + 14, NAME_SIZE, 700, bold, line, anchor, face, ("name", room))
         for i, line in enumerate(names)
     ]
     y += len(names) * NAME_LINE
     out += [
-        text(x, y + i * KIND_LINE + 12, KIND_SIZE, 400, quiet, line, anchor)
+        text(x, y + i * KIND_LINE + 12, KIND_SIZE, 400, quiet, line, anchor, fit=("kind", room))
         for i, line in enumerate(kinds)
     ]
     y += len(kinds) * KIND_LINE + FACT_GAP
     known = any(f.name == drawing.show and f.value for f in part.facts)
     gap = bold if filled(part, look) else ink["alarm"]
     out += [
-        text(x, y + i * FACT_LINE + 12, FACT_SIZE, 600, bold if known else gap, line, anchor)
+        text(
+            x,
+            y + i * FACT_LINE + 12,
+            FACT_SIZE,
+            600,
+            bold if known else gap,
+            line,
+            anchor,
+            fit=("fact", room),
+        )
         for i, line in enumerate(fact)
     ]
     if fate and fate != WORKS:

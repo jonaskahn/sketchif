@@ -9,6 +9,7 @@ part does.
 from dataclasses import dataclass, field
 
 from .dress import edge
+from .fit import fitted
 from .legend import EDGE, WORDS, title
 from .paint import BIG, RAIL, SMALL, Ground, draw_part, icons_of, inside, open_svg, rule, said_again
 from .place import Box, part_size
@@ -144,7 +145,7 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     if any(not row.waits for row in table):
         note += "A dashed arrow: it sends and doesn't wait. "
     note = f"{note}The numbers are the steps on the map. {times_from(drawing)}".strip()
-    foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note))
+    foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note, fit=("note", wide)))
     frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
     picture = "".join(
         [
@@ -175,12 +176,13 @@ def framed(drawing, run, frame, look, ink, picture, id_, page, view, shown=()):
     head, above = title(drawing.title, name, frame.x, frame.y, frame.w, look, ink)
     said = " ".join(f"{n}. {step.say}" for n, step in enumerate(run.steps, 1))
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
-    return (
+    whole = (
         open_svg(
             frame if page else full, full, look, id_, name, said, ink, icons_of(drawing, shown)
         )
         + f'<g class="title"{HIDDEN if page else ""}{said_again(drawing.title, name, frame, page)}>{head}</g>{picture}</svg>'
     )
+    return whole if page else fitted(whole, look["font"]["text"])
 
 
 HIDDEN = ' display="none"'
@@ -212,14 +214,25 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
         f'<rect class="press" x="0" y="{y}" width="{wide:g}" height="{high}" fill="none" pointer-events="all"/>'
     )
     out += [
-        text(x, first + TEXT_LINE * n, SAY, 600, ink["ink"], line, "end")
+        text(x, first + TEXT_LINE * n, SAY, 600, ink["ink"], line, "end", fit=("say", STORY - 14))
         for n, line in enumerate(row.lines)
     ]
     slow = "slowest: " if row.slowest else ""
     colour = ink["alarm"] if row.slowest else ink["quiet"]
     last = first + TEXT_LINE * len(row.lines)
     if row.so_far:
-        out.append(text(x, last, 13, 600 if slow else 400, colour, slow + row.so_far, "end"))
+        out.append(
+            text(
+                x,
+                last,
+                13,
+                600 if slow else 400,
+                colour,
+                slow + row.so_far,
+                "end",
+                fit=("time", STORY - 14),
+            )
+        )
     a, b, thick = middle[row.start], middle[row.end], max(1, look["line"]) * 1.75
     at = centre + (8 if row.name else 0)
     if a != b:
@@ -245,7 +258,9 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
         long, mid = width(row.name, ON_LINE) + 12, (a + b) / 2
         out.append(
             f'<rect x="{mid - long / 2:g}" y="{at - 31:g}" width="{long:g}" height="21" class="patch" fill="{back}"/>'
-            + text(mid, at - 15.5, ON_LINE, 600, ink["ink"], row.name, "middle")
+            + text(
+                mid, at - 15.5, ON_LINE, 600, ink["ink"], row.name, "middle", fit=("line", long - 4)
+            )
         )
     out.append(
         stamp(a, at, 11, look, ink) + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
@@ -261,6 +276,7 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
             400,
             ink["quiet" if row.without == UNKNOWN else "ink"],
             line,
+            fit=("why", ANSWER - 38),
         )
         for n, line in enumerate(why)
     ]

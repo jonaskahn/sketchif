@@ -68,8 +68,8 @@ const Wear = (() => {
     for (const g of svg.querySelectorAll(".bridge")) bridge(g, look);
     if (view === "steps") for (const row of svg.querySelectorAll(".row")) step(row, look);
     if (view === "lanes") for (const row of svg.querySelectorAll(".row")) card(row, all);
-    const size = fit(all);
-    for (const g of svg.querySelectorAll(".part")) part(g, size, all);
+    fit(all);
+    for (const g of svg.querySelectorAll(".part")) part(g, all);
     stamps(svg, look);
     for (const g of svg.querySelectorAll(".label:not(:has(.nums))")) {
       const own = [...g.querySelectorAll(".num")], at = (node) => num(node.querySelector("text"), "x");
@@ -246,24 +246,21 @@ const Wear = (() => {
 
   /* ---------- parts ---------- */
 
-  /** One size for all words, so that the widest word of this font still fits in its box. */
+  /** All words of one kind get a little smaller together, until the widest one has room. The
+   * picture says the room of each one, and `fit.py` does the same with a table of fonts. */
   function fit({ svg, look, source }) {
-    let size = 1.04;
-    for (const g of svg.querySelectorAll(".part")) {
-      const room = near(g.querySelector(".box")).w - (look.side === "none" ? 28 : 60 + (tailed(whole(source, g.dataset.part), look) ? 36 : 14));
-      for (const t of g.querySelectorAll(":scope > text")) size = Math.min(size, room / wide(t.textContent, base(t), t.getAttribute("font-weight"), base(t) === 15 ? nameFont(look) : look.font.text));
+    const all = [...svg.querySelectorAll("text[data-fit]")].filter((t) => !t.closest(".title, .extra")), least = new Map();
+    for (const t of all) {
+      const [kind, own] = t.dataset.fit.split(" "), g = t.closest(".part");
+      const room = g ? near(g.querySelector(".box")).w - (look.side === "none" ? 28 : 60 + (tailed(whole(source, g.dataset.part), look) ? 36 : 14)) : Number(own);
+      const font = kind === "name" ? nameFont(look) : t.getAttribute("font-family") || look.font.text;
+      least.set(kind, Math.min(least.get(kind) ?? 1, room / Math.max(1, wide(t.textContent, base(t), t.getAttribute("font-weight"), font))));
     }
-    for (const t of svg.querySelectorAll(".label > text")) {
-      const used = 21 * t.parentNode.querySelectorAll(".num").length;
-      size = Math.min(size, (num(t.parentNode.querySelector("rect"), "width") - 8 - used) / wide(t.textContent, base(t), t.getAttribute("font-weight"), look.font.text));
-    }
-    size = Math.max(0.8, size);
-    for (const t of svg.querySelectorAll("text:not(.extra *):not(.title *):not(.credit *)")) if (base(t) <= 17) t.setAttribute("font-size", (base(t) * size).toFixed(2));
-    return size;
+    for (const t of all) t.setAttribute("font-size", Number((base(t) * least.get(t.dataset.fit.split(" ")[0])).toFixed(2)));
   }
 
   /** The box of a part in this look, and its words for three distances. */
-  function part(g, size, { svg, look, source, say, order, view, ink }) {
+  function part(g, { svg, look, source, say, order, view, ink }) {
     const b = near(g.querySelector(".box")), about = whole(source, g.dataset.part), n = order.groups.indexOf(about.group), own = Shapes.dressed(about, look, ink, order);
     const behind = view === "map" && n >= 0 ? svg.querySelector(`.group[data-group="${about.group}"] > rect`).getAttribute("fill") : "var(--page)";
     const words = [...g.querySelectorAll(":scope > text")];
@@ -280,11 +277,11 @@ const Wear = (() => {
       set(t, { x: bare ? b.x + b.w / 2 : b.x + 60, y: Number(first(t, "y")) - up, "text-anchor": bare ? "middle" : null, fill: quiet ? tone.quiet : open ? own.alarm : tone.strong });
       if (base(t) === 15) set(t, { "font-family": look.font.names === "title" ? look.font.title : null });
     }
-    if (view === "map") distances(g, b, size, { look, about, say, ...tone, bare });
+    if (view === "map") distances(g, b, { look, about, say, ...tone, bare });
   }
 
   /** From further away only the name stays, as big as the box allows. Close up, all facts are there. */
-  function distances(g, b, size, { look, about, say, strong, quiet, bare }) {
+  function distances(g, b, { look, about, say, strong, quiet, bare }) {
     const own = [...g.querySelectorAll(":scope > text")], font = nameFont(look);
     own.forEach((t) => t.classList.add("plain-words"));
     const room = bare ? b.w - 28 : b.w - 60 - (look.edge === "double" ? 18 : 15) - (tailed(about, look) ? 28 : 0), top = barred(about, look) ? Shapes.BAR : 0, middle = b.y + top + (b.h - top) / 2;
