@@ -78,6 +78,7 @@ const say = (() => {
     light: "Light",
     best: "Recommended",
     mix_of: "All colours of",
+    mix_own: "My own colours",
     stand: "Where they stand",
     i_page: "Page",
     i_box: "Boxes",

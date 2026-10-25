@@ -72,7 +72,7 @@ const Card = (() => {
       const { raw } = app, own = Object.values(app.source.look?.icons || {}).some((icon) => typeof icon === "object");
       const same = app.looks.find((one) => MIXED.every((name) => JSON.stringify(name === "fills" ? asSeen(one.look, raw) : one.look[name]) === JSON.stringify(raw[name])));
       $("mix").hidden = app.looks.length < 2;
-      $("palette").replaceChildren(...(same ? [] : [option("", "", true)]), ...app.looks.map(({ id, look }) => option(id, look.name, id === same?.id)));
+      $("palette").replaceChildren(...(same ? [] : [option("", say("mix_own"), true)]), ...app.looks.map(({ id, look }) => option(id, look.name, id === same?.id)));
       // Only a plain box has room for a strip.
       $("stand").replaceChildren(...Skin.CHOICES.side.filter((side) => raw.shape === "round" || !STRIPS.includes(side)).map((side) => option(side, say(`p_${side}`), side === raw.side)));
       palette.sync(); stand.sync();
