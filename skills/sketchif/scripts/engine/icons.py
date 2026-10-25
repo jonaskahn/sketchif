@@ -20,9 +20,11 @@ def bring_icons(drawing, folders):
     """Put a copy of every icon file into the drawing's look. Returns what people should know."""
     icons, said, wrong = dict(drawing.look.get("icons") or {}), [], []
     known = _known(folders)
-    for part in drawing.parts.values():
-        if part.icon in known and part.icon not in icons:
-            icons[part.icon] = known[part.icon]
+    sign = drawing.look.get("sign")
+    signs = [sign.get("icon")] if isinstance(sign, dict) else []
+    for name in [*(part.icon for part in drawing.parts.values()), *signs]:
+        if name in known and name not in icons:
+            icons[name] = known[name]
     for name, icon in icons.items():
         if not isinstance(icon, dict) or not icon.get("file"):
             continue

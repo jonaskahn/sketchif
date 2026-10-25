@@ -128,6 +128,15 @@ class Command(unittest.TestCase):
         self.assertNotIn("nobody added", self.run_(0, "make", self.data))
         self.assertIn("<image", self.page.read_text())
 
+    def test_the_project_remembers_a_sign_too(self):
+        icon = {"file": "icons/harbor-pay.svg", **ALLOWED}
+        known = {"icons": {"harbor-pay": icon}}
+        (self.folder / "icons" / "icons.json").write_text(json.dumps(known))
+        look = {"sign": {"icon": "harbor-pay"}}
+        self.data.write_text(json.dumps({"look": look, "parts": {"a": "A"}}))
+        self.run_(0, "make", self.data)
+        self.assertIn('<image class="sign"', self.page.read_text())
+
     def test_the_icon_travels_in_an_svg(self):
         self.write(**ALLOWED)
         self.run_(0, "make", self.data)
