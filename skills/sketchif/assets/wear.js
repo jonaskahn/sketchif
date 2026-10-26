@@ -329,7 +329,8 @@ const Wear = (() => {
     };
     for (const g of svg.querySelectorAll(".group")) {
       const back = g.querySelector("rect"), words = g.querySelector("text");
-      add(words.textContent, frame(back), 18, back.getAttribute("fill"), look.font.title, words.getAttribute("fill"));
+      // On the upper edge, so that the boxes stay in sight.
+      add(words.textContent, { ...frame(back), h: 0 }, 15, back.getAttribute("fill"), look.font.title, words.getAttribute("fill"));
     }
     for (const g of svg.querySelectorAll(".part")) {
       const about = whole(source, g.dataset.part), b = frame(g.querySelector(".box"));
