@@ -68,7 +68,8 @@ A box with a saved place is never moved, so none of this happens in an update.
 
 ## A new version
 
-1. Change the number in `workshop/pyproject.toml` and in both files of `.claude-plugin/`.
+1. Change the number in `workshop/pyproject.toml` in both files of `.claude-plugin/`, and
+   in the badge of `README.md`.
 2. Write what's new on top of `CHANGELOG.md`.
 3. Run `make lint test package`. It stops when the numbers don't agree.
-4. Commit, and tag it, like `v0.2.0`.
+4. Commit, and tag it, like `v0.2.0`. GitHub then packs the ZIP and publishes it as a release.

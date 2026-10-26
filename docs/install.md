@@ -51,8 +51,9 @@ Leave out `-g` for this project only.
 
 ## An upload
 
-Some apps take a skill as a ZIP. Make it with `make package` and upload `dist/sketchif.zip`. The app must
-be able to run Python. Where it can't, the skill writes Mermaid and says that nothing was checked.
+Some apps take a skill as a ZIP. Download `sketchif.zip` from the
+[latest release](https://github.com/jonaskahn/sketchif/releases/latest), or make it with `make package`. Don't
+unpack it. The app must be able to run Python. Where it can't, the skill writes Mermaid and says that nothing was checked.
 
 ## Remove it
 

@@ -148,6 +148,9 @@ def _plugin_problems(root):
     news = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     if f"\n## {same['version']}\n" not in news:
         found.append(f"CHANGELOG.md says nothing about {same['version']}")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    if f"version-{same['version']}-" not in readme:
+        found.append(f"README.md: the badge must say {same['version']}")
     return found
 
 
