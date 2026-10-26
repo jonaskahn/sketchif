@@ -1,53 +1,106 @@
-<p align="center">
+<div align="center">
   <img src="docs/logo.svg" alt="" width="128" />
-</p>
-<h1 align="center">sketchif</h1>
-<p align="center">
-  <strong>A drawing that you can run.</strong><br />
-  Press a part for its facts, follow what the system does, and switch a part off to see what still works.
-</p>
+
+# sketchif
+
+**A drawing that you can run.**
+
+An agent skill that draws how a system works. Your team can press each part, run it, and switch a part off.
+
+[![version](https://img.shields.io/badge/version-0.7.1-2563FF?style=flat-square)](.claude-plugin/plugin.json)
+[![format](https://img.shields.io/badge/format-agent_skill-2563FF?style=flat-square)](https://agentskills.io)
+[![license](https://img.shields.io/badge/license-GPL--3.0-2563FF?style=flat-square)](LICENSE)
+
+</div>
 
 <p align="center">
-  <img src="docs/diagrams/shop.svg" alt="An online shop: the customer app and the support site talk to the shop API, which saves orders, asks the card company, and leaves emails in a queue." width="820" />
+  <a href="https://jonaskahn.github.io/sketchif/"><img src="docs/gallery/strip.webp" width="100%" alt="Four drawings beside each other: a violet map of Mastodon, a green step by step picture of Celery, blue lanes for a Python proposal, and a red picture of what changed in Rails 8" /></a>
+  <br><sub>4 kinds of drawings, 40 looks, all from real open-source projects. <a href="https://jonaskahn.github.io/sketchif/">Open the live gallery</a></sub>
 </p>
 
-sketchif is a skill for your AI agent. You ask in your own words, and you get one HTML page that works
-offline. Where nobody knows an answer, the page says "not known". It never guesses.
+## When to use it
 
-## Install
+| When | Say | You get |
+|---|---|---|
+| You want to see the whole system | “draw what docker-compose.yml describes” | A **map**, with the source of every fact |
+| You want to follow one thing | “show what happens when a customer orders” | The run in **steps**, with real times |
+| You want to know who does what | “who does what until a patch is released?” | **Lanes**, one for each person or team |
+| Two versions are different | “what is different from last month?” | **What changed**, both versions in one picture |
+| Something could break | “what if the card company is down?” | What still works, what stops, and where |
+| A drawing is old | “is this drawing still right?” | Every fact, looked up in its source |
+
+You get one HTML page that works offline. Where nobody knows an answer, the page says "not known". It never guesses.
+
+## You choose the look
+
+There is no list of themes. The agent makes three looks of your own drawing, from the things of your business, and recommends one. Answer in your own words: “2”, “colours of 2, icons of 1” or “our blue, #1F55D6”. The project remembers it.
+
+<p align="center">
+  <img src="docs/diagrams/looks.svg" alt="Three looks of one drawing: sticky notes in four colours, a blue one with yellow boxes, and a brown one with thin double lines. The first one is recommended." width="820" />
+</p>
+
+## How to use it
+
+**1. Install.** It needs Python 3.10 or newer, and no packages.
+
+macOS and Linux:
 
 ```sh
-# macOS and Linux
 curl -fsSL https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.sh | sh
 ```
 
+Windows (PowerShell):
+
 ```powershell
-# Windows (PowerShell)
 irm https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.ps1 | iex
 ```
 
-It needs Python 3.10 or newer, and no packages. There are [more ways to install it](docs/install.md).
+Any agent that reads [Agent Skills](https://agentskills.io), with the Skills CLI. Leave out `-g` for one project only:
 
-## Ask
+```sh
+npx skills add jonaskahn/sketchif -g
+```
 
-| Say | Get |
-| --- | --- |
-| "draw what docker-compose.yml describes" | A map, with the source of every fact |
-| "what if the card company is down?" | What still works, what stops, and where |
-| "show what happens when a customer orders" | The run, step by step, with real times |
-| "is this drawing still right?" | Every fact, looked up in its source |
-| "what is different from last month?" | Both versions on one picture |
-| "make a theme for a flower market" | Colours and fonts from that business |
-| "give me this for draw.io" | SVG, PNG, video, draw.io, Mermaid or JSON |
+<details>
+<summary>Other ways</summary>
 
-[The guide](docs/guide.md) shows each one. To try it without an agent, save
-[examples/shop.html](examples/shop.html) and open it in a browser.
+**Claude Code plugin**
+
+```text
+/plugin marketplace add jonaskahn/sketchif
+/plugin install sketchif@sketchif
+```
+
+**Upload to an app:** download `sketchif.zip` from the [latest release](https://github.com/jonaskahn/sketchif/releases/latest) and add it in the app's skill settings. Don't unpack it. The app must be able to run Python.
+
+**By hand:** copy [`skills/sketchif`](skills/sketchif/SKILL.md) into your agent's skills folder.
+
+[All options, and how to remove it](docs/install.md)
+
+</details>
+
+**2. Ask in your own words.**
+
+```text
+draw how our shop takes an order, and let me choose the look
+```
+
+**3. Open the page.** Press a part for its facts. Press **Run** to follow what happens. Press **What if this stops?** to switch a part off. **Theme** changes the look, and **Export** gives PNG, SVG, a video, draw.io or Mermaid.
+
+To try it without an agent, open [a live drawing](https://jonaskahn.github.io/sketchif/live/shop.html).
+
+## What you keep
+
+```text
+shop.html             # the page: it holds its own data, so you can change it later
+looks/chosen.json     # the look that this project chose
+icons/icons.json      # which logo came from where, and what its owner allows
+```
 
 ## More
 
-[The idea](docs/idea.md) · [Milestones](docs/milestones.md) · [Develop](docs/develop.md) ·
-[Changelog](CHANGELOG.md)
-
-## Licence
+- **See it:** [40 drawings](https://jonaskahn.github.io/sketchif/) · [an online shop](examples/shop.html) · [a new teammate](examples/new-teammate.html)
+- **Learn it:** [the guide](docs/guide.md) · [choose a look](https://jonaskahn.github.io/sketchif/docs/looks.html) · [the idea](docs/idea.md)
+- **Work on it:** [develop](docs/develop.md) · [milestones](docs/milestones.md) · [changelog](CHANGELOG.md)
 
 [GPL-3.0-only](LICENSE), also for the viewer inside each page. Your own data and words stay yours.
