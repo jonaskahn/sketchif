@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1
+
+- **Words stay in their place in every font.** In a wide font like Verdana, the words get a little smaller until
+  they fit, on the page and in saved pictures. Before, a step number could cover its word.
+- The steps open with all their columns on a normal screen.
+- In "what changed", the tags stand beside the arrows, and a part that is gone keeps its icon.
+- After you change one colour, the page says "My own colours".
+- The sign beside the title can come from `icons/icons.json`, like the other icons.
+
 ## 0.7.0
 
 - **Free looks.** Any main colour, one to six colours for the boxes, and own colours for groups and lanes.
