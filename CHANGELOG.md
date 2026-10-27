@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2
+
+- A new README with drawings of real projects, and a [site](https://jonaskahn.github.io/sketchif/) with 40 of them.
+- Every version has its ZIP on GitHub, for apps that take a skill as an upload.
+- The words on buttons and panels stay easy to read when a dark page has light boxes, or the other way round.
+- On a phone, the names of the groups don't cover the boxes any more.
+
 ## 0.7.1
 
 - **Words stay in their place in every font.** In a wide font like Verdana, the words get a little smaller until
