@@ -50,6 +50,20 @@ test("the page refuses what the script refuses", () => {
   assert.equal(said[0], 0);
 });
 
+test("the words on the buttons and panels stay readable, also when the boxes are light on a dark page", () => {
+  const stout = { page: "#2A1206", zone: "#3A1B0B", box: "#FFF6DF", ink: "#FFE9B8", quiet: "#E0BD86", line: "#C99A5B", rim: "#7A4B22", signal: "#FFB52E" };
+  const paper = { page: "#FFFFFF", zone: "#F2F2F2", box: "#0B0B0B", ink: "#0B0B0B", quiet: "#555555", line: "#8C8C8C", rim: "#D0D0D0", signal: "#B8F500" };
+  for (const day of [stout, paper, GREEN]) {
+    const look = python("from engine.look import look_for_page\nprint(json.dumps(look_for_page(value, 'abc')))", { day, night: day, fills: ["#FFF6DF", "#D98A1F"] });
+    for (const time of ["day", "night"]) {
+      const c = Skin.colours(look, time, 3);
+      for (const words of [c.ink, c.quiet]) assert.ok(Skin.contrast(words, c.board) >= 4.5, `${words} on ${c.board}`);
+    }
+  }
+  const css = require("node:fs").readFileSync(path.join(__dirname, "../../skills/sketchif/assets/viewer.css"), "utf8");
+  assert.ok(!css.includes("var(--box)"), "a control stands on --board, because words are only checked there");
+});
+
 test("every place makes words, lines and the main run strong enough", () => {
   for (const [name, look] of Object.entries(looks)) {
     for (const [where, place] of Object.entries(Skin.PLACES)) {

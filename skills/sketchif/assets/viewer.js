@@ -699,7 +699,7 @@
         if (!at) return;
         const g = add(layer, "g", { class: "time", "data-time": i, role: "button", tabindex: 0, "aria-label": `${say("edit_time", { n: i + 1 })}: ${timeWords(i)}` });
         const own = add(add(g, "g", { class: "size" }), "g", {}), count = view === "map" ? 19 + 6 : 6;
-        const back = add(own, "rect", { class: "back", y: -13, height: 26, rx: 13, fill: "var(--box)", stroke: "var(--signal)", "stroke-width": 1.5 });
+        const back = add(own, "rect", { class: "back", y: -13, height: 26, rx: 13, fill: "var(--board)", stroke: "var(--signal)", "stroke-width": 1.5 });
         const said = add(own, "text", { y: 4.7, "font-size": 13.5, "font-weight": timing === "motion" && !step.seconds ? 500 : 700, fill: "var(--ink)" }, timeWords(i));
         const pencil = add(own, "path", { class: "pencil", d: PENCIL, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-linejoin": "round" });
         const long = widthOf(said), wide = 3.5 + count + long + 7 + 12 + 9, left = -wide / 2;

@@ -72,6 +72,9 @@ const Skin = (() => {
     c.on = contrast(c.page, c.signal) >= contrast(c.ink, c.signal) ? c.page : c.ink;
     c.alarm = contrast(c.signal, c.box) >= 4.5 ? c.signal : c.ink;
     c.soft = soft(c, c.line);
+    // The buttons and panels of the page. A dark page can have light boxes, and then white words
+    // would stand on them.
+    c.board = [c.box, mix(c.page, c.ink, 0.08)].find((back) => !weak(back)) || c.page;
     // A bright signal gets a dark edge. So every hue is free, and people still see the run.
     c.case = contrast(c.signal, c.page) >= 3 ? "" : c.ink;
     c.tip = c.case || c.signal;
