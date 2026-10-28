@@ -7,7 +7,7 @@ A change is a piece of the drawing: null removes something.
 
 import copy
 
-from .model import LINK_KEY, STEP_ON
+from .model import LINK_KEY, STEP_ON, flat, split_of
 
 TABLES = ("parts", "links", "groups", "runs", "looks")
 
@@ -27,21 +27,20 @@ def change(data, patch):
     links = {(m[1], m[2], m[3]) for k in after.get("links") or {} if (m := LINK_KEY.match(k))}
     for id_, run in list((after.get("runs") or {}).items()):
         steps = run.get("steps") or [] if isinstance(run, dict) else []
-        kept = [step for step in steps if _possible(step, gone, links, before)]
-        for step in kept:
+        kept = _kept(steps, lambda step: _possible(step, gone, links, before))
+        for step, *_ in flat(kept):
             for part in gone & set(step.get("without") or {}):
                 del step["without"][part]
-        if len(kept) < len(steps):
-            said.append(
-                f'run "{id_}": steps removed with their part or link: {len(steps) - len(kept)}'
-            )
+        lost = _count(steps) - _count(kept)
+        if lost:
+            said.append(f'run "{id_}": steps removed with their part or link: {lost}')
             run["steps"] = kept
             if not kept:
                 del after["runs"][id_]
         old = (before.get("runs") or {}).get(id_)
-        was = len(old.get("steps") or []) if isinstance(old, dict) else 0
-        if was > len(steps):
-            said.append(f'run "{id_}": it had {was} steps, and now it has {len(steps)}')
+        was = _count(old.get("steps") or []) if isinstance(old, dict) else 0
+        if was > _count(steps):
+            said.append(f'run "{id_}": it had {was} steps, and now it has {_count(steps)}')
     for table in TABLES:
         old, new = before.get(table) or {}, after.get(table) or {}
         said += [f"{table}: added {k}" for k in new if k not in old]
@@ -93,6 +92,33 @@ def _merge(target, patch):
             fits = isinstance(value, dict) and key in target
             target[key] = _merge(target[key], value) if fits else copy.deepcopy(value)
     return target
+
+
+def _ways(raw):
+    """The ways of a split, each one as a list of steps. Wrong data has none."""
+    ways = raw[split_of(raw)]
+    ways = [way if isinstance(way, list) else [way] for way in ways if way]
+    return ways if all(isinstance(one, dict) for way in ways for one in way) else []
+
+
+def _count(steps):
+    return sum(sum(map(len, _ways(raw))) if split_of(raw) else 1 for raw in steps)
+
+
+def _kept(steps, good):
+    """The steps that are still possible. A split with one way left is a plain list again."""
+    out = []
+    for raw in steps:
+        kind = split_of(raw)
+        if not kind:
+            out += [raw] if good(raw) else []
+            continue
+        ways = [left for way in _ways(raw) if (left := [one for one in way if good(one)])]
+        if len(ways) > 1 or not _ways(raw):
+            out.append({**raw, kind: ways or raw[kind]})
+        else:
+            out += ways[0] if ways else []
+    return out
 
 
 def _possible(step, gone, links, before):

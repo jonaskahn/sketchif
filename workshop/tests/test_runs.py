@@ -81,7 +81,9 @@ class Walk(unittest.TestCase):
         self.assertEqual(self.outcome("mail", "db").result, runs.STOPS)
 
     def test_open_questions(self):
-        self.assertEqual([(n, part.id) for _, n, part in runs.open_questions(shop())], [(1, "api")])
+        self.assertEqual(
+            [(n, part.id) for _, n, part in runs.open_questions(shop())], [("1", "api")]
+        )
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ from itertools import combinations, pairwise
 from .look import OWN, full_look, letters_of, looks_problems
 from .measure import crossings
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
-from .runs import numbers, open_questions, touches
+from .runs import begins, numbers, open_questions, touches
 from .taste import look_notes
 from .text import width
 
@@ -105,15 +105,30 @@ def _short(items):
 
 
 def _jumps(run, drawing):
-    seen, found = set(touches(run.steps[0], drawing)), []
-    for number, step in enumerate(run.steps[1:], 2):
+    """Steps that begin where the run hasn't been, and ways that never meet the others."""
+    seen, found = set(), []
+    for index, step in enumerate(run.steps):
         ends = touches(step, drawing)
-        if ends[0] not in seen:
+        if ends[0] not in seen and not begins(run, index):
             found.append(
-                f"{run.name}: step {number} starts at {drawing.parts[ends[0]].name}, "
+                f"{run.name}: step {step.number} starts at {drawing.parts[ends[0]].name}, "
                 "but the run hasn't been there yet."
             )
         seen.update(ends)
+    for n in range(len(run.splits)):
+        mine = [step for step in run.steps if step.split == n]
+        after = next((s for s in run.steps if s.moment > mine[-1].moment and s.split != n), None)
+        if not after:
+            continue
+        goal = touches(after, drawing)[0]
+        for way in dict.fromkeys(step.way for step in mine):
+            own = [step for step in mine if step.way == way]
+            if not any(goal in touches(step, drawing) for step in own):
+                found.append(
+                    f"{run.name}: the way of step {own[0].number} never comes to "
+                    f"{drawing.parts[goal].name}, where step {after.number} begins. "
+                    "So it can't meet the others."
+                )
     return found
 
 

@@ -222,7 +222,7 @@ def _without(asked):
         return _fail([*(f'There is no part "{id_}".' for id_ in wrong), known])
     for run in drawing.runs.values():
         end = walk(run, drawing, set(asked.ids))
-        more = f" at step {end.end + 1}" if end.end is not None else ""
+        more = f" at step {run.steps[end.end].number}" if end.end is not None else ""
         why = end.say or "; ".join(filter(None, end.skipped.values()))
         print(f"{run.name}: {end.result}{more}" + (f" ({why})" if why else ""))
     if not drawing.runs:

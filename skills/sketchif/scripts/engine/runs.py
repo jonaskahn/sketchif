@@ -8,6 +8,7 @@ from .model import TIME_MS
 
 WORKS, CHANGED, STOPS, UNKNOWN = "works", "works differently", "stops", "not known"
 NEVER = "nothing begins it"
+ENOUGH = "another way is enough"
 
 
 @dataclass
@@ -49,17 +50,63 @@ def main_run(drawing):
 
 
 def numbers(drawing):
-    """The step numbers of the main run on each link: {link key: [1, 5]}."""
+    """The step numbers of the main run on each link: {link key: ["1", "3a"]}."""
     run, found = main_run(drawing), {}
-    for number, step in enumerate(run.steps if run else (), 1):
+    for step in run.steps if run else ():
         if step.link:
-            found.setdefault(step.link, []).append(number)
+            found.setdefault(step.link, []).append(step.number)
     return found
 
 
-def starter(run, drawing):
-    """The part that begins a run. Without it nothing begins, so nobody has to say that."""
-    return touches(run.steps[0], drawing)[0] if run and run.steps else None
+def begins(run, index):
+    """True for the first step of a run. A run that begins with several ways has several of them.
+    Without the part that begins it nothing begins, so nobody has to say that."""
+    step = run.steps[index]
+    if not index:
+        return True
+    mine = [s for s in run.steps if (s.split, s.way) == (step.split, step.way)]
+    return step.split == 0 == run.steps[0].split and step is mine[0]
+
+
+def clock(run):
+    """When each step ends in real life, and if that is sure: [(ms, sure)].
+
+    Ways that go together count once: the longest one, or the first one when that is enough.
+    """
+    now, out, ways, split = (0, True), [], {}, None
+    for step in run.steps:
+        if step.split != split:
+            now = _plus(now, _long(run, split, ways))
+            split, ways = step.split, {}
+        way = step.way if split is not None and run.splits[split].kind == "together" else 0
+        ways[way] = _plus(ways.get(way, (0, True)), (step.takes or 0, step.takes is not None))
+        out.append(_plus(now, ways[way]))
+    return [*out, _plus(now, _long(run, split, ways))]
+
+
+def _plus(a, b):
+    return a[0] + b[0], a[1] and b[1]
+
+
+def _long(run, split, ways):
+    """How long the ways of a split take: {way: (ms, sure)}."""
+    if split is not None and run.splits[split].wait == "first":
+        return ways[_fastest(ways)][0], all(sure for _, sure in ways.values())
+    return max((ms for ms, _ in ways.values()), default=0), all(sure for _, sure in ways.values())
+
+
+def _fastest(ways):
+    return min(ways, key=lambda way: (not ways[way][1], ways[way][0] if ways[way][1] else way))
+
+
+def ahead(run, split):
+    """The way that comes first when the first one is enough: the fastest one that we know."""
+    ways = {}
+    for step in run.steps:
+        if step.split == split:
+            took = step.takes or 0, step.takes is not None
+            ways[step.way] = _plus(ways.get(step.way, (0, True)), took)
+    return _fastest(ways)
 
 
 def walk(run, drawing, off=()):
@@ -67,14 +114,26 @@ def walk(run, drawing, off=()):
 
     It never guesses. When the data doesn't say what happens, the answer is "not known".
     """
-    skipped, left_out = {}, set()
+    skipped, left_out, lost = {}, set(), {}
     for index, step in enumerate(run.steps):
         broken = [id_ for id_ in touches(step, drawing) if id_ in off]
+        gone = lost.setdefault(step.split, set())
+        if step.split is not None and step.way in gone:
+            skipped[index] = ""
+            continue
         if not broken:
             continue
-        if not index and starter(run, drawing) in off and starter(run, drawing) not in step.without:
-            return Outcome(STOPS, skipped, index, NEVER)
         doer = touches(step, drawing)[0]
+        answers_ = [step.without.get(id_) for id_ in broken]
+        fails = any(not one or one[0] == "stop" for one in answers_)
+        race = step.split is not None and run.splits[step.split]
+        if fails and race and race.wait == "first" and len(gone) + 1 < race.ways:
+            # One way is enough, so a way that fails stops nothing while another one is left.
+            gone.add(step.way)
+            skipped[index] = ENOUGH
+            continue
+        if begins(run, index) and doer in off and doer not in step.without:
+            return Outcome(STOPS, skipped, index, NEVER)
         if doer in off and doer in left_out and doer not in step.without:
             # The run goes on without this part, and somebody said how. So it does nothing here.
             skipped[index] = ""
@@ -110,5 +169,5 @@ def open_questions(drawing):
         for id_ in parts:
             outcome = walk(run, drawing, {id_})
             if outcome.result == UNKNOWN:
-                found.append((run, outcome.end + 1, drawing.parts[id_]))
+                found.append((run, run.steps[outcome.end].number, drawing.parts[id_]))
     return found

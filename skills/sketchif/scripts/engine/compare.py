@@ -9,7 +9,7 @@ the same one, so nobody reads "one gone, one new" about it.
 import copy
 from dataclasses import dataclass, field
 
-from .model import LINK_KEY, STEP_ON, build
+from .model import LINK_KEY, STEP_ON, build, split_of
 from .runs import CHANGED as CHANGED_RUN
 from .runs import NEVER, STOPS, UNKNOWN, WORKS, open_questions, say_time, touches, walk
 
@@ -190,9 +190,15 @@ def _run(old, new, before, after):
         (s.link, s.part, s.back) for s in new.steps
     ]:
         out.append("its steps go another way")
+    was, now = (
+        ([(s.kind, s.wait) for s in run.splits], [step.number for step in run.steps])
+        for run in (old, new)
+    )
+    if was != now and len(old.steps) == len(new.steps):
+        out.append("its steps go together in another way")
     slower = [
-        f"step {n} {_took(a.takes, b.takes)}"
-        for n, (a, b) in enumerate(zip(old.steps, new.steps, strict=False), 1)
+        f"step {b.number} {_took(a.takes, b.takes)}"
+        for a, b in zip(old.steps, new.steps, strict=False)
         if a.takes != b.takes and len(old.steps) == len(new.steps)
     ]
     return out + slower
@@ -224,6 +230,9 @@ def _with_new_ids(before, after):
         return f"{ids.get(found[1], found[1])} > {ids.get(found[2], found[2])}{_twin(found[3])}"
 
     def step(raw):
+        if kind := split_of(raw):
+            ways = [[step(s) for s in w] if isinstance(w, list) else step(w) for w in raw[kind]]
+            return {**raw, kind: ways}
         found = STEP_ON.match(raw["on"])
         on = ids.get(raw["on"], raw["on"])
         if found:

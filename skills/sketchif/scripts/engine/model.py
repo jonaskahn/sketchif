@@ -21,6 +21,9 @@ AUDIENCE = {
     "who": ("makers", "deciders", "new"),
     "where": ("desk", "room", "call", "wall", "sun", "print"),
 }
+WAYS = {"together": "at the same time", "in turn": "one after the other"}
+WAITS = ("all", "first")
+MOST_WAYS = 8
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
     "ms": 1,
@@ -89,7 +92,11 @@ class Group:
 
 @dataclass
 class Step:
-    """One moment in a run. It happens on a link or inside one part."""
+    """One thing that happens in a run, on a link or inside one part.
+
+    `number` is what people read: "3", or "3a" and "3b" for steps of two ways that go at the same
+    time. Steps with the same `moment` are shown together. `split` and `way` say where it belongs.
+    """
 
     say: str
     link: str | None = None
@@ -98,6 +105,20 @@ class Step:
     takes: float | None = None
     seconds: float | None = None
     without: dict[str, tuple[str, str]] = field(default_factory=dict)
+    number: str = ""
+    moment: int = 0
+    split: int | None = None
+    way: int = 0
+
+
+@dataclass
+class Split:
+    """A place in a run where one point becomes several. They meet again before the next step."""
+
+    kind: str
+    wait: str
+    ways: int
+    first: str = ""
 
 
 @dataclass
@@ -110,6 +131,7 @@ class Run:
     seconds: float | None = None
     start: str = "click"
     repeat: bool = False
+    splits: list[Split] = field(default_factory=list)
 
 
 @dataclass
@@ -318,10 +340,7 @@ def _runs(table, parts, links, problems):
     runs = {}
     for id_, value in table.items():
         entry = _entry(value, f'Run "{id_}"', problems)
-        steps = [
-            _step(raw, f'Run "{id_}", step {n}', parts, links, problems)
-            for n, raw in enumerate(entry.get("steps") or [], 1)
-        ]
+        steps, splits = _steps(entry.get("steps") or [], f'Run "{id_}"', parts, links, problems)
         if not steps:
             problems.append(f'Run "{id_}" has no steps.')
         if entry.get("start", "click") not in ("click", "auto"):
@@ -333,8 +352,78 @@ def _runs(table, parts, links, problems):
             _seconds(entry, f'Run "{id_}"', problems),
             entry.get("start", "click"),
             bool(entry.get("repeat")),
+            splits,
         )
     return runs
+
+
+def flat(steps):
+    """The steps as (raw step, number, moment, split, way), in the order of the rows.
+
+    Ways that go together share their numbers: 2a, 2b, then 3a. Ways in turn come one by one.
+    """
+    out, number, moment, split = [], 1, 0, 0
+    for raw in steps:
+        kind = split_of(raw)
+        if not kind:
+            out.append((raw, str(number), moment, None, 0))
+            number, moment = number + 1, moment + 1
+            continue
+        ways = [way if isinstance(way, list) else [way] for way in raw[kind]]
+        all_ = [(at, w, one) for w, way in enumerate(ways) for at, one in enumerate(way)]
+        long = max((len(way) for way in ways), default=0)
+        if kind == "together":
+            all_.sort(key=lambda one: one[:2])
+        for n, (at, w, one) in enumerate(all_):
+            when = moment + (at if kind == "together" else n)
+            out.append((one, f"{number + at}{chr(97 + w)}", when, split, w))
+        number, split = number + long, split + 1
+        moment += long if kind == "together" else len(all_)
+    return out
+
+
+def split_of(raw):
+    """The word that makes an entry of `steps` a split, or None for a plain step."""
+    return next((word for word in WAYS if isinstance(raw, dict) and word in raw), None)
+
+
+def _steps(table, where, parts, links, problems):
+    """All steps in one list, and the splits between them."""
+    splits, good = [], []
+    for n, raw in enumerate(table, 1):
+        kind = split_of(raw)
+        if kind:
+            found = _split_problems(raw, kind, f"{where}, entry {n}")
+            problems += found
+            if found:
+                continue
+            splits.append(Split(kind, raw.get("wait", "all"), len(raw[kind])))
+        good.append(raw)
+    steps = []
+    for raw, number, moment, split, way in flat(good):
+        step = _step(raw, f"{where}, step {number}", parts, links, problems)
+        step.number, step.moment, step.split, step.way = number, moment, split, way
+        if split is not None:
+            splits[split].first = splits[split].first or number
+        steps.append(step)
+    return steps, splits
+
+
+def _split_problems(raw, kind, where):
+    ways = raw[kind]
+    if not isinstance(ways, list) or not 2 <= len(ways) <= MOST_WAYS:
+        return [f'{where}: "{kind}" needs a list with 2 to {MOST_WAYS} ways.']
+    if any(way == [] or not isinstance(way, (dict, list)) for way in ways):
+        return [f'{where}: each way of "{kind}" is one step or a list of steps.']
+    if any(split_of(one) for way in ways for one in (way if isinstance(way, list) else [way])):
+        return [f"{where}: a way can't split again. Let the ways meet first, or make a second run."]
+    if raw.get("wait", "all") not in WAITS:
+        return [f'{where}: "wait" can be "all" or "first".']
+    if kind == "in turn" and raw.get("wait") == "first":
+        return [
+            f'{where}: ways "in turn" always wait for all. Only "together" can have a first one.'
+        ]
+    return []
 
 
 def _places(table, parts, problems):

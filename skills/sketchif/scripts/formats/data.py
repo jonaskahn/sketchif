@@ -4,6 +4,8 @@
 
 import json
 
+from engine.model import split_of
+
 
 def to_text(data):
     """Write the JSON. Tables open up until their entries are parts, links, runs or steps."""
@@ -40,11 +42,26 @@ def _run(run, depth):
     pad, rows = "  " * (depth + 1), []
     for key, value in run.items():
         if key == "steps":
-            steps = ",\n".join(f"{pad}  {_line(step)}" for step in value)
+            steps = ",\n".join(f"{pad}  {_step(step, pad + '  ')}" for step in value)
             rows.append(f'{pad}"steps": [\n{steps}\n{pad}]')
         else:
             rows.append(f"{pad}{json.dumps(key, ensure_ascii=False)}: {_line(value)}")
     return "{\n" + ",\n".join(rows) + "\n" + "  " * depth + "}"
+
+
+def _step(step, pad):
+    """A place where a run splits gets a line for each step of each way."""
+    if not (kind := split_of(step)):
+        return _line(step)
+
+    def way(steps):
+        if not isinstance(steps, list):
+            return _line(steps)
+        return "[\n" + ",\n".join(f"{pad}    {_line(one)}" for one in steps) + f"\n{pad}  ]"
+
+    rest = "".join(f", {_line(k)}: {_line(v)}" for k, v in step.items() if k != kind)
+    ways = ",\n".join(f"{pad}  {way(one)}" for one in step[kind])
+    return f"{{ {_line(kind)}: [\n{ways}\n{pad}]{rest} }}"
 
 
 def _line(value):
