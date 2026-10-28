@@ -7,134 +7,7 @@
 (function (root) {
   "use strict";
 
-  const TIMES = { ms: 1, s: 1e3, min: 6e4, h: 36e5, day: 864e5, week: 6048e5, month: 2592e6 };
-  const SHORTEST = 2, SLOW = 0.4;
-
-  const entry = (value) => (typeof value === "string" ? { name: value } : value || {});
-
-  /** Milliseconds for "40 ms" or "2 days", or null when nobody knows. */
-  function timeOf(text) {
-    const found = /^(\d+(?:\.\d+)?)\s*(ms|s|min|h|day|week|month)s?$/.exec(String(text ?? "").trim());
-    return found ? Number(found[1]) * TIMES[found[2]] : null;
-  }
-
-  /** A short text for a time in milliseconds. */
-  function sayTime(ms) {
-    const [unit, size] = Object.entries(TIMES).reverse().find(([, size]) => ms >= size) || ["ms", 1];
-    const count = Number((ms / size).toFixed(ms / size < 10 ? 1 : 0));
-    return `${count} ${unit}${size >= TIMES.day && count !== 1 ? "s" : ""}`;
-  }
-
-  /** The full form of the drawing that the page needs. */
-  function open(data) {
-    const parts = new Map(), links = new Map(), runs = new Map();
-    for (const [id, value] of Object.entries(data.parts || {})) parts.set(id, { id, name: id, ...entry(value) });
-    for (const [key, value] of Object.entries(data.links || {})) {
-      const [start, end] = key.split(" #")[0].split(" > ");
-      links.set(key, { key, start, end, name: "", ...entry(value) });
-    }
-    for (const [id, value] of Object.entries(data.runs || {})) {
-      runs.set(id, { id, name: id, ...value, steps: value.steps.map((step) => openStep(step)) });
-    }
-    return { parts, links, runs };
-  }
-
-  function openStep(raw) {
-    const found = /^(\S+) ([<>]) (\S+?)( #\S+)?$/.exec(raw.on);
-    const step = { ...raw, ms: timeOf(raw.takes), without: raw.without || {} };
-    if (!found) return { ...step, part: raw.on, needs: [raw.on] };
-    const [, a, way, b, extra = ""] = found;
-    return { ...step, link: `${a} > ${b}${extra}`, back: way === "<", needs: way === "<" ? [b, a] : [a, b] };
-  }
-
-  /** Follow a run while some parts are off. It says "not known" instead of guessing. */
-  function walk(run, off) {
-    const skipped = new Map(), leftOut = new Set();
-    for (const [index, step] of run.steps.entries()) {
-      const broken = step.needs.filter((id) => off.has(id));
-      if (!broken.length) continue;
-      if (!index && off.has(step.needs[0]) && !(step.needs[0] in step.without)) {
-        return { result: "stops", skipped, end: index, say: null };
-      }
-      const [doer] = step.needs;
-      if (off.has(doer) && leftOut.has(doer) && !(doer in step.without)) {
-        skipped.set(index, "");
-        continue;
-      }
-      const missing = broken.find((id) => !(id in step.without));
-      if (missing) return { result: "not known", skipped, end: index, missing };
-      const answers = broken.map((id) => /^(stop|go on)(?::\s*([\s\S]+))?$/.exec(step.without[id]));
-      const stop = answers.find((answer) => answer[1] === "stop");
-      if (stop) return { result: "stops", skipped, end: index, say: stop[2] || "" };
-      skipped.set(index, answers[0][2] || "");
-      broken.forEach((id) => leftOut.add(id));
-    }
-    return { result: skipped.size ? "works differently" : "works", skipped, end: null };
-  }
-
-  /**
-   * Seconds on the screen for each step. Fixed steps keep their time. With a total, the
-   * other steps share the rest, and a step that is slow in real life stays longer.
-   */
-  function share(steps, total) {
-    const reading = steps.map((step) => Math.max(SHORTEST, 1.5 + step.say.split(/\s+/).length / 3));
-    if (!total) return steps.map((step, i) => step.seconds || reading[i]);
-    const loose = steps.map((step, i) => i).filter((i) => !steps[i].seconds);
-    const fixed = steps.reduce((sum, step) => sum + (step.seconds || 0), 0);
-    const spare = Math.max(0, total - fixed - loose.length * SHORTEST);
-    const real = loose.reduce((sum, i) => sum + (steps[i].ms || 0), 0);
-    const words = loose.reduce((sum, i) => sum + reading[i], 0);
-    return steps.map((step, i) =>
-      step.seconds || SHORTEST + spare * (real ? (step.ms || 0) / real : reading[i] / words));
-  }
-
-  /**
-   * The way of the moving thing, as legs for each step: in, and back with the answer.
-   * It remembers who still waits for an answer. Before the next step begins somewhere else, the
-   * open answers come back one after the other, the newest one first.
-   */
-  function journey(run, links, walked) {
-    const { steps } = run, out = steps.map(() => []), open = [];
-    const live = (n) => steps[n].link && !walked.skipped.has(n) && n !== walked.end && (walked.end === null || n < walked.end);
-    steps.forEach((step, i) => {
-      if (!live(i)) return;
-      const [from, to] = step.needs, link = links.get(step.link);
-      let next = i + 1;
-      while (next < steps.length && !live(next)) next += 1;
-      const start = next < steps.length ? steps[next].needs[0] : null;
-      let at = to;
-      if (step.back) {
-        out[i].push({ link: step.link, back: true, from, to });
-        while (open.length && open.pop().link !== step.link);
-      } else {
-        const told = steps.findIndex((one, n) => n > i && one.back && one.link === step.link) > 0;
-        out[i].push({ link: step.link, back: false, from, to });
-        if (link.waits === false) { if (start !== to) { out[i][0].gone = true; at = from; } }
-        else if (link.answer || told) open.push({ link: step.link, from, to, told });
-      }
-      while (open.length && at !== start) {
-        const top = open[open.length - 1];
-        if (top.told || top.to !== at) break;
-        open.pop();
-        out[i].push({ link: top.link, back: true, from: top.to, to: top.from });
-        at = top.from;
-      }
-    });
-    return out;
-  }
-
-  /** Every part that can be reached by following the arrows one way. */
-  function chain(links, id, way) {
-    const found = new Set([id]), waiting = [id];
-    const [from, to] = way === "out" ? ["start", "end"] : ["end", "start"];
-    while (waiting.length) {
-      const here = waiting.pop();
-      for (const link of links.values()) {
-        if (link[from] === here && !found.has(link[to])) { found.add(link[to]); waiting.push(link[to]); }
-      }
-    }
-    return found;
-  }
+  const { TIMES, timeOf, sayTime, open, moments, clock, walk, share, joined, chain, journey } = Runs, SLOW = 0.4;
 
   /** Start one drawing. `hooks` are what the frame around it does, and `say` has its words.
    *  `end` takes all listeners away, so that the drawing can start again with other times. */
@@ -155,8 +28,8 @@
     const off = new Set();
     const id0 = runs.keys().next().value;
     let view = first;
-    let trip = [], moves = {}, flowing = "", told1 = null, turnOf = 0, timing = hooks.timing();
-    let chosen = null, run = null, clock = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
+    let trip = [], turns = [], turnOfStep = [], moves = {}, flowing = "", saying = [], alone = false, turnOf = 0, timing = hooks.timing();
+    let chosen = null, run = null, passed = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
 
     const make = (tag, props = {}, ...children) => {
       const node = Object.assign(page.createElement(tag), props);
@@ -300,8 +173,8 @@
     function sentence(one, outcome) {
       if (outcome.result === "works") return say("works");
       if (outcome.result === "works differently") return say("differs", { x: [...outcome.skipped.values()].filter(Boolean).join("; ") || say("left_out_step") });
-      if (outcome.result === "stops") return say("stops_at", { n: outcome.end + 1, x: why(outcome) });
-      return say("not_said", { n: outcome.end + 1, x: parts.get(outcome.missing).name });
+      if (outcome.result === "stops") return say("stops_at", { n: one.steps[outcome.end].number, x: why(outcome) });
+      return say("not_said", { n: one.steps[outcome.end].number, x: parts.get(outcome.missing).name });
     }
 
     const why = (outcome) => (outcome.say === null ? `: ${say("nobody")}` : outcome.say ? `: ${outcome.say}` : "");
@@ -366,7 +239,7 @@
         sheet.hidden = sheet.dataset.view !== view || Boolean(sheet.dataset.run) && sheet.dataset.run !== run?.id;
       }
       hooks.views(view);
-      $("dot")?.remove();
+      clear();
       times();
       hooks.seen(shown(), view);
       trace(true);
@@ -374,13 +247,13 @@
 
     function trace(scroll) {
       for (const row of rows()) {
-        const n = Number(row.dataset.step), dead = n > lastStep();
-        row.classList.toggle("now", n === index);
+        const n = Number(row.dataset.step), m = turnOfStep[n], dead = m > lastStep();
+        row.classList.toggle("now", m === index);
         row.classList.toggle("dead", dead);
-        row.classList.toggle("skipped", walked.skipped.has(n));
+        row.classList.toggle("skipped", left(n));
         row.classList.toggle("broken", n === walked.end);
-        if (n === index && scroll) hooks.row(row, view, trip[n]);
       }
+      if (scroll && index >= 0) hooks.row(rows().filter((row) => turnOfStep[row.dataset.step] === index), view, trip[index].flatMap((one) => one.legs));
     }
 
     /* ---------- runs ---------- */
@@ -390,8 +263,8 @@
       run = runs.get(id);
       svg.classList.toggle("other", id !== id0);
       walked = walk(run, off);
-      trip = journey(run, links, walked); moves = {};
-      clock = 0; index = -1;
+      arrange();
+      passed = 0; index = -1;
       $("runs").value = id;
       hooks.picked();
       $("whole").value = run.seconds || "";
@@ -402,14 +275,29 @@
       show(-1);
     }
 
+    /** Which steps people see together, and the way of every point. */
+    function arrange() {
+      turns = moments(run, alone);
+      turnOfStep = run.steps.map((_, i) => turns.findIndex((list) => list.includes(i)));
+      trip = journey(run, links, walked, turns); moves = {};
+      // The bar keeps one height during a run, also when a moment has a line for each way.
+      $("say").parentNode.style.setProperty("--ways", Math.max(...turns.map((list) => list.length)));
+      hooks.splits?.(run.splits.some((split) => split.kind === "together"), alone);
+    }
+    /** Steps of a moment that really happen, and those that somebody left out. */
+    const left = (i) => walked.skipped.has(i) || walked.late.has(i);
+
     function retime() {
-      seconds = share(run.steps, run.seconds);
+      const steps = turns.map((list) => joined(list.map((i) => run.steps[i])));
+      seconds = share(steps, run.seconds);
+      // A long way with many answers gets the time that people need to follow it.
+      if (!run.seconds && !calm.matches) seconds = seconds.map((time, m) => (steps[m].seconds ? time : Math.max(time, motion(m, "map").need * 0.75)));
       const used = seconds.reduce((sum, s) => sum + s, 0);
       $("whole").placeholder = used.toFixed(0);
       $("longer").textContent = run.seconds && used > run.seconds + 0.05 ? say("need", { n: used.toFixed(0) }) : "";
     }
 
-    const lastStep = () => walked.end ?? run.steps.length - 1;
+    const lastStep = () => (walked.end === null ? turns.length - 1 : turnOfStep[walked.end]);
     const startOf = (i) => seconds.slice(0, i).reduce((sum, s) => sum + s, 0);
 
     /** The numbers on the lines belong to the chosen run. A press on one opens its step. */
@@ -432,220 +320,252 @@
           lines.get(key)?.classList.add("mine");
           group.style.setProperty("--aside", `${(box ? +box.getAttribute("x") + box.getAttribute("width") / 2 : half.x) - x}px`); if (tight) group.style.setProperty("--down", "21px");
           steps.forEach((i, n) => {
-            const g = add(group, "g", { class: "num" }), at = x + (n - (steps.length - 1) / 2) * 22;
+            const { number } = run.steps[i], small = number.length > 2, g = add(group, "g", { class: "num" }), at = x + (n - (steps.length - 1) / 2) * 22;
             add(g, "circle", { cx: at, cy: y, r: 10, fill: "var(--signal)" });
-            add(g, "text", { x: at, y: y + 4.3, "font-size": 12.48, "font-weight": 700, fill: "var(--on)", "text-anchor": "middle", "data-size": 12 }, i + 1);
+            add(g, "text", { x: at, y: y + (small ? 3.4 : 4.3), "font-size": small ? 9.5 : 12.48, "font-weight": 700, fill: "var(--on)", "text-anchor": "middle", "data-size": small ? 9.5 : 12 }, number);
           });
         }
       }
       hooks.numbered?.(svg);
       for (const g of svg.querySelectorAll(".num")) {
-        const i = Number(g.textContent) - 1, own = g.closest(".own");
+        const i = run.steps.findIndex((step) => step.number === g.textContent), own = g.closest(".own");
         if (!run.steps[i] || (id0 !== run.id && !own)) continue;
-        g.setAttribute("role", "button"); g.setAttribute("aria-label", say("step_n", { n: i + 1, x: run.steps[i].say }));
-        g.onclick = (event) => { event.stopPropagation(); if (i > lastStep()) return; halt(); jump(i); glimpse(i); };
+        g.setAttribute("role", "button"); g.setAttribute("aria-label", say("step_n", { n: run.steps[i].number, x: run.steps[i].say }));
+        g.onclick = (event) => { event.stopPropagation(); const m = turnOfStep[i]; if (m > lastStep()) return; halt(); jump(m); glimpse(m); };
       }
     }
 
-    function show(i) {
-      const step = run.steps[i];
-      index = i; flowing = ""; tell(null);
-      $("dot")?.remove();
+    function show(m) {
+      const list = turns[m];
+      index = m; flowing = ""; tell([]);
+      if (!list || !playing) clear();
       trace(true);
       for (const table of [lines, words, shapes]) for (const g of table.values()) g.classList.remove("now", "been", "back", "in");
-      $("stop").disabled = !step;
-      $("nth").textContent = step ? `${i + 1} / ${run.steps.length}` : "";
-      for (const g of shown().querySelectorAll(".time")) g.classList.toggle("now", Number(g.dataset.time) === i);
-      if (!step) {
+      $("stop").disabled = !list;
+      $("nth").textContent = list ? `${[...new Set(list.map((i) => run.steps[i].number.replace(alone ? "" : /\D/, "")))].join(", ")} / ${Number.parseInt(run.steps.at(-1).number, 10)}` : "";
+      for (const g of shown().querySelectorAll(".time")) g.classList.toggle("now", turnOfStep[g.dataset.time] === m);
+      if (!list) {
         light(null);
         $("say").textContent = run.name;
         $("real").textContent = say("hint");
         return;
       }
-      const seen = new Set(), used = new Set();
-      run.steps.slice(0, i + 1).forEach((old, n) => {
-        if (walked.skipped.has(n)) return;
-        old.needs.forEach((id) => seen.add(id));
-        if (old.link) { used.add(old.link); const g = lines.get(old.link); g?.classList.add(n === i ? "now" : "been"); }
-        if (n === i) old.needs.forEach((id) => shapes.get(id)?.classList.add("now"));
-      });
-      step.needs.forEach((id) => seen.add(id));
-      if (step.link) used.add(step.link);
-      if (view === "map") hooks.step({ parts: [...new Set([...step.needs, ...trip[i].flatMap((leg) => [leg.from, leg.to])])], link: step.link });
+      const seen = new Set(), used = new Set(), here = (id) => shapes.get(id)?.classList.add("now");
+      turns.slice(0, m + 1).forEach((steps, n) => steps.forEach((i) => {
+        if (left(i)) return;
+        const { needs, link } = run.steps[i];
+        needs.forEach((id) => seen.add(id));
+        if (link) { used.add(link); lines.get(link)?.classList.add(n === m ? "now" : "been"); }
+        if (n === m) needs.forEach(here);
+      }));
+      const steps = list.map((i) => run.steps[i]);
+      for (const step of steps) { step.needs.forEach((id) => seen.add(id)); if (step.link) used.add(step.link); }
+      if (view === "map") hooks.step({ parts: [...new Set([...steps.flatMap((step) => step.needs), ...legsOf(m).flatMap((leg) => [leg.from, leg.to])])], links: steps.map((step) => step.link).filter(Boolean) });
       light(seen, used);
-      ways(i, calm.matches || !trip[i].length ? null : 0);
+      ways(m, calm.matches || !legsOf(m).length ? null : new Map());
       follows();
-      $("say").textContent = told(step, i);
-      $("real").textContent = pace(step, i);
+      tellSteps(list);
+      $("real").textContent = pace(m);
     }
 
-    function told(step, i) {
+    /** One sentence, or one for each way with its number. */
+    function tellSteps(list) {
+      const said = list.filter((i) => list.length === 1 || !walked.late.has(i));
+      if (said.length < 2) $("say").textContent = told(said[0] ?? list[0]);
+      else $("say").replaceChildren(...said.map((i) => make("span", { className: "way" }, make("b", { textContent: run.steps[i].number }), ` ${told(i)} `)));
+      $("say").classList.toggle("several", said.length > 1);
+      $("say").dataset.many = said.length;
+    }
+
+    function told(i) {
+      const step = run.steps[i];
+      if (walked.late.has(i)) return say("too_late");
       if (walked.skipped.has(i)) return say("left_out", { x: walked.skipped.get(i) || step.say });
       if (i !== walked.end) return step.say;
       if (walked.result === "stops") return say("stops_here", { x: why(walked) });
       return say("ask_owner", { x: parts.get(walked.missing).name });
     }
 
-    function pace(step, i) {
-      if (i === walked.end) return "";
-      const past = run.steps.slice(0, i + 1).filter((_, n) => !walked.skipped.has(n));
-      const sum = past.reduce((all, one) => all + (one.ms || 0), 0);
-      const open = past.some((one) => one.ms === null);
-      const real = sum ? say(open ? "so_far_least" : "so_far", { x: sayTime(sum) }) : say("real_unknown");
-      if (!step.ms || walked.skipped.has(i)) return real;
-      const ratio = (seconds[i] * 1000) / step.ms;
+    /** Real time: ways that go together count once, as in `runs.py`. A step that is left out takes none. */
+    function pace(m) {
+      const list = turns[m];
+      if (list.includes(walked.end)) return "";
+      const taken = { ...run, steps: run.steps.map((step, i) => (walked.skipped.has(i) ? { ...step, ms: walked.lost[step.split]?.has(step.way) ? Infinity : 0 } : step)) };
+      const ends = clock(taken), split = run.splits[run.steps[list[0]].split];
+      let mine = list.filter((i) => !left(i));
+      const first = split?.wait === "first" && mine.find((i) => run.steps[i].way === Runs.ahead(run, run.steps[i].split, walked.lost[run.steps[i].split]));
+      if (first !== undefined && first !== false) mine = [first];
+      // A moment in which nothing happens has the time of the moment before it.
+      const before = turns.slice(0, m).findLast((one) => one.some((i) => !left(i))) || list;
+      const done = (mine.length ? mine : before.filter((i) => !left(i))).map((i) => ends[i]);
+      const sum = Math.max(0, ...done.map((end) => end.ms)), real = sum ? say(done.every((end) => end.sure) ? "so_far" : "so_far_least", { x: sayTime(sum) }) : say("real_unknown");
+      const ms = Math.max(0, ...mine.map((i) => run.steps[i].ms || 0));
+      if (!ms) return real;
+      const ratio = (seconds[m] * 1000) / ms;
       const speed = ratio >= 1.05 ? say("slower", { n: round(ratio) }) : ratio <= 0.95 ? say("faster", { n: round(1 / ratio) }) : say("same_speed");
       return `${real} ${speed}`;
     }
 
     const round = (n) => (n < 10 ? Number(n.toFixed(1)) : Math.round(n));
 
-    /** What the moving thing does in one step: it comes from where it was, goes in, waits for
-     *  the answer, and brings it back. Its size on the screen never changes. Everything is worked out from the step alone, so it
-     *  looks the same after a jump, a pause or a change of the view. */
-    function motion(i) {
-      const key = `${run.id} ${view} ${i}`;
-      if (moves.key === key) return moves;
-      const here = shown(), column = (id) => { const b = here.querySelector(`[data-part="${id}"] .box`);
+    /* ---------- the moving points ---------- */
+
+    /** The ways that carry something in one moment, without the empty ones. */
+    const legsOf = (m) => trip[m].flatMap((track) => track.legs.filter((leg) => leg.kind === "go"));
+
+    /** What the points need to know about the drawing. It depends on the view. */
+    function sight(view) {
+      const here = shown(), edges = new Map(), long = (step) => {
+        const list = turns[turnOfStep[step]] || [], known = list.map((i) => run.steps[i].ms);
+        // Ways that go at the same time end one after the other, as in real life.
+        return list.length < 2 || known.includes(null) ? 1 : 0.6 + (0.4 * run.steps[step].ms) / Math.max(1, ...known);
+      };
+      if (view === "map") {
+        const edge = (id) => {
+          if (!edges.has(id)) {
+            const path = page.createElementNS(svg.namespaceURI, "path"), points = [];
+            path.setAttribute("d", hooks.edge(shapes.get(id)));
+            const all = path.getTotalLength(), count = Math.max(8, Math.round(all / 4));
+            for (let n = 0; n < count; n += 1) { const { x, y } = path.getPointAtLength((all * n) / count); points.push({ x, y }); }
+            edges.set(id, Motion.line(points));
+          }
+          return edges.get(id);
+        };
+        return {
+          share: long,
+          road(leg) {
+            const path = leg.link && lines.get(leg.link)?.querySelector(".line");
+            if (!path) return null;
+            // The line stops before the head of the arrow, and the point goes on to the edge of the box.
+            const all = path.getTotalLength(), own = (length) => { const { x, y } = path.getPointAtLength(leg.back ? all - length : length); return { x, y }; };
+            const a = Motion.near(edge(leg.from), own(0)), b = Motion.near(edge(leg.to), own(all)), first = Motion.line([a, own(0)]), last = Motion.line([own(all), b]);
+            return { long: first.long + all + last.long, at: (length) => (length < first.long ? first.at(length) : length <= first.long + all ? own(length - first.long) : last.at(length - first.long - all)) };
+          },
+          glide: (leg, now) => Motion.line([now, Motion.near(edge(leg.to), now)]),
+          join: (id, from, to) => Motion.around(edge(id), from, to),
+          home: (id) => edge(id).at(0),
+        };
+      }
+      const column = (id) => { const b = here.querySelector(`[data-part="${id}"] .box`);
         // The heads of the steps are a little bigger than on the map.
         return b && (Number(b.getAttribute("x")) + b.getAttribute("width") / 2) * Number(b.closest("[data-scale]")?.dataset.scale || 1);
       };
-      const angle = (a, b) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-      /** One leg as a path that can be asked for any point between 0 and 1. */
-      const road = (leg, row) => {
-        if (view === "map") {
-          const path = lines.get(leg.link)?.querySelector(".line");
-          if (!path) return null;
-          const long = path.getTotalLength(), at = (t) => path.getPointAtLength(long * (leg.back ? 1 - t : t));
-          return { long, at, turn: (t) => angle(at(Math.max(0, t - 0.02)), at(Math.min(1, t + 0.02))) };
-        }
-        const line = view === "steps" && here.querySelector(`[data-step="${row}"] .line`)?.getBBox();
-        const from = line && column(leg.from), to = line && column(leg.to);
-        if (!line || from === undefined || to === undefined) return null;
-        const y = line.y + line.height / 2, side = Math.sign(to - from), a = from + 12 * side, b = to - 12 * side;
-        return { long: Math.abs(b - a), at: (t) => ({ x: a + (b - a) * t, y }), turn: () => (side > 0 ? 0 : 180) };
+      const level = (step) => { const row = view === "steps" && here.querySelector(`[data-step="${step}"]`), way = (row?.querySelector?.(".line") || row?.querySelector?.(".press"))?.getBBox(); return way ? way.y + way.height / 2 : null; };
+      const spot = (id, step) => { const x = column(id), y = level(step); return y === null || !x ? null : { x, y }; };
+      return {
+        share: long,
+        road(leg) {
+          const from = spot(leg.from, leg.step), to = spot(leg.to, leg.step);
+          if (!from || !to || leg.kind === "walk") return null;
+          const side = Math.sign(to.x - from.x);
+          return Motion.line([{ ...from, x: from.x + 12 * side }, { ...to, x: to.x - 12 * side }]);
+        },
+        glide: (leg, now) => { const x = column(leg.to); return Motion.line([now, { x: x ?? now.x, y: now.y }]); },
+        // From row to row a point goes down on the line of its part.
+        join: (id, from, to) => { const x = column(id) ?? from.x; return Motion.line([from, { x, y: from.y }, { x, y: to.y }, to]); },
+        home: (id, leg) => spot(id, leg.step),
+        level: (leg) => spot(leg.from, leg.step),
       };
-      const parts = [];
-      let end = null;
-      for (let n = i - 1; n >= 0 && !end; n -= 1) {
-        const leg = trip[n].at(-1), way = leg && road(leg, n);
-        if (way) end = leg.gone ? "gone" : { ...spot(way.at(1)), turn: way.turn(1) };
-      }
-      if (end === "gone") end = null;
-      for (const [n, leg] of trip[i].entries()) {
-        const way = road(leg, i);
-        if (!way) continue;
-        const first = { ...spot(way.at(0)), turn: way.turn(0) };
-        if (end) {
-          const far = Math.hypot(first.x - end.x, first.y - end.y), a = end;
-          if (far > 3) parts.push({ kind: "hop", long: Math.min(0.8, Math.max(0.3, far / 220)), a, b: first, n: Math.max(0, n - 1) });
-          else if (leg.back) parts.push({ kind: "wait", long: 0.4, a, b: first, n: Math.max(0, n - 1) });
+    }
+
+    /** Everything is worked out from the moment alone, so it looks the same after a jump, a pause or
+     *  a change of the view. */
+    function motion(m, from = view) {
+      const key = `${run.id} ${from} ${alone}`;
+      if (moves.key !== key) moves = { key, plan: from === "lanes" ? null : Motion.plan(trip, sight(from)) };
+      return moves.plan?.[m] || { tracks: [], need: 0 };
+    }
+
+    /** Where the points are `t` seconds after the moment began, or null when nothing moves. */
+    function where(m, t, total) {
+      const dots = motion(m).tracks.map((track) => Motion.spot(track, t, total)).filter(Boolean);
+      if (!dots.length) return null;
+      // Who is ready before the others waits for them, with a quiet ring.
+      const busy = dots.some((dot) => dot.kind !== "rest");
+      for (const dot of dots) dot.waits = Boolean(dot.ready) && dot.kind === "rest" && (dot.more || busy);
+      const state = new Map(dots.map((dot) => [dot.id, dot.go]));
+      return { dots, state, mark: [...state].join(" ") };
+    }
+
+    const clear = () => $("dots")?.remove();
+
+    /** Put the points there. */
+    function move(m, t, total) {
+      const now = calm.matches ? null : where(m, t, total);
+      if (!now) return clear();
+      let layer = $("dots");
+      if (!layer) { layer = page.createElementNS(svg.namespaceURI, "g"); layer.id = "dots"; shown().append(layer); }
+      const ids = new Set(now.dots.map((dot) => `${dot.id}`));
+      for (const node of [...layer.children]) if (!ids.has(node.dataset.id)) node.remove();
+      for (const { id, at, turn, clear: seen, ring, waits, empty, kind } of now.dots) {
+        let dot = [...layer.children].find((node) => node.dataset.id === `${id}`);
+        if (!dot) {
+          dot = add(layer, "g", { class: "dot", "data-id": id });
+          const same = add(dot, "g", { class: "same" });
+          add(same, "circle", { r: 10, opacity: 0 });
+          const rider = add(same, "g", {}), d = hooks.rider().path;
+          for (const part of ["halo", "body"]) add(rider, "path", { class: part, d, transform: "translate(-12 -12)" });
         }
-        parts.push({ kind: "go", long: Math.min(1.7, Math.max(0.7, way.long / 200)) * (leg.back ? 0.9 : 1), way, leg, n, appear: !end });
-        end = { ...spot(way.at(1)), turn: way.turn(1) };
-        if (leg.gone) { parts.push({ kind: "gone", long: 0.35, a: end, b: end, n }); end = null; }
+        const [circle, rider] = dot.firstChild.children;
+        circle.setAttribute("opacity", ring !== null ? (1 - ring).toFixed(2) : waits ? 0.7 : 0); circle.setAttribute("r", (ring !== null ? 10 + 12 * ring : 13).toFixed(1));
+        rider.setAttribute("opacity", (seen * (empty ? 0.5 : 1)).toFixed(2)); rider.setAttribute("transform", `rotate(${hooks.rider().turn ? turn.toFixed(1) : 0})`);
+        dot.dataset.way = kind;
+        dot.setAttribute("transform", `translate(${at.x.toFixed(2)} ${at.y.toFixed(2)})`);
       }
-      moves = { key, parts, need: parts.reduce((sum, one) => sum + one.long, 0), end };
-      return moves;
-    }
-    const spot = ({ x, y }) => ({ x, y });
-    const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-
-    /** Where the moving thing is `t` seconds after the step began, or null when nothing moves. */
-    function where(i, t, total) {
-      if (i === walked.end || walked.skipped.has(i)) return null;
-      const { parts, need } = motion(i);
-      if (!parts.length) return null;
-      // Not enough time: everything goes faster. Time to spare: it waits where the work is done.
-      const room = total * 0.94, fast = Math.max(1, need / room), spare = Math.max(0, room - need);
-      const resting = parts.find((one) => one.kind === "wait");
-      let left = t * fast, now = parts[parts.length - 1], way = 1, worked = 0;
-      for (const one of parts) {
-        const long = one.long + (one === resting ? spare : 0);
-        if (left < long) {
-          now = one;
-          if (one === resting) { worked = Math.min(left, spare); way = Math.max(0, left - spare) / one.long; } else way = left / long;
-          break;
-        }
-        left -= long;
-      }
-      const s = ease(Math.min(1, way)), blend = (a, b) => a + (b - a) * s;
-      let at, turn, clear = 1, ring = null;
-      if (now.kind === "go") {
-        at = now.way.at(s); turn = now.way.turn(s);
-        if (now.appear) clear = Math.min(1, way * 6);
-      } else {
-        const { a, b } = now, round = ((b.turn - a.turn + 540) % 360) - 180;
-        at = { x: blend(a.x, b.x), y: blend(a.y, b.y) }; turn = a.turn + round * s;
-        // While the other side works, a ring goes out from it.
-        if (now.kind === "wait") ring = ((worked + way * now.long) / 0.8) % 1;
-        if (now.kind === "gone") clear = 1 - s;
-      }
-      return { at, turn, clear, ring, n: now.n, kind: now.kind, leg: now.leg };
+      flow(m, now.state);
     }
 
-    /** Put the moving thing there. */
-    function move(i, t, total) {
-      const now = calm.matches ? null : where(i, t, total);
-      if (!now) return;
-      const { at, turn, clear, ring } = now;
-      let dot = $("dot");
-      if (!dot) {
-        dot = page.createElementNS(svg.namespaceURI, "g");
-        dot.id = "dot";
-        const same = add(dot, "g", { class: "same" });
-        add(same, "circle", { r: 10, opacity: 0 });
-        add(add(same, "g", {}), "path", { d: hooks.rider().path, transform: "translate(-12 -12)" });
-        shown().append(dot);
-      }
-      const [circle, rider] = dot.firstChild.children;
-      circle.setAttribute("opacity", ring === null ? 0 : (1 - ring).toFixed(2)); circle.setAttribute("r", (10 + 12 * (ring || 0)).toFixed(1));
-      rider.setAttribute("opacity", clear.toFixed(2)); rider.setAttribute("transform", `rotate(${hooks.rider().turn ? turn : 0})`);
-      dot.dataset.way = now.kind === "go" ? (now.leg.back ? "back" : "in") : now.kind;
-      dot.setAttribute("transform", `translate(${at.x} ${at.y})`);
-      if (now.leg) flow(i, now.leg);
-    }
-
-    /** The arrow shows the same as the moving thing: the way that is used now, and its words. */
-    function flow(i, leg) {
-      const mark = `${run.id} ${i} ${trip[i].indexOf(leg)}`;
+    /** The arrows show the same as the points: the ways that are used now, and their words. */
+    function flow(m, state) {
+      const mark = `${run.id} ${m} ${[...state].join(" ")}`;
       if (flowing === mark) return;
       flowing = mark;
-      for (const one of trip[i]) {
-        const g = lines.get(one.link), on = one.link === leg.link;
+      const now = current(m, state), keys = new Set(now.map((leg) => leg.link));
+      for (const leg of legsOf(m)) {
+        const g = lines.get(leg.link), on = keys.has(leg.link);
         g?.classList.toggle("now", on); g?.classList.toggle("been", !on);
-        g?.classList.add("lit"); words.get(one.link)?.classList.add("lit");
+        g?.classList.add("lit"); words.get(leg.link)?.classList.add("lit");
       }
-      ways(i, trip[i].indexOf(leg));
+      ways(m, state);
       follows();
-      tell(leg.back ? leg.link : null);
+      tell(now.filter((leg) => leg.back).map((leg) => leg.link));
     }
+
+    /** The way that each point uses now. `state` says for each point the number of that way. */
+    const mine = (track) => track.legs.filter((leg) => leg.kind === "go");
+    const current = (m, state) => trip[m].map((track) => mine(track)[state.get(track.id) || 0]).filter(Boolean);
 
     /** Which heads an arrow shows during a run. The arrow in use shows only the way that is used
      *  now. An arrow that still waits for its answer keeps the big head. When the answer is there,
-     *  both heads are back. `leg` is the leg that moves now, or null when the step is over. */
-    function ways(i, leg) {
-      const used = new Map();
-      trip.slice(0, i + 1).forEach((legs, n) => legs.forEach((one, k) => {
-        if (n < i || leg === null || k <= leg) used.set(one.link, one.back ? "both" : "in");
-      }));
-      const now = leg === null ? null : trip[i][leg];
+     *  both heads are back. `state` is null when the moment is over. */
+    function ways(m, state) {
+      const used = new Map(), now = new Map(state ? current(m, state).map((leg) => [leg.link, leg]) : []);
+      trip.slice(0, m + 1).forEach((list, n) => list.forEach((track) => mine(track).forEach((leg, k) => {
+        if (n < m || !state || k <= (state.get(track.id) || 0)) used.set(leg.link, leg.back ? "both" : "in");
+      })));
       for (const [key, g] of lines) {
-        const way = key === now?.link ? (now.back ? "back" : "in") : used.get(key);
+        const way = now.has(key) ? (now.get(key).back ? "back" : "in") : used.get(key);
         g.classList.toggle("in", way === "in"); g.classList.toggle("back", way === "back");
       }
     }
 
     /** While the answer comes back, the words on the arrow are the words of the answer. */
-    function tell(key) {
-      if (told1) { told1.text.textContent = told1.own; told1.text.removeAttribute("textLength"); told1.text.removeAttribute("lengthAdjust"); told1 = null; }
-      const answer = key && links.get(key).answer, g = answer && words.get(key), text = g?.querySelector(":scope > text");
-      if (!text) return;
-      const own = text.textContent, room = Number(g.querySelector("rect").getAttribute("width")) - 12 - 21 * g.querySelectorAll(".num").length;
-      text.textContent = answer;
-      const long = widthOf(text);
-      told1 = { text, own };
-      if (long > room) { if (room / long < 0.72) return tell(null); text.setAttribute("textLength", room); text.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    function tell(keys) {
+      for (const { text, own, wider } of saying.splice(0)) { text.textContent = own; text.removeAttribute("textLength"); text.removeAttribute("lengthAdjust"); wider?.(0); }
+      for (const key of keys) {
+        const answer = links.get(key).answer, g = answer && words.get(key), text = g?.querySelector(":scope > text");
+        if (!text) continue;
+        const own = text.textContent, back = g.querySelector(":scope > rect"), x = Number(back.getAttribute("x")), wide = Number(back.getAttribute("width")), nums = [...g.querySelectorAll(".num")];
+        const room = wide - 20 - 22 * nums.length;
+        text.textContent = answer;
+        // The answer can be longer than the words that go in. Then the label grows to both sides, and its numbers move along.
+        const long = widthOf(text), most = room + 110, more = Math.max(0, Math.min(long, most) - room);
+        if (most / long < 0.72) { text.textContent = own; continue; }
+        const wider = (by) => { back.setAttribute("x", x - by / 2); back.setAttribute("width", wide + by); for (const num of nums) { if (by) num.setAttribute("transform", `translate(${-by / 2} 0)`); else num.removeAttribute("transform"); } };
+        if (more) wider(more);
+        saying.push({ text, own, wider: more ? wider : null });
+        if (long > most) { text.setAttribute("textLength", most); text.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+      }
     }
 
     /** How wide the words are, also while the zoom hides them. */
@@ -665,7 +585,7 @@
       into.append(node);
       return node;
     };
-    const timeWords = (i) => (timing === "motion" ? sayTime(Math.round(seconds[i] * 10) * 100) : run.steps[i].ms === null ? "?" : sayTime(run.steps[i].ms));
+    const timeWords = (i) => (timing === "motion" ? sayTime(Math.round(seconds[turnOfStep[i]] * 10) * 100) : run.steps[i].ms === null ? "?" : sayTime(run.steps[i].ms));
 
     /** With Timing open, every line of the run shows its time in place of its words. */
     function times(kind = timing) {
@@ -697,7 +617,7 @@
           if (line) at = [{ x: line.x + line.width / 2, y: line.y + line.height / 2, off: 0 }];
         }
         if (!at) return;
-        const g = add(layer, "g", { class: "time", "data-time": i, role: "button", tabindex: 0, "aria-label": `${say("edit_time", { n: i + 1 })}: ${timeWords(i)}` });
+        const g = add(layer, "g", { class: "time", "data-time": i, role: "button", tabindex: 0, "aria-label": `${say("edit_time", { n: step.number })}: ${timeWords(i)}` });
         const own = add(add(g, "g", { class: "size" }), "g", {}), count = view === "map" ? 19 + 6 : 6;
         const back = add(own, "rect", { class: "back", y: -13, height: 26, rx: 13, fill: "var(--board)", stroke: "var(--signal)", "stroke-width": 1.5 });
         const said = add(own, "text", { y: 4.7, "font-size": 13.5, "font-weight": timing === "motion" && !step.seconds ? 500 : 700, fill: "var(--ink)" }, timeWords(i));
@@ -706,13 +626,13 @@
         back.setAttribute("x", left); back.setAttribute("width", wide);
         if (view === "map") {
           add(own, "circle", { cx: left + 13, r: 9.5, fill: "var(--signal)" });
-          add(own, "text", { x: left + 13, y: 4.2, "font-size": 12, "font-weight": 700, fill: "var(--on)", "text-anchor": "middle" }, i + 1);
+          add(own, "text", { x: left + 13, y: 4.2, "font-size": step.number.length > 2 ? 9.5 : 12, "font-weight": 700, fill: "var(--on)", "text-anchor": "middle" }, step.number);
         }
         said.setAttribute("x", left + 3.5 + count);
         pencil.setAttribute("transform", `translate(${left + 10.5 + count + long} -6)`);
         if (at[0].left) at[0].x += wide / 2;
         waiting.push({ g, wide, at, link: view === "map" ? step.link : i });
-        g.classList.toggle("now", i === index);
+        g.classList.toggle("now", turnOfStep[i] === index);
         const press = (event) => { event.stopPropagation(); event.preventDefault(); pen(i, g.querySelector(".back")); };
         on(g, "click", press);
         on(g, "keydown", (event) => { if (event.key === "Enter" || event.key === " ") press(event); });
@@ -750,13 +670,12 @@
 
     /** The steps and the lanes also say how long it took so far. After a change they say it again. */
     function rowTimes() {
-      const known = run.steps.map((step) => step.ms).filter((ms) => ms !== null), most = Math.max(...known), all = known.reduce((sum, ms) => sum + ms, 0);
+      const ends = clock(run), late = (i) => { const { split, way } = run.steps[i]; return run.splits[split]?.wait === "first" && way !== Runs.ahead(run, split); };
+      const known = run.steps.map((step) => step.ms).filter((ms) => ms !== null), most = Math.max(...run.steps.map((step, i) => (late(i) ? 0 : step.ms || 0)));
       for (const sheet of sheets.filter((one) => one.dataset.run === run.id)) {
-        let sum = 0, sure = true;
         run.steps.forEach((step, i) => {
-          if (step.ms === null) sure = false; else sum += step.ms;
-          const slowest = known.length > 1 && step.ms === most && most > SLOW * all;
-          const text = (slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms)) + (sum && i ? `, ${say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })}` : "");
+          const { ms: sum, sure } = ends[i], slowest = known.length > 1 && !late(i) && step.ms === most && most > SLOW * ends.total;
+          const text = (slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms)) + (sum && !(step.number === "1" || step.split === 0 && !step.at && run.steps[0].split === 0) ? `, ${say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })}` : "");
           const nodes = [...sheet.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
           if (!nodes.length) return;
           const lanes = sheet.dataset.view === "lanes", parts = [""];
@@ -789,11 +708,12 @@
     let writes = null;
     function pen(i, near) {
       halt(); chosen = null; panel();
-      if (i !== index) { clock = startOf(i); show(i); }
+      const m = turnOfStep[i];
+      if (m !== index) { passed = startOf(m); show(m); }
       const box = $("pen"), step = run.steps[i], motionTime = timing === "motion";
       writes = i;
       box.hidden = false; box.classList.remove("wrong");
-      box.querySelector("label").textContent = say("step_n", { n: i + 1, x: step.say });
+      box.querySelector("label").textContent = say("step_n", { n: step.number, x: step.say });
       $("pen-why").textContent = say(motionTime ? "time_ex2" : "time_ex");
       const field = $("new-time");
       field.value = motionTime ? (step.seconds ? sayTime(step.seconds * 1000) : "") : step.ms === null ? "" : sayTime(step.ms);
@@ -822,12 +742,12 @@
     function again() {
       const here = index;
       retime(); rowTimes(); times(); moves = {};
-      clock = here < 0 ? 0 : startOf(here);
+      passed = here < 0 ? 0 : startOf(here);
       show(here);
     }
 
     /** The step is over and nothing moves on: the arrows show both ways again. */
-    function rest(i) { tell(null); ways(i, null); follows(); }
+    function rest(i) { tell([]); ways(i, null); follows(); }
 
     /** A step that people open by hand moves once, so that they see both ways too. */
     function glimpse(i) {
@@ -835,10 +755,10 @@
       hooks.peek();
       const mine = turnOf += 1, total = Math.min(seconds[i], motion(i).need / 0.94 + 0.2);
       let from = 0;
-      const go = (now) => {
+      const go = (frame) => {
         if (mine !== turnOf || playing || index !== i) return;
-        from ||= now;
-        const t = (now - from) / 1000;
+        from ||= frame;
+        const t = (frame - from) / 1000;
         move(i, Math.min(t, total), total);
         if (t < total) root.requestAnimationFrame(go); else rest(i);
       };
@@ -848,14 +768,14 @@
     function jump(i) {
       if (i < 0 || i > lastStep()) return;
       chosen = null;
-      clock = startOf(i);
+      passed = startOf(i);
       show(i);
       panel();
     }
 
     function play() {
       if (!run) return;
-      if (index < 0 || clock >= startOf(lastStep() + 1) - 0.01) { clock = 0; chosen = null; panel(); show(0); }
+      if (index < 0 || passed >= startOf(lastStep() + 1) - 0.01) { passed = 0; chosen = null; panel(); show(0); }
       playing = true;
       last = 0;
       hooks.began();
@@ -866,22 +786,22 @@
     function halt() {
       playing = false;
       turnOf += 1;
-      tell(null);
+      tell([]);
       if ($("play")) $("play").textContent = say("run");
     }
 
-    function tick(now) {
+    function tick(frame) {
       if (!playing) return;
-      if (last) clock += Math.min(0.25, (now - last) / 1000);
-      last = now;
-      if (clock >= startOf(lastStep() + 1)) {
+      if (last) passed += Math.min(0.25, (frame - last) / 1000);
+      last = frame;
+      if (passed >= startOf(lastStep() + 1)) {
         if (!$("again").checked) { halt(); rest(lastStep()); return hooks.over(); }
-        clock = 0;
+        passed = 0;
       }
       let i = 0;
-      while (i < lastStep() && clock >= startOf(i + 1)) i += 1;
+      while (i < lastStep() && passed >= startOf(i + 1)) i += 1;
       if (i !== index) show(i);
-      move(i, clock - startOf(i), seconds[i]);
+      move(i, passed - startOf(i), seconds[i]);
       root.requestAnimationFrame(tick);
     }
 
@@ -890,14 +810,14 @@
     function step(way) {
       if (!run) return;
       halt();
-      if (index + way < 0) { clock = 0; show(-1); } else { jump(index + way); glimpse(index); }
+      if (index + way < 0) { passed = 0; show(-1); } else { jump(index + way); glimpse(index); }
     }
 
     /** Back to the start: nothing runs, no step is open, and people see everything again. */
     function stop() {
       if (!run) return;
       halt();
-      clock = 0; chosen = null;
+      passed = 0; chosen = null;
       show(-1); panel();
       hooks.stopped();
       $("play").focus({ preventScroll: true });
@@ -937,7 +857,7 @@
     on(svg, "click", () => choose(null));
     for (const g of heads) on(g, "click", () => choose(chosen === g.dataset.part ? null : g.dataset.part));
     for (const row of sheets.slice(1).flatMap((sheet) => [...sheet.querySelectorAll("[data-step]")])) {
-      on(row, "click", () => { halt(); jump(Number(row.dataset.step)); glimpse(index); });
+      on(row, "click", () => { halt(); jump(turnOfStep[row.dataset.step]); glimpse(index); });
     }
     on(page, "keydown", (event) => {
       if (event.key === "Escape") choose(null);
@@ -975,14 +895,20 @@
       if (run?.start === "auto" && !calm.matches) play();
     }
     if (run && hooks.changed()) { rowTimes(); }
-    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, end() { closePen(); playing = false; life.abort(); $("dot")?.remove(); },
+    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, end() { closePen(); playing = false; life.abort(); clear(); },
       back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
       /** For the film: `pose` puts the drawing in the state of one leg of a step. */
       get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,
-      pose(i, n = 0) { if (i !== index) show(i); if (n === null) rest(i); else if (trip[i]?.[n]) flow(i, trip[i][n]); }, replay: () => { $("dot")?.remove(); } };
+pose(m, state = new Map()) { if (m !== index) show(m); if (state === null) rest(m); else if (trip[m]) flow(m, state); },
+      /** Ways that go together can also be shown one after the other. */
+      single(yes) {
+        const step = (turns[index] || [])[0], on = playing;
+        alone = yes; halt(); arrange(); retime(); times();
+        if (step === undefined) return show(-1);
+        jump(Math.min(turnOfStep[step], lastStep()));
+        if (on) play(); else glimpse(index);
+      } };
   }
 
-  const api = { timeOf, sayTime, open, walk, share, chain, journey };
-  if (typeof module === "object" && module.exports) module.exports = api;
-  else root.Drawing = { start };
-})(typeof window === "object" ? window : globalThis);
+  root.Drawing = { start };
+})(window);

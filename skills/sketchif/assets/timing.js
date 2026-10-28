@@ -8,8 +8,9 @@ const Timing = (() => {
   function withTimes(source, changes) {
     const next = structuredClone(source);
     for (const [id, steps] of Object.entries(changes)) {
+      const flat = Runs.flat(next.runs[id].steps);
       for (const [i, one] of Object.entries(steps)) {
-        const at = i === "whole" ? next.runs[id] : next.runs[id].steps[i];
+        const at = i === "whole" ? next.runs[id] : flat[i].raw;
         for (const [key, value] of Object.entries(one)) { if (value === undefined) delete at[key]; else at[key] = value; }
       }
     }

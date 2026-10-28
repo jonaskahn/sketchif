@@ -17,7 +17,7 @@ const Saver = (() => {
       copy.setAttribute("viewBox", copy.dataset.full);
       copy.setAttribute("width", wide); copy.setAttribute("height", high);
       copy.querySelector(".title")?.removeAttribute("display");
-      copy.querySelectorAll(".far-words, .near-words, .plates, .badge, #dot, .stuck").forEach((node) => node.remove());
+      copy.querySelectorAll(".far-words, .near-words, .plates, .badge, #dots, .stuck").forEach((node) => node.remove());
       // Only the run needs a dark edge, and only a running arrow shows what is under its heads.
       copy.querySelectorAll(".link:not(.main) .case, .stub").forEach((node) => node.remove());
       copy.querySelectorAll(".heads").forEach((node) => node.removeAttribute("transform"));
@@ -36,7 +36,7 @@ const Saver = (() => {
       copy.classList.remove("far", "mid", "near"); if (still.level) copy.classList.add(still.level);
       copy.style.setProperty("--k", still.k);
       copy.setAttribute("viewBox", `${seen.x} ${seen.y} ${seen.w} ${seen.h}`);
-      copy.querySelector("#dot")?.remove();
+      copy.querySelector("#dots")?.remove();
       const heads = copy.querySelector(".heads");
       heads?.removeAttribute("transform"); heads?.querySelector(".stuck")?.setAttribute("opacity", still.down ? 1 : 0);
       if (still.only === "heads") for (const node of [...copy.children]) { if (node !== heads && node.localName !== "defs") node.remove(); }
@@ -47,7 +47,7 @@ const Saver = (() => {
     if (all && svg.classList.contains("timed")) copy.querySelectorAll(".label, .row-words").forEach((node) => node.remove());
     if (still) copy.querySelectorAll(".legend, .credit").forEach((node) => node.remove());
     copy.removeAttribute("data-full"); page.removeAttribute("data-full");
-    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-fit", "data-tip", "data-group", "data-at", "data-own-fill", "data-own-y", "data-own-d", "data-own-dasharray", "data-way", "data-scale", "data-lane", "data-slow"].forEach((a) => node.removeAttribute(a)));
+    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-fit", "data-tip", "data-group", "data-at", "data-own-fill", "data-own-y", "data-own-d", "data-own-dasharray", "data-way", "data-scale", "data-lane", "data-slow", "data-id"].forEach((a) => node.removeAttribute(a)));
     const words = copy.outerHTML;
     for (const [name, files] of Object.entries(fonts)) {
       if (!words.includes(name)) continue;

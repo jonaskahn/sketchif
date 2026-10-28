@@ -64,6 +64,8 @@ const say = (() => {
     nobody: "nothing begins it",
     not_said: "Not known. Nobody said what step {n} does without {x}.",
     left_out: "Left out: {x}",
+    too_late: "Too late: another way is there first.",
+    s_pair: "same number: same time",
     stops_here: "It stops here{x}.",
     ask_owner: "Not known: what happens here without {x}? Ask its owner.",
     step_n: "Step {n}: {x}",

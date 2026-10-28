@@ -25,6 +25,11 @@ const Wear = (() => {
     const b = near(box), k = Number(box.closest("[data-scale]")?.dataset.scale || 1);
     return k === 1 ? b : { x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k };
   };
+  /** The way along the edge of a part, in whatever shape the look has for it. */
+  const outline = (g) => {
+    const box = g.querySelector(".box"), whole = [...g.querySelectorAll(".edge, .box")].map((node) => node.getAttribute("d")).find((d) => /^M[^M]*Z$/i.test(d || ""));
+    return whole || Shapes.outline(near(box), num(box, "rx"));
+  };
   /** Shapes that come as text, as nodes. */
   const nodes = (markup) => { const box = make("g", {}); box.innerHTML = markup; return [...box.childNodes]; };
   const set = (node, values) => { for (const [name, value] of Object.entries(values)) { if (value === null) node.removeAttribute(name); else node.setAttribute(name, value); } };
@@ -346,5 +351,5 @@ const Wear = (() => {
     return [...new Set(said)].join(" | ").replaceAll(/\.? \| /g, ". ");
   }
 
-  return { wear, whole, use, make, frame, wide, sign, stamps, logoOf, logoWidth, credits };
+  return { wear, whole, use, make, frame, outline, wide, sign, stamps, logoOf, logoWidth, credits };
 })();

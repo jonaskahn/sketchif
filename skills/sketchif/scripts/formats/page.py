@@ -31,6 +31,8 @@ SCRIPTS = (
     "tips",
     "save",
     "film",
+    "runs",
+    "motion",
     "viewer",
     "timing",
     "card",
@@ -180,6 +182,7 @@ RUN = """<section id="run" aria-label="Run" hidden>
 <button type="button" id="next" aria-label="Next step">Next</button>
 <span id="nth"></span>
 <div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
+<div id="turns" role="group" aria-label="Ways that go at the same time" hidden><button type="button" data-turns="together" data-hint="Show them at the same time">At once</button><button type="button" data-turns="alone" data-hint="Show one way after the other">One by one</button></div>
 <select id="runs"></select>
 <details id="timing"><summary>Timing</summary><div class="menu">
 <div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real">Real time</button><button type="button" data-kind="motion">Motion time</button></div>

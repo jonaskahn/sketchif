@@ -60,7 +60,7 @@
   app.dress = () => {
     for (const svg of sheets) Wear.wear(svg, app.look, app.source, { unknown: say("unknown") });
     if (app.drawing) signs();
-    stage.querySelector("#dot path")?.setAttribute("d", app.look.rider.path);
+    stage.querySelectorAll(".dot path").forEach((path) => path.setAttribute("d", app.look.rider.path));
     app.camera?.draw();
   };
   app.light = (time) => { app.state.time = time; app.wear(); };
@@ -75,7 +75,7 @@
       const home = frame(svg.querySelector("rect.page")), above = (node) => Number(node.getAttribute("y")) < row;
       if (kind === "steps") {
         const parts = [...svg.querySelectorAll(".part")], at = frame(parts[0].querySelector(".box"));
-        const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title, .part") && above(t));
+        const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title, .part, .split") && above(t));
         heads.append(Wear.make("rect", { class: "stuck", x: home.x, y: at.y - 14, width: home.w, height: at.h + 28, fill: "var(--page)", opacity: 0 }), ...words, svg.querySelector(".heads-at"));
         heads.dataset.top = at.y - 14; heads.dataset.high = at.h + 28;
       } else {
@@ -188,13 +188,14 @@
     pressed({ parts, link }) {
       camera.see(join([boxOf(parts), ...wayOf(link)]), { least: 0.85, most: 1.25, air: narrow.matches ? 24 : 90 });
     },
-    step({ parts, link }) {
-      app.goal = (tight) => ({ box: join([boxOf(parts), ...wayOf(link)]), how: { least: 0.85, most: 1.35, air: tight ? 18 : 70 } });
+    step({ parts, links }) {
+      app.goal = (tight) => ({ box: join([boxOf(parts), ...links.flatMap(wayOf)]), how: { least: 0.85, most: 1.35, air: tight ? 18 : 70 } });
       if (mayFollow()) go();
     },
-    row(row, name, legs = []) {
+    row(rows, name, legs = []) {
+      if (!rows.length) return;
       app.goal = () => {
-        const press = frame(row.querySelector(".press")), heads = app.view.querySelector(".heads");
+        const press = join(rows.map((row) => frame(row.querySelector(".press")))), heads = app.view.querySelector(".heads");
         // The answer can go further back than the arrow of this row, so the view holds the whole way.
         const ends = name === "steps" ? legs.flatMap((leg) => [leg.from, leg.to]).map((id) => app.view.querySelector(`[data-part="${id}"] .box`)).filter(Boolean).map(frame).map((b) => b.x + b.w / 2) : [];
         const box = ends.length ? { x: Math.min(...ends) - 60, w: Math.max(...ends) - Math.min(...ends) + 120, y: press.y, h: press.h } : press;
@@ -208,11 +209,17 @@
     over() { app.running = false; $("again-follow").hidden = true; if (app.following && $("follow").checked) camera.fit(); },
     hand() {
       app.running = false;
-      stage.querySelector("#dot")?.remove();
+      stage.querySelector("#dots")?.remove();
       stage.querySelectorAll(".now").forEach((node) => node.classList.remove("now"));
       $("again-follow").hidden = true;
     },
     rider: () => app.look.rider,
+    edge: (part) => Wear.outline(part),
+    /** Ways that go at the same time can also be shown one by one. */
+    splits(there, alone) {
+      $("turns").hidden = !there;
+      for (const button of $("turns").children) button.setAttribute("aria-pressed", String((button.dataset.turns === "alone") === alone));
+    },
     icons: (id) => app.icons?.(id),
     /** The numbers of another run wear the look too. */
     numbered: (svg) => Wear.stamps(svg, app.look),
@@ -244,11 +251,12 @@
 
   /* ---------- the signs: a part of the frame, so they are always big enough to read ---------- */
   function signs() {
-    const parts = Object.values(own.parts), links = Object.values(own.links || {}), all = Object.values(own.runs || {}), steps = all.flatMap((one) => one.steps);
+    const parts = Object.values(own.parts), links = Object.values(own.links || {}), all = Object.values(own.runs || {}), steps = all.flatMap((one) => Runs.flat(one.steps).map((step) => step.raw));
     const run = own.runs?.[app.drawing?.about().run] || all[0], marked = (end) => sheets[0].querySelector(`.fate.${end}`);
     const line = (d, more) => Wear.make("path", { d, fill: "none", stroke: "var(--ink)", "stroke-width": 1.75, ...more }), solid = (d) => Wear.make("path", { d, fill: "var(--ink)" });
     const list = [
       [run, () => [line("M1 11h28", { stroke: "var(--signal)", "stroke-width": 3.5 })], run?.name || say("run")],
+      [run?.steps.some((one) => one.together), () => [0, 1].flatMap((n) => [Wear.make("circle", { cx: 11 + 22 * n, cy: 11, r: 10, fill: "var(--signal)" }), Wear.make("text", { x: 11 + 22 * n, y: 15.3, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "var(--on)" }, n ? "2b" : "2a")]), say("s_pair"), 44],
       [links.some((one) => one.answer) || steps.some((one) => one.on.includes(" < ")), () => [line("M8 11h18", { "stroke-width": 2 }), solid("M39 11l-14-7.5v15zM1 11l8-4.6v9.2z")], say("s_two"), 40],
       [links.some((one) => one.waits === false), () => [line("M1 11h28", { "stroke-dasharray": "5 4" })], say("s_wait")],
       [parts.some((one) => one.outside), () => [line("M2 3h26v16h-26z", { "stroke-dasharray": "5 4" })], say("s_not")],
@@ -301,6 +309,7 @@
   // On paper people get the whole drawing, not the place where they were.
   addEventListener("beforeprint", () => camera.fit(true));
   document.querySelectorAll("#views button").forEach((button) => button.addEventListener("click", () => app.drawing.see(button.dataset.view)));
+  document.querySelectorAll("#turns button").forEach((button) => button.addEventListener("click", () => app.drawing.single(button.dataset.turns === "alone")));
   const runs = Controls.select($("runs"), say("what_run"));
   Controls.search($("find"), {
     label: say("parts"), none: () => say("no_part"), all: () => Object.entries(own.parts).map(([value, one]) => ({ value, name: one.name || (typeof one === "string" ? one : value), more: one.kind })),

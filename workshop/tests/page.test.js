@@ -9,8 +9,18 @@ const path = require("node:path");
 
 const ASSETS = path.join(__dirname, "../../skills/sketchif/assets");
 const load = (name) => require(path.join(ASSETS, `${name}.js`));
+global.Runs = load("runs");
 const say = load("words"), Camera = load("camera"), Film = load("film"), Timing = load("timing");
 const files = fs.readdirSync(ASSETS).filter((name) => name.endsWith(".js"));
+
+test("a video needs no logo, and it waits for the one that is there", async () => {
+  global.Image = class { decode() { this.ready = true; return Promise.resolve(); } };
+  assert.equal(await Film.signOf(""), null);
+  assert.equal(await Film.signOf(undefined), null);
+  const own = await Film.signOf("data:image/svg+xml,x");
+  assert.ok(own.ready && own.src.startsWith("data:"));
+  delete global.Image;
+});
 
 test("every word that the page asks for is there", () => {
   const read = (name) => fs.readFileSync(path.join(ASSETS, name), "utf8"), words = read("words.js");
