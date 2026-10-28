@@ -5,7 +5,7 @@
 from .dress import edge, sign, sign_width
 from .place import LABEL_SIZE
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
-from .shapes import DASH, fate_mark, text
+from .shapes import DASH, fate_mark, number_on, stamp, text
 from .text import width, wrap
 
 EDGE, LINE = 36, 32
@@ -82,6 +82,8 @@ def _signs(drawing, sheet, look, ink):
     run, thick = main_run(drawing), max(1, look["line"])
     if run and numbers(drawing):
         yield 40, line(ink["signal"], thick * 1.75), run.name
+    if run and any(split.kind == "together" for split in run.splits):
+        yield 54, lambda x, y: _pair(x, y, look, ink), "same number: at the same time"
     if answers(drawing):
         yield 43, _both(ink["line"], thick * 0.875), "asks, and an answer comes back"
     if any(not link.waits for link in drawing.links.values()):
@@ -100,6 +102,14 @@ def _signs(drawing, sheet, look, ink):
             room = 32 + (width(first, WORDS) + 12 if first else 0)
             yield room, _fate(first, room, result, ink), say
             first = ""
+
+
+def _pair(x, y, look, ink):
+    """Two numbers of steps that go at the same time."""
+    return "".join(
+        stamp(x + 10 + 22 * n, y, 10, look, ink) + number_on(x + 10 + 22 * n, y, number, ink)
+        for n, number in enumerate(("2a", "2b"))
+    )
 
 
 def _both(colour, thick):

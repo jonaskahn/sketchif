@@ -15,7 +15,7 @@ from engine.measure import crossings
 from engine.model import build
 from engine.paint import paint
 from engine.place import UNIT, Box
-from engine.runs import answers, main_run, numbers, starter, walk
+from engine.runs import answers, main_run, numbers, touches, walk
 from engine.taste import habits, look_notes
 from tests.support import drawing, example, random_system
 
@@ -197,7 +197,7 @@ class MainRun(unittest.TestCase):
         return re.findall(r">([^<]+)</text>", group)
 
     def test_the_numbers_are_the_steps(self):
-        self.assertEqual(numbers(self.drawing), {"a > b": [1, 4], "b > c": [2]})
+        self.assertEqual(numbers(self.drawing), {"a > b": ["1", "4"], "b > c": ["2"]})
         self.assertEqual(self.shown("a &gt; b")[:2], ["1", "4"])
         self.assertEqual(self.shown("b &gt; c"), ["2"])
 
@@ -218,7 +218,7 @@ class Fates(unittest.TestCase):
         self.assertEqual(set(shown), set(drawing.parts))
         for id_, mark in shown.items():
             result = walk(run, drawing, {id_}).result.replace(" ", "-")
-            if id_ == starter(run, drawing):
+            if id_ == touches(run.steps[0], drawing)[0]:
                 self.assertIsNone(mark, "It's clear that nothing begins without it.")
             else:
                 self.assertEqual(mark[1] if mark else "works", result, id_)

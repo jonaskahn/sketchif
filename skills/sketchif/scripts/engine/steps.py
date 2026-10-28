@@ -11,10 +11,11 @@ from dataclasses import dataclass, field
 from .dress import edge
 from .fit import fitted
 from .legend import EDGE, WORDS, title
+from .model import WAYS
 from .paint import BIG, RAIL, SMALL, Ground, draw_part, icons_of, inside, open_svg, rule, said_again
 from .place import Box, part_size
-from .runs import CHANGED, NEVER, UNKNOWN, WORKS, say_time, touches, walk
-from .shapes import fate_mark, stamp, text
+from .runs import CHANGED, NEVER, UNKNOWN, WORKS, ahead, clock, say_time, touches, walk
+from .shapes import fate_mark, number_on, stamp, text
 from .text import width, wrap
 
 STORY, ANSWER = 330, 250
@@ -22,13 +23,15 @@ GAP, ROW, TEXT_LINE = 20, 72, 21
 SAY, ON_LINE = 17, 15
 HEAD = 1.15  # people read the names from the same distance as the steps
 SLOW = 0.4
+CAPTION = 34
 
 
 @dataclass
 class Row:
     """One step with the things that people want to know about it."""
 
-    number: int
+    number: str
+    index: int
     say: str
     name: str
     start: str
@@ -45,21 +48,30 @@ class Row:
 def rows(drawing, run):
     """The steps of a run in the full form."""
     times = [step.takes for step in run.steps]
-    known, total, sure, out = [t for t in times if t], 0, True, []
-    for number, step in enumerate(run.steps, 1):
+    known, ends_at, out = [t for t in times if t], clock(run), []
+    late = [
+        step.split is not None
+        and run.splits[step.split].wait == "first"
+        and step.way != ahead(run, step.split)
+        for step in run.steps
+    ]
+    counts = [t for t, no in zip(times, late, strict=True) if t and not no]
+    for index, step in enumerate(run.steps):
+        total, sure = ends_at[index]
         ends = touches(step, drawing)
         link = drawing.links.get(step.link)
-        total, sure = total + (step.takes or 0), sure and step.takes is not None
         so_far = "time not known" if step.takes is None else say_time(step.takes)
         if not known:  # one note below the drawing is enough
             so_far = ""
-        if number > 1 and total:
+        if step.moment and total:
             so_far += f", {'' if sure else 'at least '}{say_time(total)} so far"
         end = walk(run, drawing, {ends[-1]})
-        slowest = len(known) > 1 and step.takes == max(known) > SLOW * sum(known)
+        slowest = len(known) > 1 and not late[index] and step.takes == max(counts, default=0)
+        slowest = slowest and step.takes > SLOW * ends_at[-1][0]
         out.append(
             Row(
-                number,
+                step.number,
+                index,
                 step.say,
                 _words_on(link, step),
                 ends[0],
@@ -68,7 +80,7 @@ def rows(drawing, run):
                 so_far,
                 slowest,
                 end.result,
-                _why(end, number),
+                _why(end),
                 step.back,
             )
         )
@@ -81,7 +93,7 @@ def _words_on(link, step):
     return link.answer or link.name if step.back else link.name
 
 
-def _why(end, number):
+def _why(end):
     if end.say == NEVER:
         return ""
     if end.result == UNKNOWN:
@@ -107,8 +119,12 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     out = [_words(left - 20, top - 30, 600, "What happens", ink, "end")]
     if told:
         out.append(_words(right + GAP, top - 30, 600, "Without the part it reaches", ink))
-    y, bands, body = top, [], []
-    for row in table:
+    y, bands, body, joined = top, [], [], {}
+    for n, row in enumerate(table):
+        split = run.steps[n].split
+        if split is not None and split not in joined:
+            joined[split] = [y, y]
+            y += CAPTION
         row.lines = wrap(row.say, SAY, STORY - 30)
         why = wrap(row.why, SAY, ANSWER - 50) if row.why and told else []
         high = max(
@@ -116,13 +132,16 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
         )
         if look["ground"] in ("line", "dash"):
             bands.append(f'<path d="M0 {y + high}H{wide:g}" fill="none"{rule(look, ink)}/>')
-        elif row.number % 2 and look["ground"] == "fill":
+        elif not n % 2 and look["ground"] == "fill":
             bands.append(
                 f'<rect class="band" x="0" y="{y}" width="{wide:g}" height="{high}" rx="10" fill="{ink["zone"]}"/>'
             )
-        back = ink["zone"] if row.number % 2 and look["ground"] == "fill" else ink["page"]
+        back = ink["zone"] if not n % 2 and look["ground"] == "fill" else ink["page"]
         body.append(_row(row, y, high, middle, right + GAP, wide, why, look, ink, back))
         y += high
+        if split is not None:
+            joined[split][1] = y
+    body += [_joined(run.splits[n], *at, wide, ink) for n, at in joined.items()]
     threads = [
         f'<path d="M{middle[part]:g} {tall}V{y}" stroke="{ink["line"]}" stroke-width="1.25" stroke-dasharray="2 5"/>'
         for part in seen
@@ -174,7 +193,7 @@ def framed(drawing, run, frame, look, ink, picture, id_, page, view, shown=()):
     parts that have a box here."""
     name = f"{run.name}, {view}"
     head, above = title(drawing.title, name, frame.x, frame.y, frame.w, look, ink)
-    said = " ".join(f"{n}. {step.say}" for n, step in enumerate(run.steps, 1))
+    said = " ".join(f"{step.number}. {step.say}" for step in run.steps)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
     whole = (
         open_svg(
@@ -209,7 +228,7 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
     told = len(row.lines) + bool(row.so_far)
     first = centre - TEXT_LINE * told / 2 + 15
     x = STORY + EDGE - 20
-    out = [f'<g class="row" data-step="{row.number - 1}">']
+    out = [f'<g class="row" data-step="{row.index}">']
     out.append(
         f'<rect class="press" x="0" y="{y}" width="{wide:g}" height="{high}" fill="none" pointer-events="all"/>'
     )
@@ -262,9 +281,7 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
                 mid, at - 15.5, ON_LINE, 600, ink["ink"], row.name, "middle", fit=("line", long - 4)
             )
         )
-    out.append(
-        stamp(a, at, 11, look, ink) + text(a, at + 4.3, 12, 700, ink["on"], row.number, "middle")
-    )
+    out.append(stamp(a, at, 11, look, ink) + number_on(a, at, row.number, ink))
     if why and row.without != WORKS:
         out.append(fate_mark(answer + 13, centre, row.without, ink))
     top = centre - TEXT_LINE * len(why) / 2 + 13
@@ -281,6 +298,18 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
         for n, line in enumerate(why)
     ]
     return "".join(out) + "</g>"
+
+
+def _joined(split, top, bottom, wide, ink):
+    """A bar beside the steps of a split, and one sentence about how they go."""
+    say = f"{WAYS[split.kind].capitalize()}. " + (
+        "The first one is enough." if split.wait == "first" else "It goes on when all are there."
+    )
+    return (
+        f'<g class="split"><path d="M4 {top + 6}V{bottom - 6}" fill="none" stroke="{ink["signal"]}" stroke-width="4" stroke-linecap="round"/>'
+        + text(18, top + CAPTION / 2 + 6, 14, 700, ink["ink"], say, fit=("split", wide - 30))
+        + "</g>"
+    )
 
 
 def _words(x, y, weight, words, ink, anchor="start"):

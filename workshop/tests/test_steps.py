@@ -28,7 +28,7 @@ class Rows(unittest.TestCase):
     def test_a_row_for_each_step(self):
         shop = build(example("shop"))
         table = rows(shop, main_run(shop))
-        self.assertEqual([row.number for row in table], [1, 2, 3, 4, 5])
+        self.assertEqual([row.number for row in table], ["1", "2", "3", "4", "5"])
         self.assertEqual((table[0].start, table[0].end), ("app", "api"))
         self.assertEqual((table[4].start, table[4].end), ("api", "app"), "The answer comes back.")
         self.assertEqual([row.waits for row in table], [True, True, True, False, True])

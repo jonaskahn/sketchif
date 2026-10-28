@@ -29,7 +29,7 @@ from .place import (
     part_text,
 )
 from .runs import WORKS, answers, fates, numbers
-from .shapes import body, fate_mark, filled, stamp, text
+from .shapes import body, fate_mark, filled, number_on, stamp, text
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
@@ -313,7 +313,7 @@ def draw_label(link, box, ink, ground, letter, steps, look):
     for n in steps:
         out.append(
             f'<g class="num">{stamp(left + 9, y, 10, look, ink)}'
-            + text(left + 9, y + 4.3, 12, 700, ink["on"], n, "middle")
+            + number_on(left + 9, y, n, ink)
             + "</g>"
         )
         left += NUMBER

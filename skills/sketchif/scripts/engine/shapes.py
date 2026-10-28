@@ -80,6 +80,12 @@ def stamp(x, y, r, look, ink):
     return f'<circle cx="{x:g}" cy="{y:g}" r="{r:g}" fill="{ink["signal"]}"{rim}/>'
 
 
+def number_on(x, y, number, ink):
+    """The number itself. One with more than two signs, like "12a", is smaller."""
+    size = 12 if len(number) < 3 else 9.5
+    return text(x, y + (4.3 if size == 12 else 3.4), size, 700, ink["on"], number, "middle")
+
+
 def body(part, part_group, box, look, ink, ground):
     """The box itself, with the mark of its role on the left. `ground` is the colour behind it,
     and `part_group` the number of its group, for a look with a colour for each group."""
