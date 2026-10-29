@@ -113,34 +113,35 @@ const Film = (() => {
     const all = Camera.whole(home, free), low = { x: home.x + home.w / 2, y: home.y + home.h / 2, k: Math.min(all, 1.5) };
     let now = follow ? Camera.first(home, free, kind) : low, flight = null, picture = null, before = null, since = -1;
     const fly = (to, at) => { flight = to && { at, ...Camera.fly(now, to, free.w, pace) }; };
-    const add = (step, leg, dot, at, part) => {
+    const add = (step, leg, dots, at, part) => {
       if (flight) { now = flight.where((at - flight.at) * 1000); if ((at - flight.at) * 1000 >= flight.long) flight = null; }
       const level = Camera.level(now.k, kind, names);
       // Names of far parts keep one size on the screen, so they need a new picture for each zoom.
       const k = level === "far" ? Math.exp(Math.round(Math.log(now.k) / 0.06) * 0.06) : 1, key = `${step} ${leg} ${level} ${k.toFixed(3)}`;
       if (key !== picture) { snap(key, level, k); before = picture; picture = key; since = at; }
       const mix = before && at - since < FADE ? (at - since) / FADE : 1;
-      frames.push({ now, key, from: mix < 1 ? before : null, mix, dot, step, part });
+      frames.push({ now, key, from: mix < 1 ? before : null, mix, dots, step, part });
     };
     const span = (from, long, each) => { for (let n = frames.length; n / RATE < from + long - 1e-6; n += 1) each(n / RATE, n / RATE - from); };
     let clock = 0;
     run.pose(-1); marks.push({ say: run.name, real: run.question });
-    span(clock, FIRST, (at) => add(-1, 0, null, at, 0));
+    span(clock, FIRST, (at) => add(-1, 0, [], at, 0));
     clock += FIRST;
     for (let i = 0; i <= run.last; i += 1) {
-      const goal = run.pose(i, 0), long = run.seconds[i];
+      const goal = run.pose(i), long = run.seconds[i];
       marks.push(run.words());
       if (follow && goal) fly(Camera.aim(goal.box, goal.how, now, free), clock);
       span(clock, long, (at, t) => {
-        const dot = run.where(i, t, long), leg = dot ? dot.n : 0;
-        run.pose(i, leg);
-        add(i, leg, dot, at, t / long);
+        const now = run.where(i, t, long);
+        run.pose(i, now?.state);
+        add(i, now?.mark || 0, now?.dots || [], at, t / long);
       });
       clock += long;
     }
     run.pose(run.last, null);
+    const rested = (run.where(run.last, run.seconds[run.last], run.seconds[run.last])?.dots || []).map((dot) => ({ ...dot, ring: null }));
     if (follow) fly(low, clock + 0.25);
-    span(clock, END, (at) => add(run.last, "end", null, at, 1));
+    span(clock, END, (at) => add(run.last, "end", rested, at, 1));
     return { frames, marks };
   }
 
@@ -163,6 +164,14 @@ const Film = (() => {
     image.src = url;
   });
 
+  /** The owner's logo as a picture, or null when the drawing has a sign of its own. */
+  async function signOf(logo) {
+    if (!logo) return null;
+    const own = Object.assign(new Image(), { src: logo });
+    await own.decode();
+    return own;
+  }
+
   /**
    * Make the video. `drawing` gives the pictures, `run` moves it, `c` are the colours and `look`
    * is the theme. `canvas` shows the film while it is made.
@@ -184,8 +193,7 @@ const Film = (() => {
       // Fonts inside a picture need a moment, as for a PNG.
       await new Promise((done) => setTimeout(done, 200));
       signal.throwIfAborted();
-      const own = logo && Object.assign(new Image(), { src: logo });
-      await own?.decode();
+      const own = await signOf(logo);
       const [area] = [snap.area], rider = new Path2D(look.rider.path), total = run.seconds.slice(0, run.last + 1).reduce((sum, s) => sum + s, 0);
       const band = bar ? { back: c.ink, ink: c.page, quiet: c.pale } : { back: c.page, ink: c.ink, quiet: c.quiet };
       const middle = { x: w / 2, y: top + 12 + free.h / 2 };
@@ -215,25 +223,36 @@ const Film = (() => {
         if (!tall) { const far = 72 + under.measureText(one).width + 28; under.font = `400 16px ${look.font.text}`; under.fillStyle = band.quiet; under.textAlign = "right"; under.fillText(lines(under, run.name, w - 20 - far, 1)[0], w - 20, 37); }
       };
       const words = (step) => {
-        const { say, real } = marks[step + 1], size = 25 * Math.min(big, tall ? 1 : 1.12);
+        const { say, real, rows: ways, number = "" } = marks[step + 1], size = 25 * Math.min(big, tall ? 1 : 1.12);
         under.setTransform(sharp, 0, 0, sharp, 0, 0);
         under.textAlign = "left"; under.fillStyle = c.ink; under.font = `700 ${size}px ${look.font.text}`;
         let left = 20;
+        const small = (y) => { under.font = `400 16px ${look.font.text}`; under.fillStyle = c.quiet; lines(under, real, w - left - 20, tall ? 2 : 1).forEach((row, i) => under.fillText(row, left, y + i * 21)); };
+        if (ways) {
+          // Several ways at the same time: a line for each of them, with its number.
+          const beside = ways.length > (tall ? 5 : 3) ? 2 : 1, rows = Math.ceil(ways.length / beside), high = Math.min(26, (foot - 58) / rows), room = (w - 40) / beside;
+          ways.forEach((one, n) => {
+            const x = 20 + room * Math.floor(n / rows), y = h - foot + 14 + high * (n % rows);
+            under.fillStyle = c.signal; under.beginPath(); under.roundRect(x, y, 34, high - 4, (high - 4) / 2); under.fill();
+            under.textAlign = "center"; under.fillStyle = c.on; under.font = `700 ${high * 0.52}px ${look.font.text}`; under.fillText(one.number, x + 17, y + high * 0.6);
+            under.textAlign = "left"; under.fillStyle = c.ink; under.font = `700 ${high * 0.65}px ${look.font.text}`; under.fillText(lines(under, one.say, room - 56, 1)[0], x + 42, y + high * 0.65);
+          });
+          return small(h - foot + 14 + high * rows + 16);
+        }
         if (step >= 0) {
-          const wide = Math.max(38, under.measureText(String(step + 1)).width + 18);
+          const wide = Math.max(38, under.measureText(number).width + 18);
           under.fillStyle = c.signal; under.beginPath(); under.roundRect(20, h - foot + 16, wide, 38, 19); under.fill();
-          under.fillStyle = c.on; under.textAlign = "center"; under.fillText(String(step + 1), 20 + wide / 2, h - foot + 35 + size * 0.36);
+          under.fillStyle = c.on; under.textAlign = "center"; under.fillText(number, 20 + wide / 2, h - foot + 35 + size * 0.36);
           under.textAlign = "left"; left += wide + 14;
         }
         under.fillStyle = c.ink;
         const rows = lines(under, say, w - left - 20, tall ? 3 : 2), low = h - foot + 35 + size * (0.36 + (rows.length - 1) * 1.2) + 29;
         rows.forEach((row, i) => under.fillText(row, left, h - foot + 35 + size * (0.36 + i * 1.2)));
-        under.font = `400 16px ${look.font.text}`; under.fillStyle = c.quiet;
-        lines(under, real, w - left - 20, tall ? 2 : 1).forEach((row, i) => under.fillText(row, left, low + i * 21));
+        small(low);
       };
 
       const draw = (n) => {
-        const { now, key, from, mix, dot, step, part } = frames[n], same = `${key} ${from} ${mix} ${now.x} ${now.y} ${now.k}`;
+        const { now, key, from, mix, dots, step, part } = frames[n], same = `${key} ${from} ${mix} ${now.x} ${now.y} ${now.k}`;
         if (same !== last) {
           under.setTransform(sharp, 0, 0, sharp, 0, 0); under.fillStyle = c.page; under.fillRect(0, 0, w, h);
           if (from) sheet(from, now, 1);
@@ -252,15 +271,21 @@ const Film = (() => {
           if (done > 0) { pen.fillStyle = c.signal; pen.beginPath(); pen.roundRect(x, y, Math.max(6, long * done), 6, 3); pen.fill(); }
           x += long + gap;
         }
-        if (!dot) return;
         pen.save();
         pen.beginPath(); pen.rect(0, top, w, h - top - foot); pen.clip();
+        for (const dot of dots) point(dot, now);
+        pen.restore();
+      };
+      const point = (dot, now) => {
+        pen.save();
         pen.translate(middle.x + (dot.at.x - now.x) * now.k, middle.y + (dot.at.y - now.y) * now.k);
         pen.scale(run.size, run.size);
-        if (dot.ring !== null) { pen.globalAlpha = 1 - dot.ring; pen.strokeStyle = c.signal; pen.lineWidth = 2; pen.beginPath(); pen.arc(0, 0, 10 + 12 * dot.ring, 0, 7); pen.stroke(); }
-        pen.globalAlpha = dot.clear;
+        if (dot.ring !== null || dot.waits) { pen.globalAlpha = dot.ring === null ? 0.7 : 1 - dot.ring; pen.strokeStyle = c.signal; pen.lineWidth = 2; pen.beginPath(); pen.arc(0, 0, dot.ring === null ? 13 : 10 + 12 * dot.ring, 0, 7); pen.stroke(); }
+        pen.globalAlpha = dot.clear * (dot.empty ? 0.5 : 1);
         pen.rotate(((look.rider.turn ? dot.turn : 0) * Math.PI) / 180); pen.translate(-12, -12);
-        pen.strokeStyle = c.case || c.page; pen.lineWidth = 1.6; pen.stroke(rider);
+        pen.lineJoin = "round";
+        pen.strokeStyle = c.page; pen.lineWidth = 6.5; pen.stroke(rider);
+        if (c.case) { pen.strokeStyle = c.case; pen.lineWidth = 1.6; pen.stroke(rider); }
         pen.fillStyle = c.signal; pen.fill(rider, "evenodd");
         pen.restore();
       };
@@ -272,6 +297,6 @@ const Film = (() => {
     } finally { urls.forEach((url) => URL.revokeObjectURL(url)); }
   }
 
-  return { make, mp4, SHAPES };
+  return { make, mp4, signOf, SHAPES };
 })();
 if (typeof module === "object") module.exports = Film;

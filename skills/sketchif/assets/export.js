@@ -50,8 +50,8 @@ const Export = (() => {
           title: app.source.title || "", logo: Wear.logoOf(look), credit: Wear.credits(look, app.source), bar: look.bar === "ink", signal: stopper.signal, told, slowly,
           run: {
             name: drawing.run.name, question: app.source.question || "", seconds: [...drawing.seconds], last: drawing.last, size: 1.1 * suited.big, where: drawing.where,
-            words: () => ({ say: $("say").textContent, real: $("real").textContent }),
-            pose(i, n) { app.goal = null; drawing.pose(i, n); return app.goal?.(shape === "tall"); },
+            words: () => ({ rows: $("say").classList.contains("several") ? [...$("say").children].map((one) => ({ number: one.firstChild.textContent, say: one.lastChild.textContent.trim() })) : null, number: $("nth").textContent.split(" /")[0], say: $("say").textContent, real: $("real").textContent }),
+            pose(i, state) { app.goal = null; drawing.pose(i, state); return app.goal?.(shape === "tall"); },
             done() { drawing.pose(old.index, null); if (old.chosen) drawing.choose(old.chosen, true); app.running = was; camera.go(at, true); if (all) camera.fit(true); },
           },
         });
