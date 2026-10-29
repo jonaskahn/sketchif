@@ -38,7 +38,9 @@ test.wide: ## 200 made-up systems, each with a random look, which takes minutes
 examples: ## draw the examples and the README pictures again
 	$(SKETCHIF) make examples/shop.json
 	$(SKETCHIF) make examples/new-teammate.json
+	$(SKETCHIF) make examples/search.json
 	$(SKETCHIF) export examples/shop.html svg -o docs/diagrams/shop.svg
+	$(SKETCHIF) export examples/search.html svg -o docs/diagrams/search.svg
 	$(SKETCHIF) looks examples/new-teammate.json -o docs/diagrams/looks.svg
 	$(SKETCHIF) export examples/shop.html svg --view steps -o docs/diagrams/shop-steps.svg
 

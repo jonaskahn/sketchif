@@ -45,6 +45,20 @@ Lanes show who does what.
   <img src="diagrams/shop-steps.svg" alt="A customer orders, in five steps: each row has the sentence, the real time, the arrow between two parts, and what happens without the part that it reaches." width="820" />
 </p>
 
+Some things happen at the same time. Then one point becomes several, and each of them has its own way:
+
+```text
+show how a search asks three shards at the same time, and waits for all of them
+```
+
+<p align="center">
+  <img src="diagrams/search.svg" alt="A search in Elasticsearch: steps 2a, 2b and 2c go to three shards at the same time, and step 3 waits for all of them." width="640" />
+</p>
+
+The same number means the same time. Who is ready first waits with a ring around it, and then they are one
+point again. Say "the first one is enough" for two ways that race, like a cache and a database. On the page,
+**One by one** shows the ways one after the other, so that you can read each of them.
+
 Press **Timing** to see every time on its line, and change it there.
 
 ## Choose how it looks

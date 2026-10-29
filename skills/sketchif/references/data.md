@@ -88,6 +88,38 @@ numbers. So put the run that answers the question first.
 On the run itself: `seconds` for the whole run, `start` is `click` (default) or `auto`,
 and `repeat` is `true` or `false`.
 
+### Several ways at the same time
+
+Things that really go together get one entry with several ways, in the place of a step:
+
+```json
+"steps": [
+  { "on": "app > node", "say": "The app searches." },
+  { "together": [
+      { "on": "node > shard1", "say": "Shard 1 looks." },
+      [ { "on": "node > shard2", "say": "Shard 2 looks." },
+        { "on": "shard2 > disk", "say": "It reads its disk." } ]
+    ] },
+  { "on": "app < node", "say": "The app gets one list." }
+]
+```
+
+| Entry | Meaning |
+| --- | --- |
+| `"together": [way, way]` | They go at the same time, each with its own point. A way is one step, or a list of steps |
+| `"wait": "all"` | The next step begins when all ways are there. This is the default |
+| `"wait": "first"` | The first one is enough, as with a cache and a database that race. The others stop |
+| `"in turn": [way, way]` | One way after the other. The first point waits for the last one |
+
+Two to eight ways, and a way can't split again. Every way has to come to the part where the next step
+begins, or go back to it with an answer. The steps get the numbers 2a, 2b and 3a: the same number means the same
+time. A run can also begin with several ways. Real times count once: the longest way, or the first one.
+
+Only write `together` when the code or a person says so, like `Promise.all`, a parallel job or two teams.
+Steps that you don't know about stand one after the other.
+
+### More about runs
+
 The script may say that "the run hasn't been there yet". That's fine when a step begins at something
 that waits there from the start, like a settings file. Or else a step is missing.
 

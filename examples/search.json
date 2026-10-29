@@ -1,0 +1,233 @@
+{
+ "title": "How Elasticsearch answers a search",
+ "question": "Why does one search ask every shard, and then only some of them again?",
+ "times": "made up",
+ "groups": {
+  "cluster": "One Elasticsearch cluster"
+ },
+ "parts": {
+  "app": {
+   "name": "Your app",
+   "kind": "sends the search",
+   "is": "screen",
+   "outside": true,
+   "icon": "smartphone"
+  },
+  "node": {
+   "name": "Coordinating node",
+   "kind": "any node of the cluster",
+   "is": "door",
+   "in": "cluster",
+   "facts": {
+    "Keeps": [
+     "A sorted list of the best hits so far",
+     "Elasticsearch guide, query phase"
+    ]
+   },
+   "icon": "split"
+  },
+  "s1": {
+   "name": "Shard 1",
+   "kind": "one copy, on node 1",
+   "is": "store",
+   "in": "cluster",
+   "facts": {
+    "Sends first": [
+     "Only ids and scores",
+     "Elasticsearch guide, query phase"
+    ]
+   },
+   "icon": "database"
+  },
+  "s2": {
+   "name": "Shard 2",
+   "kind": "one copy, on node 2",
+   "is": "store",
+   "in": "cluster",
+   "facts": {
+    "Sends first": [
+     "Only ids and scores",
+     "Elasticsearch guide, query phase"
+    ]
+   },
+   "icon": "database"
+  },
+  "s3": {
+   "name": "Shard 3",
+   "kind": "one copy, on node 3",
+   "is": "store",
+   "in": "cluster",
+   "facts": {
+    "Sends first": [
+     "Only ids and scores",
+     "Elasticsearch guide, query phase"
+    ]
+   },
+   "icon": "database"
+  }
+ },
+ "links": {
+  "app > node": {
+   "name": "search",
+   "answer": "ten documents"
+  },
+  "node > s1": {
+   "name": "query",
+   "answer": "ids, scores"
+  },
+  "node > s2": {
+   "name": "query",
+   "answer": "ids, scores"
+  },
+  "node > s3": {
+   "name": "query",
+   "answer": "ids, scores"
+  }
+ },
+ "runs": {
+  "search": {
+   "name": "One search",
+   "steps": [
+    {
+     "on": "app > node",
+     "say": "The app sends a search to any node.",
+     "takes": "2 ms"
+    },
+    {
+     "together": [
+      {
+       "on": "node > s1",
+       "say": "Shard 1 sends its best ids and scores.",
+       "takes": "12 ms",
+       "without": {
+        "s1": "go on: another copy of the shard answers"
+       }
+      },
+      {
+       "on": "node > s2",
+       "say": "Shard 2 sends its best ids and scores.",
+       "takes": "30 ms",
+       "without": {
+        "s2": "go on: another copy of the shard answers"
+       }
+      },
+      {
+       "on": "node > s3",
+       "say": "Shard 3 sends its best ids and scores.",
+       "takes": "18 ms",
+       "without": {
+        "s3": "go on: another copy of the shard answers"
+       }
+      }
+     ]
+    },
+    {
+     "on": "node",
+     "say": "It waits for all three, and sorts them into one list.",
+     "takes": "3 ms",
+     "without": {
+      "node": "stop: the app has to ask another node"
+     }
+    },
+    {
+     "together": [
+      {
+       "on": "node > s1",
+       "say": "Shard 1 sends its two documents.",
+       "takes": "6 ms",
+       "without": {
+        "s1": "go on: another copy of the shard answers"
+       }
+      },
+      {
+       "on": "node > s3",
+       "say": "Shard 3 sends its eight documents.",
+       "takes": "9 ms",
+       "without": {
+        "s3": "go on: another copy of the shard answers"
+       }
+      }
+     ]
+    },
+    {
+     "on": "app < node",
+     "say": "The app gets the ten best documents.",
+     "takes": "2 ms"
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Sorting office",
+  "from": [
+   "postal scale",
+   "airmail edge",
+   "pigeonholes"
+  ],
+  "day": {
+   "page": "#C6D6FF",
+   "zone": "#B3C7FB",
+   "box": "#FFFFFF",
+   "ink": "#0E1A4A",
+   "quiet": "#2F3C78",
+   "line": "#5063AE",
+   "rim": "#8DA3E8",
+   "signal": "#D22B00"
+  },
+  "night": {
+   "page": "#0E1533",
+   "zone": "#172149",
+   "box": "#1F2B5C",
+   "ink": "#EAF0FF",
+   "quiet": "#AFBDF0",
+   "line": "#8194DC",
+   "rim": "#3C4D94",
+   "signal": "#FFB02E"
+  },
+  "fills": [
+   "#FFFFFF",
+   "#FFFFFF",
+   "#FFD23F",
+   "#14226B"
+  ],
+  "colour": "role",
+  "font": {
+   "title": "'Bricolage Grotesque', 'Trebuchet MS', sans-serif",
+   "text": "'Hanken Grotesk', Arial, sans-serif",
+   "weight": 800,
+   "size": 50
+  },
+  "shape": "pill",
+  "corner": 20,
+  "line": 2,
+  "edge": "none",
+  "side": "badge",
+  "ground": "fill",
+  "bend": 18,
+  "head": 1,
+  "number": "round",
+  "sign": [
+   [
+    "ink",
+    "M4 8h40v32h-40z"
+   ],
+   [
+    "fill2",
+    "M8 12h9v10h-9z M19.500 12h9v10h-9z M31 12h9v10h-9z"
+   ],
+   [
+    "page",
+    "M8 26h9v10h-9z M31 26h9v10h-9z"
+   ],
+   [
+    "signal",
+    "M19.500 26h9v10h-9z"
+   ]
+  ],
+  "icons": {
+   "split": "M16 3h5v5 M8 3H3v5 M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3 M15 9l6-6",
+   "database": "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0",
+   "smartphone": "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M12 18h.01"
+  }
+ }
+}

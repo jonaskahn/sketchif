@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from engine.model import flat
 from formats.data import to_text
 from formats.page import data_of
 from sketchif import main
@@ -64,12 +65,12 @@ class Command(unittest.TestCase):
         self.assertEqual(json.loads(data.read_text()), {"parts": {"other": "Other"}})
 
     def test_the_data_file_has_a_line_for_each_thing(self):
-        for name in ("shop", "new-teammate"):
+        for name in ("shop", "new-teammate", "search"):
             data = example(name)
             text = to_text({**data, "places": {"app": [0, 12]}})
             self.assertEqual(json.loads(text), {**data, "places": {"app": [0, 12]}})
             lines = text.splitlines()
-            steps = [step for run in data["runs"].values() for step in run["steps"]]
+            steps = [one[0] for run in data["runs"].values() for one in flat(run["steps"])]
             for one in (*data["parts"].values(), *steps):
                 self.assertEqual(sum(json.dumps(one, ensure_ascii=False) in li for li in lines), 1)
 
@@ -169,7 +170,7 @@ class Command(unittest.TestCase):
         self.assertEqual(self.data()["title"], "</script><script>alert(1)</script>")
 
     def test_the_examples_are_up_to_date(self):
-        for name in ("shop", "new-teammate"):
+        for name in ("shop", "new-teammate", "search"):
             fresh = self.folder / f"{name}.html"
             self.run_(0, "make", str(ROOT / "examples" / f"{name}.json"), "-o", str(fresh))
             kept = ROOT / "examples" / f"{name}.html"

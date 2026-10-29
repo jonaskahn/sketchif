@@ -7,7 +7,7 @@
 
 An agent skill that draws how a system works. Your team can press each part, run it, and switch a part off.
 
-[![version](https://img.shields.io/badge/version-0.7.2-2563FF?style=flat-square)](.claude-plugin/plugin.json)
+[![version](https://img.shields.io/badge/version-0.8.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
 [![format](https://img.shields.io/badge/format-agent_skill-2563FF?style=flat-square)](https://agentskills.io)
 [![license](https://img.shields.io/badge/license-GPL--3.0-2563FF?style=flat-square)](LICENSE)
 
@@ -99,7 +99,7 @@ icons/icons.json      # which logo came from where, and what its owner allows
 
 ## More
 
-- **See it:** [40 drawings](https://jonaskahn.github.io/sketchif/) · [an online shop](examples/shop.html) · [a new teammate](examples/new-teammate.html)
+- **See it:** [40 drawings](https://jonaskahn.github.io/sketchif/) · [an online shop](examples/shop.html) · [a new teammate](examples/new-teammate.html) · [a search in Elasticsearch](examples/search.html)
 - **Learn it:** [the guide](docs/guide.md) · [choose a look](https://jonaskahn.github.io/sketchif/docs/looks.html) · [the idea](docs/idea.md)
 - **Work on it:** [develop](docs/develop.md) · [milestones](docs/milestones.md) · [changelog](CHANGELOG.md)
 

@@ -35,6 +35,8 @@ A run is a promise that the system makes: "a customer orders", "a new teammate g
 access". Not "service A calls service B".
 
 - Start with the person or event that begins it, and end with what they get.
+- Some things go at the same time, like `Promise.all`, three jobs of a build or two teams. Write them
+  as `together`, and say if the run waits for all of them or if the first one is enough.
 - `takes` is the real time. Take it from logs, a plan or the user. Leave it out if
   nobody knows. Hours and days are fine: an approval can take "2 days".
 - `times` on top says where these times come from. Made-up ones are `"made up"`.
