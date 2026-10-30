@@ -5,7 +5,7 @@
 import re
 from colorsys import rgb_to_hsv
 
-from .colour import CLEAR, apart, brightness
+from .colour import CLEAR, apart, brightness, strength
 
 EVERYWHERE = {
     "inter",
@@ -24,6 +24,8 @@ EVERYWHERE = {
     "playfair display",
 }
 GOOD = 19.5  # a little less than CLEAR, because the colours are rounded
+# How strong a colour may be before it calls for attention. A page is big, so it calls earlier.
+PAGE, POSTER, BOX, GREY = 18, 40, 30, 2.5
 
 
 def look_notes(look, grey=False):
@@ -32,7 +34,35 @@ def look_notes(look, grey=False):
     seen = [line for time in ("day", "night") for line in _eyes(time, look[time])]
     if grey and apart(look["day"]["signal"], look["day"]["line"], "grey") < GOOD:
         seen.append("on a grey printer, only the thicker line shows the main run.")
-    return [f"{look['name']}: {line}" for line in (*seen, *habits(look))]
+    return [f"{look['name']}: {line}" for line in (*seen, *loud(look), *habits(look))]
+
+
+def loud(look):
+    """What makes a drawing noisy. One strong colour shows the way, and four of them hide it."""
+    boxes, groups = (
+        {one for one in look[name] if strength(one) > BOX} for name in ("fills", "zones")
+    )
+    said = {}
+    for time in ("day", "night"):
+        page, run = (strength(look[time][name]) for name in ("page", "signal"))
+        if page > POSTER:
+            said.setdefault("the whole page is a strong colour. A tint of it is enough.", time)
+        elif page > PAGE and boxes and run > BOX:
+            said.setdefault("the page, the boxes and the main run are strong together.", time)
+    yield from (f"by {time}, {line}" for line, time in said.items())
+    if len(boxes) > 2:
+        yield f"{len(boxes)} strong box colours. Keep one or two that mean something."
+    if len(groups) > 1:
+        yield f"{len(groups)} groups have a strong colour. Tints are enough to tell them apart."
+
+
+def like_another(look, others):
+    """The name of another drawing with almost these colours. `others` is {name: full look}.
+    The very same look is fine, because then the drawings belong together."""
+    for name, other in others.items():
+        if look["day"] != other["day"] and too_close(look, other):
+            return name
+    return None
 
 
 def too_close(one, two):
@@ -74,6 +104,16 @@ def habits(look):
         yield 'nearly black with one neon colour: the usual "tech" look.'
     if first.lower() in EVERYWHERE:
         yield f"{first} is a font that is everywhere."
+    # A model that may not use one habit takes the next one. These are the next ones.
+    if 150 < signal["hue"] < 196 and signal["full"] > 0.35 and strength(look["day"]["page"]) < PAGE:
+        yield "teal on a quiet page is the next usual pick. What is teal in this business?"
+    if look["line"] >= 2 and look["edge"] in ("block", "offset"):
+        yield "thick lines and a hard edge: the usual poster look. One of the two is enough."
+    if look["edge"] == "under":
+        yield "a line on one side only looks like a web card. Use a whole line, or none."
+    calm = [look["day"][name] for name in ("page", "zone", "box")]
+    if all(strength(one) < GREY for one in (*calm, *look["fills"], *look["zones"])):
+        yield "everything is grey with one accent. Give the page a tint from this context."
 
 
 def _tone(colour):

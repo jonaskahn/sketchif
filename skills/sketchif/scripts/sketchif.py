@@ -36,7 +36,7 @@ from engine.compose import compose
 from engine.fonts import bring_fonts
 from engine.icons import bring_icons
 from engine.lanes import paint_lanes
-from engine.look import full_look, looks_problems
+from engine.look import OWN, full_look, look_problems, looks_problems
 from engine.model import DrawingError, read
 from engine.paint import paint
 from engine.place import SIZES
@@ -45,7 +45,7 @@ from engine.runs import main_run, walk
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
 from engine.steps import paint_steps
-from engine.taste import look_notes, too_close
+from engine.taste import like_another, look_notes, too_close
 from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
@@ -111,7 +111,11 @@ def main(words=None):
 
 def _make(asked):
     out = asked.out or asked.file.with_suffix(".html")
-    return _draw(_open(asked.file, new=True), out)
+    drawing = _open(asked.file, new=True)
+    wrong = _draw(drawing, out)
+    if not wrong and OWN & set(drawing.look):
+        _repeated(full_look(drawing.look), _neighbours(asked.file))
+    return wrong
 
 
 def _brand(asked):
@@ -131,14 +135,39 @@ def _looks(asked):
     out = asked.out or asked.file.with_name(f"{asked.file.stem}-looks.svg")
     _save(out, board(drawing, compose(drawing)))
     print(f"Saved {out}")
+    others = _neighbours(asked.file)
     for n, look in enumerate(looks, 1):
         best = f" (recommended: {look['why']})" if look["why"] else ""
         print("\n".join([f"{n}. {look['name']}{best}", *look_notes(look)]))
+        _repeated(look, others)
         for m, other in enumerate(looks[n:], n + 1):
             if why := too_close(look, other):
                 print(f"Looks {n} and {m} are too close: {why}. Make one of them again.")
     if sum(bool(look["why"]) for look in looks) != 1:
         print('Recommend exactly one: give it a "why", one short sentence.')
+
+
+def _neighbours(path):
+    """The looks of the other drawings in this folder: {file name: full look}."""
+    found = {}
+    for one in sorted(path.resolve().parent.glob("*.json"))[:60]:
+        if one.stem == path.stem or one.stat().st_size > 2_000_000:
+            continue
+        try:
+            look = json.loads(one.read_text(encoding="utf-8")).get("look")
+        except (OSError, ValueError, AttributeError):
+            continue  # some other file
+        if isinstance(look, dict) and OWN & set(look) and not look_problems(look):
+            found[one.name] = full_look(look)
+    return found
+
+
+def _repeated(look, others):
+    if name := like_another(look, others):
+        print(
+            f"{look['name']}: {name} has almost the same colours or boxes. If the two belong "
+            "together, give them the very same look. If not, begin with another thing."
+        )
 
 
 def _choose(asked):

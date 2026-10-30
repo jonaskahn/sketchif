@@ -53,6 +53,11 @@ def apart(one, two, eye):
     return math.dist(_lab(one, eye), _lab(two, eye))
 
 
+def strength(colour):
+    """How strong a colour is. Grey is 0, tinted paper about 5, and a bright poster 60."""
+    return math.hypot(*_lab(colour, "every")[1:])
+
+
 def _lab(colour, eye):
     light = linear(colour)
     r, g, b = (

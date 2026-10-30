@@ -23,7 +23,7 @@ from engine.look import CHOICES, full_look, look_problems
 from engine.model import build
 from engine.paint import paint
 from engine.steps import paint_steps
-from engine.taste import too_close
+from engine.taste import like_another, look_notes, too_close
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from sketchif import main
@@ -228,6 +228,49 @@ class Choose(unittest.TestCase):
         self.assertIn("page colour", too_close(looks[0], {**looks[0]}))
         other = {**looks[0], "day": looks[1]["day"]}
         self.assertIn("title font", too_close(looks[0], other))
+
+    def test_another_drawing_with_the_same_colours(self):
+        one = full_look(self.data()["look"])
+        near = {**one, "day": {**one["day"], "ink": "#000000"}}
+        self.assertEqual(like_another(near, {"map.json": one}), "map.json")
+        self.assertIsNone(like_another(one, {"map.json": one}))  # on purpose: they belong together
+        data = self.data()
+        data["look"]["day"]["ink"] = "#000000"
+        Path("second.json").write_text(json.dumps(data), encoding="utf-8")
+        Path("broken.json").write_text("[1", encoding="utf-8")
+        Path("list.json").write_text("[1]", encoding="utf-8")
+        for command in ("make", "looks"):
+            self.assertIn(f"{self.file.name} has almost", run(command, "second.json")[1])
+
+
+class Calm(unittest.TestCase):
+    """Too much at the same time, and what nobody chose. All of it is only a warning."""
+
+    def says(self, **changes):
+        look = {"from": ["index card", "drawer"], "day": {"page": "#ECEDF3", "zone": "#DFE1EB"}}
+        look |= {name: value for name, value in changes.items() if name != "day"}
+        look["day"] = {**look["day"], **changes.get("day", {})}
+        return " ".join(look_notes(full_look(look)))
+
+    def test_quiet_looks_get_no_warning(self):
+        self.assertEqual(look_notes(full_look({})), [])
+        self.assertEqual(self.says(fills=["#FFFFFF", "#DDE3F4"]), "")
+
+    def test_too_much_at_the_same_time(self):
+        strong = ["#FFD23F", "#14226B", "#C2185B"]
+        self.assertIn("whole page", self.says(day={"page": "#F2703A"}))
+        self.assertIn("strong together", self.says(day={"page": "#C6D6FF"}, fills=strong[:1]))
+        self.assertIn("3 strong box colours", self.says(fills=strong))
+        self.assertIn("3 groups", self.says(zones=strong))
+        self.assertEqual(self.says(fills=strong[:1]), "")
+
+    def test_the_next_habits(self):
+        self.assertIn("teal", self.says(day={"signal": "#06756E"}))
+        self.assertIn("hard edge", self.says(edge="block", line=2.5))
+        self.assertIn("one side", self.says(edge="under"))
+        grey = {"page": "#F5F5F5", "zone": "#E8E8E8", "box": "#FFFFFF"}
+        self.assertIn("grey", self.says(day=grey))
+        self.assertNotIn("grey", self.says(day=grey, fills=["#FFFFFF", "#DDE3F4"]))
 
 
 class Brand(unittest.TestCase):
