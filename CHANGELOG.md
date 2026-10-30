@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0
+
+- **Several points at the same time.** A run can split into two to eight ways, and it goes on when all of
+  them are there, or when the first one is. Each way has its own moving point, and who is ready waits for
+  the others. The steps have the numbers 2a and 2b. The page can show them at once or one by one.
+- **Points never jump.** At a box, a point follows the edge to the next arrow, in every shape. A message that
+  nobody waits for is a point of its own, and a point without a next arrow walks back.
+- Real times count ways that go together once. "What if this stops?" knows that one way can be enough.
+- **The video works again** for drawings without a logo. It was broken since 0.7.0.
+- While an answer comes back, its words have the room that they need.
+- The steps, the lanes, the video, `compare` and `check` know ways too. Old files look and work as before.
+
 ## 0.7.2
 
 - A new README with drawings of real projects, and a [site](https://jonaskahn.github.io/sketchif/) with 40 of them.
