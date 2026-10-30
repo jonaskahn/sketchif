@@ -281,18 +281,18 @@ svg .link .head, svg .link .tail { transition: opacity .2s; }
 svg .link .stub { opacity: 0; stroke: var(--signal); transition: opacity .2s; }
 svg .link.in .tail, svg .link.back .head { opacity: 0; }
 svg .link.in .stub.out, svg .link.back .stub.into { opacity: 1; }
-svg .now .line, svg .now .stub { stroke-width: var(--now, 4.5); }
+svg .now .line, svg .now .stub { stroke-width: var(--now, 3); }
 /* The dark edge of a bright run, and the light middle of a rail. */
 svg .link .case { opacity: 0; }
 svg :is(.link, .bridge):is(.main, .been, .now, .mine) .case { opacity: 1; }
-svg .link.now .case { stroke-width: calc(var(--now, 4.5) * 1px + 3px); }
+svg .link.now .case { stroke-width: calc(var(--now, 3) * 1px + 3px); }
 svg.other .main:not(.been, .now) :is(.case, .inner) { opacity: 0; }
 svg.other .num, svg.other .fate, svg .off .fate { display: none; }
 svg.other .main:not(.been, .now) .line { stroke: var(--line); stroke-width: 1.75; }
 svg.other .main:not(.been, .now) .head { fill: var(--line); stroke: var(--line); }
 svg.other .main:not(.been, .now) .stub { stroke: var(--line); }
 svg.other .main:not(.been, .now) .tail { fill: var(--line); stroke: var(--line); }
-svg .part.now :is(.edge, .box:not(:has(~ .edge))) { stroke: var(--tip); stroke-width: 3.5; }
+svg .part.now :is(.edge, .box:not(:has(~ .edge))) { stroke: var(--tip); stroke-width: 2; }
 svg .off .box { stroke: var(--tip); stroke-width: 3.5; stroke-dasharray: 3 5; }
 svg .off > *:not(.badge, .box, .edge) { opacity: .4; }
 svg.quiet .bridge:not(.lit) { opacity: 0; }

@@ -183,7 +183,7 @@ def _frame(box, kind, tag, look, ink, lines, ring=True):
     else:
         ring = (
             f'<rect class="{kind}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{round_:g}" fill="none" '
-            f'stroke="{ink["case"] or ink["signal"]}" stroke-width="{2 if ink["case"] else 3}"{dots}/>'
+            f'stroke="{ink["case"] or ink["signal"]}" stroke-width="{2 if ink["case"] else 1.5}"{dots}/>'
         )
     out = [ring]
     # On the right, because a group's name can stand above the left corner.

@@ -180,7 +180,7 @@ const Wear = (() => {
     if (!edge) { edge = make("path", { class: "case", fill: "none", stroke: "var(--case)" }); line.before(edge); }
     set(edge, { d, "stroke-width": Shapes.g(thick + 3), "stroke-dasharray": rail || !dash ? null : dash });
     if (rail) line.after(make("path", { class: "extra inner", d, fill: "none", stroke: "var(--page)", "stroke-width": Shapes.g(thick * 0.28), ...(dash ? { "stroke-dasharray": dash } : {}) }));
-    line.parentNode.style.setProperty("--now", Math.max(4.5, thick).toFixed(1));
+    line.parentNode.style.setProperty("--now", Math.max(3, thick).toFixed(1));
   }
 
   /** One arrow of the map, with the lines and the heads of this look. */
