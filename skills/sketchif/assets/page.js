@@ -121,6 +121,7 @@
     inset: covered,
     twice,
     names: () => app.names,
+    resized() { if (!app.goal || !mayFollow()) return false; go(); return true; },
     changed(now) {
       app.seen = now.seen;
       $("much").textContent = `${Math.round(now.k * 100)}%`;

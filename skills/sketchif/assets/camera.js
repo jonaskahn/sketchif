@@ -63,7 +63,7 @@ const Camera = (() => {
 
   const levelOf = (k, kind, names) => (kind !== "map" ? "" : k < FAR ? "far" : k < names ? "mid" : k < NEAR ? "" : "near");
 
-  function create(stage, { inset, changed, twice, names = () => MIDDLE }) {
+  function create(stage, { inset, changed, twice, names = () => MIDDLE, resized = () => false }) {
     let svg = null, home = null, now = { x: 0, y: 0, k: 1 }, pace = 700, moving = 0, level = "", taken = false;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const size = () => ({ w: stage.clientWidth || 1, h: stage.clientHeight || 1 });
@@ -180,7 +180,8 @@ const Camera = (() => {
       set({ x: now.x + (dx * unit) / now.k, y: now.y + (dy * unit) / now.k });
     }, { passive: false });
 
-    new ResizeObserver(() => { if (!svg) return; if (taken) draw(); else fit(true); }).observe(stage);
+    // A run keeps its step in sight. Its bar can change the size of the stage while the camera is on its way.
+    new ResizeObserver(() => { if (!svg) return; if (taken || resized()) draw(); else fit(true); }).observe(stage);
 
     return {
       use(next, box) { stop(); svg = next; home = box; level = null; taken = false; fit(true); },
