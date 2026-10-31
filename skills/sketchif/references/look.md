@@ -23,12 +23,41 @@ From the context:
 4. Swap test: could another business use it with no change? Then start again.
 5. Red doesn't mean "bad" everywhere. For money, and for another country, ask first.
 
+## Calm first
+
+People read a drawing to understand a system. One strong colour shows the way, and four of them hide
+it. So a look is calm, unless the user or the subject asks for bright, like a poster for a children's
+fair.
+
+- **Page and groups:** a tint, light or dark. It comes from one of your three things, so it's a
+  different tint in each drawing, and never plain grey.
+- **Boxes:** most have one paper colour. At most two have a tint of their own, and it means something,
+  like "here is the data".
+- **One strong colour:** the signal, only for the main run. No box and no group is as strong.
+- **Lines:** 1 to 1.5. A title of 26 to 36.
+- Calm drawings can look very different: the tint, the title font, the shape, the edge, the paper and
+  the sign say whose drawing it is.
+
+## Nobody chose that
+
+A look that comes to mind at once is a habit, and other drawings have it too. Forbid it, and the next
+habit takes its place: after violet comes cream with clay, then black with neon, then grey with teal. So:
+
+1. Write down the first look that you think of, and the one that you would take instead. Use neither.
+2. For the page colour, the signal, the title font and the boxes, say in one word which of your three
+   things it comes from. No word? Choose it again.
+3. Look at the other drawings in the folder. Same project: the very same look. Another one: another
+   tint, another signal and another title font. The script says when two are too much alike.
+4. At the end, look at the picture as somebody who sees it for the first time. What do you see first?
+   It must be the main run. Whatever calls louder gets quieter. Then look once more.
+
 ## Three looks to choose from
 
 A new drawing with no style of its own gets three looks and one question.
 
-1. Make them clearly different: one calm, one colourful, one dark. Give each its own page colour, title
-   font and boxes. Does the project have a colour? Then one of the three begins with it.
+1. Make them clearly different, and all calm: two light ones from different things, and a dark one. Give
+   each its own page colour, title font and boxes. Does the project have a colour? Then it's the signal of
+   one of the three. A colourful one is only for people who ask for it.
 2. Put the best one in `look` and the other two in `looks`. Only the best one gets a `why`: one short
    reason about this drawing, like how many parts it has and where people see it.
 3. `S looks drawing.json` checks all three and draws them side by side. Fix what it says, and look at
@@ -85,16 +114,18 @@ there to answer. Then take your own recommendation and say so in one line.
 | `pace` | How fast the view moves, in milliseconds (200 to 1500) |
 
 Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark shapes), `quiet`
-(kinds and notes), `line` (arrows), `rim` (thin lines) and `signal`. The signal is the only loud
+(kinds and notes), `line` (arrows), `rim` (thin lines) and `signal`. The signal is the only strong
 one: the main run, and what stops it. It can be any colour. When it's too pale for the page, the script
 puts a thin dark edge around it. Words on `fills` and `zones` get a light or dark colour by themselves.
 A colour that you leave out comes from the plain look, so
 write all eight when the page has another tone.
 
 The script refuses weak contrast and says which pair is wrong. It also warns, and you decide: a
-main run that colour-blind people can't tell apart, a look with no real things, and what an AI
-picks by habit, like violet, cream with a serif and clay, black with one neon colour, or a font
-that is everywhere. A flower shop may really be violet. Then say so and keep it.
+main run that colour-blind people can't tell apart, too much that is strong at the same time, a look
+with no real things, the colours of another drawing in the folder, and what an AI picks by habit,
+like violet, cream with a serif and clay, black with one neon colour, teal on a quiet page, only grey, a
+line on one side, or a font that is everywhere. A flower shop may really be violet, and a fair may be
+loud. Then say so and keep it.
 
 ## More than one look
 

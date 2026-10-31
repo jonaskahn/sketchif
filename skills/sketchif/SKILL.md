@@ -31,13 +31,16 @@ or positions by hand, and never read a finished page back.
    `references/icons.md`.
 4. Look: read `references/look.md`. Nobody has chosen one yet? Make three from this context, draw them
    with `S looks drawing.json`, recommend one, ask once, and take the answer with `S choose`. Skip it
-   when the context says nothing, or for a quick draft. The plain look is red and black.
+   when the context says nothing, or for a quick draft. The plain look is red and black. A look is calm:
+   quiet page, plain boxes, one strong colour for the main run. Bright is for people who ask for it.
 5. `S make drawing.json -o drawing.html`
 6. A line starts with `Fix:`: change the data and run it again. "Look again" is a fact that
    its file doesn't say in these words: use the file's words, or name the right source.
    "Not known" and "Nobody said" lines aren't errors. Tell the user about them.
    A line with the name of your look is a warning: change the look, or know why not.
-7. You can see pictures: export the SVG, look at it once, and fix what's hard to read.
+7. You can see pictures: export the SVG and look at it before the user does. Is the main run the first
+   thing that you see? Is anything louder, or hard to read? Does it look like the last drawing? Fix it, and
+   look once more.
 8. Give the page. For a README or a document, export the SVG and put that in. Say in one line what isn't known, and offer the other formats once. A PNG and
    a video of the run come from the page's Export button, and a picture for a phone from
    `export FILE svg --tall`.
