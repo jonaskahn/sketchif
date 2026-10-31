@@ -334,6 +334,16 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) :is(#head p, #s
 html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size: 26px; }
 @media (max-width: 1240px) { #find { width: 120px; } .tools span { display: none; } .tools svg { display: block; } .tools button { padding: 6px 10px; } }
 @media (max-width: 1000px) { .field { display: none; } }
+/* On a narrow page the words get a line of their own. Three ways at once need the whole width. */
+@media (max-width: 1240px) {
+  .line-one { flex-wrap: wrap; }
+  .saying, #nth { order: -1; }
+  #nth { min-width: 0; padding: 0; }
+  .saying { flex: 1 0 calc(100% - 80px); padding: 0; min-height: max(28px, calc(var(--ways, 1) * 20px)); }
+  #nth:empty + .saying { flex-basis: 100%; }
+  #next { margin-right: auto; }
+  #turns button { white-space: nowrap; }
+}
 @media (max-width: 820px) {
   #head { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; padding: 8px 12px; }
   #views { grid-column: 1 / -1; order: 3; }
@@ -352,7 +362,7 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   .saying, #nth { order: -1; }
   #nth { min-width: 0; padding: 0; font-size: 15px; }
   .saying { flex: 1 0 75%; padding: 0; min-height: max(42px, calc(var(--ways, 1) * 21px)); }
-  #turns { flex: 1 0 auto; } #turns button { flex: 1; min-width: 0; padding-inline: 8px; white-space: nowrap; }
+  #turns { flex: 1 0 auto; } #turns button { flex: 1 0 auto; min-width: 0; padding-inline: 8px; white-space: nowrap; }
   #nth:empty + .saying { flex-basis: 100%; }
   #stop span { display: none; } #stop svg { display: block; } #stop { min-width: 44px; display: grid; place-items: center; }
   .line-one > .select.runs { flex: 1 1 55%; max-width: none; }
@@ -372,6 +382,8 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   .timing :is(#zoom, #small) { right: 8px; }
   .menu .tick { min-height: 36px; }
 }
+/* Between a phone and a computer, the run and its times stand in one row. */
+@media (min-width: 580px) and (max-width: 820px) { .line-one > .select.runs { flex: 1 1 130px; } }
 @media (max-width: 350px) { #much { display: none; } }
 @media (pointer: coarse) {
   button, summary, input[type=text], input[type=number], .options li { min-height: 44px; }
