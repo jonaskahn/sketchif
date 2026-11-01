@@ -1,0 +1,382 @@
+{
+ "format": 1,
+ "title": "Argo CD",
+ "question": "What happens between my commit in Git and the new version that runs?",
+ "groups": {
+  "team": "Your team",
+  "argo": "Argo CD",
+  "cluster": "Your Kubernetes cluster"
+ },
+ "parts": {
+  "dev": {
+   "name": "You",
+   "kind": "write and commit",
+   "is": "person",
+   "in": "team",
+   "icon": "user"
+  },
+  "git": {
+   "name": "Git repository",
+   "kind": "says what should run",
+   "is": "store",
+   "in": "team",
+   "facts": {
+    "Holds": [
+     "What you want to run, as text files",
+     "Argo CD docs, components"
+    ]
+   },
+   "icon": "git-branch"
+  },
+  "ui": {
+   "name": "Web page",
+   "kind": "shows every app",
+   "is": "screen",
+   "in": "argo",
+   "facts": {
+    "Shows": [
+     "Every app that Argo CD manages in the cluster",
+     "Argo CD docs, components"
+    ]
+   },
+   "icon": "layout-dashboard"
+  },
+  "api": {
+   "name": "API server",
+   "kind": "listens to Git and to people",
+   "is": "door",
+   "in": "argo",
+   "facts": {
+    "Also does": [
+     "Sign-in, and who may do what",
+     "Argo CD docs, architecture"
+    ],
+    "Keeps": [
+     "Nothing of its own",
+     "Argo CD docs, high availability"
+    ]
+   },
+   "icon": "webhook"
+  },
+  "ctrl": {
+   "name": "Application controller",
+   "kind": "compares wish and reality",
+   "is": "work",
+   "in": "argo",
+   "facts": {
+    "Looks at Git": [
+     "Every 3 minutes at most, unless you change it",
+     "Argo CD docs, automated sync"
+    ],
+    "Syncs by itself": [
+     "Only when you turn automatic sync on",
+     "Argo CD docs, automated sync"
+    ]
+   },
+   "icon": "scale"
+  },
+  "repo": {
+   "name": "Repo server",
+   "kind": "turns Git into Kubernetes files",
+   "is": "work",
+   "in": "argo",
+   "facts": {
+    "Uses": [
+     "Helm, Kustomize or your own tool",
+     "Argo CD docs, high availability"
+    ],
+    "Keeps": [
+     "A local copy of the Git repository",
+     "Argo CD docs, architecture"
+    ]
+   },
+   "icon": "file-cog"
+  },
+  "redis": {
+   "name": "Redis",
+   "kind": "short memory",
+   "is": "store",
+   "in": "argo",
+   "facts": {
+    "If it is lost": [
+     "It fills again, nothing breaks",
+     "Argo CD docs, high availability"
+    ],
+    "Saves": [
+     "Many questions to Git and to Kubernetes",
+     "Argo CD docs, components"
+    ]
+   },
+   "icon": "memory-stick"
+  },
+  "kube": {
+   "name": "Kubernetes API",
+   "kind": "front door of the cluster",
+   "is": "door",
+   "in": "cluster",
+   "facts": {
+    "Tells the controller": [
+     "What runs now, and each change",
+     "Argo CD docs, high availability"
+    ]
+   },
+   "icon": "ship-wheel"
+  },
+  "app": {
+   "name": "App record",
+   "kind": "which repository, which place",
+   "is": "store",
+   "in": "cluster",
+   "facts": {
+    "Kind": [
+     "A resource named Application",
+     "Argo CD docs, components"
+    ]
+   },
+   "icon": "clipboard-list"
+  },
+  "pods": {
+   "name": "Your app",
+   "kind": "the copies that run",
+   "is": "work",
+   "in": "cluster",
+   "facts": {
+    "Healthy when": [
+     "All wanted copies have the new version",
+     "Argo CD docs, resource health"
+    ]
+   },
+   "icon": "boxes"
+  }
+ },
+ "links": {
+  "dev > git": "commit",
+  "git > api": {
+   "name": "webhook",
+   "waits": false
+  },
+  "ui > api": {
+   "name": "asks",
+   "answer": "app status"
+  },
+  "api > ctrl": {
+   "name": "look now",
+   "waits": false,
+   "facts": {
+    "How": [
+     "A small mark on the app record",
+     "Argo CD docs, webhooks"
+    ]
+   }
+  },
+  "api > redis": {
+   "name": "reads",
+   "answer": "app status"
+  },
+  "ctrl > redis": {
+   "name": "app status",
+   "facts": {
+    "Why": [
+     "The web page reads it from there",
+     "Argo CD code, app state cache"
+    ]
+   }
+  },
+  "repo > redis": {
+   "name": "keeps files",
+   "facts": {
+    "Why": [
+     "The next request is faster",
+     "Argo CD code, repo server cache"
+    ]
+   }
+  },
+  "ctrl > repo": {
+   "name": "which files?",
+   "answer": "ready files"
+  },
+  "repo > git": {
+   "name": "fetch",
+   "answer": "the commit"
+  },
+  "ctrl > kube": {
+   "name": "sync",
+   "answer": "what runs now"
+  },
+  "kube > app": {
+   "name": "keeps"
+  },
+  "kube > pods": {
+   "name": "replaces",
+   "answer": "state"
+  }
+ },
+ "runs": {
+  "deploy": {
+   "name": "A commit goes live",
+   "steps": [
+    {
+     "on": "dev > git",
+     "say": "You commit a new version.",
+     "without": {
+      "git": "stop: there is no commit to take"
+     }
+    },
+    {
+     "on": "git > api",
+     "say": "Git tells Argo CD that something is new.",
+     "without": {
+      "api": "go on: the controller looks at Git by itself, every 3 minutes at most"
+     }
+    },
+    {
+     "on": "api > ctrl",
+     "say": "The API server asks the controller to look now.",
+     "without": {
+      "ctrl": "stop: nobody compares Git with the cluster"
+     }
+    },
+    {
+     "on": "ctrl > repo",
+     "say": "The controller asks for the files of this app.",
+     "without": {
+      "repo": "stop: nobody can build the files"
+     }
+    },
+    {
+     "on": "repo > git",
+     "say": "The repo server fetches your commit and builds the files.",
+     "without": {
+      "git": "stop: there is no commit to take"
+     }
+    },
+    {
+     "on": "ctrl < repo",
+     "say": "The controller gets what should run."
+    },
+    {
+     "on": "ctrl > kube",
+     "say": "It sees a difference, and automatic sync sends the new version.",
+     "without": {
+      "kube": "stop: the new version can't go in"
+     }
+    },
+    {
+     "on": "kube > pods",
+     "say": "Kubernetes replaces the old copies with new ones.",
+     "without": {
+      "pods": "stop: nothing runs"
+     }
+    },
+    {
+     "on": "ctrl < kube",
+     "say": "All copies are new, so the app is synced and healthy."
+    }
+   ]
+  },
+  "drift": {
+   "name": "Somebody changes it by hand",
+   "steps": [
+    {
+     "on": "kube > pods",
+     "say": "Somebody changes the running app by hand."
+    },
+    {
+     "on": "ctrl < kube",
+     "say": "The controller hears about the change."
+    },
+    {
+     "on": "ctrl",
+     "say": "The app is not like Git any more, and self-heal is on."
+    },
+    {
+     "on": "ctrl > kube",
+     "say": "It puts the version from Git back.",
+     "without": {
+      "kube": "stop: the cluster can't be changed"
+     }
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Container yard",
+  "from": [
+   "painted steel container",
+   "sandy quay",
+   "stencilled container number"
+  ],
+  "day": {
+   "page": "#F6EDE5",
+   "zone": "#EDDFD3",
+   "box": "#FFFDFB",
+   "ink": "#33241C",
+   "quiet": "#6E574A",
+   "line": "#8D7566",
+   "rim": "#D2BDAE",
+   "signal": "#AD440C"
+  },
+  "night": {
+   "page": "#211915",
+   "zone": "#2D231D",
+   "box": "#3A2E27",
+   "ink": "#F6ECE4",
+   "quiet": "#CDB9AB",
+   "line": "#9C8475",
+   "rim": "#5C4A3F",
+   "signal": "#FF9F66"
+  },
+  "font": {
+   "title": "'Barlow Condensed', 'Arial Narrow', sans-serif",
+   "text": "'Hanken Grotesk', Arial, sans-serif",
+   "size": 40,
+   "weight": 600
+  },
+  "shape": "round",
+  "corner": 4,
+  "line": 1.25,
+  "edge": "corners",
+  "side": "plain",
+  "colour": "role",
+  "fills": [
+   "#FFFDFB",
+   "#FFFDFB",
+   "#FFFDFB",
+   "#F3E2D0"
+  ],
+  "ground": "fill",
+  "bend": 4,
+  "head": 0.85,
+  "number": "square",
+  "sign": [
+   [
+    "ink",
+    "M22.500 3h3v8h-3z M10 17l14-8l14 8h-5l-9-5l-9 5z"
+   ],
+   [
+    "signal",
+    "M4 19h40v24h-40z"
+   ],
+   [
+    "page",
+    "M10 24h3v14h-3z M18 24h3v14h-3z M27 24h3v14h-3z M35 24h3v14h-3z"
+   ]
+  ],
+  "rider": {
+   "path": "M2 6h20v12h-20z M6 9v6h1.500v-6z M11.250 9v6h1.500v-6z M16.500 9v6h1.500v-6z",
+   "turn": false
+  },
+  "icons": {
+   "ship-wheel": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M12 2v7.5 M19 5l-5.23 5.23 M22 12h-7.5 M19 19l-5.23-5.23 M12 14.5V22 M10.23 13.77 5 19 M9.5 12H2 M10.23 10.23 5 5 M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z",
+   "layout-dashboard": "M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z",
+   "clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
+   "user": "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+   "memory-stick": "M12 12v-2 M12 18v-2 M16 12v-2 M16 18v-2 M2 11h1.5 M20 18v-2 M20.5 11H22 M4 18v-2 M8 12v-2 M8 18v-2 M4 6h16a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2z",
+   "git-branch": "M15 6a9 9 0 0 0-9 9V3 M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "webhook": "M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2 M6 17l3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06 M12 6l3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8",
+   "file-cog": "M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z M20 8v12a2 2 0 0 1-2 2h-4.182 M3.305 19.53l.923-.382 M4 10.592V4a2 2 0 0 1 2-2h8 M4.228 16.852l-.924-.383 M5.852 15.228l-.383-.923 M5.852 20.772l-.383.924 M8.148 15.228l.383-.923 M8.53 21.696l-.382-.924 M9.773 16.852l.922-.383 M9.773 19.148l.922.383 M4 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "scale": "M12 3v18 M19 8l3 8a5 5 0 0 1-6 0zV7 M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1 M5 8l3 8a5 5 0 0 1-6 0zV7 M7 21h10",
+   "boxes": "M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z M7 16.5l-4.74-2.85 M7 16.5l5-3 M7 16.5v5.17 M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z M17 16.5l-5-3 M17 16.5l4.74-2.85 M17 16.5v5.17 M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z M12 8 7.26 5.15 M12 8l4.74-2.85 M12 13.5V8"
+  }
+ }
+}

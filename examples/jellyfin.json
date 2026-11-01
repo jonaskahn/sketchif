@@ -1,0 +1,379 @@
+{
+ "format": 1,
+ "title": "Jellyfin",
+ "question": "Why does my server work hard for one film, and not for another?",
+ "groups": {
+  "net": "On the internet",
+  "room": "Living room",
+  "server": "Your server",
+  "disk": "Your films"
+ },
+ "parts": {
+  "films": {
+   "name": "Film files",
+   "kind": "one folder for each film",
+   "is": "store",
+   "in": "disk",
+   "facts": {
+    "Order": [
+     "The folder has the name and year",
+     "Jellyfin docs, movies"
+    ]
+   },
+   "icon": "film"
+  },
+  "nfo": {
+   "name": "NFO files",
+   "kind": "your own notes on a film",
+   "is": "store",
+   "in": "disk",
+   "facts": {
+    "Priority": [
+     "They win over the internet",
+     "Jellyfin docs, NFO files"
+    ]
+   },
+   "icon": "file-text"
+  },
+  "ff": {
+   "name": "FFmpeg",
+   "kind": "makes a new version",
+   "is": "work",
+   "in": "server",
+   "facts": {
+    "Faster with": [
+     "A graphics card that can do video",
+     "Jellyfin docs, transcoding"
+    ],
+    "Stops": [
+     "When nobody watches any more",
+     "Jellyfin code, transcode manager"
+    ]
+   },
+   "icon": "clapperboard"
+  },
+  "hls": {
+   "name": "Short pieces",
+   "kind": "made while you watch",
+   "is": "store",
+   "in": "server",
+   "facts": {
+    "Name": [
+     "HLS, a way to send video in pieces",
+     "Jellyfin docs, codec support"
+    ],
+    "After the film": [
+     "The server deletes them",
+     "Jellyfin code, transcode manager"
+    ]
+   },
+   "icon": "gallery-horizontal-end"
+  },
+  "api": {
+   "name": "Jellyfin server",
+   "kind": "picks the easiest way",
+   "is": "door",
+   "in": "server",
+   "facts": {
+    "Easiest way": [
+     "Send the file as it is: direct play",
+     "Jellyfin docs, transcoding"
+    ],
+    "Hardest way": [
+     "Make the picture again: transcoding",
+     "Jellyfin docs, transcoding"
+    ]
+   },
+   "icon": "server"
+  },
+  "tmdb": {
+   "name": "The Movie Database",
+   "kind": "titles, texts and pictures",
+   "is": "store",
+   "outside": true,
+   "in": "net",
+   "facts": {
+    "Others": [
+     "OMDb comes with it, more as plugins",
+     "Jellyfin docs, metadata"
+    ]
+   },
+   "icon": "globe"
+  },
+  "db": {
+   "name": "Library database",
+   "kind": "all films and their formats",
+   "is": "store",
+   "in": "server",
+   "facts": {
+    "Kind": [
+     "One SQLite file on the server",
+     "Jellyfin docs, configuration"
+    ]
+   },
+   "icon": "database"
+  },
+  "probe": {
+   "name": "FFprobe",
+   "kind": "reads the format of a file",
+   "is": "work",
+   "in": "server",
+   "facts": {
+    "Finds": [
+     "Picture, sound and subtitle formats",
+     "Jellyfin code, probe provider"
+    ]
+   },
+   "icon": "scan-line"
+  },
+  "scan": {
+   "name": "Library scan",
+   "kind": "finds new films",
+   "is": "work",
+   "in": "server",
+   "facts": {
+    "Runs": [
+     "Every 12 hours, if you change nothing",
+     "Jellyfin code, library task"
+    ]
+   },
+   "icon": "folder-search"
+  },
+  "tv": {
+   "name": "TV app",
+   "kind": "plays the film",
+   "is": "screen",
+   "in": "room",
+   "facts": {
+    "Tells the server": [
+     "Which formats this TV can play",
+     "Jellyfin code, playback info"
+    ]
+   },
+   "icon": "tv"
+  }
+ },
+ "links": {
+  "tv > api": {
+   "name": "play",
+   "answer": "video"
+  },
+  "api > db": {
+   "name": "which format?",
+   "answer": "film details"
+  },
+  "api > films": {
+   "name": "direct play",
+   "answer": "the whole file",
+   "facts": {
+    "When": [
+     "The TV can play everything in the file",
+     "Jellyfin docs, codec support"
+    ]
+   }
+  },
+  "api > ff": {
+   "name": "starts"
+  },
+  "ff > films": {
+   "name": "reads",
+   "answer": "the film"
+  },
+  "ff > hls": {
+   "name": "writes"
+  },
+  "api > hls": {
+   "name": "next piece?",
+   "answer": "a piece"
+  },
+  "scan > films": {
+   "name": "looks",
+   "answer": "new files"
+  },
+  "scan > probe": {
+   "name": "new film",
+   "answer": "formats"
+  },
+  "probe > films": {
+   "name": "opens"
+  },
+  "scan > nfo": {
+   "name": "reads",
+   "answer": "your notes"
+  },
+  "scan > tmdb": {
+   "name": "film name",
+   "answer": "text, poster"
+  },
+  "scan > db": {
+   "name": "saves"
+  }
+ },
+ "runs": {
+  "play": {
+   "name": "A film that the TV can't play",
+   "steps": [
+    {
+     "on": "tv > api",
+     "say": "You press play, and the TV says which formats it knows.",
+     "without": {
+      "api": "stop: the TV has nothing to play"
+     }
+    },
+    {
+     "on": "api > db",
+     "say": "The server looks up the format of the film.",
+     "without": {
+      "db": "stop: the server doesn't know its films"
+     }
+    },
+    {
+     "on": "api",
+     "say": "The TV doesn't know this format, so the file can't go out as it is."
+    },
+    {
+     "on": "api > ff",
+     "say": "The server starts FFmpeg.",
+     "without": {
+      "ff": "stop: this film needs a new version"
+     }
+    },
+    {
+     "on": "ff > films",
+     "say": "FFmpeg reads the film from the disk.",
+     "without": {
+      "films": "stop: there is no film to read"
+     }
+    },
+    {
+     "on": "ff > hls",
+     "say": "It writes the film again, in short pieces.",
+     "without": {
+      "hls": "stop: there is nothing to send"
+     }
+    },
+    {
+     "on": "api > hls",
+     "say": "The server takes the first piece when it is ready."
+    },
+    {
+     "on": "tv < api",
+     "say": "The film starts, while FFmpeg makes the next pieces."
+    }
+   ]
+  },
+  "scan": {
+   "name": "A new film comes into the library",
+   "steps": [
+    {
+     "on": "scan > films",
+     "say": "The scan finds a new film.",
+     "without": {
+      "films": "stop: there is nothing to find"
+     }
+    },
+    {
+     "on": "scan > probe",
+     "say": "FFprobe reads its format."
+    },
+    {
+     "on": "scan > nfo",
+     "say": "Your own notes come first.",
+     "without": {
+      "nfo": "go on: the internet gives the texts"
+     }
+    },
+    {
+     "on": "scan > tmdb",
+     "say": "The internet gives the rest, like text and a poster.",
+     "without": {
+      "tmdb": "go on: your own notes still count"
+     }
+    },
+    {
+     "on": "scan > db",
+     "say": "The film is saved, ready for the TV.",
+     "without": {
+      "db": "stop: nothing is saved"
+     }
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Last row",
+  "from": [
+   "pink cinema ticket",
+   "dark film hall",
+   "round seat back"
+  ],
+  "day": {
+   "page": "#171D2C",
+   "zone": "#1F2739",
+   "box": "#2B3449",
+   "ink": "#F1EEF4",
+   "quiet": "#B9BFD2",
+   "line": "#74809F",
+   "rim": "#465070",
+   "signal": "#F4A3B8"
+  },
+  "night": {
+   "page": "#0E121D",
+   "zone": "#161C2A",
+   "box": "#222A3C",
+   "ink": "#ECE9F0",
+   "quiet": "#AEB5C9",
+   "line": "#75809D",
+   "rim": "#3C4560",
+   "signal": "#F4A3B8"
+  },
+  "font": {
+   "title": "'Jost', Futura, sans-serif",
+   "text": "'Figtree', Arial, sans-serif",
+   "size": 34,
+   "weight": 500
+  },
+  "shape": "round",
+  "corner": 20,
+  "line": 1,
+  "edge": "none",
+  "side": "soft",
+  "colour": "role",
+  "fills": [
+   "#2B3449",
+   "#2B3449",
+   "#2B3449",
+   "#343C5A"
+  ],
+  "ground": "fill",
+  "bend": 20,
+  "head": 0.85,
+  "number": "round",
+  "sign": [
+   [
+    "signal",
+    "M4 12h40v8a4 4 0 0 0 0 8v8h-40v-8a4 4 0 0 0 0-8z"
+   ],
+   [
+    "page",
+    "M20 17l11 7l-11 7z"
+   ]
+  ],
+  "rider": {
+   "path": "M2 6h20v4a2 2 0 0 0 0 4v4h-20v-4a2 2 0 0 0 0-4z",
+   "turn": false
+  },
+  "icons": {
+   "film": "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M7 3v18 M3 7.5h4 M3 12h18 M3 16.5h4 M17 3v18 M17 7.5h4 M17 16.5h4",
+   "folder-search": "M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1 M21 21l-1.9-1.9 M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "scan-line": "M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M7 12h10",
+   "file-text": "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z M14 2v5a1 1 0 0 0 1 1h5 M10 9H8 M16 13H8 M16 17H8",
+   "database": "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0",
+   "tv": "M17 2l-5 5-5-5 M4 7h16a2 2 0 0 1 2 2v11a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2z",
+   "server": "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18",
+   "globe": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20",
+   "gallery-horizontal-end": "M2 7v10 M6 5v14 M12 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z",
+   "clapperboard": "M12.296 3.464l3.02 3.956 M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M6.18 5.276l3.1 3.899"
+  }
+ }
+}

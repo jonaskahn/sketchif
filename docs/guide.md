@@ -42,17 +42,17 @@ The buttons on top switch the view: **Map**, **Steps** and **Lanes**. Steps show
 Lanes show who does what.
 
 <p align="center">
-  <img src="diagrams/shop-steps.svg" alt="A customer orders, in five steps: each row has the sentence, the real time, the arrow between two parts, and what happens without the part that it reaches." width="820" />
+  <img src="diagrams/steps.svg" alt="How Jellyfin starts a film that the TV can't play, in eight steps: each row has the sentence, the arrow between two parts, and what happens without the part that it reaches." width="820" />
 </p>
 
 Some things happen at the same time. Then one point becomes several, and each of them has its own way:
 
 ```text
-show how a search asks three shards at the same time, and waits for all of them
+show how three computers render at the same time, and the video waits for all of them
 ```
 
 <p align="center">
-  <img src="diagrams/search.svg" alt="A search in Elasticsearch: steps 2a, 2b and 2c go to three shards at the same time, and step 3 waits for all of them." width="640" />
+  <img src="diagrams/ways.svg" alt="A film scene in Flamenco: steps 4a, 4b and 4c go to three computers at the same time, and step 6 waits for all of them." width="820" />
 </p>
 
 The same number means the same time. Who is ready first waits with a ring around it, and then they are one
@@ -68,11 +68,13 @@ draw how a new teammate starts, and let me choose the look
 ```
 
 You get three looks of your own drawing in one picture, and one of them is recommended, with the reason.
+They are calm: quiet paper, and one strong colour for the main run. Want it bright? Say so. The script warns
+when too much is strong at once, and when a look is like the one of another drawing beside it.
 Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The
 project remembers your choice in `looks/chosen.json`.
 
 <p align="center">
-  <img src="diagrams/looks.svg" alt="Three looks of one drawing: sticky notes in four colours, a blue one with yellow boxes, and a brown one with thin double lines. The first one is recommended." width="820" />
+  <img src="diagrams/looks.svg" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended." width="820" />
 </p>
 
 ## Give it a theme
@@ -85,7 +87,7 @@ The agent takes the theme from real things of that business. The script checks t
 colour-blind people, and fits the colours to the place: a projector, a phone in the sun, a printer.
 Readers can change it with the **Theme** button: another look, single colours, and where the icons stand.
 The words on a new colour stay readable by themselves. A theme can carry an open font inside the page. An
-example is [a new teammate](../examples/new-teammate.html), made from sticky notes and a door key.
+example is [a call with Jitsi Meet](https://jonaskahn.github.io/sketchif/live/jitsi.html), made from the glass wall of a meeting room.
 
 ## Show it to others
 
@@ -130,11 +132,11 @@ Press a part to choose another icon.
 
 ## Try it without an agent
 
-Open [examples/shop.html](../examples/shop.html) in a browser. Press **Card company**, then
-**What if this stops?** Or use the script
-from the root of this repository:
+Open [a film in Jellyfin](https://jonaskahn.github.io/sketchif/live/jellyfin.html) in a browser. Press
+**FFmpeg**, then **What if this stops?** Or use the script from the root of this repository. The
+[ten examples](../examples) are only data, and it makes a page of each:
 
 ```sh
-python3 skills/sketchif/scripts/sketchif.py make examples/shop.json -o shop.html
-python3 skills/sketchif/scripts/sketchif.py without shop.html pay
+python3 skills/sketchif/scripts/sketchif.py make examples/jellyfin.json -o jellyfin.html
+python3 skills/sketchif/scripts/sketchif.py without jellyfin.html ff
 ```

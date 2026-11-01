@@ -5,7 +5,7 @@ make            # every command
 make lint       # format, mistakes, and the skill and plugin files (Ruff runs through uvx)
 make test       # Python tests, and the page's own code in Node
 make test.wide  # 200 made-up systems, before a change to placing, arrows or labels
-make examples   # draw the examples again after a change to the page
+make examples   # draw the pictures of the guide again
 make package    # one ZIP, unpacked and tried in an empty place
 ```
 
@@ -19,7 +19,9 @@ make package    # one ZIP, unpacked and tried in an empty place
 | `skills/sketchif/scripts/formats/` | The page, draw.io and Mermaid |
 | `skills/sketchif/assets/` | The page's own code and style |
 | `workshop/tests/` | Tests, with made-up systems in `support.py` |
+| `workshop/tests/small/` | Three small drawings with everything that a drawing can have |
 | `workshop/tests/drawings/` | A shop and a bank, as big as real ones |
+| `examples/` | Ten real open-source projects, as data. Their pages are on the site |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
 | `workshop/tools/` | `validate.py`, `package.py`, `verify_package.py` |
 

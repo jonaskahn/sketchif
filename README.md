@@ -7,15 +7,15 @@
 
 An agent skill that draws how a system works. Your team can press each part, run it, and switch a part off.
 
-[![version](https://img.shields.io/badge/version-0.8.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
+[![version](https://img.shields.io/badge/version-0.8.1-2563FF?style=flat-square)](.claude-plugin/plugin.json)
 [![format](https://img.shields.io/badge/format-agent_skill-2563FF?style=flat-square)](https://agentskills.io)
 [![license](https://img.shields.io/badge/license-GPL--3.0-2563FF?style=flat-square)](LICENSE)
 
 </div>
 
 <p align="center">
-  <a href="https://jonaskahn.github.io/sketchif/"><img src="docs/gallery/strip.webp" width="100%" alt="Four drawings beside each other: a violet map of Mastodon, a green step by step picture of Celery, blue lanes for a Python proposal, and a red picture of what changed in Rails 8" /></a>
-  <br><sub>4 kinds of drawings, 40 looks, all from real open-source projects. <a href="https://jonaskahn.github.io/sketchif/">Open the live gallery</a></sub>
+  <a href="https://jonaskahn.github.io/sketchif/"><img src="docs/gallery/strip.webp" width="100%" alt="Four drawings beside each other: Pi-hole on dark green, Jitsi Meet on pale blue, Matrix on pale green, and Flamenco on warm brown. Each one has a single strong colour for its main run." /></a>
+  <br><sub>Ten questions about real open-source projects, and each answer runs. <a href="https://jonaskahn.github.io/sketchif/">Try them in your browser</a></sub>
 </p>
 
 ## When to use it
@@ -33,10 +33,10 @@ You get one HTML page that works offline. Where nobody knows an answer, the page
 
 ## You choose the look
 
-There is no list of themes. The agent makes three looks of your own drawing, from the things of your business, and recommends one. Answer in your own words: “2”, “colours of 2, icons of 1” or “our blue, #1F55D6”. The project remembers it.
+There is no list of themes. The agent makes three looks of your own drawing, from the things of your business, and recommends one. They are calm: quiet paper, and one strong colour for the way through. Want it bright? Say so. Answer in your own words: “2”, “colours of 2, icons of 1” or “our blue, #1F55D6”. The project remembers it.
 
 <p align="center">
-  <img src="docs/diagrams/looks.svg" alt="Three looks of one drawing: sticky notes in four colours, a blue one with yellow boxes, and a brown one with thin double lines. The first one is recommended." width="820" />
+  <img src="docs/diagrams/looks.svg" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended." width="820" />
 </p>
 
 ## How to use it
@@ -87,7 +87,7 @@ draw how our shop takes an order, and let me choose the look
 
 **3. Open the page.** Press a part for its facts. Press **Run** to follow what happens. Press **What if this stops?** to switch a part off. **Theme** changes the look, and **Export** gives PNG, SVG, a video, draw.io or Mermaid.
 
-To try it without an agent, open [a live drawing](https://jonaskahn.github.io/sketchif/live/shop.html).
+To try it without an agent, open [a live drawing](https://jonaskahn.github.io/sketchif/live/jitsi.html).
 
 ## What you keep
 
@@ -99,7 +99,7 @@ icons/icons.json      # which logo came from where, and what its owner allows
 
 ## More
 
-- **See it:** [40 drawings](https://jonaskahn.github.io/sketchif/) · [an online shop](examples/shop.html) · [a new teammate](examples/new-teammate.html) · [a search in Elasticsearch](examples/search.html)
+- **See it:** [ten live drawings](https://jonaskahn.github.io/sketchif/) · [their data](examples)
 - **Learn it:** [the guide](docs/guide.md) · [choose a look](https://jonaskahn.github.io/sketchif/docs/looks.html) · [the idea](docs/idea.md)
 - **Work on it:** [develop](docs/develop.md) · [milestones](docs/milestones.md) · [changelog](CHANGELOG.md)
 

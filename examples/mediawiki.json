@@ -1,0 +1,479 @@
+{
+ "format": 1,
+ "title": "MediaWiki: from Publish to every reader",
+ "question": "You press Publish on Wikipedia. How does a reader on the other side of the world get the new text?",
+ "groups": {
+  "core": "Main data centre",
+  "later": "Work for later",
+  "edge": "Caches near the readers"
+ },
+ "parts": {
+  "editor": {
+   "name": "Editor",
+   "kind": "changes a page",
+   "icon": "user-pen",
+   "is": "person",
+   "outside": true
+  },
+  "wiki": {
+   "name": "MediaWiki",
+   "kind": "the software of Wikipedia",
+   "icon": "file-pen",
+   "is": "door",
+   "in": "core",
+   "facts": {
+    "Goal for a save": [
+     "An answer within half a second, for 99 of 100",
+     "Wikitech, backend performance practices"
+    ]
+   }
+  },
+  "parser": {
+   "name": "Parser",
+   "kind": "turns wiki text into a web page",
+   "icon": "file-code",
+   "in": "core",
+   "facts": {
+    "Works when": [
+     "On a save, and when no finished page is there",
+     "Wikitech, backend performance practices"
+    ]
+   }
+  },
+  "db": {
+   "name": "Database",
+   "kind": "all versions of every page",
+   "icon": "database",
+   "is": "store",
+   "in": "core",
+   "facts": {
+    "Keeps the text in": [
+     "External storage, compressed, in MariaDB",
+     "Wikitech, External storage"
+    ]
+   }
+  },
+  "pcache": {
+   "name": "Parser cache",
+   "kind": "finished pages",
+   "icon": "newspaper",
+   "is": "store",
+   "in": "core",
+   "facts": {
+    "Filled": [
+     "Mostly while an edit is saved",
+     "Wikitech, backend performance practices"
+    ],
+    "Checks": [
+     "The number of the version",
+     "Wikitech, CDN"
+    ]
+   }
+  },
+  "bus": {
+   "name": "Purge messages",
+   "kind": "Kafka, one for each address",
+   "icon": "megaphone",
+   "is": "queue",
+   "in": "core",
+   "facts": {
+    "Made by": [
+     "MediaWiki, through EventGate",
+     "Wikitech, Kafka HTTP purging"
+    ],
+    "Goes to": [
+     "Every data centre",
+     "Wikitech, backend performance practices"
+    ]
+   }
+  },
+  "jobs": {
+   "name": "Job queue",
+   "kind": "work that can wait",
+   "icon": "list-todo",
+   "is": "queue",
+   "in": "later",
+   "facts": {
+    "Length": [
+     "Almost never zero, on a busy day a few million",
+     "MediaWiki manual, job queue"
+    ]
+   }
+  },
+  "runner": {
+   "name": "Job runner",
+   "kind": "does one job after another",
+   "icon": "hammer",
+   "in": "later",
+   "facts": {
+    "Called by": [
+     "ChangeProp",
+     "Wikitech, MediaWiki at WMF"
+    ]
+   }
+  },
+  "ams": {
+   "name": "Cache in Amsterdam",
+   "kind": "copies of finished pages",
+   "icon": "server",
+   "is": "store",
+   "in": "edge",
+   "facts": {
+    "Clears pages with": [
+     "Purged, a small helper on every cache server",
+     "Wikitech, Purged"
+    ],
+    "Two layers": [
+     "Varnish in memory, Apache Traffic Server on disk",
+     "Wikitech, CDN"
+    ],
+    "Keeps a page": [
+     "At most one day in each layer",
+     "Wikitech, CDN"
+    ],
+    "City": [
+     "Amsterdam",
+     "Wikitech, data centers"
+    ]
+   }
+  },
+  "sin": {
+   "name": "Cache in Singapore",
+   "kind": "copies of finished pages",
+   "icon": "server",
+   "is": "store",
+   "in": "edge",
+   "facts": {
+    "Clears pages with": [
+     "Purged, a small helper on every cache server",
+     "Wikitech, Purged"
+    ],
+    "Two layers": [
+     "Varnish in memory, Apache Traffic Server on disk",
+     "Wikitech, CDN"
+    ],
+    "Keeps a page": [
+     "At most one day in each layer",
+     "Wikitech, CDN"
+    ],
+    "City": [
+     "Singapore",
+     "Wikitech, data centers"
+    ]
+   }
+  },
+  "sao": {
+   "name": "Cache in São Paulo",
+   "kind": "copies of finished pages",
+   "icon": "server",
+   "is": "store",
+   "in": "edge",
+   "facts": {
+    "Clears pages with": [
+     "Purged, a small helper on every cache server",
+     "Wikitech, Purged"
+    ],
+    "Two layers": [
+     "Varnish in memory, Apache Traffic Server on disk",
+     "Wikitech, CDN"
+    ],
+    "Keeps a page": [
+     "At most one day in each layer",
+     "Wikitech, CDN"
+    ],
+    "City": [
+     "São Paulo",
+     "Wikitech, data centers"
+    ]
+   }
+  },
+  "reader": {
+   "name": "Reader",
+   "kind": "somewhere in Asia",
+   "icon": "book-open",
+   "is": "person",
+   "outside": true
+  }
+ },
+ "links": {
+  "editor > wiki": {
+   "name": "Publish"
+  },
+  "wiki > parser": {
+   "name": "wiki text",
+   "answer": "web page"
+  },
+  "wiki > db": {
+   "name": "new version"
+  },
+  "wiki > pcache": {
+   "name": "finished page",
+   "answer": "finished page"
+  },
+  "wiki > bus": {
+   "name": "page has changed",
+   "waits": false
+  },
+  "bus > ams": {
+   "name": "purge",
+   "waits": false
+  },
+  "bus > sin": {
+   "name": "purge",
+   "waits": false
+  },
+  "bus > sao": {
+   "name": "purge",
+   "waits": false
+  },
+  "reader > sin": {
+   "name": "open page",
+   "answer": "new page"
+  },
+  "sin > wiki": {
+   "name": "not here",
+   "answer": "new page"
+  },
+  "wiki > jobs": {
+   "name": "jobs",
+   "waits": false
+  },
+  "jobs > runner": {
+   "name": "next job"
+  },
+  "runner > db": {
+   "name": "new links"
+  },
+  "runner > bus": {
+   "name": "old pages",
+   "waits": false
+  }
+ },
+ "runs": {
+  "publish": {
+   "name": "Somebody presses Publish",
+   "steps": [
+    {
+     "on": "editor > wiki",
+     "say": "The editor presses Publish."
+    },
+    {
+     "on": "wiki > parser",
+     "say": "The parser turns the wiki text into a web page."
+    },
+    {
+     "on": "wiki > db",
+     "say": "MediaWiki saves the text as a new version."
+    },
+    {
+     "on": "wiki > pcache",
+     "say": "It keeps the finished page, so nobody has to build it again."
+    },
+    {
+     "on": "wiki > bus",
+     "say": "It sends a message: this page has changed."
+    },
+    {
+     "together": [
+      {
+       "on": "bus > ams",
+       "say": "Amsterdam throws its old copy away."
+      },
+      [
+       {
+        "on": "bus > sin",
+        "say": "Singapore throws its old copy away."
+       },
+       {
+        "on": "reader > sin",
+        "say": "A reader in Asia opens the page at the cache in Singapore."
+       },
+       {
+        "on": "sin > wiki",
+        "say": "The cache has no copy now, so it asks MediaWiki."
+       },
+       {
+        "on": "reader < sin",
+        "say": "The reader sees the new text, and the cache keeps a copy."
+       }
+      ],
+      {
+       "on": "bus > sao",
+       "say": "São Paulo throws its old copy away."
+      }
+     ]
+    }
+   ]
+  },
+  "template": {
+   "name": "Somebody changes a template",
+   "steps": [
+    {
+     "on": "editor > wiki",
+     "say": "The editor changes a template, a piece that many pages use."
+    },
+    {
+     "on": "wiki > jobs",
+     "say": "MediaWiki writes a job for each of these pages."
+    },
+    {
+     "on": "jobs > runner",
+     "say": "A job runner takes the next job."
+    },
+    {
+     "on": "runner > db",
+     "say": "It reads the page again and saves its new links."
+    },
+    {
+     "on": "runner > bus",
+     "say": "It sends a message, so the old copies go away."
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Proof sheet",
+  "from": [
+   "newspaper proof",
+   "corrector's red ink",
+   "printer's double rule"
+  ],
+  "day": {
+   "page": "#EFECE6",
+   "zone": "#E6E2D9",
+   "box": "#FBFAF6",
+   "ink": "#26221E",
+   "quiet": "#5F5850",
+   "line": "#857B70",
+   "rim": "#A79E92",
+   "signal": "#8C2F39"
+  },
+  "night": {
+   "page": "#1D1A17",
+   "zone": "#26221E",
+   "box": "#2F2B26",
+   "ink": "#EFEAE0",
+   "quiet": "#B9B0A3",
+   "line": "#82786B",
+   "rim": "#6A6156",
+   "signal": "#F8B4B4"
+  },
+  "font": {
+   "title": "'Libre Caslon Text', Georgia, serif",
+   "text": "'Libre Franklin', Arial, sans-serif",
+   "weight": 700,
+   "size": 32
+  },
+  "corner": 1,
+  "line": 1.25,
+  "edge": "double",
+  "side": "plain",
+  "colour": "role",
+  "fills": [
+   "#FBFAF6",
+   "#FBFAF6",
+   "#FBFAF6",
+   "#F1E8DC"
+  ],
+  "ground": "line",
+  "bend": 0,
+  "head": 0.85,
+  "number": "square",
+  "sign": [
+   [
+    "ink",
+    "M7 5h34v38h-34z"
+   ],
+   [
+    "page",
+    "M9 7h30v34h-30z"
+   ],
+   [
+    "ink",
+    "M12 11h24v4h-24z M12 19h11v2h-11z M12 24h11v2h-11z M12 29h11v2h-11z M12 34h11v2h-11z M26 19h10v2h-10z M26 34h10v2h-10z"
+   ],
+   [
+    "signal",
+    "M25 24.5h12v5h-12z"
+   ]
+  ],
+  "rider": {
+   "path": "M4 3h12l4 4v14h-16z M7 8v2h7v-2z M7 12v2h10v-2z M7 16v2h10v-2z",
+   "turn": false
+  },
+  "icons": {
+   "newspaper": "M15 18h-5 M18 14h-8 M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2 M11 6h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z",
+   "megaphone": "M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14 M8 6v8",
+   "hammer": "M15 12l-9.373 9.373a1 1 0 0 1-3.001-3L12 9 M18 15l4-4 M21.5 11.5l-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5",
+   "list-todo": "M13 5h8 M13 12h8 M13 19h8 M3 17l2 2 4-4 M4 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1z",
+   "server": "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18",
+   "database": "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0",
+   "user-pen": "M11.5 15H7a4 4 0 0 0-4 4v2 M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z M6 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+   "book-open": "M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
+   "file-pen": "M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34 M14 2v5a1 1 0 0 0 1 1h5 M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z",
+   "file-code": "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z M14 2v5a1 1 0 0 0 1 1h5 M10 12.5 8 15l2 2.5 M14 12.5l2 2.5-2 2.5"
+  }
+ },
+ "places": {
+  "editor": [
+   0,
+   156,
+   "you"
+  ],
+  "parser": [
+   336,
+   -48,
+   "you"
+  ],
+  "wiki": [
+   348,
+   144,
+   "you"
+  ],
+  "pcache": [
+   276,
+   348,
+   "you"
+  ],
+  "bus": [
+   780,
+   84,
+   "you"
+  ],
+  "db": [
+   636,
+   360,
+   "you"
+  ],
+  "reader": [
+   1536,
+   12,
+   "you"
+  ],
+  "sin": [
+   1164,
+   0,
+   "you"
+  ],
+  "ams": [
+   1164,
+   192,
+   "you"
+  ],
+  "sao": [
+   1164,
+   384,
+   "you"
+  ],
+  "jobs": [
+   336,
+   612,
+   "you"
+  ],
+  "runner": [
+   708,
+   600,
+   "you"
+  ]
+ }
+}

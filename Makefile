@@ -35,14 +35,10 @@ test.viewer: ## the page's own code (needs Node)
 test.wide: ## 200 made-up systems, each with a random look, which takes minutes
 	cd workshop && SYSTEMS=0:200 $(PYTHON) -m unittest tests.test_drawing tests.test_looks
 
-examples: ## draw the examples and the README pictures again
-	$(SKETCHIF) make examples/shop.json
-	$(SKETCHIF) make examples/new-teammate.json
-	$(SKETCHIF) make examples/search.json
-	$(SKETCHIF) export examples/shop.html svg -o docs/diagrams/shop.svg
-	$(SKETCHIF) export examples/search.html svg -o docs/diagrams/search.svg
-	$(SKETCHIF) looks examples/new-teammate.json -o docs/diagrams/looks.svg
-	$(SKETCHIF) export examples/shop.html svg --view steps -o docs/diagrams/shop-steps.svg
+examples: ## draw the pictures of the guide again
+	$(SKETCHIF) looks examples/jitsi.json -o docs/diagrams/looks.svg
+	$(SKETCHIF) export examples/flamenco.json svg -o docs/diagrams/ways.svg
+	$(SKETCHIF) export examples/jellyfin.json svg --view steps -o docs/diagrams/steps.svg
 
 package: package.zip package.verify ## one ZIP for apps that take a skill as an upload
 package.zip: ## write dist/sketchif.zip

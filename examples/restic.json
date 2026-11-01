@@ -1,0 +1,362 @@
+{
+ "format": 1,
+ "title": "How restic saves only what is new",
+ "question": "Why doesn't a full backup every night fill the disk?",
+ "groups": {
+  "pc": "Your computer",
+  "tool": "restic",
+  "repo": "Repository"
+ },
+ "parts": {
+  "lock": {
+   "name": "Encryption",
+   "kind": "locks each blob",
+   "in": "tool",
+   "icon": "lock-keyhole",
+   "facts": {
+    "Method": [
+     "AES-256, with a check against changes",
+     "restic docs, design"
+    ]
+   }
+  },
+  "timer": {
+   "name": "Night timer",
+   "kind": "cron or systemd",
+   "is": "door",
+   "in": "pc",
+   "icon": "alarm-clock",
+   "facts": {
+    "Part of restic": [
+     "No, restic only runs when something starts it",
+     "restic docs, backing up"
+    ]
+   }
+  },
+  "index": {
+   "name": "Index",
+   "kind": "where each blob is",
+   "is": "store",
+   "in": "repo",
+   "icon": "list",
+   "facts": {
+    "If it's lost": [
+     "Can be built again from the packs",
+     "restic docs, design"
+    ]
+   }
+  },
+  "cut": {
+   "name": "Chunker",
+   "kind": "cuts files into blobs",
+   "in": "tool",
+   "icon": "scissors",
+   "facts": {
+    "Size of a blob": [
+     "512 KiB to 8 MiB, about 1 MiB on average",
+     "restic docs, design"
+    ],
+    "Cuts by": [
+     "What is in the file, not by a fixed length",
+     "restic docs, design"
+    ]
+   }
+  },
+  "key": {
+   "name": "Key file",
+   "kind": "needs your password",
+   "is": "store",
+   "in": "repo",
+   "icon": "key-round",
+   "facts": {
+    "Password lost": [
+     "The data is lost for good",
+     "restic docs, preparing a repository"
+    ]
+   }
+  },
+  "files": {
+   "name": "Your files",
+   "kind": "folders to keep safe",
+   "is": "store",
+   "in": "pc",
+   "icon": "folder",
+   "facts": {
+    "Same as last time": [
+     "Date, size and file number all match",
+     "restic docs, backing up"
+    ]
+   }
+  },
+  "back": {
+   "name": "Backend",
+   "kind": "disk, SFTP or cloud",
+   "is": "door",
+   "in": "repo",
+   "icon": "hard-drive-upload",
+   "facts": {
+    "Can read your files": [
+     "No, the content is encrypted",
+     "restic docs, design"
+    ]
+   }
+  },
+  "snaps": {
+   "name": "Snapshots",
+   "kind": "one per backup",
+   "is": "store",
+   "in": "repo",
+   "icon": "camera",
+   "facts": {
+    "Shows": [
+     "All files and folders at one moment",
+     "restic docs, design"
+    ]
+   }
+  },
+  "scan": {
+   "name": "Scanner",
+   "kind": "looks for changed files",
+   "in": "tool",
+   "icon": "scan-search",
+   "facts": {
+    "Compares with": [
+     "The last snapshot of the same folders",
+     "restic docs, backing up"
+    ]
+   }
+  },
+  "prune": {
+   "name": "Prune",
+   "kind": "cleans up",
+   "in": "tool",
+   "icon": "broom",
+   "facts": {
+    "While it runs": [
+     "The repository is locked, no backup can finish",
+     "restic docs, removing snapshots"
+    ],
+    "May leave": [
+     "5% unused data, by default",
+     "restic docs, removing snapshots"
+    ]
+   }
+  },
+  "packs": {
+   "name": "Pack files",
+   "kind": "many locked blobs",
+   "is": "store",
+   "in": "repo",
+   "icon": "package",
+   "facts": {
+    "Size": [
+     "16 MiB by default",
+     "restic docs, tuning"
+    ],
+    "Changed later": [
+     "Never, written only once",
+     "restic docs, design"
+    ]
+   }
+  }
+ },
+ "links": {
+  "scan > files": {
+   "name": "look",
+   "answer": "changed files"
+  },
+  "key > lock": {
+   "name": "master key"
+  },
+  "prune > packs": {
+   "name": "tidy"
+  },
+  "scan > cut": {
+   "name": "changed files"
+  },
+  "back > packs": {
+   "name": "write"
+  },
+  "lock > back": {
+   "name": "packs"
+  },
+  "cut > index": {
+   "name": "known?",
+   "answer": "yes or no"
+  },
+  "timer > scan": {
+   "name": "start"
+  },
+  "prune > snaps": {
+   "name": "still used?",
+   "answer": "list"
+  },
+  "scan > snaps": {
+   "name": "last list",
+   "answer": "files, dates"
+  },
+  "back > index": {
+   "name": "note"
+  },
+  "cut > lock": {
+   "name": "new blobs"
+  },
+  "back > snaps": {
+   "name": "finish"
+  }
+ },
+ "runs": {
+  "night": {
+   "name": "One night",
+   "steps": [
+    {
+     "on": "timer > scan",
+     "say": "At night, a timer starts restic."
+    },
+    {
+     "on": "scan > files",
+     "say": "Restic looks at all files, and skips the ones that didn't change.",
+     "without": {
+      "files": "stop: there is nothing to save"
+     }
+    },
+    {
+     "on": "scan > cut",
+     "say": "Each changed file is cut into pieces, called blobs."
+    },
+    {
+     "on": "cut > index",
+     "say": "The index knows which blobs are already saved."
+    },
+    {
+     "on": "cut > lock",
+     "say": "Only the new blobs go on, and each one is locked."
+    },
+    {
+     "on": "lock > back",
+     "say": "Many blobs travel together, in one pack file.",
+     "without": {
+      "back": "stop: older snapshots stay as they are"
+     }
+    },
+    {
+     "on": "back > packs",
+     "say": "The packs are written first."
+    },
+    {
+     "on": "back > index",
+     "say": "Then the index learns where each new blob is."
+    },
+    {
+     "on": "back > snaps",
+     "say": "Last comes the snapshot, which shows all files, old and new.",
+     "without": {
+      "snaps": "stop: this backup is not listed, older ones still work"
+     }
+    }
+   ]
+  },
+  "clean": {
+   "name": "Clean up old backups",
+   "steps": [
+    {
+     "on": "prune > snaps",
+     "say": "After old snapshots are removed, prune asks what the others still need."
+    },
+    {
+     "on": "prune",
+     "say": "It sorts the packs: fully used, partly used, or not used."
+    },
+    {
+     "on": "prune > packs",
+     "say": "Packs that nobody needs are deleted, and some half-empty ones are packed again."
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Plum pantry",
+  "from": [
+   "jar of plum jam",
+   "stone pantry shelf",
+   "jar label"
+  ],
+  "day": {
+   "page": "#ECEAF2",
+   "zone": "#E1DEEA",
+   "box": "#FDFCFE",
+   "ink": "#2A2433",
+   "quiet": "#625B70",
+   "line": "#8A829A",
+   "rim": "#CBC6D7",
+   "signal": "#74285C"
+  },
+  "night": {
+   "page": "#19161F",
+   "zone": "#231F2B",
+   "box": "#2D2837",
+   "ink": "#EFECF4",
+   "quiet": "#B1AABF",
+   "line": "#786F87",
+   "rim": "#484154",
+   "signal": "#E79CCB"
+  },
+  "font": {
+   "title": "'Young Serif', Georgia, serif",
+   "text": "'Albert Sans', Arial, sans-serif",
+   "weight": 400,
+   "size": 34
+  },
+  "shape": "scoop",
+  "corner": 10,
+  "line": 1.25,
+  "edge": "line",
+  "side": "badge",
+  "ground": "fill",
+  "bend": 12,
+  "head": 0.85,
+  "number": "round",
+  "colour": "role",
+  "fills": [
+   "#FDFCFE",
+   "#FDFCFE",
+   "#FDFCFE",
+   "#F0E6EE"
+  ],
+  "sign": [
+   [
+    "ink",
+    "M13 4h22v7h-22z"
+   ],
+   [
+    "signal",
+    "M12 13h24q5 4 5 9v17q0 5 -5 5h-24q-5 0 -5 -5v-17q0 -5 5 -9z"
+   ],
+   [
+    "page",
+    "M13 23h22v12h-22z"
+   ],
+   [
+    "ink",
+    "M17 27.500h14v3h-14z"
+   ]
+  ],
+  "rider": {
+   "path": "M7 2h10v3h-10z M6 7h12q2 2 2 4v8q0 3 -3 3h-10q-3 0 -3 -3v-8q0 -2 2 -4z",
+   "turn": false
+  },
+  "icons": {
+   "hard-drive-upload": "M10 18h.01 M12 2v8 M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 18h.01 M15 5l-3-3-3 3",
+   "scan-search": "M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M16 16l-1.9-1.9",
+   "camera": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "alarm-clock": "M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M12 9v4l2 2 M5 3 2 6 M22 6l-3-3 M6.38 18.7 4 21 M17.64 18.67 20 21",
+   "key-round": "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+   "package": "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z M12 22V12 M3.29 7 12 12 20.71 7 M7.5 4.27l9 5.15",
+   "scissors": "M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M8.12 8.12 12 12 M20 4 8.12 15.88 M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M14.8 14.8 20 20",
+   "lock-keyhole": "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z M7 10V7a5 5 0 0 1 10 0v3",
+   "broom": "M13.5 10.5 22 2 M14.734 13.841a2 2 0 0 0-.314-2.42L12.58 9.58a2 2 0 0 0-2.421-.314l-7.657 4.461A1 1 0 0 0 2.3 15.3l6.403 6.403a1 1 0 0 0 1.571-.204z M5 18l2-2 M7.699 10.7l5.602 5.601",
+   "list": "M3 5h.01 M3 12h.01 M3 19h.01 M8 5h13 M8 12h13 M8 19h13",
+   "folder": "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+  }
+ }
+}

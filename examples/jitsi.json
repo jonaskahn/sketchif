@@ -1,0 +1,494 @@
+{
+ "format": 1,
+ "title": "Jitsi Meet",
+ "question": "How do three people see each other in one call?",
+ "groups": {
+  "centre": "Central server",
+  "media": "Video servers",
+  "people": "In the call"
+ },
+ "parts": {
+  "web": {
+   "name": "Web server",
+   "kind": "nginx",
+   "is": "door",
+   "in": "centre",
+   "icon": "globe",
+   "facts": {
+    "Open to people": [
+     "TCP ports 80 and 443",
+     "Jitsi handbook, scalable setup"
+    ]
+   }
+  },
+  "prosody": {
+   "name": "Prosody",
+   "kind": "passes messages",
+   "is": "queue",
+   "in": "centre",
+   "icon": "messages-square",
+   "facts": {
+    "Speaks": [
+     "XMPP, a chat language",
+     "Jitsi handbook, architecture"
+    ],
+    "Holds": [
+     "One chat room for each call",
+     "Jicofo README"
+    ]
+   }
+  },
+  "jicofo": {
+   "name": "Jicofo",
+   "kind": "organises the call",
+   "in": "centre",
+   "icon": "clipboard-list",
+   "facts": {
+    "Never touches": [
+     "Sound or video",
+     "Jicofo README"
+    ],
+    "Decides": [
+     "Which bridge a call uses",
+     "Jitsi handbook, scalable setup"
+    ]
+   }
+  },
+  "b1": {
+   "name": "Video bridge 1",
+   "kind": "forwards, never mixes",
+   "in": "media",
+   "icon": "waypoints",
+   "facts": {
+    "Port": [
+     "UDP 10000",
+     "Jitsi handbook, scalable setup"
+    ],
+    "Picks": [
+     "Speakers first, and what each line can carry",
+     "Jitsi Videobridge docs, allocation"
+    ]
+   }
+  },
+  "b2": {
+   "name": "Video bridge 2",
+   "kind": "for more calls",
+   "in": "media",
+   "icon": "server",
+   "facts": {
+    "Why": [
+     "You add bridges when there are more calls",
+     "Jitsi handbook, scalable setup"
+    ]
+   }
+  },
+  "turn": {
+   "name": "TURN server",
+   "kind": "coturn, a detour",
+   "in": "media",
+   "icon": "route",
+   "facts": {
+    "Used when": [
+     "Two people can't connect directly",
+     "Jitsi handbook, TURN"
+    ],
+    "Port": [
+     "TCP 5349 when UDP is blocked",
+     "Jitsi handbook, Debian guide"
+    ]
+   }
+  },
+  "jibri": {
+   "name": "Jibri",
+   "kind": "records the call",
+   "in": "media",
+   "icon": "clapperboard",
+   "facts": {
+    "How": [
+     "It joins with its own Chrome and records it",
+     "Jitsi handbook, architecture"
+    ]
+   }
+  },
+  "ana": {
+   "name": "Ana",
+   "kind": "browser on a laptop",
+   "is": "person",
+   "in": "people",
+   "icon": "laptop"
+  },
+  "ben": {
+   "name": "Ben",
+   "kind": "app on a phone",
+   "is": "person",
+   "in": "people",
+   "icon": "smartphone"
+  },
+  "chi": {
+   "name": "Chi",
+   "kind": "browser on a tablet",
+   "is": "person",
+   "in": "people",
+   "icon": "tablet"
+  }
+ },
+ "links": {
+  "prosody > b1": {
+   "name": "get ready",
+   "answer": "ready"
+  },
+  "ana > b1": {
+   "name": "own video",
+   "answer": "two videos"
+  },
+  "ben > b1": {
+   "name": "own video",
+   "answer": "two videos"
+  },
+  "chi > b1": {
+   "name": "own video",
+   "answer": "two videos"
+  },
+  "b1 > jibri": {
+   "name": "videos"
+  },
+  "ana > web": {
+   "name": "join",
+   "answer": "invitation"
+  },
+  "ben > web": {
+   "name": "join",
+   "answer": "invitation"
+  },
+  "chi > web": {
+   "name": "join",
+   "answer": "invitation"
+  },
+  "web > prosody": {
+   "name": "messages",
+   "answer": "invitations"
+  },
+  "prosody > jicofo": {
+   "name": "who is here",
+   "answer": "the plan"
+  },
+  "prosody > b2": {
+   "name": "if needed",
+   "answer": "ready"
+  },
+  "ana > ben": {
+   "name": "direct video",
+   "answer": "direct video"
+  },
+  "ben > turn": {
+   "name": "if not direct",
+   "answer": "video"
+  }
+ },
+ "runs": {
+  "three": {
+   "name": "Three people meet",
+   "steps": [
+    {
+     "together": [
+      {
+       "on": "ana > web",
+       "say": "Ana opens the link of the call."
+      },
+      {
+       "on": "ben > web",
+       "say": "Ben opens it on a phone."
+      },
+      {
+       "on": "chi > web",
+       "say": "Chi opens it on a tablet."
+      }
+     ]
+    },
+    {
+     "on": "web > prosody",
+     "say": "Their messages go to Prosody, and all three enter one room."
+    },
+    {
+     "on": "prosody > jicofo",
+     "say": "Jicofo sees who is in the room."
+    },
+    {
+     "on": "prosody < jicofo",
+     "say": "It picks a video bridge and invites everybody."
+    },
+    {
+     "on": "prosody > b1",
+     "say": "The bridge gets a place ready for each person."
+    },
+    {
+     "on": "web < prosody",
+     "say": "The invitations go back, with the address of the bridge."
+    },
+    {
+     "together": [
+      {
+       "on": "ana > b1",
+       "say": "Ana sends one video."
+      },
+      {
+       "on": "ben > b1",
+       "say": "Ben sends one video."
+      },
+      {
+       "on": "chi > b1",
+       "say": "Chi sends one video too."
+      }
+     ]
+    },
+    {
+     "together": [
+      {
+       "on": "ana < b1",
+       "say": "Ana gets the videos of Ben and Chi."
+      },
+      {
+       "on": "ben < b1",
+       "say": "Ben gets the videos of Ana and Chi."
+      },
+      {
+       "on": "chi < b1",
+       "say": "Chi gets the videos of Ana and Ben."
+      }
+     ]
+    }
+   ]
+  },
+  "two": {
+   "name": "Two people, then a third",
+   "steps": [
+    {
+     "on": "ana > ben",
+     "say": "With only two people, the video goes directly if it can."
+    },
+    {
+     "on": "chi > web",
+     "say": "Then Chi joins the call."
+    },
+    {
+     "together": [
+      {
+       "on": "ana > b1",
+       "say": "Now Ana's video goes to the bridge."
+      },
+      {
+       "on": "ben > b1",
+       "say": "Ben's video goes there too."
+      },
+      {
+       "on": "chi > b1",
+       "say": "And so does Chi's."
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Glass meeting room",
+  "from": [
+   "glass wall of a meeting room",
+   "blue ink of a whiteboard pen",
+   "webcam lens"
+  ],
+  "day": {
+   "page": "#E8EFF5",
+   "zone": "#DAE4EE",
+   "box": "#FFFFFF",
+   "ink": "#17253A",
+   "quiet": "#4D5E75",
+   "line": "#6E8199",
+   "rim": "#B4C3D3",
+   "signal": "#1D4E9E"
+  },
+  "night": {
+   "page": "#101B28",
+   "zone": "#182636",
+   "box": "#223346",
+   "ink": "#E9F0F7",
+   "quiet": "#A9B9CB",
+   "line": "#7990A9",
+   "rim": "#40566E",
+   "signal": "#8DB7FF"
+  },
+  "font": {
+   "title": "'Bricolage Grotesque', 'Trebuchet MS', sans-serif",
+   "text": "'Onest', Arial, sans-serif",
+   "size": 34,
+   "weight": 600
+  },
+  "shape": "round",
+  "corner": 18,
+  "line": 1.25,
+  "edge": "line",
+  "side": "badge",
+  "colour": "role",
+  "fills": [
+   "#FFFFFF"
+  ],
+  "ground": "fill",
+  "bend": 22,
+  "head": 0.85,
+  "number": "round",
+  "sign": [
+   [
+    "ink",
+    "M24 4a7 7 0 1 0 .01 0z M9 30a7 7 0 1 0 .01 0z M39 30a7 7 0 1 0 .01 0z"
+   ],
+   [
+    "signal",
+    "M24 20a7 7 0 1 0 .01 0z"
+   ]
+  ],
+  "rider": {
+   "path": "M4 6h9a2 2 0 0 1 2 2v1.6l5-3.1v11l-5-3.1v1.6a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z",
+   "turn": false
+  },
+  "icons": {
+   "clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
+   "globe": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20",
+   "route": "M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15 M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M3 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "messages-square": "M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1",
+   "server": "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18",
+   "smartphone": "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M12 18h.01",
+   "laptop": "M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z M20.054 15.987H3.946",
+   "clapperboard": "M12.296 3.464l3.02 3.956 M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M6.18 5.276l3.1 3.899",
+   "waypoints": "M10.586 5.414l-5.172 5.172 M18.586 13.414l-5.172 5.172 M6 12h12 M10 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z M10 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z M18 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z M2 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z",
+   "tablet": "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M12 18L12.01 18"
+  },
+  "why": "It is quiet, and the blue way through ten parts stands out, also on a small screen."
+ },
+ "looks": {
+  "evening": {
+   "name": "Evening call",
+   "from": [
+    "window at night",
+    "exit sign",
+    "headset cushion"
+   ],
+   "day": {
+    "page": "#1E2024",
+    "zone": "#26292E",
+    "box": "#30343B",
+    "ink": "#F1EFEA",
+    "quiet": "#B9B8B3",
+    "line": "#7F8288",
+    "rim": "#474B53",
+    "signal": "#8FD0A5"
+   },
+   "night": {
+    "page": "#1E2024",
+    "zone": "#26292E",
+    "box": "#30343B",
+    "ink": "#F1EFEA",
+    "quiet": "#B9B8B3",
+    "line": "#7F8288",
+    "rim": "#474B53",
+    "signal": "#8FD0A5"
+   },
+   "font": {
+    "title": "'Familjen Grotesk', 'Trebuchet MS', sans-serif",
+    "text": "'Hanken Grotesk', Arial, sans-serif",
+    "size": 34,
+    "weight": 600
+   },
+   "corner": 8,
+   "line": 1,
+   "edge": "line",
+   "side": "soft",
+   "ground": "line",
+   "bend": 0,
+   "head": 0.9,
+   "number": "square",
+   "sign": [
+    [
+     "ink",
+     "M6 10h36v24h-36z"
+    ],
+    [
+     "page",
+     "M9 13h30v18h-30z"
+    ],
+    [
+     "signal",
+     "M20 18h8v13h-8z M13 21h5v3h-5z M30 21h5v3h-5z"
+    ],
+    [
+     "ink",
+     "M12 37h24v3h-24z"
+    ]
+   ]
+  },
+  "planner": {
+   "name": "Paper planner",
+   "from": [
+    "week planner",
+    "raspberry marker",
+    "paper clip"
+   ],
+   "day": {
+    "page": "#EAEFCB",
+    "zone": "#DDE4B8",
+    "box": "#FDFDF9",
+    "ink": "#262B1C",
+    "quiet": "#5B6250",
+    "line": "#78806A",
+    "rim": "#CBCFBB",
+    "signal": "#861A49"
+   },
+   "night": {
+    "page": "#1C1F17",
+    "zone": "#25291F",
+    "box": "#2F3427",
+    "ink": "#EEF0E3",
+    "quiet": "#B4BAA5",
+    "line": "#7F8770",
+    "rim": "#4A5040",
+    "signal": "#FF9BC0"
+   },
+   "font": {
+    "title": "'Zilla Slab', Rockwell, serif",
+    "text": "'Albert Sans', Arial, sans-serif",
+    "size": 36,
+    "weight": 600
+   },
+   "corner": 2,
+   "line": 1.25,
+   "edge": "double",
+   "side": "plain",
+   "ground": "dash",
+   "bend": 4,
+   "head": 0.9,
+   "number": "round",
+   "fills": [
+    "#FDFDF9",
+    "#FDFDF9",
+    "#FDFDF9",
+    "#EEF1DC"
+   ],
+   "sign": [
+    [
+     "ink",
+     "M8 8h32v34h-32z"
+    ],
+    [
+     "page",
+     "M12 18h24v20h-24z"
+    ],
+    [
+     "signal",
+     "M15 21h8v6h-8z M25 29h8v6h-8z"
+    ],
+    [
+     "ink",
+     "M14 4h4v8h-4z M30 4h4v8h-4z"
+    ]
+   ]
+  }
+ }
+}

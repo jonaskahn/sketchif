@@ -1,0 +1,381 @@
+{
+ "format": 1,
+ "title": "Tor Browser: one click, three relays",
+ "question": "Your click goes through three relays. What does each one know about you?",
+ "show": "Knows",
+ "groups": {
+  "net": "The Tor network",
+  "dir": "Where the relays are listed"
+ },
+ "parts": {
+  "browser": {
+   "name": "Tor Browser",
+   "kind": "on your computer",
+   "icon": "globe",
+   "is": "screen",
+   "facts": {
+    "Knows": [
+     "Everything: it picks the whole path",
+     "Tor support, keys"
+    ],
+    "New path": [
+     "For every new website",
+     "Tor support, managing identities"
+    ]
+   }
+  },
+  "isp": {
+   "name": "Internet provider",
+   "kind": "carries your traffic",
+   "icon": "cable",
+   "outside": true,
+   "facts": {
+    "Knows": [
+     "Not which sites you visit",
+     "Tor support, glossary"
+    ]
+   }
+  },
+  "bridge": {
+   "name": "Bridge",
+   "kind": "first relay, not listed",
+   "icon": "footprints",
+   "is": "door",
+   "in": "net",
+   "facts": {
+    "Knows": [
+     "Your address, like a guard",
+     "Tor support, glossary"
+    ],
+    "Used": [
+     "In place of the guard, against blocking",
+     "Tor specification, introduction"
+    ]
+   }
+  },
+  "guard": {
+   "name": "Guard",
+   "kind": "first relay",
+   "icon": "shield",
+   "is": "door",
+   "in": "net",
+   "facts": {
+    "Knows": [
+     "Your address, not the website",
+     "Tor support, keys"
+    ],
+    "Stays": [
+     "Two to three months the same",
+     "Tor support, managing identities"
+    ]
+   }
+  },
+  "middle": {
+   "name": "Middle relay",
+   "kind": "second relay",
+   "icon": "shuffle",
+   "in": "net",
+   "facts": {
+    "Knows": [
+     "Only the guard and the exit",
+     "Tor specification, introduction"
+    ],
+    "Changes": [
+     "With every new website",
+     "Tor support, managing identities"
+    ]
+   }
+  },
+  "exit": {
+   "name": "Exit relay",
+   "kind": "last relay",
+   "icon": "door-open",
+   "in": "net",
+   "facts": {
+    "Knows": [
+     "The website, not your address",
+     "Tor support, glossary"
+    ],
+    "Without HTTPS": [
+     "It could read the page too",
+     "Tor community, how attackers work"
+    ]
+   }
+  },
+  "site": {
+   "name": "Website",
+   "kind": "the page you want",
+   "icon": "landmark",
+   "outside": true,
+   "facts": {
+    "Knows": [
+     "The address of the exit, not yours",
+     "Tor support, glossary"
+    ]
+   }
+  },
+  "auth": {
+   "name": "Directory authorities",
+   "kind": "nine servers",
+   "icon": "vote",
+   "in": "dir",
+   "facts": {
+    "Knows": [
+     "All public relays, no clicks",
+     "Tor support, keys"
+    ],
+    "Vote": [
+     "Once in every hour",
+     "Tor support, glossary"
+    ]
+   }
+  },
+  "mirror": {
+   "name": "List mirror",
+   "kind": "a relay with a copy",
+   "icon": "copy",
+   "is": "store",
+   "in": "dir",
+   "facts": {
+    "Knows": [
+     "The same list, no clicks",
+     "Tor specification, directory outline"
+    ]
+   }
+  }
+ },
+ "links": {
+  "browser > isp": {
+   "name": "locked traffic"
+  },
+  "browser > guard": {
+   "name": "three layers",
+   "answer": "three layers"
+  },
+  "browser > bridge": {
+   "name": "other way in",
+   "answer": "three layers"
+  },
+  "bridge > middle": {
+   "name": "two layers",
+   "answer": "two layers"
+  },
+  "guard > middle": {
+   "name": "two layers",
+   "answer": "two layers"
+  },
+  "middle > exit": {
+   "name": "one layer",
+   "answer": "one layer"
+  },
+  "exit > site": {
+   "name": "request",
+   "answer": "page"
+  },
+  "auth > mirror": {
+   "name": "signed list"
+  },
+  "browser > mirror": {
+   "name": "which relays?",
+   "answer": "signed list"
+  }
+ },
+ "runs": {
+  "click": {
+   "name": "One click",
+   "steps": [
+    {
+     "on": "browser",
+     "say": "You click, and the browser locks your request in three layers."
+    },
+    {
+     "on": "browser > guard",
+     "say": "The guard opens the first layer: it sees you, but not the website."
+    },
+    {
+     "on": "guard > middle",
+     "say": "The middle relay opens the second layer: it sees two relays, no more."
+    },
+    {
+     "on": "middle > exit",
+     "say": "The exit opens the last layer: it sees the website, but not you."
+    },
+    {
+     "on": "exit > site",
+     "say": "The website gets the request and sees only the exit."
+    },
+    {
+     "on": "exit < site",
+     "say": "The page comes back to the exit."
+    },
+    {
+     "on": "middle < exit",
+     "say": "The exit locks the page in a first layer."
+    },
+    {
+     "on": "guard < middle",
+     "say": "The middle relay adds a second layer."
+    },
+    {
+     "on": "browser < guard",
+     "say": "The guard adds the third, and only your browser opens all three."
+    }
+   ]
+  },
+  "list": {
+   "name": "How the browser finds the relays",
+   "steps": [
+    {
+     "on": "auth",
+     "say": "Nine servers vote every hour on one list of relays."
+    },
+    {
+     "on": "auth > mirror",
+     "say": "Other relays keep a copy of the signed list."
+    },
+    {
+     "on": "browser > mirror",
+     "say": "The browser asks for the list and gets it."
+    },
+    {
+     "on": "browser",
+     "say": "It picks the exit first, then the guard and the middle."
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Night post",
+  "from": [
+   "nested envelopes",
+   "dark mail bag",
+   "lantern light"
+  ],
+  "day": {
+   "page": "#221C28",
+   "zone": "#2A2331",
+   "box": "#322A3A",
+   "ink": "#F1ECE2",
+   "quiet": "#BDB2C2",
+   "line": "#8B7E93",
+   "rim": "#625669",
+   "signal": "#E3CF72"
+  },
+  "night": {
+   "page": "#18131D",
+   "zone": "#201A26",
+   "box": "#29222F",
+   "ink": "#EDE7DC",
+   "quiet": "#B3A8B8",
+   "line": "#82758A",
+   "rim": "#574C5E",
+   "signal": "#DCC769"
+  },
+  "font": {
+   "title": "'Zilla Slab', Rockwell, serif",
+   "text": "'Rethink Sans', Arial, sans-serif",
+   "weight": 600,
+   "size": 34
+  },
+  "shape": "cut",
+  "corner": 10,
+  "line": 1,
+  "edge": "line",
+  "side": "plain",
+  "colour": "role",
+  "fills": [
+   "#322A3A",
+   "#322A3A",
+   "#3A3142",
+   "#322A3A"
+  ],
+  "ground": "fill",
+  "bend": 6,
+  "head": 0.8,
+  "number": "round",
+  "sign": [
+   [
+    "ink",
+    "M3 9h42v30h-42z"
+   ],
+   [
+    "page",
+    "M5 11h38v26h-38z"
+   ],
+   [
+    "quiet",
+    "M9 15h30v18h-30z"
+   ],
+   [
+    "page",
+    "M11 17h26v14h-26z"
+   ],
+   [
+    "signal",
+    "M16 20h16v8h-16z"
+   ]
+  ],
+  "rider": {
+   "path": "M2 5h20v14h-20z M4.5 7l7.5 6 7.5-6z",
+   "turn": false
+  },
+  "icons": {
+   "shield": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+   "landmark": "M10 18v-7 M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z M14 18v-7 M18 18v-7 M3 22h18 M6 18v-7",
+   "vote": "M9 12l2 2 4-4 M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z M22 19H2",
+   "footprints": "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0 M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0 M16 17h4 M4 13h4",
+   "cable": "M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z M17 21v-2 M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10 M21 21v-2 M3 5V3 M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z M7 5V3",
+   "door-open": "M10 21H2 M10 3H7a2 2 0 0 0-2 2v16 M14 12h.01 M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z M22 21h-3",
+   "globe": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20",
+   "shuffle": "M18 14l4 4-4 4 M18 2l4 4-4 4 M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22 M2 6h1.972a4 4 0 0 1 3.6 2.2 M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45",
+   "copy": "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+  }
+ },
+ "places": {
+  "auth": [
+   0,
+   0,
+   "you"
+  ],
+  "mirror": [
+   0,
+   228,
+   "you"
+  ],
+  "isp": [
+   396,
+   0,
+   "you"
+  ],
+  "browser": [
+   396,
+   216,
+   "you"
+  ],
+  "site": [
+   396,
+   456,
+   "you"
+  ],
+  "bridge": [
+   780,
+   0,
+   "you"
+  ],
+  "guard": [
+   804,
+   216,
+   "you"
+  ],
+  "exit": [
+   804,
+   456,
+   "you"
+  ],
+  "middle": [
+   1140,
+   336,
+   "you"
+  ]
+ }
+}
