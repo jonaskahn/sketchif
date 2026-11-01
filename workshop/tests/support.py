@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""What the tests share: the repo, its examples, and made-up systems.
+"""What the tests share: the repo, small drawings, and made-up systems.
 
 The same seed always gives the same system.
 """
@@ -10,6 +10,7 @@ import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+SMALL = ROOT / "workshop" / "tests" / "small"
 
 NAMES = (
     "API",
@@ -24,8 +25,8 @@ WORDS = ("HTTPS", "SQL", "Queue", "", "gRPC", "orders.created")
 
 
 def example(name):
-    """The data of one drawing in `examples/`."""
-    return json.loads((ROOT / "examples" / f"{name}.json").read_text(encoding="utf-8"))
+    """The data of one small drawing in `workshop/tests/small/`."""
+    return json.loads((SMALL / f"{name}.json").read_text(encoding="utf-8"))
 
 
 def drawing(name):

@@ -14,7 +14,7 @@ from engine.model import flat
 from formats.data import to_text
 from formats.page import data_of
 from sketchif import main
-from tests.support import ROOT, example
+from tests.support import ROOT, SMALL, example
 
 
 class Command(unittest.TestCase):
@@ -22,7 +22,7 @@ class Command(unittest.TestCase):
         self.folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.folder)
         self.page = self.folder / "shop.html"
-        self.run_(0, "make", str(ROOT / "examples" / "shop.json"), "-o", str(self.page))
+        self.run_(0, "make", str(SMALL / "shop.json"), "-o", str(self.page))
 
     def run_(self, answer, *words):
         out = io.StringIO()
@@ -55,7 +55,7 @@ class Command(unittest.TestCase):
 
     def test_the_data_file_beside_the_page_changes_too(self):
         data = self.folder / "shop.json"
-        shutil.copy(ROOT / "examples" / "shop.json", data)
+        shutil.copy(SMALL / "shop.json", data)
         self.assertIn("shop.json too", self.run_(0, "change", str(self.page), '{"title":"New"}'))
         self.assertEqual(json.loads(data.read_text())["title"], "New")
         self.assertNotIn("places", json.loads(data.read_text()))
@@ -169,12 +169,16 @@ class Command(unittest.TestCase):
         self.assertNotIn("<script>alert(1)", self.page.read_text(encoding="utf-8"))
         self.assertEqual(self.data()["title"], "</script><script>alert(1)</script>")
 
-    def test_the_examples_are_up_to_date(self):
-        for name in ("shop", "new-teammate", "search"):
-            fresh = self.folder / f"{name}.html"
-            self.run_(0, "make", str(ROOT / "examples" / f"{name}.json"), "-o", str(fresh))
-            kept = ROOT / "examples" / f"{name}.html"
-            self.assertEqual(fresh.read_text(), kept.read_text(), "run make examples")
+    def test_the_examples_are_right(self):
+        """All ten can be drawn, and nobody has to be warned about their looks."""
+        names = sorted((ROOT / "examples").glob("*.json"))
+        self.assertEqual(len(names), 10)
+        for path in names:
+            looks = json.loads(path.read_text(encoding="utf-8"))
+            looks = [looks["look"], *looks.get("looks", {}).values()]
+            said = self.run_(0, "make", str(path), "-o", str(self.folder / "one.html"))
+            for look in looks:
+                self.assertNotIn(f"{look['name']}: ", said, path.name)
 
     def test_sources_are_looked_up(self):
         (self.folder / "README.md").write_text("Owners\n\nShop API: Shop team\n")

@@ -52,7 +52,7 @@ class Installer(unittest.TestCase):
         page = self.project / "shop.html"
         command = [sys.executable, "-B", str(skill / "scripts" / "sketchif.py")]
         subprocess.run(
-            [*command, "make", str(ROOT / "examples" / "shop.json"), "-o", str(page)],
+            [*command, "make", str(ROOT / "examples" / "jitsi.json"), "-o", str(page)],
             check=True,
             capture_output=True,
             cwd=self.project,

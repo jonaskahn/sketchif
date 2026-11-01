@@ -15,7 +15,7 @@ from pathlib import Path
 
 from validate import NAME, ROOT, skill_problems
 
-EXAMPLE = ROOT / "examples" / "shop.json"
+EXAMPLE = ROOT / "examples" / "jitsi.json"
 
 
 def package_problems(package):

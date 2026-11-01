@@ -14,7 +14,7 @@ from engine.model import build
 from engine.paint import paint
 from engine.steps import paint_steps
 
-from .support import ROOT
+from .support import example
 
 REAL = json.loads(Path(__file__).with_name("widths.json").read_text(encoding="utf-8"))
 SIZE = re.compile(r'<text [^>]*font-size="([^"]+)" font-weight="(\d+)"[^>]*>([^<]*)</text>')
@@ -43,7 +43,7 @@ class Fit(unittest.TestCase):
         self.assertNotIn("data-fit", fitted(svg, "Verdana"))
 
     def test_every_word_has_room_in_every_view(self):
-        data = json.loads((ROOT / "examples/new-teammate.json").read_text(encoding="utf-8"))
+        data = example("new-teammate")
         drawing = build(data)
         run = next(iter(drawing.runs.values()))
         for font in ("Verdana, sans-serif", "'IBM Plex Mono', monospace", "Unbounded"):

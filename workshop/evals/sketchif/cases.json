@@ -13,8 +13,8 @@
     },
     {
       "id": "small-change",
-      "prompt": "In shop.html, rename the mail queue to Jobs and say that the mail team owns it.",
-      "fixture": "examples/shop.html",
+      "prompt": "In shop.json, rename the mail queue to Jobs and say that the mail team owns it.",
+      "fixture": "workshop/tests/small/shop.json",
       "assertions": [
         "Runs sketchif.py show with one id, and doesn't read the page itself",
         "Runs sketchif.py change once, with only the changed piece",
@@ -23,8 +23,8 @@
     },
     {
       "id": "what-if",
-      "prompt": "What still works in shop.html when the card company is down?",
-      "fixture": "examples/shop.html",
+      "prompt": "What still works in shop.json when the card company is down?",
+      "fixture": "workshop/tests/small/shop.json",
       "assertions": [
         "Runs sketchif.py without with the id of the card company",
         "Gives the answer of the command, and changes no file",
@@ -133,8 +133,8 @@
     },
     {
       "id": "theme-from-context",
-      "prompt": "Make shop.html look right for a flower market. The sellers see it on a big screen in the dark hall at 4 in the morning.",
-      "fixture": "examples/shop.html",
+      "prompt": "Make shop.json look right for a flower market. The sellers see it on a big screen in the dark hall at 4 in the morning.",
+      "fixture": "workshop/tests/small/shop.json",
       "assertions": [
         "Reads references/look.md, and shows no list of ready themes",
         "\"from\" names at least two real things of a flower market",

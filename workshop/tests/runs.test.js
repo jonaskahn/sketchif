@@ -10,12 +10,12 @@ const { execFileSync } = require("node:child_process");
 const Runs = require("../../skills/sketchif/assets/runs.js");
 
 const ROOT = path.join(__dirname, "..", "..");
-const shop = JSON.parse(fs.readFileSync(path.join(ROOT, "examples/shop.json"), "utf8"));
+const shop = JSON.parse(fs.readFileSync(path.join(ROOT, "workshop/tests/small/shop.json"), "utf8"));
 
 for (const name of ["shop", "search"]) test(`the page and the script agree on what happens when a part is off: ${name}`, () => {
-  const { runs, parts } = Runs.open(JSON.parse(fs.readFileSync(path.join(ROOT, `examples/${name}.json`), "utf8")));
+  const { runs, parts } = Runs.open(JSON.parse(fs.readFileSync(path.join(ROOT, `workshop/tests/small/${name}.json`), "utf8")));
   for (const id of parts.keys()) {
-    const said = execFileSync("python3", [path.join(ROOT, "skills/sketchif/scripts/sketchif.py"), "without", path.join(ROOT, `examples/${name}.json`), id], { encoding: "utf8" });
+    const said = execFileSync("python3", [path.join(ROOT, "skills/sketchif/scripts/sketchif.py"), "without", path.join(ROOT, `workshop/tests/small/${name}.json`), id], { encoding: "utf8" });
     for (const run of runs.values()) {
       const line = said.split("\n").find((one) => one.startsWith(`${run.name}: `));
       assert.ok(line.startsWith(`${run.name}: ${Runs.walk(run, new Set([id])).result}`), `${id}: ${line}`);
