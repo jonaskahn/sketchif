@@ -133,26 +133,38 @@ const Runs = (() => {
     return out;
   }
 
-  /** Follow a run while some parts are off. It says "not known" instead of guessing. */
-  function walk(run, off) {
-    const walked = follow(run, off);
+  /** Follow a run while some parts are off. It says "not known" instead of guessing. `nest` knows more
+   *  when parts hold drawings: `gone(i, id)` says if a part is missing at one step, and `inside`
+   *  has what happened in the smaller run of a step. */
+  function walk(run, off, nest = {}) {
+    const walked = follow(run, nest.gone || ((i, id) => off.has(id)), nest.inside || new Map());
     return { ...walked, late: late(run, walked.lost) };
   }
-  function follow(run, off) {
+  function follow(run, isGone, inside) {
     const skipped = new Map(), leftOut = new Set(), lost = run.splits.map(() => new Set());
     for (const [index, step] of run.steps.entries()) {
-      const gone = lost[step.split], broken = step.needs.filter((id) => off.has(id)), [doer] = step.needs;
+      const gone = lost[step.split], broken = step.needs.filter((id) => isGone(index, id)), [doer] = step.needs;
+      const small = broken.length ? null : inside.get(index), failed = small && small.result !== "works differently";
       if (gone?.has(step.way)) { skipped.set(index, ""); continue; }
-      if (!broken.length) continue;
-      const race = run.splits[step.split], answers = broken.map((id) => /^(stop|go on)(?::\s*([\s\S]+))?$/.exec(step.without[id] ?? ""));
+      if (!broken.length && !failed) continue;
+      const needed = failed ? [doer] : broken;
+      const race = run.splits[step.split], answers = needed.map((id) => /^(stop|go on)(?::\s*([\s\S]+))?$/.exec(step.without[id] ?? ""));
       // One way is enough, so a way that fails stops nothing while another one is left.
       if (race?.wait === "first" && answers.some((answer) => answer?.[1] !== "go on") && gone.size + 1 < race.ways) {
         gone.add(step.way);
         skipped.set(index, "another way is enough");
         continue;
       }
-      if (begins(run, index) && off.has(doer) && !(doer in step.without)) return { result: "stops", skipped, end: index, say: null, lost };
-      if (off.has(doer) && leftOut.has(doer) && !(doer in step.without)) {
+      if (failed) {
+        // The step is the smaller run. So it stops with it, unless somebody said how to go on without it.
+        if (small.result === "not known") return { result: "not known", skipped, end: index, missing: small.missing, small, lost };
+        if (answers[0]?.[1] !== "go on") return { result: "stops", skipped, end: index, say: small.say, small, lost };
+        skipped.set(index, answers[0][2] || "");
+        leftOut.add(doer);
+        continue;
+      }
+      if (begins(run, index) && isGone(index, doer) && !(doer in step.without)) return { result: "stops", skipped, end: index, say: null, lost };
+      if (isGone(index, doer) && leftOut.has(doer) && !(doer in step.without)) {
         skipped.set(index, "");
         continue;
       }
@@ -163,7 +175,8 @@ const Runs = (() => {
       skipped.set(index, answers[0][2] || "");
       broken.forEach((id) => leftOut.add(id));
     }
-    return { result: skipped.size ? "works differently" : "works", skipped, end: null, lost };
+    const changed = [...inside].filter(([i, small]) => !skipped.has(i) && small.result === "works differently").map(([, small]) => small);
+    return { result: skipped.size || changed.length ? "works differently" : "works", skipped, end: null, changed, lost };
   }
 
   /**

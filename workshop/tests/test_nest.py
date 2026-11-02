@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 
 from engine.model import DrawingError, build
-from engine.nest import bring_inner, nest_notes, places
+from engine.nest import bring_inner, nest_notes, places, walk_nested, where, why
+from engine.runs import CHANGED, STOPS, UNKNOWN, WORKS
 
 from .support import ROOT, drawing
 
@@ -88,6 +89,31 @@ class Reading(unittest.TestCase):
 
         self.assertIn("it passes Scheduler, but no step", nest_notes(build(kubernetes(passes)))[0])
         self.assertEqual(nest_notes(build(kubernetes())), [])
+
+
+class Stops(unittest.TestCase):
+    def ask(self, *off):
+        drawing = build(kubernetes())
+        return walk_nested(places(drawing), "", drawing.runs["deploy"], set(off))
+
+    def test_a_stop_two_levels_down_stops_the_big_run(self):
+        end = self.ask("sched/filter/good")
+        self.assertEqual((end.result, end.end), (STOPS, 4))
+        self.assertEqual(where(end), ", in Scheduler at step 2, in Filter at step 5")
+        self.assertEqual(why(end), ["no node fits, so the Pod waits"])
+
+    def test_it_never_guesses(self):
+        end = self.ask("sched/reserve")
+        self.assertEqual((end.result, end.missing), (UNKNOWN, "reserve"))
+
+    def test_another_way_inside_is_another_way_outside(self):
+        end = self.ask("sched/score")
+        self.assertEqual((end.result, end.skipped), (CHANGED, {}))
+        self.assertEqual(self.ask().result, WORKS)
+
+    def test_one_of_two_can_break(self):
+        self.assertEqual(len(self.ask("k1/reg").skipped), 3)
+        self.assertEqual(len(self.ask("k1/reg", "k2/reg").skipped), 6)
 
 
 class Files(unittest.TestCase):

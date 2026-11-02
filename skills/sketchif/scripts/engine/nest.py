@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from .files import read_inside
 from .model import Drawing, DrawingError
-from .runs import clock
+from .runs import CHANGED, NEVER, STOPS, WORKS, Outcome, clock, walk
 
 
 @dataclass
@@ -61,6 +61,17 @@ def trail(all_, path):
         out.insert(0, all_[path])
         path = all_[path].up
     return out
+
+
+def name_of(all_, place):
+    """The name of a place. Two boxes with one name: then the group tells them apart."""
+    if place.up is None:
+        return place.name
+    up = all_[place.up].drawing
+    twins = [part for part in up.parts.values() if part.name == place.name]
+    part = up.parts[place.part]
+    more = up.groups[part.group].name if part.group else part.kind
+    return f"{place.name} ({more})" if len(twins) > 1 and more else place.name
 
 
 def small_run(place_or_drawing, step):
@@ -120,6 +131,59 @@ def nest_notes(drawing):
                         "So the run never goes inside."
                     )
     return found
+
+
+def asleep(all_, path, off):
+    """The nearest box around a place that is off, or None. Without it, nothing in there works."""
+    return next((place for place in trail(all_, path)[1:] if place.path in off), None)
+
+
+def walk_nested(all_, path, run, off):
+    """Follow a run while some parts are off, here or in any drawing inside. `off` has whole paths.
+
+    A part whose own work stopped inside doesn't work any more for the rest of this run.
+    """
+    if asleep(all_, path, off):
+        return Outcome(STOPS, {}, 0, NEVER)
+    here, inside, down = all_[path].drawing, {}, {}
+    for index, step in enumerate(run.steps):
+        place = all_.get(under(path, step.part)) if step.part else None
+        small = place and place.path not in off and small_run(place.drawing, step)
+        if not small:
+            continue
+        end = walk_nested(all_, place.path, small, off)
+        if end.result == WORKS:
+            continue
+        end.place, end.run = place, small
+        inside[index] = end
+        if end.result != CHANGED:
+            down.setdefault(step.part, index)
+
+    def gone(index, id_):
+        whole, link = under(path, id_), here.links.get(run.steps[index].link)
+        door = link and (link.leaves if link.start == id_ else link.enters)
+        return (
+            whole in off or index > down.get(id_, index) or bool(door and under(whole, door) in off)
+        )
+
+    return walk(run, here, gone=gone, inside=inside)
+
+
+def where(end):
+    """Where a run really stops, also inside: ", in Scheduler at step 2, in Filter at step 5"."""
+    out = ""
+    while end.small:
+        end = end.small
+        out += f", in {end.place.name} at step {end.run.steps[end.end].number}"
+    return out
+
+
+def why(end):
+    """What people said about this end, here and in the drawings inside."""
+    if end.say:
+        return [end.say]
+    words = [*end.skipped.values(), *(line for one in end.changed for line in why(one))]
+    return list(dict.fromkeys(filter(None, words)))
 
 
 def _ends(link):

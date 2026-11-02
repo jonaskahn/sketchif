@@ -38,11 +38,22 @@ from engine.icons import bring_icons
 from engine.lanes import paint_lanes
 from engine.look import OWN, full_look, look_problems, looks_problems
 from engine.model import DrawingError, build, parse
-from engine.nest import bring_inner, levels, nest_notes
+from engine.nest import (
+    bring_inner,
+    levels,
+    name_of,
+    nest_notes,
+    places,
+    trail,
+    under,
+    walk_nested,
+    where,
+    why,
+)
 from engine.paint import paint
 from engine.place import SIZES
 from engine.redline import redline, together
-from engine.runs import main_run, walk
+from engine.runs import main_run
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
 from engine.steps import paint_steps
@@ -247,15 +258,27 @@ def _change_beside(path, page, patch):
 
 def _without(asked):
     drawing = _read(asked.file)[0]
-    wrong = [id_ for id_ in asked.ids if id_ not in drawing.parts]
-    if wrong:
-        known = f"The parts are: {', '.join(drawing.parts)}."
-        return _fail([*(f'There is no part "{id_}".' for id_ in wrong), known])
-    for run in drawing.runs.values():
-        end = walk(run, drawing, set(asked.ids))
-        more = f" at step {run.steps[end.end].number}" if end.end is not None else ""
-        why = end.say or "; ".join(filter(None, end.skipped.values()))
-        print(f"{run.name}: {end.result}{more}" + (f" ({why})" if why else ""))
+    all_ = places(drawing)
+    known = {under(path, id_) for path, place in all_.items() for id_ in place.drawing.parts}
+    if wrong := [id_ for id_ in asked.ids if id_ not in known]:
+        parts = f"The parts are: {', '.join(drawing.parts)}."
+        if len(all_) > 1:
+            parts += f" Some hold more parts: {', '.join(path for path in all_ if path)}."
+        return _fail([*(f'There is no part "{id_}".' for id_ in wrong), parts])
+    off = set(asked.ids)
+    # The big drawing first, then the smaller ones on the way down to what doesn't work.
+    around = {place.path for id_ in off for place in trail(all_, id_.rpartition("/")[0])}
+    for path, place in all_.items():
+        if path and path not in around:
+            continue
+        before = f"Inside {name_of(all_, place)}, " if path else ""
+        for run in place.drawing.runs.values():
+            end = walk_nested(all_, path, run, off)
+            more = (
+                f" at step {run.steps[end.end].number}{where(end)}" if end.end is not None else ""
+            )
+            because = "; ".join(why(end))
+            print(f"{before}{run.name}: {end.result}{more}{because and f' ({because})'}")
     if not drawing.runs:
         print("There are no runs in this drawing yet.")
 

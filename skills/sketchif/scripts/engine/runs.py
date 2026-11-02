@@ -2,9 +2,9 @@
 # Copyright (C) 2026 jonaskahn
 """Runs are small simulations. Switch a part off, and see if the run still ends."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from .model import TIME_MS
+from .model import TIME_MS, Run
 
 WORKS, CHANGED, STOPS, UNKNOWN = "works", "works differently", "stops", "not known"
 NEVER = "nothing begins it"
@@ -13,13 +13,18 @@ ENOUGH = "another way is enough"
 
 @dataclass
 class Outcome:
-    """How one run ends when some parts are off."""
+    """How one run ends when some parts are off. When a step stands for a smaller run, `small` is
+    what stopped there, and `changed` has the smaller runs that go on in another way."""
 
     result: str
     skipped: dict[int, str]
     end: int | None = None
     say: str = ""
     missing: str | None = None
+    small: "Outcome | None" = None
+    changed: list["Outcome"] = field(default_factory=list)
+    place: object = None
+    run: Run | None = None
 
 
 def say_time(ms):
@@ -109,22 +114,28 @@ def ahead(run, split):
     return _fastest(ways)
 
 
-def walk(run, drawing, off=()):
+def walk(run, drawing, off=(), gone=None, inside=None):
     """Follow a run while the parts in `off` don't work.
 
-    It never guesses. When the data doesn't say what happens, the answer is "not known".
+    It never guesses. When the data doesn't say what happens, the answer is "not known". Smaller
+    drawings know more: `gone(index, id)` says if a part is missing at one step, and `inside` has
+    what happened in the smaller run of a step.
     """
+    is_gone = gone or (lambda index, id_: id_ in off)
+    inside = inside or {}
     skipped, left_out, lost = {}, set(), {}
     for index, step in enumerate(run.steps):
-        broken = [id_ for id_ in touches(step, drawing) if id_ in off]
+        broken = [id_ for id_ in touches(step, drawing) if is_gone(index, id_)]
+        small = None if broken else inside.get(index)
+        failed = small and small.result != CHANGED
         gone = lost.setdefault(step.split, set())
         if step.split is not None and step.way in gone:
             skipped[index] = ""
             continue
-        if not broken:
+        if not broken and not failed:
             continue
         doer = touches(step, drawing)[0]
-        answers_ = [step.without.get(id_) for id_ in broken]
+        answers_ = [step.without.get(id_) for id_ in broken or [doer]]
         fails = any(not one or one[0] == "stop" for one in answers_)
         race = step.split is not None and run.splits[step.split]
         if fails and race and race.wait == "first" and len(gone) + 1 < race.ways:
@@ -132,9 +143,18 @@ def walk(run, drawing, off=()):
             gone.add(step.way)
             skipped[index] = ENOUGH
             continue
-        if begins(run, index) and doer in off and doer not in step.without:
+        if failed:
+            # The step is the smaller run. So it stops with it, unless somebody said how to go on.
+            if small.result == UNKNOWN:
+                return Outcome(UNKNOWN, skipped, index, missing=small.missing, small=small)
+            if fails:
+                return Outcome(STOPS, skipped, index, small.say, small=small)
+            skipped[index] = answers_[0][1]
+            left_out.add(doer)
+            continue
+        if begins(run, index) and is_gone(index, doer) and doer not in step.without:
             return Outcome(STOPS, skipped, index, NEVER)
-        if doer in off and doer in left_out and doer not in step.without:
+        if is_gone(index, doer) and doer in left_out and doer not in step.without:
             # The run goes on without this part, and somebody said how. So it does nothing here.
             skipped[index] = ""
             continue
@@ -146,7 +166,8 @@ def walk(run, drawing, off=()):
             return Outcome(STOPS, skipped, index, stop[1])
         skipped[index] = step.without[broken[0]][1]
         left_out.update(broken)
-    return Outcome(CHANGED if skipped else WORKS, skipped)
+    changed = [s for i, s in inside.items() if i not in skipped and s.result == CHANGED]
+    return Outcome(CHANGED if skipped or changed else WORKS, skipped, changed=changed)
 
 
 def fates(drawing):
