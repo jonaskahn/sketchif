@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.1
+
+- **Calm looks.** Quiet paper, plain boxes, and one strong colour for the main run. Bright is for people who
+  ask for it. The agent shows three calm looks, and each has a tint of its own.
+- **The script warns when it's too much:** the page, the boxes and the run are strong together, or there are
+  more than two strong box colours.
+- **It knows the next habits, too.** Teal on a quiet page, only grey, a thick line with a hard edge, a line on
+  one side. And it says when a drawing beside this one has almost the same colours.
+- The agent looks at the finished picture first, and repairs what is louder than the main run.
+- During a run, the lines and the edges of the boxes are thinner. In "what changed", the marks are, too.
+- While a run goes on, the camera stays on its step, also on a phone. And the buttons of a run fit narrow pages.
+- **Ten new examples** from real open-source projects, as data. Their pages are on the
+  [site](https://jonaskahn.github.io/sketchif/). The old example pages are gone.
+
 ## 0.8.0
 
 - **Several points at the same time.** A run can split into two to eight ways, and it goes on when all of
