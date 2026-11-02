@@ -37,7 +37,8 @@ from engine.fonts import bring_fonts
 from engine.icons import bring_icons
 from engine.lanes import paint_lanes
 from engine.look import OWN, full_look, look_problems, looks_problems
-from engine.model import DrawingError, read
+from engine.model import DrawingError, build, parse
+from engine.nest import bring_inner, levels, nest_notes
 from engine.paint import paint
 from engine.place import SIZES
 from engine.redline import redline, together
@@ -192,7 +193,7 @@ def _choose(asked):
 
 
 def _show(asked):
-    data = read(_text(asked.file)).source
+    data = _read(asked.file)[0].source
     try:
         print(json.dumps(piece(data, asked.id), ensure_ascii=False, separators=(",", ":")))
     except KeyError:
@@ -208,12 +209,13 @@ def _change(asked):
         return _fail(
             ['The change must be an object, like {"parts": {"api": {"name": "Shop API"}}}.']
         )
-    before = read(_text(asked.file))
+    before, copied = _read(asked.file)
     data, said = change(before.source, patch)
     after = _open(asked.file, json.dumps(data))
     if not said:
         print("Nothing changed.")
         return 0
+    said = [*copied, *said]
     if unsafe := looks_problems(after):
         return _fail(unsafe)
     # Everything is saved before the first word, because a reader may close the pipe early.
@@ -244,7 +246,7 @@ def _change_beside(path, page, patch):
 
 
 def _without(asked):
-    drawing = read(_text(asked.file))
+    drawing = _read(asked.file)[0]
     wrong = [id_ for id_ in asked.ids if id_ not in drawing.parts]
     if wrong:
         known = f"The parts are: {', '.join(drawing.parts)}."
@@ -265,7 +267,7 @@ def _check(asked):
         if not asked.sources.is_dir():
             return _fail([f"{asked.sources} isn't a folder."])
         wrong, know = report(look_up(drawing, asked.sources))
-    return _report(drawing, compose(drawing), wrong, know)
+    return _report(drawing, _sheets(drawing), wrong, know)
 
 
 def _compare(asked):
@@ -315,45 +317,61 @@ def _draw(drawing, out, said=()):
     unsafe = looks_problems(drawing)
     if unsafe:
         return _fail(unsafe)
-    sheet = compose(drawing)
-    now = {id_: [box.x, box.y] for id_, box in sheet.boxes.items()}
-    grown = drawing.sizes < SIZES and any(now[k] != at[:2] for k, at in drawing.places.items())
-    by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}
+    sheets, grown = _sheets(drawing), False
+    for one, sheet in zip(levels(drawing), sheets, strict=True):
+        now = {id_: [box.x, box.y] for id_, box in sheet.boxes.items()}
+        grown |= one.sizes < SIZES and any(now[k] != at[:2] for k, at in one.places.items())
+        by_hand = {id_ for id_, place in one.places.items() if len(place) > 2}
+        one.source["sizes"] = SIZES
+        one.source["places"] = {
+            id_: [*place, *(["you"] if id_ in by_hand else [])] for id_, place in now.items()
+        }
     checked = seen(drawing, Path.cwd())
-    drawing.source["sizes"] = SIZES
-    drawing.source["places"] = {
-        id_: [*place, *(["you"] if id_ in by_hand else [])] for id_, place in now.items()
-    }
     drawing.source.pop("checked", None)
     if checked:
         drawing.source["checked"] = checked
-    _save(out, to_page(drawing, sheet))
+    _save(out, to_page(drawing, sheets[0]))
     print("\n".join([*said, f"Saved {out}"]))
     if grown:
         print("The boxes are bigger now, so the old places moved apart once.")
     if 0 in checked.values():
         print("Some facts aren't in their file in these words. See: check FILE --sources .")
-    return _report(drawing, sheet)
+    return _report(drawing, sheets)
 
 
-def _report(drawing, sheet, wrong=(), know=()):
-    found = [*problems(drawing, sheet), *wrong]
+def _sheets(drawing):
+    """Every drawing with its boxes and lines in their places: the big one, then the smaller."""
+    return [compose(one) for one in levels(drawing)]
+
+
+def _report(drawing, sheets, wrong=(), know=()):
+    all_ = list(zip(levels(drawing), sheets, strict=True))
+    found = [*_each(problems, all_), *wrong]
     for line in found:
         print(f"Fix: {line}")
     if not found:
         print("All checks passed.")
-    for line in (*notes(drawing, sheet), *know):
+    for line in (*_each(notes, all_), *nest_notes(drawing), *know):
         print(line)
     return 1 if found else 0
 
 
+def _each(look, all_):
+    """What a check says about each drawing. The look is the same everywhere, so it says it once."""
+    found = []
+    for n, (one, sheet) in enumerate(all_):
+        lines = [line for line in look(one, sheet) if line not in found]
+        found += [f"In {one.title}: {line}" for line in lines] if n else lines
+    return found
+
+
 def _open(path, text=None, new=False):
     """The drawing with its icon and font files. They are beside the data, or where this runs."""
-    drawing = read(text or _text(path))
+    folders = path.resolve().parent, Path.cwd()
+    drawing, said = _read(path, text)
     if found := secrets(drawing.source):
         raise DrawingError(found)
-    folders = path.resolve().parent, Path.cwd()
-    said = remembered(drawing, folders) if new else []
+    said += remembered(drawing, folders) if new else []
     said += bring_icons(drawing, folders)
     if drawing.look.get("fonts"):
         drawing.look, more = bring_fonts(drawing.look, folders)
@@ -364,6 +382,13 @@ def _open(path, text=None, new=False):
         said += more
     print(*said, sep="\n", end="\n" if said else "")
     return drawing
+
+
+def _read(path, text=None):
+    """The drawing without its files, and what to say about smaller drawings that were copied in."""
+    data = parse(text or _text(path))
+    said = bring_inner(data, (path.resolve().parent, Path.cwd())) if isinstance(data, dict) else []
+    return build(data), said
 
 
 def _text(path):

@@ -1,0 +1,716 @@
+{
+ "format": 1,
+ "title": "Kubernetes",
+ "question": "I ask for two copies of my app. Who does what until both run?",
+ "times": "made up",
+ "groups": {
+  "control": "Control plane",
+  "n1": "Node 1",
+  "n2": "Node 2"
+ },
+ "parts": {
+  "you": {
+   "name": "You",
+   "kind": "with kubectl",
+   "is": "person",
+   "icon": "user"
+  },
+  "api": {
+   "name": "API server",
+   "kind": "front end of the control plane",
+   "is": "door",
+   "in": "control",
+   "icon": "webhook",
+   "facts": {
+    "If it stops": [
+     "Nobody can start, stop or update Pods. Running Pods go on",
+     "Kubernetes docs, Troubleshooting Clusters"
+    ]
+   }
+  },
+  "etcd": {
+   "name": "etcd",
+   "kind": "keeps all cluster data",
+   "is": "store",
+   "in": "control",
+   "icon": "database",
+   "facts": {
+    "Kind of store": [
+     "Consistent, highly available key value store",
+     "Kubernetes docs, Cluster Architecture"
+    ],
+    "If its data is lost": [
+     "The API server doesn't become healthy",
+     "Kubernetes docs, Troubleshooting Clusters"
+    ]
+   }
+  },
+  "ctrl": {
+   "name": "Controller manager",
+   "kind": "turns wishes into Pods",
+   "in": "control",
+   "icon": "replace",
+   "facts": {
+    "Runs": [
+     "All controllers, in one process",
+     "Kubernetes docs, Cluster Architecture"
+    ]
+   }
+  },
+  "sched": {
+   "name": "Scheduler",
+   "kind": "finds a node for each Pod",
+   "in": "control",
+   "icon": "compass",
+   "inside": "scheduler",
+   "facts": {
+    "Watches for": [
+     "New Pods that have no node",
+     "Kubernetes docs, Cluster Architecture"
+    ],
+    "Keeps": [
+     "No state of its own",
+     "Kubernetes docs, Troubleshooting Clusters"
+    ]
+   }
+  },
+  "k1": {
+   "name": "Kubelet",
+   "kind": "starts the Pods of node 1",
+   "in": "n1",
+   "icon": "cpu",
+   "inside": "kubelet",
+   "facts": {
+    "If it crashes": [
+     "No new Pods on this node",
+     "Kubernetes docs, Troubleshooting Clusters"
+    ],
+    "Runs on": [
+     "Every node",
+     "Kubernetes docs, Cluster Architecture"
+    ]
+   }
+  },
+  "pod1": {
+   "name": "Your app",
+   "kind": "copy 1",
+   "in": "n1",
+   "icon": "box"
+  },
+  "k2": {
+   "name": "Kubelet",
+   "kind": "starts the Pods of node 2",
+   "in": "n2",
+   "icon": "cpu",
+   "inside": "kubelet",
+   "facts": {
+    "If it crashes": [
+     "No new Pods on this node",
+     "Kubernetes docs, Troubleshooting Clusters"
+    ],
+    "Runs on": [
+     "Every node",
+     "Kubernetes docs, Cluster Architecture"
+    ]
+   }
+  },
+  "pod2": {
+   "name": "Your app",
+   "kind": "copy 2",
+   "in": "n2",
+   "icon": "box"
+  }
+ },
+ "links": {
+  "you > api": {
+   "name": "Deployment",
+   "answer": "two Pods run"
+  },
+  "api > etcd": {
+   "name": "save"
+  },
+  "ctrl > api": {
+   "name": "two Pods"
+  },
+  "api > sched": {
+   "name": "new Pods",
+   "waits": false,
+   "enters": "queue"
+  },
+  "sched > api": {
+   "name": "the nodes",
+   "leaves": "bind"
+  },
+  "api > k1": {
+   "name": "a Pod",
+   "answer": "status",
+   "enters": "agent"
+  },
+  "k1 > pod1": {
+   "name": "starts",
+   "leaves": "runtime"
+  },
+  "api > k2": {
+   "name": "a Pod",
+   "answer": "status",
+   "enters": "agent"
+  },
+  "k2 > pod2": {
+   "name": "starts",
+   "leaves": "runtime"
+  }
+ },
+ "runs": {
+  "deploy": {
+   "name": "Start two copies of an app",
+   "steps": [
+    {
+     "on": "you > api",
+     "say": "You send a Deployment that asks for two copies.",
+     "takes": "40 ms",
+     "without": {
+      "api": "stop: nobody can start new Pods"
+     }
+    },
+    {
+     "on": "api > etcd",
+     "say": "The API server saves it.",
+     "takes": "10 ms",
+     "without": {
+      "etcd": "stop: nothing can be saved",
+      "api": "stop: nobody can start new Pods"
+     }
+    },
+    {
+     "on": "ctrl > api",
+     "say": "The controller manager sees that two Pods are missing, and creates them.",
+     "takes": "60 ms",
+     "without": {
+      "ctrl": "stop: nobody creates the Pods",
+      "api": "stop: nobody can start new Pods"
+     }
+    },
+    {
+     "on": "api > sched",
+     "say": "The scheduler watches for Pods without a node. It finds both.",
+     "takes": "10 ms",
+     "without": {
+      "sched": "stop: the Pods wait without a node"
+     }
+    },
+    {
+     "on": "sched",
+     "run": "place",
+     "say": "The scheduler finds a node for each Pod.",
+     "without": {
+      "sched": "stop: the Pods wait without a node"
+     }
+    },
+    {
+     "on": "sched > api",
+     "say": "It tells the API server which node each Pod gets.",
+     "takes": "10 ms",
+     "without": {
+      "sched": "stop: the Pods wait without a node"
+     }
+    },
+    {
+     "together": [
+      [
+       {
+        "on": "api > k1",
+        "say": "The kubelet on node 1 sees its Pod.",
+        "takes": "20 ms",
+        "without": {
+         "k1": "go on: copy 1 doesn't start"
+        }
+       },
+       {
+        "on": "k1",
+        "run": "start",
+        "say": "It gets the Pod ready.",
+        "without": {
+         "k1": "go on: copy 1 doesn't start"
+        }
+       },
+       {
+        "on": "k1 > pod1",
+        "say": "Copy 1 runs.",
+        "takes": "400 ms"
+       },
+       {
+        "on": "api < k1",
+        "say": "The kubelet reports that copy 1 runs.",
+        "takes": "20 ms"
+       }
+      ],
+      [
+       {
+        "on": "api > k2",
+        "say": "The kubelet on node 2 sees its Pod.",
+        "takes": "20 ms",
+        "without": {
+         "k2": "go on: copy 2 doesn't start"
+        }
+       },
+       {
+        "on": "k2",
+        "run": "start",
+        "say": "It gets the Pod ready.",
+        "without": {
+         "k2": "go on: copy 2 doesn't start"
+        }
+       },
+       {
+        "on": "k2 > pod2",
+        "say": "Copy 2 runs.",
+        "takes": "400 ms"
+       },
+       {
+        "on": "api < k2",
+        "say": "The kubelet reports that copy 2 runs.",
+        "takes": "20 ms"
+       }
+      ]
+     ]
+    },
+    {
+     "on": "you < api",
+     "say": "kubectl shows you the Pods that run.",
+     "takes": "30 ms"
+    }
+   ]
+  }
+ },
+ "inner": {
+  "scheduler": {
+   "title": "Inside the scheduler",
+   "question": "How does a Pod get its node?",
+   "groups": {
+    "cycle": "Scheduling cycle, one Pod after the other",
+    "binding": "Binding cycle"
+   },
+   "parts": {
+    "queue": {
+     "name": "Scheduling queue",
+     "kind": "Pods that wait for a node",
+     "is": "queue",
+     "icon": "list-ordered",
+     "facts": {
+      "Order": [
+       "By priority, unless you change it",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    },
+    "filter": {
+     "name": "Filter",
+     "kind": "which nodes can run it?",
+     "in": "cycle",
+     "icon": "funnel",
+     "inside": "filter",
+     "facts": {
+      "If no node fits": [
+       "The Pod waits until the scheduler can place it",
+       "Kubernetes docs, Kubernetes Scheduler"
+      ]
+     }
+    },
+    "score": {
+     "name": "Score",
+     "kind": "which of them is best?",
+     "in": "cycle",
+     "icon": "star",
+     "facts": {
+      "Two nodes are equal": [
+       "One of them is taken at random",
+       "Kubernetes docs, Kubernetes Scheduler"
+      ],
+      "Can be off": [
+       "Yes, a profile may disable all scoring",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    },
+    "reserve": {
+     "name": "Reserve",
+     "kind": "holds the room on the node",
+     "in": "cycle",
+     "icon": "bookmark",
+     "facts": {
+      "Why": [
+       "No race while the Pod waits to be bound",
+       "Kubernetes docs, Scheduling Framework"
+      ]
+     }
+    },
+    "permit": {
+     "name": "Permit",
+     "kind": "approves, denies or waits",
+     "in": "cycle",
+     "icon": "badge-check",
+     "facts": {
+      "Default plugins here": [
+       "None",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    },
+    "bind": {
+     "name": "Bind",
+     "kind": "gives the Pod to its node",
+     "in": "binding",
+     "icon": "link",
+     "facts": {
+      "Needs": [
+       "At least one bind plugin",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    }
+   },
+   "links": {
+    "queue > filter": {
+     "name": "next Pod"
+    },
+    "filter > score": {
+     "name": "nodes that fit"
+    },
+    "score > reserve": {
+     "name": "best node"
+    },
+    "reserve > permit": {
+     "name": "held"
+    },
+    "permit > bind": {
+     "name": "approved"
+    }
+   },
+   "runs": {
+    "place": {
+     "name": "Find a node for a Pod",
+     "steps": [
+      {
+       "on": "queue > filter",
+       "say": "The first Pod in the line goes to the filters.",
+       "takes": "1 ms"
+      },
+      {
+       "on": "filter",
+       "run": "check",
+       "say": "The filters take out every node that can't run it."
+      },
+      {
+       "on": "filter > score",
+       "say": "The nodes that are left go on.",
+       "takes": "1 ms",
+       "without": {
+        "score": "go on: no scores, so any node that fits can win"
+       }
+      },
+      {
+       "on": "score",
+       "say": "Each node gets points. The most points win.",
+       "takes": "6 ms"
+      },
+      {
+       "on": "score > reserve",
+       "say": "The scheduler holds room for the Pod on the best node.",
+       "takes": "1 ms"
+      },
+      {
+       "on": "reserve > permit",
+       "say": "Permit plugins can say yes, no or wait.",
+       "takes": "1 ms",
+       "without": {
+        "permit": "go on: nobody can hold the Pod back"
+       }
+      },
+      {
+       "on": "permit > bind",
+       "say": "The Pod is bound to its node.",
+       "takes": "15 ms",
+       "without": {
+        "bind": "stop: nothing can bind the Pod to a node"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "filter": {
+   "title": "Inside Filter",
+   "question": "Can this node run the Pod?",
+   "groups": {
+    "plugins": "Filter plugins, for each node"
+   },
+   "parts": {
+    "nodes": {
+     "name": "All nodes",
+     "kind": "the list to check",
+     "is": "store",
+     "icon": "server"
+    },
+    "open": {
+     "name": "Open node",
+     "kind": "NodeUnschedulable",
+     "in": "plugins",
+     "icon": "ban",
+     "facts": {
+      "Takes out": [
+       "Nodes that are marked unschedulable",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    },
+    "taint": {
+     "name": "Taints",
+     "kind": "TaintToleration",
+     "in": "plugins",
+     "icon": "shield",
+     "facts": {
+      "Checks": [
+       "Taints of the node, tolerations of the Pod",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    },
+    "wish": {
+     "name": "Affinity",
+     "kind": "NodeAffinity",
+     "in": "plugins",
+     "icon": "map-pin",
+     "facts": {
+      "Checks": [
+       "Node selectors and node affinity",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    },
+    "fit": {
+     "name": "Enough room",
+     "kind": "NodeResourcesFit",
+     "in": "plugins",
+     "icon": "gauge",
+     "facts": {
+      "Checks": [
+       "All resources that the Pod asks for",
+       "Kubernetes docs, Scheduler Configuration"
+      ]
+     }
+    },
+    "good": {
+     "name": "Feasible nodes",
+     "kind": "can run the Pod",
+     "is": "store",
+     "icon": "check-check",
+     "facts": {
+      "If the list is empty": [
+       "The Pod can't be scheduled yet",
+       "Kubernetes docs, Kubernetes Scheduler"
+      ]
+     }
+    }
+   },
+   "links": {
+    "nodes > open": {
+     "name": "each node"
+    },
+    "open > taint": {
+     "name": "still in"
+    },
+    "taint > wish": {
+     "name": "still in"
+    },
+    "wish > fit": {
+     "name": "still in"
+    },
+    "fit > good": {
+     "name": "fits"
+    }
+   },
+   "runs": {
+    "check": {
+     "name": "Check every node",
+     "steps": [
+      {
+       "on": "nodes > open",
+       "say": "Is the node open for new Pods?",
+       "takes": "1 ms",
+       "without": {
+        "open": "go on: a closed node can get the Pod"
+       }
+      },
+      {
+       "on": "open > taint",
+       "say": "Does the node keep this Pod away?",
+       "takes": "1 ms",
+       "without": {
+        "taint": "go on: nobody looks at the taints"
+       }
+      },
+      {
+       "on": "taint > wish",
+       "say": "Is it the kind of node that the Pod wants?",
+       "takes": "1 ms",
+       "without": {
+        "wish": "go on: the wishes of the Pod don't count"
+       }
+      },
+      {
+       "on": "wish > fit",
+       "say": "Has it everything that the Pod asks for?",
+       "takes": "2 ms",
+       "without": {
+        "fit": "go on: a full node can get the Pod"
+       }
+      },
+      {
+       "on": "fit > good",
+       "say": "It passed every filter, so it can run the Pod.",
+       "takes": "1 ms",
+       "without": {
+        "good": "stop: no node fits, so the Pod waits"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "kubelet": {
+   "title": "Inside a kubelet",
+   "question": "What happens on the node before the app runs?",
+   "groups": {
+    "node": "On the node"
+   },
+   "parts": {
+    "agent": {
+     "name": "Kubelet",
+     "kind": "accepts the Pod, sets its status",
+     "in": "node",
+     "icon": "cpu"
+    },
+    "vol": {
+     "name": "Volumes",
+     "kind": "storage that the Pod needs",
+     "is": "store",
+     "in": "node",
+     "icon": "hard-drive",
+     "facts": {
+      "When": [
+       "Before the sandbox is made",
+       "Kubernetes docs, Pod Conditions"
+      ]
+     }
+    },
+    "runtime": {
+     "name": "Container runtime",
+     "kind": "containerd, CRI-O or another",
+     "in": "node",
+     "icon": "container",
+     "facts": {
+      "Speaks": [
+       "CRI, the Container Runtime Interface",
+       "Kubernetes docs, Cluster Architecture"
+      ]
+     }
+    },
+    "cni": {
+     "name": "Network plugin",
+     "kind": "gives the Pod its address",
+     "in": "node",
+     "icon": "network",
+     "facts": {
+      "Speaks": [
+       "CNI, the container network interface",
+       "Kubernetes docs, Cluster Architecture"
+      ]
+     }
+    },
+    "reg": {
+     "name": "Image registry",
+     "kind": "keeps the app's image",
+     "is": "store",
+     "outside": true,
+     "icon": "package",
+     "facts": {
+      "Pull": [
+       "Only if the image isn't on the node yet, by default",
+       "Kubernetes docs, Images"
+      ],
+      "If it can't pull": [
+       "ImagePullBackOff: it tries again, at most 5 minutes later",
+       "Kubernetes docs, Images"
+      ]
+     }
+    }
+   },
+   "links": {
+    "agent > vol": {
+     "name": "mount"
+    },
+    "agent > runtime": {
+     "name": "sandbox",
+     "answer": "ready"
+    },
+    "runtime > cni": {
+     "name": "network"
+    },
+    "runtime > reg": {
+     "name": "pull",
+     "answer": "image"
+    }
+   },
+   "runs": {
+    "start": {
+     "name": "Get a Pod ready",
+     "steps": [
+      {
+       "on": "agent > vol",
+       "say": "The kubelet accepts the Pod and mounts its volumes.",
+       "takes": "120 ms",
+       "without": {
+        "vol": "stop: the Pod waits for its volumes"
+       }
+      },
+      {
+       "on": "agent > runtime",
+       "say": "It asks the runtime for a sandbox.",
+       "takes": "80 ms",
+       "without": {
+        "runtime": "stop: nothing on this node can run containers"
+       }
+      },
+      {
+       "on": "runtime > cni",
+       "say": "The network plugin gives the sandbox an address.",
+       "takes": "90 ms",
+       "without": {
+        "cni": "stop: the Pod is never ready to start containers"
+       }
+      },
+      {
+       "on": "runtime > reg",
+       "say": "The runtime asks for the image.",
+       "takes": "30 ms",
+       "without": {
+        "reg": "stop: no new image, so the Pod waits in ImagePullBackOff"
+       }
+      },
+      {
+       "on": "runtime < reg",
+       "say": "The image comes.",
+       "takes": "2 s"
+      },
+      {
+       "on": "runtime",
+       "say": "The runtime makes the containers from it.",
+       "takes": "150 ms"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "look": {}
+}

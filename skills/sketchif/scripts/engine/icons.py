@@ -11,6 +11,7 @@ import json
 from .files import read_inside
 from .look import letters_of
 from .model import DrawingError
+from .nest import levels
 from .picture import as_copy, ratio, why_not
 
 KNOWN = "icons/icons.json"
@@ -22,7 +23,7 @@ def bring_icons(drawing, folders):
     known = _known(folders)
     sign = drawing.look.get("sign")
     signs = [sign.get("icon")] if isinstance(sign, dict) else []
-    for name in [*(part.icon for part in drawing.parts.values()), *signs]:
+    for name in [*(p.icon for one in levels(drawing) for p in one.parts.values()), *signs]:
         if name in known and name not in icons:
             icons[name] = known[name]
     for name, icon in icons.items():

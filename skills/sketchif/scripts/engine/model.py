@@ -24,6 +24,8 @@ AUDIENCE = {
 WAYS = {"together": "at the same time", "in turn": "one after the other"}
 WAITS = ("all", "first")
 MOST_WAYS = 8
+DEEPEST = 2
+SHARED = ("look", "looks", "audience", "times", "format", "inner")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
     "ms": 1,
@@ -65,12 +67,14 @@ class Part:
     group: str | None = None
     icon: str | None = None
     icons: list[str] = field(default_factory=list)
+    inside: str | None = None
     facts: list[Fact] = field(default_factory=list)
 
 
 @dataclass
 class Link:
-    """An arrow from one part to another."""
+    """An arrow from one part to another. `leaves` and `enters` are the doors: the parts inside its
+    two ends where it really begins and ends."""
 
     key: str
     start: str
@@ -78,6 +82,8 @@ class Link:
     name: str = ""
     waits: bool = True
     answer: str = ""
+    leaves: str | None = None
+    enters: str | None = None
     facts: list[Fact] = field(default_factory=list)
 
 
@@ -96,12 +102,14 @@ class Step:
 
     `number` is what people read: "3", or "3a" and "3b" for steps of two ways that go at the same
     time. Steps with the same `moment` are shown together. `split` and `way` say where it belongs.
+    `run` is the run of the smaller drawing that this step stands for.
     """
 
     say: str
     link: str | None = None
     back: bool = False
     part: str | None = None
+    run: str | None = None
     takes: float | None = None
     seconds: float | None = None
     without: dict[str, tuple[str, str]] = field(default_factory=dict)
@@ -136,7 +144,8 @@ class Run:
 
 @dataclass
 class Drawing:
-    """The full form of one drawing. `source` keeps the short form as it was written."""
+    """The full form of one drawing. `source` keeps the short form as it was written, and `inner`
+    holds the smaller drawings that its parts hold."""
 
     title: str
     question: str
@@ -153,21 +162,36 @@ class Drawing:
     shape: str
     sizes: int
     source: dict
+    inner: dict[str, "Drawing"] = field(default_factory=dict)
 
 
 def read(text):
     """Read a drawing from JSON text."""
+    return build(parse(text))
+
+
+def parse(text):
+    """The data in a JSON text."""
     try:
-        data = json.loads(text)
+        return json.loads(text)
     except json.JSONDecodeError as error:
         raise DrawingError(
             [f"Line {error.lineno}: this isn't valid JSON ({error.msg})."]
         ) from error
-    return build(data)
 
 
 def build(data):
     """Turn the short form into a Drawing, or raise DrawingError with every problem found."""
+    drawing = _drawing(data)
+    if nested := _nested(drawing):
+        raise DrawingError(nested)
+    from .nest import sum_times  # it needs this module first
+
+    sum_times(drawing)
+    return drawing
+
+
+def _drawing(data):
     if not isinstance(data, dict):
         raise DrawingError(["The drawing must be one JSON object."])
     problems = []
@@ -188,6 +212,7 @@ def build(data):
     places = _places(_table(data, "places", problems), parts, problems)
     if not parts:
         problems.append("There are no parts, so there is nothing to draw.")
+    inner = _inner(data, parts, problems)
     if problems:
         raise DrawingError(problems)
     return Drawing(
@@ -206,7 +231,87 @@ def build(data):
         shape=str(data.get("shape") or "wide"),
         sizes=data["sizes"] if isinstance(data.get("sizes"), int) else 1,
         source=data,
+        inner=inner,
     )
+
+
+def _inner(data, parts, problems):
+    """The smaller drawings: {id: Drawing}. They share the look and the readers of the big one."""
+    found, shared = {}, {name: data[name] for name in SHARED[:-1] if name in data}
+    for id_, entry in _table(data, "inner", problems).items():
+        if not PART_ID.match(id_) or not isinstance(entry, dict):
+            problems.append(f'Inner drawing "{id_}" needs a plain id and must be an object.')
+            continue
+        if own := [name for name in SHARED if name in entry]:
+            problems.append(
+                f'Inner drawing "{id_}" has its own "{own[0]}". Write it once, on top of the file.'
+            )
+            continue
+        holder = next((part.name for part in parts.values() if part.inside == id_), id_)
+        try:
+            found[id_] = _drawing({"title": holder, **entry, **shared})
+        except DrawingError as error:
+            problems += [f'In "{id_}": {line}' for line in error.problems]
+            continue
+        found[id_].source = entry
+    return found
+
+
+def _nested(drawing):
+    """What is wrong between a drawing and the smaller ones: one plain sentence for each thing."""
+    found, used = [], set()
+
+    def look(one, name, way):
+        where = f'In "{name}": ' if name else ""
+        for part in one.parts.values():
+            holds = part.inside
+            if holds is None:
+                continue
+            if holds not in drawing.inner:
+                found.append(
+                    f'{where}Part "{part.id}" holds "{holds}", but "inner" has no such drawing.'
+                )
+                continue
+            used.add(holds)
+            if holds in way:
+                loop = " > ".join([*way[way.index(holds) :], holds])
+                found.append(f'"{holds}" is inside itself: {loop}.')
+            elif len(way) == DEEPEST:
+                found.append(
+                    f'"{holds}" is {DEEPEST + 1} drawings deep, and {DEEPEST} is the most. '
+                    f'Make a page of its own for "{way[-1]}".'
+                )
+            else:
+                look(drawing.inner[holds], holds, [*way, holds])
+        for run in one.runs.values():
+            for step in run.steps:
+                holds = one.parts[step.part].inside if step.part else None
+                here = f'{where}Run "{run.id}", step {step.number}'
+                if step.run and not holds:
+                    found.append(f'{here}: "run" needs a step on a part that holds a drawing.')
+                elif (
+                    step.run
+                    and holds in drawing.inner
+                    and step.run not in drawing.inner[holds].runs
+                ):
+                    found.append(f'{here}: "{holds}" has no run "{step.run}".')
+        for link in one.links.values():
+            for word, door, end in (
+                ("leaves", link.leaves, link.start),
+                ("enters", link.enters, link.end),
+            ):
+                inside = drawing.inner.get(one.parts[end].inside)
+                if door and (not inside or door not in inside.parts):
+                    found.append(
+                        f'{where}Link "{link.key}" {word} "{door}", but "{end}" has no such part '
+                        "inside."
+                    )
+
+    if drawing.inner or any(part.inside for part in drawing.parts.values()):
+        look(drawing, "", [])
+        if not found:
+            found += [f'No part holds the drawing "{i}".' for i in drawing.inner if i not in used]
+    return list(dict.fromkeys(found))
 
 
 def time_ms(text):
@@ -291,9 +396,14 @@ def _parts(table, groups, problems):
             entry.get("in"),
             entry.get("icon"),
             _names(entry, f'Part "{id_}"', problems),
+            _word(entry, "inside"),
             _facts(entry, f'part "{id_}"', problems),
         )
     return parts
+
+
+def _word(entry, name):
+    return None if entry.get(name) is None else str(entry[name])
 
 
 def _names(entry, where, problems):
@@ -331,6 +441,8 @@ def _links(table, parts, problems):
             str(entry.get("name") or ""),
             entry.get("waits") is not False,
             str(entry.get("answer") or ""),
+            _word(entry, "leaves"),
+            _word(entry, "enters"),
             _facts(entry, f'link "{key}"', problems),
         )
     return links
@@ -452,7 +564,8 @@ def _step(raw, where, parts, links, problems):
     if not isinstance(raw, dict):
         problems.append(f"{where} must be an object.")
         return Step("")
-    step = Step(str(raw.get("say") or ""), seconds=_seconds(raw, where, problems))
+    step = Step(str(raw.get("say") or ""), run=_word(raw, "run"))
+    step.seconds = _seconds(raw, where, problems)
     on = str(raw.get("on") or "")
     if found := STEP_ON.match(on):
         a, way, b, extra = found.groups()

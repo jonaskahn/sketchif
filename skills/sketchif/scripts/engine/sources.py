@@ -10,6 +10,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from .nest import levels
+
 FOUND, ELSEWHERE, NOT_THERE, NO_FILE = "found", "in another line", "not in these words", "no file"
 CANNOT = "can't be looked up"
 FILE = re.compile(r"^(?P<file>[^:*?\"<>|\n]+?)(?::(?P<first>\d+)(?:-(?P<last>\d+))?)?$")
@@ -60,11 +62,12 @@ class Files:
 def look_up(drawing, folder):
     """One Proof for each fact that has a value and a source."""
     files, holders = Files(folder), []
-    for part in drawing.parts.values():
-        holders.append((part.name, part.facts))
-    for link in drawing.links.values():
-        ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
-        holders.append((ends, link.facts))
+    for one in levels(drawing):
+        for part in one.parts.values():
+            holders.append((part.name, part.facts))
+        for link in one.links.values():
+            ends = f"{one.parts[link.start].name} to {one.parts[link.end].name}"
+            holders.append((ends, link.facts))
     return [
         _proof(where, fact, files)
         for where, facts in holders

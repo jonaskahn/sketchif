@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from engine.model import DrawingError, build
+from engine.nest import bring_inner, nest_notes, places
+
+from .support import ROOT, drawing
+
+SCRIPT = ROOT / "skills" / "sketchif" / "scripts" / "sketchif.py"
+
+
+def kubernetes(change=lambda data: None):
+    """Two levels inside: the scheduler, and its filters. The kubelet is used twice."""
+    data = drawing("kubernetes")
+    change(data)
+    return data
+
+
+class Reading(unittest.TestCase):
+    def refused(self, change):
+        with self.assertRaises(DrawingError) as caught:
+            build(kubernetes(change))
+        return "\n".join(caught.exception.problems)
+
+    def test_places_are_paths(self):
+        found = places(build(kubernetes()))
+        self.assertEqual(list(found), ["", "sched", "sched/filter", "k1", "k2"])
+        self.assertIs(found["k1"].drawing, found["k2"].drawing)
+
+    def test_a_step_takes_as_long_as_the_steps_inside(self):
+        step = build(kubernetes()).runs["deploy"].steps[4]
+        self.assertEqual(step.takes, 1 + 6 + 1 + 6 + 1 + 1 + 15)
+
+    def test_only_two_levels_inside(self):
+        def deeper(data):
+            data["inner"]["more"] = copy.deepcopy(data["inner"]["kubelet"])
+            data["inner"]["filter"]["parts"]["fit"]["inside"] = "more"
+
+        self.assertIn('"more" is 3 drawings deep, and 2 is the most', self.refused(deeper))
+
+    def test_no_loops(self):
+        def loop(data):
+            data["inner"]["filter"]["parts"]["fit"]["inside"] = "scheduler"
+
+        self.assertIn("inside itself: scheduler > filter > scheduler", self.refused(loop))
+
+    def test_names_that_are_not_there(self):
+        def holds(data):
+            data["parts"]["etcd"]["inside"] = "raft"
+
+        def run(data):
+            data["runs"]["deploy"]["steps"][4]["run"] = "nap"
+
+        def door(data):
+            data["links"]["api > sched"]["enters"] = "gate"
+
+        def unused(data):
+            data["inner"]["raft"] = copy.deepcopy(data["inner"]["kubelet"])
+
+        self.assertIn('Part "etcd" holds "raft"', self.refused(holds))
+        self.assertIn('step 5: "scheduler" has no run "nap"', self.refused(run))
+        self.assertIn('enters "gate", but "sched" has no such part inside', self.refused(door))
+        self.assertIn('No part holds the drawing "raft"', self.refused(unused))
+
+    def test_a_smaller_drawing_has_no_look_of_its_own(self):
+        def own(data):
+            data["inner"]["filter"]["look"] = {}
+
+        self.assertIn('"filter" has its own "look"', self.refused(own))
+
+    def test_problems_inside_say_where_they_are(self):
+        def broken(data):
+            data["inner"]["filter"]["runs"]["check"]["steps"][0]["on"] = "nodes > moon"
+
+        self.assertIn('In "filter": Run "check", step 1', self.refused(broken))
+
+    def test_a_run_that_never_goes_inside(self):
+        def passes(data):
+            del data["runs"]["deploy"]["steps"][4]
+
+        self.assertIn("it passes Scheduler, but no step", nest_notes(build(kubernetes(passes)))[0])
+        self.assertEqual(nest_notes(build(kubernetes())), [])
+
+
+class Files(unittest.TestCase):
+    def setUp(self):
+        self.box = tempfile.TemporaryDirectory()
+        self.addCleanup(self.box.cleanup)
+        self.folder = Path(self.box.name)
+
+    def run_script(self, *words):
+        return subprocess.run(
+            [sys.executable, SCRIPT, *words],
+            capture_output=True,
+            text=True,
+            cwd=self.folder,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        )
+
+    def test_a_smaller_drawing_in_its_own_file(self):
+        data = kubernetes()
+        own = {"format": 1, "look": {"name": "Its own"}, **data["inner"]["filter"]}
+        (self.folder / "filter.json").write_text(json.dumps(own), encoding="utf-8")
+        inside = data["inner"]["filter"]
+        data["inner"]["filter"] = "filter.json"
+        self.assertEqual(bring_inner(data, [self.folder]), ["Copied filter.json into the drawing."])
+        self.assertEqual(data["inner"]["filter"], inside)
+        for name in ("moon.json", "../outside.json"):
+            with self.assertRaises(DrawingError):
+                bring_inner({"inner": {"filter": name}}, [self.folder])
+
+    def test_every_drawing_keeps_its_places(self):
+        (self.folder / "k.json").write_text(json.dumps(kubernetes()), encoding="utf-8")
+        made = self.run_script("make", "k.json")
+        self.assertEqual(made.returncode, 0, made.stdout + made.stderr)
+        shown = self.run_script("export", "k.html", "json", "-o", "back.json")
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        back = json.loads((self.folder / "back.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            set(back["inner"]["filter"]["places"]), set(back["inner"]["filter"]["parts"])
+        )
+        self.assertNotIn("takes", back["runs"]["deploy"]["steps"][4])
+
+
+if __name__ == "__main__":
+    unittest.main()
