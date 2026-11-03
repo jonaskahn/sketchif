@@ -63,7 +63,7 @@ const Wear = (() => {
   function wear(svg, given, source, say = {}) {
     const look = { ...given, icons }, view = svg.parentNode.dataset.view, order = { parts: Object.keys(source.parts), groups: Object.keys(source.groups || {}) };
     const all = { svg, look, source, say, order, view, ink: inkOf(look, Math.max(3, order.groups.length)) };
-    svg.querySelectorAll(".extra").forEach((node) => node.remove());
+    svg.querySelectorAll(".extra:not(.legend *)").forEach((node) => node.remove());
     svg.setAttribute("font-family", look.font.text);
     title(svg, look);
     svg.querySelector(".credit text").textContent = credits(look, source, [...svg.querySelectorAll(".part")].map((g) => g.dataset.part));

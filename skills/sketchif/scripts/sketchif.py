@@ -353,7 +353,7 @@ def _draw(drawing, out, said=()):
     drawing.source.pop("checked", None)
     if checked:
         drawing.source["checked"] = checked
-    _save(out, to_page(drawing, sheets[0]))
+    _save(out, to_page(drawing, sheets[0], sheets[1:]))
     print("\n".join([*said, f"Saved {out}"]))
     if grown:
         print("The boxes are bigger now, so the old places moved apart once.")

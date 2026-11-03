@@ -18,8 +18,14 @@ const Timing = (() => {
   }
 
   function start(app) {
-    const { $, say, source: own, hooks } = app, box = $("timing"), buttons = [...$("kinds").children];
-    let changes = {}, kind = "real";
+    const { $, say, hooks } = app, box = $("timing"), buttons = [...$("kinds").children], kept = new Map();
+    let own = null, changes = {}, id0 = null, kind = "real";
+    // Every drawing keeps its own changes.
+    app.timingOf = (id) => {
+      if (!kept.has(id)) kept.set(id, { own: structuredClone(app.source), changes: {} });
+      ({ own, changes } = kept.get(id)); id0 = id;
+    };
+    app.timingOf(null);
     const whole = Controls.number($("whole"));
     whole.call(say("less"), say("more"), say("whole"));
 
@@ -49,14 +55,15 @@ const Timing = (() => {
     hooks.timed = (id, i, one) => {
       const steps = (changes[id] ??= {});
       steps[i] = { ...steps[i], ...one };
-      Object.assign(app.source, withTimes(own, changes));
+      app.source.runs = withTimes(own, changes).runs;
+      app.retimed?.(id0, app.source.runs);
       show();
     };
-    app.source = structuredClone(own);
     $("put-back").addEventListener("click", () => {
-      changes = {};
+      changes = kept.get(id0).changes = {};
       const old = app.drawing.about(), all = app.whole(), at = app.camera.now;
-      app.open(structuredClone(own), old);
+      app.source.runs = structuredClone(own.runs); app.retimed?.(id0, app.source.runs);
+      app.open(app.source, old);
       if (all) app.camera.fit(true); else { app.camera.byHand(); app.camera.go(at, true); }
       show();
       buttons.find((button) => button.dataset.kind === kind).focus();

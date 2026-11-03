@@ -32,8 +32,10 @@ SCRIPTS = (
     "save",
     "film",
     "runs",
+    "nest",
     "motion",
     "viewer",
+    "inside",
     "timing",
     "card",
     "export",
@@ -55,18 +57,16 @@ READERS = {
 }
 
 
-def to_page(drawing, sheet):
-    """Write the page. The SVG inside it uses the page's colours, and the page puts the rest of
-    the look on it, because people can choose another one there."""
+def to_page(drawing, sheet, inside=()):
+    """Write the page. `inside` has the sheets of the smaller drawings. The SVG uses the page's
+    colours, and the page puts the rest of the look on it, because people can choose another one
+    there."""
     first = full_look({"icons": drawing.look.get("icons") or {}, "colour": "group"}, drawing.groups)
-    names = {name: f"var(--{name})" for name in first["day"]}
-    sheets = [f'<div data-view="map">{paint(drawing, sheet, first, names)}</div>']
-    sheets += [
-        f'<div data-view="{view}" data-run="{run.id}" hidden>'
-        f"{draw(drawing, run, first, names, f'{view}-{run.id}')}</div>"
-        for view, draw in PAINT.items()
-        for run in drawing.runs.values()
-    ]
+    sheets, levels = _sheets(drawing, sheet, first), ""
+    if drawing.inner:
+        small = zip(drawing.inner.items(), inside, strict=True)
+        waiting = "".join(_level(id_, one, its, first) for (id_, one), its in small)
+        levels = f'<div id="levels" hidden>{waiting}</div>'
     scripts = "\n".join(
         (ASSETS / f"{name}.js").read_text(encoding="utf-8").strip() for name in SCRIPTS
     )
@@ -81,7 +81,7 @@ def to_page(drawing, sheet):
 </head>
 <body>
 {_head(drawing)}
-{_stage("".join(sheets))}
+{_stage(sheets)}{levels}
 {RUN}
 <div id="tip" role="tooltip" hidden></div>
 {_card(drawing)}
@@ -97,6 +97,34 @@ def to_page(drawing, sheet):
 </body>
 </html>
 """
+
+
+def _sheets(drawing, sheet, look):
+    """The map, and the steps and lanes of every run. People see one of them at a time."""
+    names = {name: f"var(--{name})" for name in look["day"]}
+    sheets = [f'<div data-view="map">{paint(drawing, sheet, look, names)}</div>']
+    sheets += [
+        f'<div data-view="{view}" data-run="{run.id}" hidden>'
+        f"{draw(drawing, run, look, names, f'{view}-{run.id}')}</div>"
+        for view, draw in PAINT.items()
+        for run in drawing.runs.values()
+    ]
+    return "".join(sheets)
+
+
+def _level(id_, drawing, sheet, look):
+    """A drawing inside this one. It waits outside of the stage, and its names can't meet others."""
+    sheets = _sheets(drawing, sheet, look)
+    sheets = re.sub(r'((?: id| for)="|url\(#)', rf"\1{id_}--", sheets)
+    sheets = re.sub(
+        r'aria-labelledby="(\S+) (\S+)"', rf'aria-labelledby="{id_}--\1 {id_}--\2"', sheets
+    )
+    kinds = {"as-drawio": _drawio(drawing, sheet), "as-mmd": to_mermaid(drawing)}
+    kept = "".join(
+        f'<script type="application/json" data-as="{name}">{_json(value)}</script>'
+        for name, value in kinds.items()
+    )
+    return f'<div data-drawing="{id_}">{sheets}{kept}</div>'
 
 
 def _looks(drawing):
@@ -158,6 +186,7 @@ PRESENT = """<button type="button" id="show" data-hint="Present" aria-label="Pre
 def _stage(sheets):
     return f"""<main>
 <div id="stage" tabindex="0" aria-label="Drawing. Double-click a box to go close, and the empty paper to see everything. Plus, minus and 0 do it too.">{sheets}</div>
+<nav id="trail" aria-label="Where you are" hidden></nav>
 <aside id="panel" aria-live="polite" aria-label="Facts"></aside>
 <svg id="small" aria-hidden="true"></svg>
 <details id="signs" open><summary>Signs</summary><ul></ul></details>
@@ -171,6 +200,7 @@ def _stage(sheets):
 <form id="pen" hidden><label for="new-time"></label>
 <div class="row"><input id="new-time" type="text" autocomplete="off" spellcheck="false" aria-describedby="pen-why"><button class="main">Save</button></div>
 <p id="pen-why" aria-live="polite"></p></form>
+<div id="into" role="dialog" aria-labelledby="into-t" hidden></div>
 </main>"""
 
 
@@ -184,6 +214,7 @@ RUN = """<section id="run" aria-label="Run" hidden>
 <div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
 <div id="turns" role="group" aria-label="Ways that go at the same time" hidden><button type="button" data-turns="together" data-hint="Show them at the same time">At once</button><button type="button" data-turns="alone" data-hint="Show one way after the other">One by one</button></div>
 <select id="runs"></select>
+<select id="dive"><option value="ask" data-short="Inside: ask me">Ask me each time</option><option value="in" data-short="Inside: always">Always go inside</option><option value="pass" data-short="Inside: pass by">Always pass by</option></select>
 <details id="timing"><summary>Timing</summary><div class="menu">
 <div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real">Real time</button><button type="button" data-kind="motion">Motion time</button></div>
 <p><span id="kind-why"></span> Press a time to change it.</p>

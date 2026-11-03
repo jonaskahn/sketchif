@@ -74,10 +74,15 @@ const Camera = (() => {
       return { w: Math.max(80, w - left - right), h: Math.max(80, h - top - bottom), x: (left - right) / 2, y: (top - bottom) / 2 };
     }
 
+    /** The part of a drawing that this view shows. */
+    function part(now) {
+      const { w, h } = size(), free = open();
+      return { x: now.x - (w / 2 + free.x) / now.k, y: now.y - (h / 2 + free.y) / now.k, w: w / now.k, h: h / now.k };
+    }
+
     function draw() {
       if (!svg) return;
-      const { w, h } = size(), free = open();
-      const x = now.x - (w / 2 + free.x) / now.k, y = now.y - (h / 2 + free.y) / now.k;
+      const { w, h } = size(), { x, y } = part(now);
       svg.setAttribute("viewBox", `${x} ${y} ${w / now.k} ${h / now.k}`);
       const next = levelOf(now.k, svg.parentNode.dataset.view, names());
       if (next !== level) { for (const name of ["far", "mid", "near"]) svg.classList.toggle(name, name === next); level = next; }
@@ -186,7 +191,7 @@ const Camera = (() => {
     return {
       use(next, box) { stop(); svg = next; home = box; level = null; taken = false; fit(true); },
       fit(quick) { taken = false; fit(quick); },
-      see, zoom, go, draw, stop, byHand,
+      see, zoom, go, draw, stop, byHand, part, get room() { return open(); },
       get now() { return { ...now }; }, get level() { return level; }, get home() { return home; }, get taken() { return taken; },
       set pace(ms) { pace = ms; }, get moving() { return Boolean(moving); },
       center(x, y) { stop(); byHand(); set({ x, y }); },

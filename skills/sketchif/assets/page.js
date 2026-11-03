@@ -8,8 +8,14 @@
   const $ = (id) => document.getElementById(id), root = document.documentElement, body = document.body;
   const read = (id) => JSON.parse($(id).textContent);
   const stage = $("stage"), narrow = matchMedia("(max-width: 820px)");
-  const own = read("drawing"), about = read("looks"), sheets = [...stage.querySelectorAll("svg")];
+  const data = read("drawing"), about = read("looks"), levels = new Map();
   Wear.use(read("drawing").look?.icons);
+  // Every drawing has its sheets. Only the one that people see stands on the stage, and the others wait.
+  const level = (id, source, box) => { const divs = [...box.children].filter((node) => node.dataset.view); levels.set(id, { id, source, divs, svgs: divs.map((div) => div.querySelector("svg")), box, worn: 0 }); };
+  level(null, data, stage);
+  for (const box of $("levels")?.children || []) level(box.dataset.drawing, Object.assign(data.inner[box.dataset.drawing], {}), box);
+  let { source: own, svgs: sheets } = levels.get(null), look1 = 1;
+  const sourceOf = (id) => (id === null ? data : { ...data.inner[id], look: { icons: data.look?.icons }, times: data.times });
   const frame = Wear.frame, on = (id, name, action) => $(id).addEventListener(name, action);
 
   /** What the cards beside the drawing share. */
@@ -17,7 +23,8 @@
     $, narrow, say, sheets, name: about.file,
     looks: about.looks, fonts: {}, edited: {},
     state: { theme: about.looks[0].id, time: "day", ...about.audience },
-    source: own, first: structuredClone(own.parts), count: Math.max(3, Object.keys(own.groups || {}).length),
+    source: own, first: structuredClone(own.parts), count: Math.max(3, ...[...levels.values()].map((one) => Object.keys(one.source.groups || {}).length)),
+    data, levels, at: "",
     look: null, suited: null, view: null, seen: null, camera: null, drawing: null,
     side: 0, running: false, following: true,
     /** The chosen look as it was made, before it fits a place. */
@@ -58,17 +65,26 @@
   };
   /** The same look on the drawing itself. */
   app.dress = () => {
-    for (const svg of sheets) Wear.wear(svg, app.look, app.source, { unknown: say("unknown") });
+    look1 += 1;
+    const id = app.places ? app.places.get(app.at).id : null;
+    app.wearLevel(id);
     if (app.drawing) signs();
     stage.querySelectorAll(".dot path").forEach((path) => path.setAttribute("d", app.look.rider.path));
     app.camera?.draw();
+  };
+  /** The drawings that wait put the look on when somebody wants to see them. */
+  app.wearLevel = (id) => {
+    const one = levels.get(id);
+    if (one.worn === look1) return;
+    one.worn = look1;
+    for (const svg of one.svgs) { Wear.wear(svg, app.look, app.places?.get(app.at).id === id ? app.source : sourceOf(id), { unknown: say("unknown") }); app.dressed?.(svg, id); }
   };
   app.light = (time) => { app.state.time = time; app.wear(); };
   on("light", "click", () => app.light(app.state.time === "night" ? "day" : "night"));
 
   /* ---------- heads that stay in sight in the steps and the lanes ---------- */
   function stickAll() {
-    for (const svg of sheets) {
+    for (const svg of [...levels.values()].flatMap((one) => one.svgs)) {
       const kind = svg.parentNode.dataset.view;
       if (kind === "map") continue;
       const heads = Wear.make("g", { class: "heads" }), row = Math.min(...[...svg.querySelectorAll(".row .press")].map((r) => frame(r).y));
@@ -111,11 +127,12 @@
   };
   /** How much of the stage the cards cover. */
   function covered() {
-    if (body.classList.contains("present")) return {};
+    const top = $("trail").hidden ? 0 : 46;
+    if (body.classList.contains("present")) return { top };
     const bottom = app.view?.parentNode.dataset.view === "map" ? 60 : 0, low = $("panel").getBoundingClientRect();
-    if (body.classList.contains("open")) return narrow.matches ? { bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { right: 324, bottom };
-    if (narrow.matches) return { bottom: $("timing").open ? $("timing").querySelector(".menu").offsetHeight : bottom };
-    return { right: app.side, bottom };
+    if (body.classList.contains("open")) return narrow.matches ? { top, bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { top, right: 324, bottom };
+    if (narrow.matches) return { top, bottom: $("timing").open ? $("timing").querySelector(".menu").offsetHeight : bottom };
+    return { top, right: app.side, bottom };
   }
   const camera = app.camera = Camera.create(stage, {
     inset: covered,
@@ -140,8 +157,10 @@
   function twice(target) {
     const part = target.closest("[data-part]"), row = target.closest("[data-step]"), link = target.closest("[data-link]"), group = target.closest(".group");
     const near = (box, most) => { camera.byHand(); camera.see(box, { lazy: false, least: 1.6, most, air: narrow.matches ? 8 : 40 }); };
-    const out = () => { camera.byHand(); camera.fit(); };
+    // Outside of everything: first the whole drawing, and then the drawing around it.
+    const out = () => { if (app.at && app.whole() && !part) return app.leave(); camera.byHand(); camera.fit(); };
     const now = camera.now, inside = (b) => now.x > b.x && now.x < b.x + b.w && now.y > b.y && now.y < b.y + b.h;
+    if (part && app.drawing.about().view === "map" && app.places.has(Nest.under(app.at, part.dataset.part))) return app.enter(Nest.under(app.at, part.dataset.part));
     if (part) {
       const box = frame(part.querySelector(".box"));
       if (now.k > 1.55 && inside(box) && !camera.moving) return out();
@@ -172,10 +191,10 @@
     timed() {},
     views(name) { for (const button of document.querySelectorAll("#views button")) button.setAttribute("aria-pressed", String(button.dataset.view === name)); },
     picked() { runs.sync(); if (app.view) { signs(); openSigns(); } },
-    stopped() { app.running = false; app.following = true; $("again-follow").hidden = true; camera.fit(); },
+    stopped() { app.byHand?.(); app.running = false; app.following = true; $("again-follow").hidden = true; camera.fit(); },
     seen(svg, name) {
       app.view = svg;
-      const [, y, , h] = svg.dataset.full.split(" ").map(Number), all = join([...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press")].map(frame));
+      const [, y, , h] = svg.dataset.full.split(" ").map(Number), all = join([...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press, .door rect")].map(frame));
       // The page has the title and the signs already, so the view leaves them out.
       const bottom = name === "map" ? all.y + all.h + 20 : y + h - 20, top = name === "lanes" ? -14 : all.y - 20;
       const home = { x: all.x - 28, y: top, w: all.w + 56, h: bottom - top };
@@ -207,9 +226,9 @@
     /** A step opened by hand keeps the zoom. The view only moves when the step is out of sight. */
     peek() { const { k } = camera.now; go({ least: Math.min(k, 1) * 0.999, most: k, air: 12 }); },
     began() { app.running = true; app.following = true; $("again-follow").hidden = true; app.drawing?.walk(); },
-    over() { app.running = false; $("again-follow").hidden = true; if (app.following && $("follow").checked) camera.fit(); },
+    over() { if (app.ended?.()) return; app.running = false; $("again-follow").hidden = true; if (app.following && $("follow").checked) camera.fit(); },
     hand() {
-      app.running = false;
+      app.running = false; app.byHand?.();
       stage.querySelector("#dots")?.remove();
       stage.querySelectorAll(".now").forEach((node) => node.classList.remove("now"));
       $("again-follow").hidden = true;
@@ -260,6 +279,7 @@
       [run?.steps.some((one) => one.together), () => [0, 1].flatMap((n) => [Wear.make("circle", { cx: 11 + 22 * n, cy: 11, r: 10, fill: "var(--signal)" }), Wear.make("text", { x: 11 + 22 * n, y: 15.3, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "var(--on)" }, n ? "2b" : "2a")]), say("s_pair"), 44],
       [links.some((one) => one.answer) || steps.some((one) => one.on.includes(" < ")), () => [line("M8 11h18", { "stroke-width": 2 }), solid("M39 11l-14-7.5v15zM1 11l8-4.6v9.2z")], say("s_two"), 40],
       [links.some((one) => one.waits === false), () => [line("M1 11h28", { "stroke-dasharray": "5 4" })], say("s_wait")],
+      [parts.some((one) => one.inside), () => [Wear.make("g", { transform: "translate(15 11)" }, undefined)].map((g) => { g.append(...app.sign()); return g; }), say("s_holds")],
       [parts.some((one) => one.outside), () => [line("M2 3h26v16h-26z", { "stroke-dasharray": "5 4" })], say("s_not")],
       [marked("stops"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 10.5, fill: "var(--signal)" }), Wear.make("rect", { x: 11, y: 7, width: 8, height: 8, fill: "var(--on)" })], say("s_stop")],
       [marked("works-differently"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }), solid("M12 6.5l8 4.5-8 4.5z")], say("s_go")],
@@ -313,8 +333,12 @@
   document.querySelectorAll("#turns button").forEach((button) => button.addEventListener("click", () => app.drawing.single(button.dataset.turns === "alone")));
   const runs = Controls.select($("runs"), say("what_run"));
   Controls.search($("find"), {
-    label: say("parts"), none: () => say("no_part"), all: () => Object.entries(own.parts).map(([value, one]) => ({ value, name: one.name || (typeof one === "string" ? one : value), more: one.kind })),
-    choose(id) { app.drawing.see("map"); app.drawing.choose(id); camera.see(boxOf([id]), { least: 0.85, most: 1.25, air: 90 }); },
+    label: say("parts"), none: () => say("no_part"), all: () => [...app.places.values()].flatMap((place) => [...place.parts.values()].map((one) => ({ value: Nest.under(place.path, one.id), name: one.name, more: [one.kind, place.path && say("in_there", { x: place.name })].filter(Boolean).join(", ") }))),
+    async choose(path) {
+      const id = path.split("/").at(-1);
+      await app.visit(path.split("/").slice(0, -1).join("/"));
+      app.drawing.see("map"); app.drawing.choose(id); camera.see(boxOf([id]), { least: 0.85, most: 1.25, air: 90 });
+    },
   });
 
   /* ---------- present ---------- */
@@ -338,6 +362,18 @@
 
   /* ---------- begin ---------- */
   /** Start the drawing, or start it again with other times. */
+  /** Put another drawing on the stage. `ghost` is a sheet that stays for the flight. */
+  app.level = (path, ghost) => {
+    const next = levels.get(app.places.get(path).id), was = levels.get(app.places.get(app.at).id);
+    if (next !== was) {
+      for (const div of was.divs) if (div !== ghost) was.box === stage ? $("levels").append(div) : was.box.append(div);
+      stage.prepend(...next.divs);
+    }
+    app.at = path; own = next.source; sheets = next.svgs;
+    app.source = sourceOf(next.id); app.first = structuredClone(own.parts);
+    app.wearLevel(next.id); app.timingOf?.(next.id);
+  };
+  app.boxOf = (id) => boxOf([id]);
   app.open = (source = app.source, old = null) => {
     app.drawing?.end();
     app.source = source; app.view = null; app.running = false; app.drawing = null;
@@ -349,9 +385,12 @@
   };
   if (matchMedia("(prefers-color-scheme: dark)").matches) app.state.time = "night";
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
+  app.places = Nest.open(data);
   Tips.start();
+  Inside.prepare(app);
   app.wear(); app.dress(); stickAll();
   Card.start(app); Timing.start(app); Export.start(app);
+  Inside.start(app);
   app.open();
   if (!app.running) camera.fit(true);
   // Words get their real width when the fonts are there.

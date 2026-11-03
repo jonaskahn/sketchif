@@ -75,7 +75,7 @@ const Export = (() => {
     /* ---------- files ---------- */
     /** The data as people see it now: their times, their theme, and who sees it where. */
     function data() {
-      const { look: first, looks, ...source } = app.source, id = state.theme, next = { ...source, audience: { who: state.who, where: state.where } };
+      const { look: first, looks, ...source } = app.data, id = state.theme, next = { ...source, audience: { who: state.who, where: state.where } };
       const given = id === "#first" ? first : looks?.[id], others = { ...looks };
       if (id !== "#first") { delete others[id]; if (first && Object.keys(first).length) others[others.first ? "first-1" : "first"] = first; }
       const kept = { icons: first?.icons, fonts: given?.fonts };
@@ -85,11 +85,11 @@ const Export = (() => {
     }
     async function save(kind) {
       const about = app.drawing.about(), all = ["drawio", "mmd", "json", "look"].includes(kind);
-      const name = [app.name, all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending }[kind] || kind}`;
+      const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending }[kind] || kind}`;
       const text = {
         svg: picture, json: data, look: () => JSON.stringify(app.raw, null, 2),
-        drawio: () => { const own = JSON.parse($("as-drawio").textContent); return Saver.drawio(own.text, own.stand, colours(), app.look, app.source); },
-        mmd: () => Saver.mermaid(JSON.parse($("as-mmd").textContent), colours(), app.look, app.source),
+        drawio: () => { const own = JSON.parse(app.extra("as-drawio")); return Saver.drawio(own.text, own.stand, colours(), app.look, app.source); },
+        mmd: () => Saver.mermaid(JSON.parse(app.extra("as-mmd")), colours(), app.look, app.source),
       }[kind]?.();
       try {
         if (framed && all) {

@@ -35,7 +35,7 @@ test("every word that the page asks for is there", () => {
 test("no control and no tooltip is left to the browser's own style", () => {
   const page = fs.readFileSync(path.join(ASSETS, "../scripts/formats/page.py"), "utf8");
   assert.doesNotMatch(page, /<datalist|\stitle="|type="(range|color|date|search)"/);
-  const styled = ["controls", "card", "page"].map((name) => fs.readFileSync(path.join(ASSETS, `${name}.js`), "utf8")).join("");
+  const styled = ["controls", "card", "page", "inside"].map((name) => fs.readFileSync(path.join(ASSETS, `${name}.js`), "utf8")).join("");
   for (const [, id] of page.matchAll(/<select id="(\w+)"/g)) assert.ok(styled.includes(`Controls.select($("${id}")`), id);
 });
 

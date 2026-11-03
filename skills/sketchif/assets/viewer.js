@@ -14,9 +14,9 @@
   function start(page, hooks, { source, say, first = "map" }) {
     const $ = (id) => page.getElementById(id), life = new AbortController();
     const on = (node, name, action) => node.addEventListener(name, action, { signal: life.signal });
-    const { parts, links, runs } = open(source);
-    const svg = page.querySelector("#stage svg");
-    const sheets = [...page.querySelectorAll("#stage > [data-view]")];
+    const { parts, links, runs } = hooks.open?.(source) || open(source);
+    const sheets = [...page.querySelectorAll("#stage > [data-view]:not(.ghost)")];
+    const svg = sheets[0].querySelector("svg");
     const heads = sheets.slice(1).flatMap((sheet) => [...sheet.querySelectorAll("[data-part]")]);
     const all = (selector) => [...svg.querySelectorAll(selector)];
     const shapes = new Map(all("[data-part]").map((g) => [g.dataset.part, g]));
@@ -25,7 +25,9 @@
     const bridges = all(".bridge");
     const small = root.matchMedia ? root.matchMedia("(max-width: 900px)") : { matches: false };
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-    const off = new Set();
+    const off = new Set(hooks.off?.() || []), offs = () => hooks.offs?.() || [...off].map((id) => parts.get(id).name);
+    const follow1 = (one) => hooks.walk?.(one, off) || walk(one, off);
+    let held = null;
     const id0 = runs.keys().next().value;
     let view = first;
     let trip = [], turns = [], turnOfStep = [], moves = {}, flowing = "", saying = [], alone = false, turnOf = 0, timing = hooks.timing();
@@ -116,20 +118,21 @@
 
     /** On a phone the facts slide up from below. Closing them also switches everything on again. */
     function close() {
-      if (off.size && chosen === null) { off.clear(); refresh(); } else choose(null);
+      if (offs().length && chosen === null) all_on(); else choose(null);
       page.body.classList.remove("open");
     }
 
     function mark(id) {
-      try { root.history.replaceState(null, "", id ? `#${encodeURIComponent(id)}` : root.location.pathname + root.location.search); }
+      id = hooks.address?.(id) ?? id;
+      try { root.history.replaceState(null, "", id ? `#${encodeURIComponent(id).replaceAll("%2F", "/")}` : root.location.pathname + root.location.search); }
       catch { /* a page opened from a file or a frame may refuse this */ }
     }
 
     function panel() {
       const box = $("panel");
-      page.body.classList.toggle("open", chosen !== null || off.size > 0);
+      page.body.classList.toggle("open", chosen !== null || offs().length > 0);
       box.replaceChildren(press(say("close"), close, { className: "close" }));
-      if (off.size) box.append(outage());
+      if (offs().length) box.append(outage());
       const part = parts.get(chosen), link = links.get(chosen);
       if (part) {
         const isOff = off.has(part.id);
@@ -137,6 +140,7 @@
           make("h2", { textContent: part.name }),
           part.kind || part.outside ? make("p", { className: "kind", textContent: [part.kind, part.outside && say("outside")].filter(Boolean).join(", ") }) : null,
           facts(part.facts),
+          hooks.holds?.(part.id),
           hooks.icons?.(part.id),
           iconNote(part),
           ...touching(part.id),
@@ -155,7 +159,7 @@
           make("div", { className: "row" }, press(parts.get(link.start).name, () => choose(link.start)),
             press(parts.get(link.end).name, () => choose(link.end))),
         ].filter(Boolean)));
-      } else if (!off.size) {
+      } else if (!offs().length) {
         box.append(make("section", {}, make("h2", { textContent: say("press_any") }),
           make("p", { textContent: say("see_facts") })));
       }
@@ -170,28 +174,37 @@
       return node;
     };
 
-    function sentence(one, outcome) {
+    function sentence(one, outcome, names = parts) {
       if (outcome.result === "works") return say("works");
-      if (outcome.result === "works differently") return say("differs", { x: [...outcome.skipped.values()].filter(Boolean).join("; ") || say("left_out_step") });
-      if (outcome.result === "stops") return say("stops_at", { n: one.steps[outcome.end].number, x: why(outcome) });
-      return say("not_said", { n: one.steps[outcome.end].number, x: parts.get(outcome.missing).name });
+      if (outcome.result === "works differently") return say("differs", { x: [...new Set(changes(outcome))].join("; ") || say("left_out_step") });
+      if (outcome.result === "stops") return say("stops_at", { n: one.steps[outcome.end].number, x: deeper(outcome) + why(outcome) });
+      return say("not_said", { n: one.steps[outcome.end].number + deeper(outcome), x: missing(outcome, names) });
     }
 
+    /** The steps in the drawings inside that lead to the place where it really broke. */
+    const deeper = (outcome) => (outcome.small ? Nest.bottom(outcome).map(({ place, end, run: id }) => say("deeper", { x: place.name, n: place.runs.get(id).steps[end].number })).join("") : "");
+    const missing = (outcome, names = parts) => (outcome.small ? Nest.bottom(outcome).at(-1).place.parts : names).get(outcome.missing).name;
+    /** What is different, here and in the drawings inside. */
+    const changes = (outcome) => [...outcome.skipped.values(), ...(outcome.changed || []).flatMap(changes)].filter(Boolean);
     const why = (outcome) => (outcome.say === null ? `: ${say("nobody")}` : outcome.say ? `: ${outcome.say}` : "");
 
     function outage() {
-      const names = [...off].map((id) => parts.get(id).name).join(say("and"));
+      const names = offs().join(say("and"));
+      const line = (one, outcome, all, action) => make("li", { className: outcome.result.replaceAll(" ", "-") }, press(one.name, action), make("span", { textContent: sentence(one, outcome, all) }));
       return make("section", { className: "outage" }, make("h2", { textContent: say("without", { x: names }) }),
-        make("ul", {}, ...[...runs.values()].map((one) => {
-          const outcome = walk(one, off);
-          return make("li", { className: outcome.result.replaceAll(" ", "-") },
-            press(one.name, () => { pick(one.id); play(); }), make("span", { textContent: sentence(one, outcome) }));
-        })),
-        press(say("all_on"), () => { off.clear(); refresh(); }));
+        hooks.sleeps?.() || null,
+        make("ul", {}, ...[...runs.values()].map((one) => line(one, follow1(one), parts, () => { pick(one.id); play(); }))),
+        // The drawings around this one feel it too.
+        ...(hooks.around?.() || []).flatMap(({ name: place, parts: all, runs: list, open: go }) => [
+          make("h3", { textContent: say("up_there", { x: place }) }), make("ul", {}, ...list.map(([one, outcome]) => line(one, outcome, all, go)))]),
+        press(say("all_on"), all_on));
     }
+
+    function all_on() { off.clear(); hooks.allOn?.(); refresh(); }
 
     function toggle(id) {
       if (!off.delete(id)) off.add(id);
+      hooks.switched?.(id, off.has(id));
       refresh();
     }
 
@@ -200,6 +213,7 @@
         g.classList.toggle("off", off.has(id));
         g.querySelector(".badge")?.remove();
         if (off.has(id)) g.append(badge(g.querySelector(".box")));
+        else if (hooks.within?.(id)) g.append(badge(g.querySelector(".box"), say("inside_off", { n: hooks.within(id) })));
         name(id, g);
       }
       for (const g of heads) g.classList.toggle("off", off.has(g.dataset.part));
@@ -207,7 +221,7 @@
       panel();
     }
 
-    function badge(box) {
+    function badge(box, words = say("off")) {
       const at = (name) => Number(box.getAttribute(name));
       const g = page.createElementNS(svg.namespaceURI, "g");
       const add = (tag, attributes, text) => {
@@ -217,14 +231,15 @@
         g.append(node);
       };
       g.setAttribute("class", "badge");
-      add("rect", { x: at("x") + at("width") - 42, y: at("y") - 10, width: 34, height: 20, rx: 10 });
-      add("text", { x: at("x") + at("width") - 25, y: at("y") + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 700 }, say("off"));
+      const wide = words.length > 3 ? 14 + words.length * 6.3 : 34, mine = words.length > 3, x = mine ? at("x") + at("width") - 22 - wide : at("x") + at("width") - 42, y = mine ? at("y") + at("height") - 14 : at("y") - 10;  // beside the sign for a drawing inside
+      add("rect", { x, y, width: wide, height: 20, rx: 10 });
+      add("text", { x: x + wide / 2, y: y + 14, "text-anchor": "middle", "font-size": 12, "font-weight": 700 }, words);
       return g;
     }
 
     function name(id, g) {
       const part = parts.get(id);
-      g.setAttribute("aria-label", [part.name, part.kind, off.has(id) && say("is_off")].filter(Boolean).join(", "));
+      g.setAttribute("aria-label", [part.name, part.kind, part.inside && say("holds"), off.has(id) && say("is_off")].filter(Boolean).join(", "));
     }
 
     /* ---------- views ---------- */
@@ -262,7 +277,7 @@
       halt();
       run = runs.get(id);
       svg.classList.toggle("other", id !== id0);
-      walked = walk(run, off);
+      walked = follow1(run); held = null;
       arrange();
       passed = 0; index = -1;
       $("runs").value = id;
@@ -382,8 +397,8 @@
       if (walked.late.has(i)) return say("too_late");
       if (walked.skipped.has(i)) return say("left_out", { x: walked.skipped.get(i) || step.say });
       if (i !== walked.end) return step.say;
-      if (walked.result === "stops") return say("stops_here", { x: why(walked) });
-      return say("ask_owner", { x: parts.get(walked.missing).name });
+      if (walked.result === "stops") return say("stops_here", { x: deeper(walked) + why(walked) });
+      return say("ask_owner", { x: missing(walked) });
     }
 
     /** Real time: ways that go together count once, as in `runs.py`. A step that is left out takes none. */
@@ -775,11 +790,33 @@
 
     function play() {
       if (!run) return;
-      if (index < 0 || passed >= startOf(lastStep() + 1) - 0.01) { passed = 0; chosen = null; panel(); show(0); }
+      const again = index < 0 || passed >= startOf(lastStep() + 1) - 0.01, waits = held;
+      if (again) { passed = 0; chosen = null; panel(); show(0); }
+      held = null;
+      if (again || waits === index) { hooks.began(); if (arrives(index)) return; }
       playing = true;
       last = 0;
       hooks.began();
       $("play").textContent = say("pause");
+      root.requestAnimationFrame(tick);
+    }
+
+    /** The run comes to parts that hold a drawing. The frame may stop here and ask, or go inside. */
+    function arrives(m) {
+      if (!hooks.arrive) return false;
+      const list = turns[m].filter((i) => run.steps[i].small && !off.has(run.steps[i].part) && !walked.late.has(i) && (!walked.skipped.has(i) || walked.inside?.has(i)));
+      if (!list.length || !hooks.arrive(m, list.map((i) => run.steps[i]))) return false;
+      held = m; playing = false; $("play").textContent = say("run");
+      return true;
+    }
+    /** After a smaller drawing, or past it. Where only that happened, the run goes on with the next moment. */
+    function goOn(m, seen) {
+      held = null;
+      const more = !seen || lastStep() === m && walked.end !== null || turns[m].some((i) => !left(i) && !run.steps[i].small);
+      if (m !== index) show(m);
+      passed = more || m === lastStep() ? startOf(m) : startOf(m + 1);
+      if (seen && !more && m === lastStep()) passed = startOf(m + 1) - 0.02;
+      last = 0; playing = true; hooks.began(); $("play").textContent = say("pause");
       root.requestAnimationFrame(tick);
     }
 
@@ -800,7 +837,7 @@
       }
       let i = 0;
       while (i < lastStep() && passed >= startOf(i + 1)) i += 1;
-      if (i !== index) show(i);
+      if (i !== index) { show(i); passed = Math.max(passed, startOf(i)); if (arrives(i)) return; }
       move(i, passed - startOf(i), seconds[i]);
       root.requestAnimationFrame(tick);
     }
@@ -860,7 +897,7 @@
       on(row, "click", () => { halt(); jump(turnOfStep[row.dataset.step]); glimpse(index); });
     }
     on(page, "keydown", (event) => {
-      if (event.key === "Escape") choose(null);
+      if (event.key === "Escape" && !hooks.escape?.(chosen)) choose(null);
       if (event.target.closest?.("input, select, textarea, button, summary, dialog")) return;
       if (event.key === "/") { event.preventDefault(); $("find").focus(); }
       if (event.key === " " && run) { event.preventDefault(); playing ? halt() : play(); }
@@ -889,14 +926,15 @@
     else { $("run").hidden = true; see(view); }
     let asked = "";
     try { asked = decodeURIComponent(root.location.hash.slice(1)); } catch { /* a broken link opens the whole drawing */ }
+    if (hooks.asked) asked = hooks.asked(asked);
     if (parts.has(asked) || links.has(asked)) choose(asked, true);
     else {
       panel();
       if (run?.start === "auto" && !calm.matches) play();
     }
     if (run && hooks.changed()) { rowTimes(); }
-    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, end() { closePen(); playing = false; life.abort(); clear(); },
-      back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
+    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, refresh, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
+      back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length || off.size || offs().length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
       /** For the film: `pose` puts the drawing in the state of one leg of a step. */
       get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,
 pose(m, state = new Map()) { if (m !== index) show(m); if (state === null) rest(m); else if (trip[m]) flow(m, state); },

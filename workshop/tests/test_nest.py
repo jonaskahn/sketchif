@@ -3,6 +3,7 @@
 import copy
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -154,6 +155,16 @@ class Files(unittest.TestCase):
             set(back["inner"]["filter"]["places"]), set(back["inner"]["filter"]["parts"])
         )
         self.assertNotIn("takes", back["runs"]["deploy"]["steps"][4])
+
+    def test_the_page_holds_every_level_once(self):
+        (self.folder / "k.json").write_text(json.dumps(kubernetes()), encoding="utf-8")
+        self.run_script("make", "k.json")
+        page = (self.folder / "k.html").read_text(encoding="utf-8")
+        self.assertEqual(
+            re.findall(r'<div data-drawing="(\w+)">', page), ["scheduler", "filter", "kubelet"]
+        )
+        ids = re.findall(r'<\w+[^>]*? id="([^"]+)"', page)
+        self.assertEqual(sorted(ids), sorted(set(ids)))
 
 
 if __name__ == "__main__":
