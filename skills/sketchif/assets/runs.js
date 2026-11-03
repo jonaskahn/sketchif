@@ -194,6 +194,16 @@ const Runs = (() => {
     return steps.map((step, i) =>
       step.seconds || SHORTEST + spare * (real ? (step.ms || 0) / real : reading[i] / words));
   }
+  /** How fast a run goes on the screen. Medium is the time that people need to read a step at ease. */
+  const SPEEDS = { slow: 0.6, medium: 1, fast: 1.5, faster: 2.2 };
+  /** The times of a run in another speed. Nobody has to read more than four and a half words in a second,
+   *  and `need` is the time that the points of each moment ask for. */
+  function hurry(seconds, steps, speed, need = []) {
+    const times = SPEEDS[speed] || 1;
+    if (times === 1) return seconds;
+    return seconds.map((time, i) => (steps[i].seconds ? time : times < 1 ? time / times
+      : Math.min(time, Math.max(time / times, 1, 0.5 + steps[i].say.split(/\s+/).length / 4.5, (need[i] || 0) * 0.45))));
+  }
   /** The steps of one moment as one step: it lasts as long as the longest of them. */
   const joined = (steps) => (steps.length === 1 ? steps[0] : {
     say: steps.map((step) => step.say).join(" "),
@@ -333,6 +343,6 @@ const Runs = (() => {
       return [...tracks.values()];
     });
   }
-  return { TIMES, timeOf, sayTime, flat, open, moments, clock, ahead, walk, share, joined, chain, route, journey };
+  return { TIMES, timeOf, sayTime, flat, open, moments, clock, ahead, walk, share, SPEEDS, hurry, joined, chain, route, journey };
 })();
 if (typeof module === "object") module.exports = Runs;

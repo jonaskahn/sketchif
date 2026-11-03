@@ -153,7 +153,7 @@ main:has(+ #run[hidden]) { margin-bottom: 12px; }
 details { position: relative; }
 summary { list-style: none; display: flex; align-items: center; }
 summary::-webkit-details-marker { display: none; }
-.menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 3; display: grid; gap: 10px; padding: 16px; width: 270px; background: var(--board); border: 1.5px solid var(--rim); border-radius: var(--soft); font-size: 14px; }
+.menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 3; display: grid; gap: 10px; padding: 16px; width: 284px; background: var(--board); border: 1.5px solid var(--rim); border-radius: var(--soft); font-size: 14px; }
 
 /* ---------- times on the lines ---------- */
 #kinds { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--rim); border-radius: var(--soft); overflow: hidden; }
@@ -161,7 +161,12 @@ summary::-webkit-details-marker { display: none; }
 #kinds button + button { border-left: 1.5px solid var(--rim); }
 #kinds [aria-pressed=true] { background: var(--ink); color: var(--page); font-weight: 700; }
 .menu p { margin: 0; color: var(--quiet); }
-body:not(.timing-motion) .for-motion { display: none; }
+body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: none; }
+#speeds { display: flex; border: 1.5px solid var(--rim); border-radius: var(--soft); overflow: hidden; }
+#speeds button { flex: 1 1 auto; border: 0; border-radius: 0; padding-inline: 4px; background: none; font-size: 13px; }
+#speeds button + button { border-left: 1.5px solid var(--rim); }
+#speeds [aria-pressed=true] { background: var(--ink); color: var(--page); font-weight: 600; }
+#speed-why:not(:empty) { margin-top: 8px; }
 #timing[open] summary { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .timing #zoom { right: 302px; }
 .timing #small { right: 302px; }
@@ -426,6 +431,9 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   .menu { left: 8px; right: 8px; width: auto; padding: 12px; }
   .timing :is(#zoom, #small) { right: 8px; }
   .menu .tick { min-height: 36px; }
+  /* Under Manual people press the times on the lines, so the sheet leaves them room. */
+  .timing-motion.manual .menu .tick, .timing-motion #kind-why { display: none; }
+  .timing-motion .menu { gap: 8px; }
 }
 @media (max-width: 579px) { .line-one > .select.runs:has(~ .dive:not([hidden])) { flex-basis: 100%; } }
 @media (min-width: 821px) and (max-width: 1100px) { .runs:has(~ .dive:not([hidden])) { max-width: 160px; } }

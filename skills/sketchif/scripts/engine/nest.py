@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 
 from .files import read_inside
-from .model import Drawing, DrawingError
+from .model import SHARED, Drawing, DrawingError
 from .runs import CHANGED, NEVER, STOPS, WORKS, Outcome, clock, walk
 
 
@@ -208,7 +208,6 @@ def bring_inner(data, folders):
             raise DrawingError(
                 [f'{name} has smaller drawings itself. Put them into this file\'s "inner".']
             )
-        own = ("look", "looks", "audience", "times", "format", "sizes", "inner")
-        table[id_] = {key: value for key, value in one.items() if key not in own}
+        table[id_] = {k: v for k, v in one.items() if k not in (*SHARED, "sizes")}
         said.append(f"Copied {name} into the drawing.")
     return said

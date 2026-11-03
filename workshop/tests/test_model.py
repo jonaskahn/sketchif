@@ -107,6 +107,15 @@ class Audience(unittest.TestCase):
                 build(small(looks=bad))
 
 
+class Speed(unittest.TestCase):
+    def test_four_speeds_and_medium_is_the_usual_one(self):
+        self.assertEqual(build(small()).speed, "medium")
+        self.assertEqual(build(small(speed="faster")).speed, "faster")
+        with self.assertRaises(DrawingError) as error:
+            build(small(speed="warp"))
+        self.assertIn("slow, medium, fast or faster", str(error.exception))
+
+
 class Answers(unittest.TestCase):
     def test_the_data_or_a_step_says_that_something_comes_back(self):
         links = {"a > b": {"name": "asks", "answer": "yes"}, "b > c": "asks", "a > c": "tells"}

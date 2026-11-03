@@ -75,7 +75,7 @@ const Export = (() => {
     /* ---------- files ---------- */
     /** The data as people see it now: their times, their theme, and who sees it where. */
     function data() {
-      const { look: first, looks, ...source } = app.data, id = state.theme, next = { ...source, audience: { who: state.who, where: state.where } };
+      const { look: first, looks, ...source } = app.asPlayed(app.data), id = state.theme, next = { ...source, audience: { who: state.who, where: state.where } };
       const given = id === "#first" ? first : looks?.[id], others = { ...looks };
       if (id !== "#first") { delete others[id]; if (first && Object.keys(first).length) others[others.first ? "first-1" : "first"] = first; }
       const kept = { icons: first?.icons, fonts: given?.fonts };

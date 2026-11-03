@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
 
-  const { TIMES, timeOf, sayTime, open, moments, clock, walk, share, joined, chain, journey } = Runs, SLOW = 0.4;
+  const { TIMES, timeOf, sayTime, open, moments, clock, walk, share, hurry, joined, chain, journey } = Runs, SLOW = 0.4;
 
   /** Start one drawing. `hooks` are what the frame around it does, and `say` has its words.
    *  `end` takes all listeners away, so that the drawing can start again with other times. */
@@ -31,7 +31,7 @@
     const id0 = runs.keys().next().value;
     let view = first;
     let trip = [], turns = [], turnOfStep = [], moves = {}, flowing = "", saying = [], alone = false, turnOf = 0, timing = hooks.timing();
-    let chosen = null, run = null, passed = 0, index = -1, playing = false, last = 0, seconds = [], walked = null;
+    let chosen = null, run = null, passed = 0, index = -1, playing = false, last = 0, seconds = [], walked = null, gear = null;
 
     const make = (tag, props = {}, ...children) => {
       const node = Object.assign(page.createElement(tag), props);
@@ -303,13 +303,39 @@
     const left = (i) => walked.skipped.has(i) || walked.late.has(i);
 
     function retime() {
-      const steps = turns.map((list) => joined(list.map((i) => run.steps[i])));
-      seconds = share(steps, run.seconds);
+      // Somebody's own times count, or one speed for everything.
+      const { own = true, speed = "medium" } = hooks.speed?.() || {}, whole = own ? run.seconds : undefined;
+      const steps = turns.map((list) => joined(list.map((i) => (own ? run.steps[i] : { ...run.steps[i], seconds: undefined }))));
+      gear = null;
+      seconds = share(steps, whole);
       // A long way with many answers gets the time that people need to follow it.
-      if (!run.seconds && !calm.matches) seconds = seconds.map((time, m) => (steps[m].seconds ? time : Math.max(time, motion(m, "map").need * 0.75)));
+      const need = whole || calm.matches ? [] : steps.map((_, m) => motion(m, "map").need);
+      if (need.length) seconds = seconds.map((time, m) => (steps[m].seconds ? time : Math.max(time, need[m] * 0.75)));
+      if (!whole) seconds = hurry(seconds, steps, speed, need);
       const used = seconds.reduce((sum, s) => sum + s, 0);
       $("whole").placeholder = used.toFixed(0);
-      $("longer").textContent = run.seconds && used > run.seconds + 0.05 ? say("need", { n: used.toFixed(0) }) : "";
+      $("longer").textContent = whole && used > whole + 0.05 ? say("need", { n: used.toFixed(0) }) : "";
+    }
+
+    /** Another speed while the run is somewhere. The moment that people see keeps its plan and only
+     *  goes faster or slower, so no point jumps. The next moments have the new times already. */
+    function repace() {
+      if (!run) return;
+      const m = index, at = m < 0 ? 0 : passed - startOf(m), long = seconds[m];
+      retime();
+      if (m >= 0) {
+        if (at > 0 && at < long) { gear = { m, now: seconds[m], rate: long / seconds[m] }; seconds[m] = long; }
+        passed = startOf(m) + Math.min(at, seconds[m]);
+        $("real").textContent = pace(m);
+      }
+      times();
+    }
+    /** How long a moment takes in the chosen speed. */
+    const longOf = (m) => (gear?.m === m ? gear.now : seconds[m]);
+    function newGear(m) {
+      if (!gear || gear.m === m) return;
+      if (m > gear.m) passed += gear.now - seconds[gear.m];
+      seconds[gear.m] = gear.now; gear = null;
     }
 
     const lastStep = () => (walked.end === null ? turns.length - 1 : turnOfStep[walked.end]);
@@ -352,6 +378,7 @@
 
     function show(m) {
       const list = turns[m];
+      newGear(m);
       index = m; flowing = ""; tell([]);
       if (!list || !playing) clear();
       trace(true);
@@ -416,7 +443,7 @@
       const sum = Math.max(0, ...done.map((end) => end.ms)), real = sum ? say(done.every((end) => end.sure) ? "so_far" : "so_far_least", { x: sayTime(sum) }) : say("real_unknown");
       const ms = Math.max(0, ...mine.map((i) => run.steps[i].ms || 0));
       if (!ms) return real;
-      const ratio = (seconds[m] * 1000) / ms;
+      const ratio = (longOf(m) * 1000) / ms;
       const speed = ratio >= 1.05 ? say("slower", { n: round(ratio) }) : ratio <= 0.95 ? say("faster", { n: round(1 / ratio) }) : say("same_speed");
       return `${real} ${speed}`;
     }
@@ -600,7 +627,7 @@
       into.append(node);
       return node;
     };
-    const timeWords = (i) => (timing === "motion" ? sayTime(Math.round(seconds[turnOfStep[i]] * 10) * 100) : run.steps[i].ms === null ? "?" : sayTime(run.steps[i].ms));
+    const timeWords = (i) => (timing === "motion" ? sayTime(Math.round(longOf(turnOfStep[i]) * 10) * 100) : run.steps[i].ms === null ? "?" : sayTime(run.steps[i].ms));
 
     /** With Timing open, every line of the run shows its time in place of its words. */
     function times(kind = timing) {
@@ -635,7 +662,7 @@
         const g = add(layer, "g", { class: "time", "data-time": i, role: "button", tabindex: 0, "aria-label": `${say("edit_time", { n: step.number })}: ${timeWords(i)}` });
         const own = add(add(g, "g", { class: "size" }), "g", {}), count = view === "map" ? 19 + 6 : 6;
         const back = add(own, "rect", { class: "back", y: -13, height: 26, rx: 13, fill: "var(--board)", stroke: "var(--signal)", "stroke-width": 1.5 });
-        const said = add(own, "text", { y: 4.7, "font-size": 13.5, "font-weight": timing === "motion" && !step.seconds ? 500 : 700, fill: "var(--ink)" }, timeWords(i));
+        const said = add(own, "text", { y: 4.7, "font-size": 13.5, "font-weight": timing === "motion" && !(step.seconds && hooks.speed?.().own !== false) ? 500 : 700, fill: "var(--ink)" }, timeWords(i));
         const pencil = add(own, "path", { class: "pencil", d: PENCIL, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-linejoin": "round" });
         const long = widthOf(said), wide = 3.5 + count + long + 7 + 12 + 9, left = -wide / 2;
         back.setAttribute("x", left); back.setAttribute("width", wide);
@@ -725,13 +752,13 @@
       halt(); chosen = null; panel();
       const m = turnOfStep[i];
       if (m !== index) { passed = startOf(m); show(m); }
-      const box = $("pen"), step = run.steps[i], motionTime = timing === "motion";
+      const box = $("pen"), step = run.steps[i], motionTime = timing === "motion", mine = motionTime && step.seconds && hooks.speed?.().own !== false;
       writes = i;
       box.hidden = false; box.classList.remove("wrong");
       box.querySelector("label").textContent = say("step_n", { n: step.number, x: step.say });
       $("pen-why").textContent = say(motionTime ? "time_ex2" : "time_ex");
       const field = $("new-time");
-      field.value = motionTime ? (step.seconds ? sayTime(step.seconds * 1000) : "") : step.ms === null ? "" : sayTime(step.ms);
+      field.value = motionTime ? (mine ? sayTime(step.seconds * 1000) : "") : step.ms === null ? "" : sayTime(step.ms);
       field.placeholder = motionTime ? `${say("auto")}: ${timeWords(i)}` : say("unknown");
       const home = box.offsetParent.getBoundingClientRect(), at = near.getBoundingClientRect(), up = at.top - home.top - box.offsetHeight - 8, low = at.bottom - home.top + 8;
       box.style.left = `${Math.min(home.width - box.offsetWidth - 12, Math.max(12, at.left + at.width / 2 - home.left - box.offsetWidth / 2))}px`;
@@ -829,7 +856,7 @@
 
     function tick(frame) {
       if (!playing) return;
-      if (last) passed += Math.min(0.25, (frame - last) / 1000);
+      if (last) passed += Math.min(0.25, (frame - last) / 1000) * (gear?.m === index ? gear.rate : 1);
       last = frame;
       if (passed >= startOf(lastStep() + 1)) {
         if (!$("again").checked) { halt(); rest(lastStep()); return hooks.over(); }
@@ -933,7 +960,7 @@
       if (run?.start === "auto" && !calm.matches) play();
     }
     if (run && hooks.changed()) { rowTimes(); }
-    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, refresh, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
+    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, refresh, repace, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
       back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length || off.size || offs().length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
       /** For the film: `pose` puts the drawing in the state of one leg of a step. */
       get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,

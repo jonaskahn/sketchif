@@ -54,7 +54,7 @@ def change(data, patch):
         ]
     said += [
         f"{k}: changed"
-        for k in ("title", "question", "times", "look", "audience", "places")
+        for k in ("title", "question", "times", "speed", "look", "audience", "places")
         if before.get(k) != after.get(k) and k in patch
     ]
     return after, said

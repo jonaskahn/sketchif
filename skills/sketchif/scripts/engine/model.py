@@ -25,7 +25,8 @@ WAYS = {"together": "at the same time", "in turn": "one after the other"}
 WAITS = ("all", "first")
 MOST_WAYS = 8
 DEEPEST = 2
-SHARED = ("look", "looks", "audience", "times", "format", "inner")
+SPEEDS = ("slow", "medium", "fast", "faster")
+SHARED = ("look", "looks", "audience", "times", "format", "speed", "inner")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
     "ms": 1,
@@ -162,6 +163,7 @@ class Drawing:
     shape: str
     sizes: int
     source: dict
+    speed: str = "medium"
     inner: dict[str, "Drawing"] = field(default_factory=dict)
 
 
@@ -210,6 +212,8 @@ def _drawing(data):
         if not PART_ID.match(id_) or not isinstance(look, dict):
             problems.append(f'Look "{id_}" needs a plain id and must be an object.')
     places = _places(_table(data, "places", problems), parts, problems)
+    if (speed := data.get("speed", "medium")) not in SPEEDS:
+        problems.append(f'"speed" is "{speed}". It must be {", ".join(SPEEDS[:-1])} or faster.')
     if not parts:
         problems.append("There are no parts, so there is nothing to draw.")
     inner = _inner(data, parts, problems)
@@ -231,13 +235,15 @@ def _drawing(data):
         shape=str(data.get("shape") or "wide"),
         sizes=data["sizes"] if isinstance(data.get("sizes"), int) else 1,
         source=data,
+        speed=speed,
         inner=inner,
     )
 
 
 def _inner(data, parts, problems):
-    """The smaller drawings: {id: Drawing}. They share the look and the readers of the big one."""
-    found, shared = {}, {name: data[name] for name in SHARED[:-1] if name in data}
+    """The smaller drawings: {id: Drawing}. They share the times of the big one, and `levels` in
+    `nest.py` gives them its look."""
+    found, shared = {}, {"times": data.get("times")}
     for id_, entry in _table(data, "inner", problems).items():
         if not PART_ID.match(id_) or not isinstance(entry, dict):
             problems.append(f'Inner drawing "{id_}" needs a plain id and must be an object.')

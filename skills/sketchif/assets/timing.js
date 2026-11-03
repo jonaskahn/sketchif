@@ -20,6 +20,26 @@ const Timing = (() => {
   function start(app) {
     const { $, say, hooks } = app, box = $("timing"), buttons = [...$("kinds").children], kept = new Map();
     let own = null, changes = {}, id0 = null, kind = "real";
+    // One speed for the page, or the times that somebody gave to the steps. Steps without one of
+    // their own then keep the last speed.
+    const speeds = [...$("speeds").children], mine = (source) => Object.values(source.runs || {}).some((run) => run.seconds || Runs.flat(run.steps).some(({ raw }) => raw.seconds));
+    const every = () => [app.data, ...Object.values(app.data.inner || {})];
+    let speed = Runs.SPEEDS[app.data.speed] ? app.data.speed : "medium", manual = every().some(mine);
+    hooks.speed = () => ({ own: manual, speed });
+    function choose(next) {
+      manual = next === "manual";
+      if (!manual) speed = next;
+      app.drawing.repace(); show();
+    }
+    for (const button of speeds) button.addEventListener("click", () => choose(button.dataset.speed));
+    /** What a saved file needs to play as people see it now. */
+    app.asPlayed = (data) => {
+      const next = structuredClone(data);
+      delete next.speed;
+      if (speed !== "medium") next.speed = speed;
+      if (!manual) for (const one of [next, ...Object.values(next.inner || {})]) for (const run of Object.values(one.runs || {})) { delete run.seconds; for (const { raw } of Runs.flat(run.steps)) delete raw.seconds; }
+      return next;
+    };
     // Every drawing keeps its own changes.
     app.timingOf = (id) => {
       if (!kept.has(id)) kept.set(id, { own: structuredClone(app.source), changes: {} });
@@ -33,6 +53,10 @@ const Timing = (() => {
     function show() {
       for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
       $("kind-why").textContent = kind === "real" ? `${say("d_real")} ${origin}`.trim() : say("d_motion");
+      for (const button of speeds) button.setAttribute("aria-pressed", String(button.dataset.speed === (manual ? "manual" : speed)));
+      document.body.classList.toggle("manual", manual);
+      const name = say(`sp_${speed}`);
+      $("speed-why").textContent = manual ? say("sp_own", { x: name }) : every().some(mine) ? say("sp_wait") : "";
       $("put-back").hidden = !Object.keys(changes).length;
     }
     for (const button of buttons) button.addEventListener("click", () => { kind = button.dataset.kind; show(); app.drawing.times(kind); });
@@ -57,12 +81,14 @@ const Timing = (() => {
       steps[i] = { ...steps[i], ...one };
       app.source.runs = withTimes(own, changes).runs;
       app.retimed?.(id0, app.source.runs);
+      if ("seconds" in one) manual = true;
       show();
     };
     $("put-back").addEventListener("click", () => {
       changes = kept.get(id0).changes = {};
       const old = app.drawing.about(), all = app.whole(), at = app.camera.now;
       app.source.runs = structuredClone(own.runs); app.retimed?.(id0, app.source.runs);
+      if (!every().some(mine)) manual = false;
       app.open(app.source, old);
       if (all) app.camera.fit(true); else { app.camera.byHand(); app.camera.go(at, true); }
       show();

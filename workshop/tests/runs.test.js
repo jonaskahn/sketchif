@@ -23,6 +23,15 @@ for (const name of ["shop", "search"]) test(`the page and the script agree on wh
   }
 });
 
+test("a speed changes every step, but people can always read it, and fixed steps stay", () => {
+  const steps = [{ say: "One two three four five six seven eight nine." }, { say: "Go." }, { say: "Go.", seconds: 5 }], base = [6, 3, 5];
+  assert.deepEqual(Runs.hurry(base, steps, "medium"), base);
+  assert.deepEqual(Runs.hurry(base, steps, "slow"), [10, 5, 5]);
+  assert.deepEqual(Runs.hurry(base, steps, "fast"), [4, 2, 5]);
+  const [long, short] = Runs.hurry([4, 1.2], steps, "faster");
+  assert.equal(long, 0.5 + 9 / 4.5); assert.equal(short, 1);
+});
+
 test("a total is shared, and fixed steps keep their time", () => {
   const { steps } = Runs.open(shop).runs.get("order");
   const seconds = Runs.share(steps, 18);
