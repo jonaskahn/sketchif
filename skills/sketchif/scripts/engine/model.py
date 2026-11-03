@@ -26,7 +26,8 @@ WAITS = ("all", "first")
 MOST_WAYS = 8
 DEEPEST = 2
 SPEEDS = ("slow", "medium", "fast", "faster")
-SHARED = ("look", "looks", "audience", "times", "format", "speed", "inner")
+INSIDE = ("ask", "always", "pass")
+SHARED = ("look", "looks", "audience", "times", "format", "speed", "inside", "inner")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
 TIME_MS = {
     "ms": 1,
@@ -164,6 +165,7 @@ class Drawing:
     sizes: int
     source: dict
     speed: str = "medium"
+    inside: str | dict[str, str] = "ask"
     inner: dict[str, "Drawing"] = field(default_factory=dict)
 
 
@@ -187,8 +189,10 @@ def build(data):
     drawing = _drawing(data)
     if nested := _nested(drawing):
         raise DrawingError(nested)
-    from .nest import sum_times  # it needs this module first
+    from .nest import choice_problems, sum_times  # they need this module first
 
+    if wrong := choice_problems(drawing):
+        raise DrawingError(wrong)
     sum_times(drawing)
     return drawing
 
@@ -236,6 +240,7 @@ def _drawing(data):
         sizes=data["sizes"] if isinstance(data.get("sizes"), int) else 1,
         source=data,
         speed=speed,
+        inside=data.get("inside", "ask"),
         inner=inner,
     )
 

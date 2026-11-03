@@ -57,7 +57,11 @@ const Inside = (() => {
   function start(app) {
     const { $, say, hooks, camera } = app, main = $("stage").parentNode, trail = $("trail"), box = $("into");
     const saved = new Map(), trips = [];
-    let flying = false, asked = false, asking = null, dive = "ask";
+    let flying = false, asked = false, asking = null;
+    // What a run does at a box: one word for all of them, or Manual, with an answer for each place.
+    const given = app.data.inside, answers = new Map(typeof given === "object" ? Object.entries(given) : []);
+    let dive = typeof given === "object" ? "manual" : given || "ask";
+    const decide = (path) => (dive === "manual" ? answers.get(path) : { always: "go", pass: "pass" }[dive]) || null;
     const here = () => app.places.get(app.at), local = (id) => under(app.at, id), present = () => document.body.classList.contains("present");
     const sizes = (place, run) => { const steps = place.runs.get(run) || place.runs.values().next().value, ends = steps && Runs.clock(steps), n = { p: place.parts.size, s: steps?.steps.length || 0 };
       return ends?.at(-1)?.sure && ends.total ? say("how_big", { ...n, t: Runs.sayTime(ends.total) }) : say("how_big_open", n); };
@@ -97,7 +101,7 @@ const Inside = (() => {
       escape(chosen) { if (asking) { pass(); return true; } if (chosen === null && app.at && !present()) { app.leave(); return true; } return false; },
       holds(id) {
         const place = app.places.get(local(id));
-        return place && make("div", { className: "holds-it" }, make("p", { textContent: `${say("holds")[0].toUpperCase()}${say("holds").slice(1)}: ${sizes(place)}.` }), press(say("go_in"), () => app.enter(place.path)));
+        return place && make("div", { className: "holds-it" }, make("p", { textContent: `${say("holds")[0].toUpperCase()}${say("holds").slice(1)}: ${sizes(place)}.` }), press(say("go_in"), () => app.enter(place.path)), ...(dive === "manual" ? own(place.path) : []));
       },
     });
     app.retimed = (id, runs) => { if (id === null) app.data.runs = runs; else app.data.inner[id].runs = runs; app.places = Nest.open(app.data); };
@@ -232,16 +236,23 @@ const Inside = (() => {
     };
 
     /* ---------- during a run ---------- */
+    /** One box has its own answer, and people can change it without a reset. */
+    function own(path) {
+      const all = [["", "ask_me"], ["go", "go_in"], ["pass", "pass_by"]].map(([value, word]) => press(say(word), () => { if (value) answers.set(path, value); else answers.delete(path); mark(); choice(); }, { ariaPressed: "false" }));
+      const mark = () => all.forEach((button, n) => { button.ariaPressed = String((answers.get(path) || "") === ["", "go", "pass"][n]); }), row = make("div", { className: "choose" }, ...all);
+      row.setAttribute("role", "group"); row.setAttribute("aria-label", say("in_a_run")); mark();
+      return [make("p", { className: "asks", textContent: say("in_a_run") }), row];
+    }
+
     const stopTrips = () => { trips.length = 0; close(); };
     app.byHand = stopTrips;
     /** The run of this drawing comes to parts that hold one. True: it waits here. */
     hooks.arrive = (m, steps) => {
       const list = steps.map((step) => ({ path: local(step.part), run: step.small, step }));
-      const how = present() && dive === "ask" ? "pass" : dive;
-      if (how === "pass") return false;
-      if (how === "in") { later(500).then(() => go(m, list)); return true; }
-      ask(m, list);
-      return true;
+      const known = list.filter((each) => decide(each.path) === "go"), open = present() ? [] : list.filter((each) => !decide(each.path));
+      if (open.length) ask(m, open, list);
+      else if (known.length) later(500).then(() => go(m, known));
+      return open.length + known.length > 0;
     };
     function go(m, list) { trips.push({ at: app.at, m, left: [...list] }); next(); }
     async function next() {
@@ -261,24 +272,31 @@ const Inside = (() => {
     };
 
     /** The question. It stands beside the box, and the run waits as long as people want. */
-    function ask(m, list) {
+    function ask(m, list, all) {
       const one = list.length === 1, chosen = new Set(list), places = list.map((each) => app.places.get(each.path)), kinds = [...new Set(places.map((place) => place.id))];
       const ticks = one ? null : make("fieldset", {}, make("legend", { textContent: say("which") }), ...list.map((each, n) => {
         const input = make("input", { type: "checkbox", checked: true, onchange: () => { if (input.checked) chosen.add(each); else chosen.delete(each); yes.disabled = !chosen.size; } });
         return make("label", { className: "tick" }, input, ` ${nameOf(places[n])}`);
       }));
-      const yes = press(say("go_in"), () => { const some = list.filter((each) => chosen.has(each)); set(); close(); go(m, some); }, { className: "main" });
-      const no = press(say(one ? "pass_by" : "pass_all"), () => pass());
-      const again = make("input", { type: "checkbox" }), set = () => { if (again.checked) { dive = "in"; choice(); } };
-      asking = { m, never: () => { if (again.checked) { dive = "pass"; choice(); } } };
+      // Manual keeps the answer for each box. A tick in the question is the short way to it.
+      const again = make("input", { type: "checkbox" }), tell = (some) => {
+        const way = all.filter((each) => (list.includes(each) ? some.includes(each) : decide(each.path) === "go"));
+        if (again.checked) dive = "manual";
+        if (dive === "manual") for (const each of list) answers.set(each.path, some.includes(each) ? "go" : "pass");
+        choice(); close();
+        if (way.length) go(m, way); else app.drawing.goOn(m, false);
+      };
+      const yes = press(say("go_in"), () => tell(list.filter((each) => chosen.has(each))), { className: "main" });
+      const no = press(say(one ? "pass_by" : "pass_all"), () => tell([]));
+      asking = { m, all, pass: () => tell([]) };
       box.replaceChildren(make("h2", { id: "into-t", textContent: one ? say("holds_one", { x: nameOf(places[0]) }) : say("holds_many", { n: list.length }) }),
         ...kinds.map((id) => look(id)), make("p", { textContent: [...new Set(places.map((place, n) => sizes(place, list[n].run)))].join("; ") }), ...(ticks ? [ticks] : []),
-        make("div", { className: "row" }, yes, no), make("label", { className: "tick" }, again, ` ${say("dive_again")}`));
+        make("div", { className: "row" }, yes, no), dive === "manual" ? make("p", { className: "small", textContent: say("remembers") }) : make("label", { className: "tick" }, again, ` ${say("remember")}`));
       const put = () => { if (!asking) return; box.hidden = false; beside(list.map((each) => app.boxOf(each.path.split("/").at(-1)))); yes.focus({ preventScroll: true }); };
       const wait = () => { if (camera.moving) requestAnimationFrame(wait); else put(); };
       later(60).then(wait);
     }
-    function pass() { const { m, never } = asking; never(); close(); app.drawing.goOn(m, false); }
+    const pass = () => asking.pass();
     function close() { asking = null; box.hidden = true; box.replaceChildren(); }
 
     /** A small picture of the drawing that waits inside. */
@@ -320,10 +338,33 @@ const Inside = (() => {
     /* ---------- the choice before a run ---------- */
     const control = Controls.select($("dive"), say("dive"));
     function choice() {
+      const reset = $("dive").querySelector('[value="reset"]');
+      reset.hidden = dive !== "manual" || !answers.size; reset.dataset.more = say("dive_reset", { n: answers.size });
       $("dive").value = dive; control.sync();
       $("dive").nextElementSibling.hidden = ![...here().parts.values()].some((part) => part.inside);
     }
-    $("dive").addEventListener("change", () => { dive = $("dive").value; choice(); if (asking && dive !== "ask") { const { m } = asking; close(); if (dive === "pass") app.drawing.goOn(m, false); else app.drawing.play(); } });
+    $("dive").addEventListener("change", () => {
+      if ($("dive").value === "reset") answers.clear(); else dive = $("dive").value;
+      choice(); app.drawing.panel();
+      if (!asking) return;
+      // The question is open, so the new choice counts for it at once.
+      const { m, all } = asking;
+      close();
+      if (!hooks.arrive(m, all.map((each) => each.step))) app.drawing.goOn(m, false);
+    });
+    /** What a saved file and a video take over from here. */
+    app.dives = () => (dive === "manual" ? Object.fromEntries(answers) : dive);
+    /** The boxes that this run comes to, with the answer for each. */
+    app.arrivals = (path = app.at, id = app.drawing.run?.id) => {
+      const place = app.places.get(path), run = place.runs.get(id), walked = Nest.walk(app.places, path, run, app.off), all = [];
+      run.steps.forEach((step, i) => {
+        if (!step.small || (walked.skipped.has(i) && !walked.inside.has(i)) || walked.late.has(i) || (walked.end !== null && i > walked.end)) return;
+        const at = under(path, step.part), answer = decide(at);
+        if (app.off.has(at)) return;
+        all.push({ path: at, i, run: step.small, answer }, ...(answer === "go" ? app.arrivals(at, step.small) : []));
+      });
+      return all;
+    };
 
     // A press on the sign goes inside, also in the steps and the lanes.
     $("stage").addEventListener("click", (event) => { const into = event.target.closest?.(".holds")?.dataset.into; if (into && !event.defaultPrevented) { event.stopPropagation(); stopTrips(); app.enter(local(into)); } }, true);
@@ -341,7 +382,7 @@ const Inside = (() => {
     // On a phone a tap would leave the tooltip open.
     if (matchMedia("(hover: hover)").matches) $("dive").nextElementSibling.dataset.hint = say("dive_hint");
     crumbs(); choice();
-    app.inside = { get trips() { return trips; }, get asking() { return asking; }, get flying() { return flying; }, set dive(how) { dive = how; choice(); }, get dive() { return dive; } };
+    app.inside = { get trips() { return trips; }, get asking() { return asking; }, get flying() { return flying; }, set dive(how) { dive = how; choice(); }, answers, decide, get dive() { return dive; } };
   }
 
   return { start, prepare, lens, sign };

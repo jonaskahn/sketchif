@@ -82,7 +82,7 @@ const Controls = (() => {
     real.after(button);
     const sync = () => { const one = real.selectedOptions[0]; words.textContent = one?.dataset.short || one?.textContent || ""; };
     const menu = list(button, { label, choose(value) { if (real.value !== value) { real.value = value; real.dispatchEvent(new Event("change")); } sync(); } });
-    const show = () => menu.show([...real.options].map((one) => ({ value: one.value, name: one.textContent, on: one.selected })), real.selectedIndex);
+    const show = () => { const all = [...real.options].filter((one) => !one.hidden); menu.show(all.map((one) => ({ value: one.value, name: one.textContent, more: one.dataset.more, on: one.selected })), all.findIndex((one) => one.selected)); };
     let typed = "", timer = 0;
     button.addEventListener("click", () => (menu.open() ? menu.hide() : show()));
     button.addEventListener("keydown", (event) => {

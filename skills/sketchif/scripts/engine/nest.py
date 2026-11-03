@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 
 from .files import read_inside
-from .model import SHARED, Drawing, DrawingError
+from .model import INSIDE, SHARED, Drawing, DrawingError
 from .runs import CHANGED, NEVER, STOPS, WORKS, Outcome, clock, walk
 
 
@@ -52,6 +52,22 @@ def places(drawing):
     levels(drawing)
     visit(found[""])
     return found
+
+
+def choice_problems(drawing):
+    """What a run does at a box that holds a drawing: one word for all of them, or an answer for
+    each place."""
+    chosen = drawing.inside
+    if not isinstance(chosen, dict):
+        if chosen in INSIDE:
+            return []
+        return [f'"inside" is "{chosen}". Use ask, always or pass, or an answer for each place.']
+    all_ = places(drawing)
+    return [
+        f'"inside" has "{path}": "{answer}". It needs a part that holds a drawing, and go or pass.'
+        for path, answer in chosen.items()
+        if not path or path not in all_ or answer not in ("go", "pass")
+    ]
 
 
 def trail(all_, path):

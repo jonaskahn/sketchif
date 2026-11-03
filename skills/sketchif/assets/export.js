@@ -72,6 +72,13 @@ const Export = (() => {
     // A frame that may not show videos keeps the last picture of the film.
     $("film-done").addEventListener("error", () => { if (film && $("film-done").src) { $("film-done").hidden = true; $("film-now").hidden = false; } });
 
+    /** The video follows the choice under Inside, and says so before people wait for it. */
+    function inside() {
+      const all = app.drawing.run ? app.arrivals() : [], how = app.dives(), count = (answer) => all.filter((one) => one.answer === answer).length;
+      $("film-inside").hidden = !all.length;
+      $("film-inside").textContent = typeof how === "object" ? say("film_own", { go: count("go"), pass: count("pass"), none: count(null) }) : say({ ask: "film_ask", always: "film_go", pass: "film_pass" }[how]);
+    }
+
     /* ---------- files ---------- */
     /** The data as people see it now: their times, their theme, and who sees it where. */
     function data() {
@@ -106,6 +113,7 @@ const Export = (() => {
     $("export").addEventListener("click", () => {
       app.drawing.halt(); reel(null);
       $("as-video").hidden = !app.drawing.run;
+      inside();
       card.querySelector(`input[name="when"][value="${state.time}"]`).checked = true;
       $("saved").textContent = "";
       card.showModal();

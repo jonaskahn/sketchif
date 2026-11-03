@@ -214,7 +214,7 @@ RUN = """<section id="run" aria-label="Run" hidden>
 <div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
 <div id="turns" role="group" aria-label="Ways that go at the same time" hidden><button type="button" data-turns="together" data-hint="Show them at the same time">At once</button><button type="button" data-turns="alone" data-hint="Show one way after the other">One by one</button></div>
 <select id="runs"></select>
-<select id="dive"><option value="ask" data-short="Inside: ask me">Ask me each time</option><option value="in" data-short="Inside: always">Always go inside</option><option value="pass" data-short="Inside: pass by">Always pass by</option></select>
+<select id="dive"><option value="ask" data-short="Inside: ask me">Ask me each time</option><option value="always" data-short="Inside: always">Always go inside</option><option value="pass" data-short="Inside: pass by">Always pass by</option><option value="manual" data-short="Inside: manual" data-more="Asks once for each box and remembers">Manual</option><option value="reset" hidden>Reset, and ask again</option></select>
 <details id="timing"><summary>Timing</summary><div class="menu">
 <div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real">Real time</button><button type="button" data-kind="motion">Motion time</button></div>
 <p><span id="kind-why"></span> Press a time to change it.</p>
@@ -298,6 +298,7 @@ EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
 <label class="tick"><input type="radio" name="shape" value="square"> Square</label>
 <label class="tick"><input type="radio" name="shape" value="tall"> Tall</label></div>
 <label class="tick"><input type="checkbox" id="film-follow" checked> The view follows the run</label>
+<p id="film-inside" hidden></p>
 <div class="row"><button type="button" id="film">Make the video</button></div></div>
 <h3>For another tool</h3>
 <div class="row"><button type="button" data-save="drawio">draw.io</button><button type="button" data-save="mmd">Mermaid</button><button type="button" data-save="json">The data</button><button type="button" data-save="look">This theme</button></div>

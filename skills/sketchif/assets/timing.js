@@ -37,6 +37,8 @@ const Timing = (() => {
       const next = structuredClone(data);
       delete next.speed;
       if (speed !== "medium") next.speed = speed;
+      delete next.inside;
+      if (app.places.size > 1 && app.dives() !== "ask") next.inside = app.dives();
       if (!manual) for (const one of [next, ...Object.values(next.inner || {})]) for (const run of Object.values(one.runs || {})) { delete run.seconds; for (const { raw } of Runs.flat(run.steps)) delete raw.seconds; }
       return next;
     };

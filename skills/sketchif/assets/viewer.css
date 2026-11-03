@@ -162,10 +162,10 @@ summary::-webkit-details-marker { display: none; }
 #kinds [aria-pressed=true] { background: var(--ink); color: var(--page); font-weight: 700; }
 .menu p { margin: 0; color: var(--quiet); }
 body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: none; }
-#speeds { display: flex; border: 1.5px solid var(--rim); border-radius: var(--soft); overflow: hidden; }
-#speeds button { flex: 1 1 auto; border: 0; border-radius: 0; padding-inline: 4px; background: none; font-size: 13px; }
-#speeds button + button { border-left: 1.5px solid var(--rim); }
-#speeds [aria-pressed=true] { background: var(--ink); color: var(--page); font-weight: 600; }
+:is(#speeds, .choose) { display: flex; border: 1.5px solid var(--rim); border-radius: var(--soft); overflow: hidden; }
+:is(#speeds, .choose) button { flex: 1 1 auto; border: 0; border-radius: 0; padding-inline: 4px; background: none; font-size: 13px; }
+:is(#speeds, .choose) button + button { border-left: 1.5px solid var(--rim); }
+:is(#speeds, .choose) [aria-pressed=true] { background: var(--ink); color: var(--page); font-weight: 600; }
 #speed-why:not(:empty) { margin-top: 8px; }
 #timing[open] summary { background: var(--ink); color: var(--page); border-color: var(--ink); }
 .timing #zoom { right: 302px; }
@@ -207,7 +207,9 @@ body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: n
 #into > .tick { font-size: 14px; }
 .holds-it { margin: 16px 0 4px; padding: 12px 14px 14px; background: var(--zone); border-radius: var(--soft); }
 #panel .holds-it p { margin: 0 0 10px; color: var(--ink); }
-.holds-it button { width: 100%; }
+.holds-it > button { width: 100%; }
+#panel .holds-it p.asks { margin: 14px 0 6px; font-size: 13px; color: var(--quiet); }
+.holds-it .choose button { background: var(--board); }
 #panel .sleeps { margin: 8px 0 0; color: var(--ink); font-weight: 600; }
 .dive { flex: none; white-space: nowrap; }
 .present .dive { display: none !important; }

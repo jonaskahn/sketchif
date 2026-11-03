@@ -960,7 +960,7 @@
       if (run?.start === "auto" && !calm.matches) play();
     }
     if (run && hooks.changed()) { rowTimes(); }
-    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, refresh, repace, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
+    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, panel, repace, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
       back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length || off.size || offs().length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
       /** For the film: `pose` puts the drawing in the state of one leg of a step. */
       get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,
