@@ -36,24 +36,50 @@ const Export = (() => {
     }
     async function shoot(slowly) {
       reel("now");
-      const stopper = making = new AbortController(), { drawing, look, suited } = app, old = drawing.about(), at = camera.now, all = app.whole(), was = app.running, kind = old.view;
+      const stopper = making = new AbortController(), { look, suited } = app, old = app.drawing.about(), here = app.at, at = camera.now, all = app.whole(), was = app.running;
       const told = (part) => { $("reel").firstChild.style.width = `${part * 100}%`; $("look-size").textContent = say("filming", { n: Math.round(part * 100) }); };
-      const c = colours(), { home } = camera, heads = app.view.querySelector(".heads"), shape = value("shape");
-      const area = { x: home.x - 1600, y: home.y - 1600, w: home.w + 3200, h: home.h + 3200 };
-      const still = (one) => picture({ all: false, seen: area, stage: area, still: one });
-      const snap = Object.assign((level, k) => (heads ? [still({ level, k, only: "rest" }), still({ level, k, only: "heads", down: true })] : [still({ level, k })]), { area, top: Number(heads?.dataset.top || 0) });
+      const c = colours(), shape = value("shape");
+      let moved = false;
+      /** The drawing that is open now, as the film needs it. */
+      const scene = () => {
+        const { home } = camera, path = app.at, { drawing } = app, place = app.places.get(path), { run } = drawing, heads = app.view.querySelector(".heads");
+        return {
+          id: `${path}|${run.id}`, path, home, kind: old.view, area: { x: home.x - 1600, y: home.y - 1600, w: home.w + 3200, h: home.h + 3200 }, top: Number(heads?.dataset.top || 0),
+          name: path === here ? run.name : Nest.trail(app.places, path).slice(1).map(app.nameOf).join(" › "),
+          run: {
+            name: path === here ? run.name : app.nameOf(place), question: app.source.question || "", seconds: [...drawing.seconds], last: drawing.last, stops: drawing.walked.end !== null,
+            // The page opens this drawing again after a smaller one, so these ask for the one that is open.
+            where: (...now) => app.drawing.where(...now), more: (i) => app.drawing.more(i),
+            words(i, early) {
+              if (early) app.drawing.plain(i);
+              return { rows: $("say").classList.contains("several") ? [...$("say").children].map((one) => ({ number: one.firstChild.textContent, say: one.lastChild.textContent.trim() })) : null, number: $("nth").textContent.split(" /")[0], say: $("say").textContent, real: $("real").textContent };
+            },
+            pose(i, state) { app.goal = null; app.drawing.pose(i, state); return app.goal?.(shape === "tall"); },
+            inside: (i) => app.insides(i), box: (one) => app.spotOf(one.part),
+          },
+        };
+      };
+      const open = (path, run) => { moved = true; app.show(path, { view: old.view, run, index: -1, chosen: null, off: [] }); };
+      const stage = {
+        first: scene,
+        open(one) { open(one.path, one.run); return scene(); },
+        back(one) { open(one.path, one.id.split("|")[1]); },
+        done() {
+          if (moved) app.show(here, { ...old, off: [] }); else app.drawing.pose(old.index, null);
+          if (old.chosen) app.drawing.choose(old.chosen, true);
+          app.running = was; camera.go(at, true); if (all) camera.fit(true);
+        },
+      };
+      const snap = ({ area }, more) => {
+        const still = (one) => picture({ all: false, seen: area, stage: area, still: one }), { level, k, open: into, bare } = more, one = { level, k, open: into, bare };
+        return app.view.querySelector(".heads") ? [still({ ...one, only: "rest" }), still({ ...one, only: "heads", down: true })] : [still(one)];
+      };
       $("saved").textContent = ""; told(0);
       app.running = false;
       try {
         const made = await Film.make({
-          canvas: $("film-now"), shape, follow: $("film-follow").checked, home, kind, names: app.names, pace: look.pace, snap, look, c, big: suited.big,
-          title: app.source.title || "", logo: Wear.logoOf(look), credit: Wear.credits(look, app.source), bar: look.bar === "ink", signal: stopper.signal, told, slowly,
-          run: {
-            name: drawing.run.name, question: app.source.question || "", seconds: [...drawing.seconds], last: drawing.last, size: 1.1 * suited.big, where: drawing.where,
-            words: () => ({ rows: $("say").classList.contains("several") ? [...$("say").children].map((one) => ({ number: one.firstChild.textContent, say: one.lastChild.textContent.trim() })) : null, number: $("nth").textContent.split(" /")[0], say: $("say").textContent, real: $("real").textContent }),
-            pose(i, state) { app.goal = null; drawing.pose(i, state); return app.goal?.(shape === "tall"); },
-            done() { drawing.pose(old.index, null); if (old.chosen) drawing.choose(old.chosen, true); app.running = was; camera.go(at, true); if (all) camera.fit(true); },
-          },
+          canvas: $("film-now"), shape, follow: $("film-follow").checked, stage, size: 1.1 * suited.big, names: app.names, pace: look.pace, snap, look, c, big: suited.big,
+          title: app.data.title || "", logo: Wear.logoOf(look), credit: Wear.credits(look, app.source), bar: look.bar === "ink", signal: stopper.signal, told, slowly,
         });
         if (stopper.signal.aborted) return;
         film = { ...made, url: URL.createObjectURL(made.blob) };
@@ -76,7 +102,9 @@ const Export = (() => {
     function inside() {
       const all = app.drawing.run ? app.arrivals() : [], how = app.dives(), count = (answer) => all.filter((one) => one.answer === answer).length;
       $("film-inside").hidden = !all.length;
-      $("film-inside").textContent = typeof how === "object" ? say("film_own", { go: count("go"), pass: count("pass"), none: count(null) }) : say({ ask: "film_ask", always: "film_go", pass: "film_pass" }[how]);
+      const said = [["film_in", count("go")], ["film_by", count("pass")]].filter(([, n]) => n).map(([word, n]) => say(word, { n })).join(", ");
+      const own = [said && say("film_own", { x: said }), count(null) && say("film_none", { n: count(null) })].filter(Boolean).join(" ");
+      $("film-inside").textContent = typeof how === "object" ? own : say({ ask: "film_ask", always: "film_go", pass: "film_pass" }[how]);
     }
 
     /* ---------- files ---------- */
@@ -111,7 +139,7 @@ const Export = (() => {
 
     /* ---------- the card ---------- */
     $("export").addEventListener("click", () => {
-      app.drawing.halt(); reel(null);
+      app.drawing.halt(); app.byHand?.(); reel(null);
       $("as-video").hidden = !app.drawing.run;
       inside();
       card.querySelector(`input[name="when"][value="${state.time}"]`).checked = true;

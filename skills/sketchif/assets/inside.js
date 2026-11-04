@@ -352,6 +352,16 @@ const Inside = (() => {
       close();
       if (!hooks.arrive(m, all.map((each) => each.step))) app.drawing.goOn(m, false);
     });
+    /** Another drawing at once, without a flight. Only the film does this, and nobody sees it. */
+    app.show = (path, old) => {
+      app.level(path, null);
+      app.open(app.source, old);
+      doors(app.levels.get(here().id).svgs[0]);
+      hooks.seen(app.view, app.drawing.about().view);
+    };
+    app.spotOf = spotOf; app.nameOf = nameOf;
+    /** The boxes that a film goes into in one moment of the open run. */
+    app.insides = (m) => app.arrivals().filter((one) => one.answer === "go" && under(app.at, one.part) === one.path && app.drawing.momentOf(one.i) === m);
     /** What a saved file and a video take over from here. */
     app.dives = () => (dive === "manual" ? Object.fromEntries(answers) : dive);
     /** The boxes that this run comes to, with the answer for each. */
@@ -361,7 +371,7 @@ const Inside = (() => {
         if (!step.small || (walked.skipped.has(i) && !walked.inside.has(i)) || walked.late.has(i) || (walked.end !== null && i > walked.end)) return;
         const at = under(path, step.part), answer = decide(at);
         if (app.off.has(at)) return;
-        all.push({ path: at, i, run: step.small, answer }, ...(answer === "go" ? app.arrivals(at, step.small) : []));
+        all.push({ path: at, part: step.part, i, run: step.small, answer }, ...(answer === "go" ? app.arrivals(at, step.small) : []));
       });
       return all;
     };

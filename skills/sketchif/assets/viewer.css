@@ -273,6 +273,7 @@ figure :is(canvas, video) { width: 100%; max-height: 420px; object-fit: contain;
 figure video { cursor: pointer; }
 #reel { height: 6px; margin-top: 10px; border-radius: 3px; background: var(--rim); overflow: hidden; }
 #reel i { display: block; height: 100%; width: 0; background: var(--signal); }
+#film-inside { margin: 6px 0 14px; font-size: 14px; color: var(--quiet); }
 .ticks { display: flex; flex-wrap: wrap; gap: 0 18px; }
 figcaption, #saved { font-size: 14px; color: var(--quiet); margin-top: 6px; }
 fieldset { border: 0; padding: 0; }

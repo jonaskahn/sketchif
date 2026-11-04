@@ -834,15 +834,19 @@
       const list = turns[m].filter((i) => run.steps[i].small && !off.has(run.steps[i].part) && !walked.late.has(i) && (!walked.skipped.has(i) || walked.inside?.has(i)));
       if (!list.length || !hooks.arrive(m, list.map((i) => run.steps[i]))) return false;
       held = m; playing = false; $("play").textContent = say("run");
+      plain(m);
       return true;
     }
+    /** What happens inside isn't known yet, so the step says only what it is. */
+    function plain(m) { if (walked.small && turns[m].includes(walked.end)) $("say").textContent = run.steps[walked.end].say; }
     /** After a smaller drawing, or past it. Where only that happened, the run goes on with the next moment. */
+    const more = (m) => (lastStep() === m && walked.end !== null) || turns[m].some((i) => !left(i) && !run.steps[i].small);
     function goOn(m, seen) {
       held = null;
-      const more = !seen || lastStep() === m && walked.end !== null || turns[m].some((i) => !left(i) && !run.steps[i].small);
-      if (m !== index) show(m);
-      passed = more || m === lastStep() ? startOf(m) : startOf(m + 1);
-      if (seen && !more && m === lastStep()) passed = startOf(m + 1) - 0.02;
+      const own = !seen || more(m);
+      if (m !== index || walked.small) show(m);
+      passed = own || m === lastStep() ? startOf(m) : startOf(m + 1);
+      if (seen && !own && m === lastStep()) passed = startOf(m + 1) - 0.02;
       last = 0; playing = true; hooks.began(); $("play").textContent = say("pause");
       root.requestAnimationFrame(tick);
     }
@@ -960,7 +964,7 @@
       if (run?.start === "auto" && !calm.matches) play();
     }
     if (run && hooks.changed()) { rowTimes(); }
-    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, panel, repace, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
+    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, more, plain, panel, repace, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
       back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length || off.size || offs().length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
       /** For the film: `pose` puts the drawing in the state of one leg of a step. */
       get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,

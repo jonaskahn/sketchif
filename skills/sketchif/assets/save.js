@@ -41,6 +41,9 @@ const Saver = (() => {
       heads?.removeAttribute("transform"); heads?.querySelector(".stuck")?.setAttribute("opacity", still.down ? 1 : 0);
       if (still.only === "heads") for (const node of [...copy.children]) { if (node !== heads && node.localName !== "defs") node.remove(); }
       if (still.only === "rest") heads?.remove();
+      // On the way into a box, the box loses its words, and the drawing inside has no paper of its own.
+      if (still.open) copy.querySelectorAll(`.part[data-part="${still.open}"] > :not(.box, .edge)`).forEach((node) => node.remove());
+      if (still.bare) copy.querySelectorAll(".page, .paper").forEach((node) => node.remove());
     }
     // Times on the lines go into the picture without their pencils.
     copy.querySelectorAll(".times .pencil").forEach((node) => { const box = node.parentNode.querySelector(".back"); box.setAttribute("width", box.getAttribute("width") - 17); node.parentNode.parentNode.setAttribute("transform", "translate(8.5 0)"); node.remove(); });

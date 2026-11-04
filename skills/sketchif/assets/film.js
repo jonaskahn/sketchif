@@ -107,42 +107,86 @@ const Film = (() => {
   }
 
   /* ---------- the plan: what each frame shows ---------- */
-  /** `run` moves the drawing on the page. This happens in one go, so nobody sees it. */
-  function plan({ run, free, home, kind, names, pace, follow, snap }) {
+  const part = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+
+  /** `stage` moves the drawing on the page. This happens in one go, so nobody sees it. A smaller
+   *  drawing is a scene of its own: the film flies into its box, shows its run and comes out. */
+  function plan({ stage, first, free, names, pace, follow, snap }) {
     const frames = [], marks = [];
-    const all = Camera.whole(home, free), low = { x: home.x + home.w / 2, y: home.y + home.h / 2, k: Math.min(all, 1.5) };
-    let now = follow ? Camera.first(home, free, kind) : low, flight = null, picture = null, before = null, since = -1;
-    const fly = (to, at) => { flight = to && { at, ...Camera.fly(now, to, free.w, pace) }; };
-    const add = (step, leg, dots, at, part) => {
-      if (flight) { now = flight.where((at - flight.at) * 1000); if ((at - flight.at) * 1000 >= flight.long) flight = null; }
-      const level = Camera.level(now.k, kind, names);
-      // Names of far parts keep one size on the screen, so they need a new picture for each zoom.
-      const k = level === "far" ? Math.exp(Math.round(Math.log(now.k) / 0.06) * 0.06) : 1, key = `${step} ${leg} ${level} ${k.toFixed(3)}`;
-      if (key !== picture) { snap(key, level, k); before = picture; picture = key; since = at; }
-      const mix = before && at - since < FADE ? (at - since) / FADE : 1;
-      frames.push({ now, key, from: mix < 1 ? before : null, mix, dots, step, part });
-    };
-    const span = (from, long, each) => { for (let n = frames.length; n / RATE < from + long - 1e-6; n += 1) each(n / RATE, n / RATE - from); };
-    let clock = 0;
-    run.pose(-1); marks.push({ say: run.name, real: run.question });
-    span(clock, FIRST, (at) => add(-1, 0, [], at, 0));
-    clock += FIRST;
-    for (let i = 0; i <= run.last; i += 1) {
-      const goal = run.pose(i), long = run.seconds[i];
-      marks.push(run.words());
-      if (follow && goal) fly(Camera.aim(goal.box, goal.how, now, free), clock);
-      span(clock, long, (at, t) => {
-        const now = run.where(i, t, long);
-        run.pose(i, now?.state);
-        add(i, now?.mark || 0, now?.dots || [], at, t / long);
-      });
-      clock += long;
+    let clock = 0, top = -1;
+    const span = (long, each) => { const from = clock; clock += long; for (let n = frames.length; n / RATE < clock - 1e-6; n += 1) each(n / RATE, n / RATE - from); };
+    const near = (scene, more) => { const key = `${scene.id} ${Object.values(more).join(" ")}`; snap(key, scene, more); return key; };
+
+    function play(scene, into) {
+      const { home, kind, run } = scene, low = { x: home.x + home.w / 2, y: home.y + home.h / 2, k: Math.min(Camera.whole(home, free), 1.5) };
+      let now = follow ? Camera.first(home, free, kind) : low, flight = null, picture = null, before = null, since = -1;
+      const fly = (to, at) => { flight = to && { at, ...Camera.fly(now, to, free.w, pace) }; };
+      const see = (state, more = {}) => {
+        const level = Camera.level(now.k, kind, names);
+        // Names of far parts keep one size on the screen, so they need a new picture for each zoom.
+        const k = level === "far" ? Math.exp(Math.round(Math.log(now.k) / 0.06) * 0.06) : 1;
+        return near(scene, { state, level, k: Number(k.toFixed(3)), ...more });
+      };
+      const add = (state, dots, at) => {
+        if (flight) { now = flight.where((at - flight.at) * 1000); if ((at - flight.at) * 1000 >= flight.long) flight = null; }
+        const key = see(state);
+        if (key !== picture) { before = picture; picture = key; since = at; }
+        const mix = before && at - since < FADE ? (at - since) / FADE : 1, sheets = [{ scene, key, now, alpha: 1 }];
+        frames.push({ sheets: mix < 1 ? [{ scene, key: before, now, alpha: 1 }, { scene, key, now, alpha: mix }] : sheets, now, dots, mark: marks.length - 1, step: top });
+      };
+      /** In at the start, and out at the end. Both drawings are seen from one point, as on the page. */
+      const cross = (way) => {
+        const { outer, box, view, key, open } = into, pair = Inside.lens(box, home), goal = pair.outer(now), from = way === "in" ? view : goal, to = way === "in" ? goal : view;
+        const flown = Camera.fly(from, to, free.w, 950), long = Math.max(0.62, flown.long / 1000), mine = see(way, { bare: true });
+        span(long, (at, t) => {
+          const seen = flown.where(flown.long * (t / long)), depth = way === "in" ? t / long : 1 - t / long;
+          frames.push({ sheets: [{ scene: outer, key: open, now: seen, alpha: 1 - part(depth, 0.5, 0.92) }, ...(depth < 0.36 ? [{ scene: outer, key, now: seen, alpha: 1 - part(depth, 0.12, 0.36) }] : []), { scene, key: mine, now: pair.inner(seen), alpha: part(depth, 0.3, 0.75), bare: true }],
+            now: seen, dots: [], mark: marks.length - 1, step: top });
+        });
+      };
+
+      run.pose(-1); marks.push({ say: run.name, real: into ? "" : run.question });
+      if (into) cross("in");
+      span(into ? 0.7 : FIRST, (at) => add(-1, [], at));
+      for (let i = 0; i <= run.last; i += 1) {
+        if (!into) top = i;
+        const goal = run.pose(i), long = run.seconds[i], inside = run.inside(i);
+        if (follow && goal) fly(Camera.aim(goal.box, goal.how, now, free), clock);
+        if (inside.length) {
+          marks.push(run.words(i, true));
+          // People read the step, and the view gets there, before the film flies on.
+          span(Math.max(1.2, 0.5 + marks.at(-1).say.split(/\s+/).length / 4.5, flight ? flight.long / 1000 : 0), (at) => add(i, [], at));
+          if (flight) { now = flight.where(flight.long); flight = null; }
+          const mark = marks.length - 1;
+          for (const one of inside) {
+            const box = run.box(one), key = see(i), open = see(i, { open: one.part }), small = stage.open(one);
+            play(small, { outer: scene, box, view: now, key, open, mark });
+            stage.back(scene); run.pose(i); picture = null;
+            span(0.35, (at) => add(i, [], at));
+          }
+          if (!run.more(i)) { marks.push(run.words(i)); span(0.3, (at) => add(i, [], at)); continue; }
+        }
+        marks.push(run.words(i));
+        span(long, (at, t) => {
+          const found = run.where(i, t, long);
+          run.pose(i, found?.state);
+          add(`${i} ${found?.mark || 0}`, found?.dots || [], at);
+        });
+      }
+      run.pose(run.last, null);
+      if (into) { span(run.stops ? 2 : 0.6, (at) => add("end", [], at)); marks.push(marks[into.mark]); cross("out"); return; }
+      const rested = (run.where(run.last, run.seconds[run.last], run.seconds[run.last])?.dots || []).map((dot) => ({ ...dot, ring: null }));
+      if (follow) fly(low, clock + 0.25);
+      const long = frames.length;
+      span(END, (at) => add("end", rested, at));
+      for (const frame of frames.slice(long)) frame.end = true;
     }
-    run.pose(run.last, null);
-    const rested = (run.where(run.last, run.seconds[run.last], run.seconds[run.last])?.dots || []).map((dot) => ({ ...dot, ring: null }));
-    if (follow) fly(low, clock + 0.25);
-    span(clock, END, (at) => add(run.last, "end", rested, at, 1));
-    return { frames, marks };
+    play(first, null);
+    // One piece for each step of the big run, as wide as the step is long, with everything inside it.
+    const pieces = Array.from({ length: first.run.last + 1 }, () => 0);
+    for (const frame of frames) if (frame.step >= 0 && !frame.end) { pieces[frame.step] += 1; frame.nth = pieces[frame.step]; }
+    for (const frame of frames) frame.part = frame.end ? 1 : frame.step < 0 ? 0 : (frame.nth - 1) / pieces[frame.step];
+    return { frames, marks, pieces };
   }
 
   /* ---------- drawing ---------- */
@@ -173,15 +217,17 @@ const Film = (() => {
   }
 
   /**
-   * Make the video. `drawing` gives the pictures, `run` moves it, `c` are the colours and `look`
-   * is the theme. `canvas` shows the film while it is made.
+   * Make the video. `stage` moves the drawing and opens the smaller ones, `snap` gives the
+   * pictures, `c` are the colours and `look` is the theme. `canvas` shows the film while it is made.
    */
-  async function make({ canvas, shape, follow, run, home, kind, names, pace, snap, look, c, title, logo, credit, bar, big, signal, told, slowly }) {
+  async function make({ canvas, shape, follow, stage, size, names, pace, snap, look, c, title, logo, credit, bar, big, signal, told, slowly }) {
     const { w, h, sharp } = SHAPES[shape], tall = shape === "tall", top = 60, foot = tall ? 184 : 134;
     const free = { w: w - 24, h: h - top - foot - 24 }, pictures = new Map();
     canvas.width = Math.round((w * sharp) / 2) * 2; canvas.height = Math.round((h * sharp) / 2) * 2;
-    const { frames, marks } = plan({ run, free, home, kind, names, pace, follow, snap: (key, level, k) => { if (!pictures.has(key)) pictures.set(key, snap(level, k)); } });
-    run.done();
+    let made;
+    try { made = plan({ stage, first: stage.first(), free, names, pace, follow, snap: (key, scene, more) => { if (!pictures.has(key)) pictures.set(key, snap(scene, more)); } }); } finally { stage.done(); }
+    // A tall film has no room for a name beside the title. It gets one under it when the place changes.
+    const { frames, marks, pieces } = made, two = tall && frames.some(({ sheets }) => sheets.at(-1).scene.path !== frames[0].sheets[0].scene.path), total = pieces.reduce((sum, n) => sum + n, 0) || 1;
     const pen = canvas.getContext("2d", { alpha: false }), base = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }), under = base.getContext("2d", { alpha: false });
     const urls = [];
     try {
@@ -194,19 +240,21 @@ const Film = (() => {
       await new Promise((done) => setTimeout(done, 200));
       signal.throwIfAborted();
       const own = await signOf(logo);
-      const [area] = [snap.area], rider = new Path2D(look.rider.path), total = run.seconds.slice(0, run.last + 1).reduce((sum, s) => sum + s, 0);
+      const rider = new Path2D(look.rider.path);
       const band = bar ? { back: c.ink, ink: c.page, quiet: c.pale } : { back: c.page, ink: c.ink, quiet: c.quiet };
       const middle = { x: w / 2, y: top + 12 + free.h / 2 };
       let last = "";
 
-      const sheet = (key, now, alpha) => {
+      const sheet = ({ scene: { area, top: first }, key, now, alpha, bare }) => {
+        if (alpha <= 0) return;
         const [body, heads] = pictures.get(key), at = (down = 0) => under.setTransform(sharp * now.k, 0, 0, sharp * now.k, sharp * (middle.x - now.x * now.k), sharp * (middle.y - (now.y - down) * now.k));
         under.globalAlpha = alpha;
+        if (bare) { under.setTransform(sharp, 0, 0, sharp, 0, 0); under.fillStyle = c.page; under.fillRect(0, top, w, h - top - foot); }
         at(); under.drawImage(body, area.x, area.y, area.w, area.h);
-        if (heads) { at(Math.max(0, now.y - (free.h / 2 + 12) / now.k - snap.top)); under.drawImage(heads, area.x, area.y, area.w, area.h); }
+        if (heads) { at(Math.max(0, now.y - (free.h / 2 + 12) / now.k - first)); under.drawImage(heads, area.x, area.y, area.w, area.h); }
         under.globalAlpha = 1;
       };
-      const frame = () => {
+      const frame = (name) => {
         under.setTransform(sharp, 0, 0, sharp, 0, 0);
         under.fillStyle = band.back; under.fillRect(0, 0, w, top);
         under.fillStyle = c.page; under.fillRect(0, h - foot, w, foot);
@@ -217,13 +265,14 @@ const Film = (() => {
         under.textBaseline = "alphabetic";
         if (credit) { under.font = `400 10px ${look.font.text}`; under.fillStyle = c.quiet; under.textAlign = "right"; under.fillText(credit, w - 12, h - 6); }
         under.textAlign = "left";
-        under.fillStyle = band.ink; under.font = `700 21px ${look.font.title}`;
+        under.fillStyle = band.ink; under.font = `700 ${two ? 18 : 21}px ${look.font.title}`;
         const room = w - 72 - 20, one = lines(under, title, tall ? room : room * 0.6, 1)[0];
-        under.fillText(one, 72, 37);
-        if (!tall) { const far = 72 + under.measureText(one).width + 28; under.font = `400 16px ${look.font.text}`; under.fillStyle = band.quiet; under.textAlign = "right"; under.fillText(lines(under, run.name, w - 20 - far, 1)[0], w - 20, 37); }
+        under.fillText(one, 72, two ? 28 : 37);
+        if (two) { under.font = `400 14px ${look.font.text}`; under.fillStyle = band.quiet; under.fillText(lines(under, name, room, 1)[0], 72, 48); }
+        if (!tall) { const far = 72 + under.measureText(one).width + 28; under.font = `400 16px ${look.font.text}`; under.fillStyle = band.quiet; under.textAlign = "right"; under.fillText(lines(under, name, w - 20 - far, 1)[0], w - 20, 37); }
       };
-      const words = (step) => {
-        const { say, real, rows: ways, number = "" } = marks[step + 1], size = 25 * Math.min(big, tall ? 1 : 1.12);
+      const words = (mark) => {
+        const { say, real, rows: ways, number = "" } = marks[mark], size = 25 * Math.min(big, tall ? 1 : 1.12);
         under.setTransform(sharp, 0, 0, sharp, 0, 0);
         under.textAlign = "left"; under.fillStyle = c.ink; under.font = `700 ${size}px ${look.font.text}`;
         let left = 20;
@@ -239,7 +288,7 @@ const Film = (() => {
           });
           return small(h - foot + 14 + high * rows + 16);
         }
-        if (step >= 0) {
+        if (number) {
           const wide = Math.max(38, under.measureText(number).width + 18);
           under.fillStyle = c.signal; under.beginPath(); under.roundRect(20, h - foot + 16, wide, 38, 19); under.fill();
           under.fillStyle = c.on; under.textAlign = "center"; under.fillText(number, 20 + wide / 2, h - foot + 35 + size * 0.36);
@@ -252,21 +301,20 @@ const Film = (() => {
       };
 
       const draw = (n) => {
-        const { now, key, from, mix, dots, step, part } = frames[n], same = `${key} ${from} ${mix} ${now.x} ${now.y} ${now.k}`;
+        const { sheets, now, dots, step, part, mark } = frames[n], same = `${mark} ${sheets.map((one) => `${one.key} ${one.alpha}`).join()} ${now.x} ${now.y} ${now.k}`;
         if (same !== last) {
           under.setTransform(sharp, 0, 0, sharp, 0, 0); under.fillStyle = c.page; under.fillRect(0, 0, w, h);
-          if (from) sheet(from, now, 1);
-          sheet(key, now, from ? mix : 1);
-          frame(); words(step);
+          sheets.forEach(sheet);
+          frame(sheets.at(-1).scene.name); words(mark);
           last = same;
         }
         pen.setTransform(1, 0, 0, 1, 0, 0); pen.drawImage(base, 0, 0);
         pen.setTransform(sharp, 0, 0, sharp, 0, 0);
         // One piece for each step, as wide as the step is long.
-        const gap = 4, wide = w - 40 - gap * run.last, y = h - 17;
+        const gap = 4, wide = w - 40 - gap * (pieces.length - 1), y = h - 17;
         let x = 20;
-        for (let i = 0; i <= run.last; i += 1) {
-          const long = (wide * run.seconds[i]) / total, done = i < step ? 1 : i === step ? part : 0;
+        for (let i = 0; i < pieces.length; i += 1) {
+          const long = (wide * pieces[i]) / total, done = i < step ? 1 : i === step ? part : 0;
           pen.globalAlpha = 0.25; pen.fillStyle = c.ink; pen.beginPath(); pen.roundRect(x, y, long, 6, 3); pen.fill(); pen.globalAlpha = 1;
           if (done > 0) { pen.fillStyle = c.signal; pen.beginPath(); pen.roundRect(x, y, Math.max(6, long * done), 6, 3); pen.fill(); }
           x += long + gap;
@@ -279,7 +327,9 @@ const Film = (() => {
       const point = (dot, now) => {
         pen.save();
         pen.translate(middle.x + (dot.at.x - now.x) * now.k, middle.y + (dot.at.y - now.y) * now.k);
-        pen.scale(run.size, run.size);
+        // Far away the boxes are small, so the point is too, or else it covers their words.
+        const near = size * Math.min(1, Math.max(0.5, now.k / 0.6));
+        pen.scale(near, near);
         if (dot.ring !== null || dot.waits) { pen.globalAlpha = dot.ring === null ? 0.7 : 1 - dot.ring; pen.strokeStyle = c.signal; pen.lineWidth = 2; pen.beginPath(); pen.arc(0, 0, dot.ring === null ? 13 : 10 + 12 * dot.ring, 0, 7); pen.stroke(); }
         pen.globalAlpha = dot.clear * (dot.empty ? 0.5 : 1);
         pen.rotate(((look.rider.turn ? dot.turn : 0) * Math.PI) / 180); pen.translate(-12, -12);
@@ -297,6 +347,6 @@ const Film = (() => {
     } finally { urls.forEach((url) => URL.revokeObjectURL(url)); }
   }
 
-  return { make, mp4, signOf, SHAPES };
+  return { make, plan, mp4, signOf, SHAPES };
 })();
 if (typeof module === "object") module.exports = Film;
