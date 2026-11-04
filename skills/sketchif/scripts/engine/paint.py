@@ -29,7 +29,7 @@ from .place import (
     part_text,
 )
 from .runs import WORKS, answers, fates, numbers
-from .shapes import body, fate_mark, filled, number_on, stamp, text
+from .shapes import body, fate_mark, filled, inside_mark, number_on, stamp, text
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
@@ -404,6 +404,8 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
     ]
     if fate and fate != WORKS:
         out.append(fate_mark(box.right - 4, box.y + 4, fate, plain))
+    if part.inside:
+        out.append(inside_mark(box.right - 5, box.bottom - 4, plain))
     return "".join(out) + "</g>"
 
 

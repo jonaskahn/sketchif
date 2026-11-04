@@ -373,6 +373,7 @@
     app.source = sourceOf(next.id); app.first = structuredClone(own.parts);
     app.wearLevel(next.id); app.timingOf?.(next.id);
   };
+  app.sourceOf = sourceOf;
   app.boxOf = (id) => boxOf([id]);
   app.open = (source = app.source, old = null) => {
     app.drawing?.end();

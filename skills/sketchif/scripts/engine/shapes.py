@@ -230,6 +230,18 @@ def fate_mark(x, y, result, ink):
     )
 
 
+def inside_mark(x, y, ink):
+    """A small drawing in a drawing: this part holds one."""
+    dark, page = ink["ink"], ink["page"]
+    return (
+        f'<g class="extra holds"><rect x="{x - 11}" y="{y - 11}" width="22" height="22" rx="5" '
+        f'fill="{dark}" stroke="{page}" stroke-width="3" paint-order="stroke"/>'
+        f'<rect x="{x - 6.5}" y="{y - 6.5}" width="13" height="13" rx="2" fill="none" '
+        f'stroke="{page}" stroke-width="1.6"/>'
+        f'<rect x="{x - 2.6}" y="{y - 2.6}" width="5.2" height="5.2" rx="1" fill="{page}"/></g>'
+    )
+
+
 def _upright(x, top, bottom, colour, wide, dash=""):
     return f'<path d="M{x:g} {top:g}V{bottom:g}" stroke="{colour}" stroke-width="{wide}"{dash}/>'
 

@@ -118,13 +118,14 @@ const Export = (() => {
       if (Object.keys(others).length) next.looks = others;
       return JSON.stringify(next, null, 2);
     }
+    const sourceOf = (level) => (level === null ? app.source : app.sourceOf(level));
     async function save(kind) {
       const about = app.drawing.about(), all = ["drawio", "mmd", "json", "look"].includes(kind);
       const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending }[kind] || kind}`;
       const text = {
         svg: picture, json: data, look: () => JSON.stringify(app.raw, null, 2),
-        drawio: () => { const own = JSON.parse(app.extra("as-drawio")); return Saver.drawio(own.text, own.stand, colours(), app.look, app.source); },
-        mmd: () => Saver.mermaid(JSON.parse(app.extra("as-mmd")), colours(), app.look, app.source),
+        drawio: () => Saver.drawio(JSON.parse(app.extra("as-drawio")), colours(), app.look, sourceOf),
+        mmd: () => Saver.mermaid(JSON.parse(app.extra("as-mmd")), colours(), app.look, sourceOf),
       }[kind]?.();
       try {
         if (framed && all) {

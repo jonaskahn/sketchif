@@ -7,10 +7,10 @@ in only one of the two.
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .files import read_inside
-from .model import INSIDE, SHARED, Drawing, DrawingError
+from .model import FORMAT, INSIDE, SHARED, Drawing, DrawingError
 from .runs import CHANGED, NEVER, STOPS, WORKS, Outcome, clock, walk
 
 
@@ -68,6 +68,31 @@ def choice_problems(drawing):
         for path, answer in chosen.items()
         if not path or path not in all_ or answer not in ("go", "pass")
     ]
+
+
+def deeper(one, inner):
+    """The smaller drawings that this one holds, and those that they hold: {id: Drawing}."""
+    found = {}
+    for part in one.parts.values():
+        if part.inside and part.inside not in found:
+            found |= {part.inside: inner[part.inside], **deeper(inner[part.inside], inner)}
+    return found
+
+
+def standing_alone(drawing, path):
+    """The smaller drawing at a place as a drawing of its own, with the look of the big one."""
+    all_ = places(drawing)
+    if path not in all_ or not path:
+        known = ", ".join(place for place in all_ if place) or "none"
+        raise DrawingError([f'No drawing inside is at "{path}". The places are: {known}.'])
+    one = replace(all_[path].drawing, inner=deeper(all_[path].drawing, drawing.inner))
+    shared = {
+        name: drawing.source[name] for name in ("times", "audience") if name in drawing.source
+    }
+    one.source = {"format": FORMAT, "title": one.title, **one.source, **shared, "look": one.look}
+    if one.inner:
+        one.source["inner"] = {id_: small.source for id_, small in one.inner.items()}
+    return one
 
 
 def trail(all_, path):

@@ -13,11 +13,12 @@ from pathlib import Path
 
 from engine.lanes import paint_lanes
 from engine.look import PLAIN, full_look, look_for_page
+from engine.nest import deeper
 from engine.paint import paint
 from engine.steps import paint_steps
 
 from .drawio import to_drawio
-from .mermaid import to_mermaid
+from .mermaid import nodes, to_mermaid
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
@@ -62,10 +63,12 @@ def to_page(drawing, sheet, inside=()):
     colours, and the page puts the rest of the look on it, because people can choose another one
     there."""
     first = full_look({"icons": drawing.look.get("icons") or {}, "colour": "group"}, drawing.groups)
-    sheets, levels = _sheets(drawing, sheet, first), ""
+    sheets, levels, small = _sheets(drawing, sheet, first), "", {}
     if drawing.inner:
-        small = zip(drawing.inner.items(), inside, strict=True)
-        waiting = "".join(_level(id_, one, its, first) for (id_, one), its in small)
+        small = dict(
+            zip(drawing.inner, zip(drawing.inner.values(), inside, strict=True), strict=True)
+        )
+        waiting = "".join(_level(id_, small, first) for id_ in small)
         levels = f'<div id="levels" hidden>{waiting}</div>'
     scripts = "\n".join(
         (ASSETS / f"{name}.js").read_text(encoding="utf-8").strip() for name in SCRIPTS
@@ -89,8 +92,8 @@ def to_page(drawing, sheet, inside=()):
 <noscript>Turn on JavaScript to press the boxes.</noscript>
 <script type="application/json" id="drawing">{_json(drawing.source)}</script>
 <script type="application/json" id="looks">{_json(_looks(drawing))}</script>
-<script type="application/json" id="as-drawio">{_json(_drawio(drawing, sheet))}</script>
-<script type="application/json" id="as-mmd">{_json(to_mermaid(drawing))}</script>
+<script type="application/json" id="as-drawio">{_json(_drawio(drawing, sheet, small))}</script>
+<script type="application/json" id="as-mmd">{_json(_mermaid(drawing, drawing.inner))}</script>
 <script>
 {scripts}
 </script>
@@ -112,14 +115,16 @@ def _sheets(drawing, sheet, look):
     return "".join(sheets)
 
 
-def _level(id_, drawing, sheet, look):
+def _level(id_, small, look):
     """A drawing inside this one. It waits outside of the stage, and its names can't meet others."""
+    (drawing, sheet), inner = small[id_], {name: one for name, (one, _) in small.items()}
+    below = {name: small[name] for name in deeper(drawing, inner)}
     sheets = _sheets(drawing, sheet, look)
     sheets = re.sub(r'((?: id| for)="|url\(#)', rf"\1{id_}--", sheets)
     sheets = re.sub(
         r'aria-labelledby="(\S+) (\S+)"', rf'aria-labelledby="{id_}--\1 {id_}--\2"', sheets
     )
-    kinds = {"as-drawio": _drawio(drawing, sheet), "as-mmd": to_mermaid(drawing)}
+    kinds = {"as-drawio": _drawio(drawing, sheet, below), "as-mmd": _mermaid(drawing, inner)}
     kept = "".join(
         f'<script type="application/json" data-as="{name}">{_json(value)}</script>'
         for name, value in kinds.items()
@@ -142,19 +147,26 @@ def _looks(drawing):
     return {"file": file, "audience": drawing.audience, "looks": looks}
 
 
-def _drawio(drawing, sheet):
+def _drawio(drawing, sheet, small):
     """draw.io needs real colours. So each one gets a stand-in, and the page puts the colour of
-    the chosen look there."""
+    the chosen look there: [stand-in, level, kind, name, id]."""
     look, stand = full_look(drawing.look, drawing.groups), {}
 
-    def code(name):
-        return stand.setdefault(name, f"#0{len(stand) + 257:04X}0")
+    def code(*of):
+        return stand.setdefault(of, f"#0{len(stand) + 257:04X}0")
 
-    def own(kind, id_):
-        return {name: code(f"{kind} {name} {id_}") for name in ("edge", "box", "ink")}
+    def own(level, kind, id_):
+        return {name: code(level, kind, name, id_) for name in ("edge", "box", "ink")}
 
-    day = {name: code(name) for name in look["day"]}
-    return {"text": to_drawio(drawing, sheet, {**look, "day": day}, own), "stand": stand}
+    look = {**look, "day": {name: code(None, name) for name in look["day"]}}
+    text = to_drawio(drawing, sheet, look, own, small)
+    return {"text": text, "stand": [[code, *of] for of, code in stand.items()]}
+
+
+def _mermaid(drawing, inner):
+    """The page adds the colours of the chosen look: [node, level, part] says where each belongs."""
+    own = [[node, level, part.id] for node, level, _, part in nodes(drawing, inner)]
+    return {"text": to_mermaid(drawing, inner=inner), "own": own}
 
 
 def _head(drawing):

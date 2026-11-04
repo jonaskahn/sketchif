@@ -87,21 +87,19 @@ const Saver = (() => {
     const about = Wear.whole(source, id), own = Shapes.dressed(about, look, c, order);
     return Shapes.filled(about, look) ? { box: c.ink, ink: c.page, edge: c.ink } : { box: own.box, ink: own.ink, edge: own.edge || c.ink };
   }
-  /** draw.io gets real colours too: each stand-in colour becomes the one of the look. */
-  function drawio(text, stand, c, look, source) {
-    for (const [name, code] of Object.entries(stand)) {
-      const [kind, what, ...id] = name.split(" ");
-      text = text.replaceAll(code, what ? plainly(kind, id.join(" "), look, c, source)[what] : c[name] || c.ink);
-    }
-    return text;
+  /** draw.io gets real colours too: each stand-in colour becomes the one of the look. `sourceOf`
+   *  has the data of the drawing that is open (null), and of the smaller ones inside it. */
+  function drawio({ text, stand }, c, look, sourceOf) {
+    const colours = new Map(stand.map(([code, level, kind, what, id]) => [code, what ? plainly(kind, id, look, c, sourceOf(level))[what] : c[kind] || c.ink]));
+    return text.replace(/#0[0-9A-F]{4}0/g, (code) => colours.get(code) ?? code);
   }
 
-  const mermaid = (text, c, look, source) => ["---", "config:", "  theme: base", "  themeVariables:",
+  const mermaid = ({ text, own: all }, c, look, sourceOf) => ["---", "config:", "  theme: base", "  themeVariables:",
     ...Object.entries({ background: c.page, primaryColor: c.box, primaryTextColor: c.ink, primaryBorderColor: c.ink, lineColor: c.line, clusterBkg: c.zone, clusterBorder: c.rim, edgeLabelBackground: c.page, titleColor: c.ink })
       .map(([name, value]) => `    ${name}: "${value}"`), `    fontFamily: "${look.font.text}"`, "---", text.trimEnd(),
-    ...(look.fills.length ? Object.keys(source.parts).flatMap((id, n) => {
-      const own = plainly("part", id, look, c, source);
-      return Wear.whole(source, id).outside ? [] : [`  style n${n + 1} fill:${own.box},color:${own.ink},stroke:${own.edge}`];
+    ...(look.fills.length ? all.flatMap(([node, level, id]) => {
+      const source = sourceOf(level), own = plainly("part", id, look, c, source);
+      return Wear.whole(source, id).outside ? [] : [`  style ${node} fill:${own.box},color:${own.ink},stroke:${own.edge}`];
     }) : []), ""].join("\n");
 
   /** A real file saves by itself. A shared page has to ask the app around it. */

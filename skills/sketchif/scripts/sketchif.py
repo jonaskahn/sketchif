@@ -44,6 +44,7 @@ from engine.nest import (
     name_of,
     nest_notes,
     places,
+    standing_alone,
     trail,
     under,
     walk_nested,
@@ -109,6 +110,9 @@ def main(words=None):
     commands.choices["compare"].add_argument("new", type=Path)
     commands.choices["export"].add_argument("format", choices=ENDINGS)
     for name in ("compare", "export"):
+        commands.choices[name].add_argument(
+            "--inside", metavar="PLACE", help='a smaller drawing, like "sched/filter"'
+        )
         commands.choices[name].add_argument(
             "--tall", action="store_true", help="arrange it again, for a phone or a document"
         )
@@ -306,6 +310,8 @@ def _compare(asked):
 
 def _export(asked):
     drawing = _open(asked.file)
+    if asked.inside:
+        drawing = standing_alone(drawing, asked.inside)
     if asked.tall:
         drawing.shape, drawing.places = "tall", {}
     out = asked.out or asked.file.with_suffix(f".{ENDINGS[asked.format]}")
@@ -320,8 +326,13 @@ def _export(asked):
             return _export_run(drawing, look, asked, out)
         text = {
             "svg": lambda: paint(drawing, compose(drawing), look),
-            "drawio": lambda: to_drawio(drawing, compose(drawing), look),
-            "mermaid": lambda: to_mermaid(drawing, look),
+            "drawio": lambda: to_drawio(
+                drawing,
+                compose(drawing),
+                look,
+                inside={id_: (one, compose(one)) for id_, one in drawing.inner.items()},
+            ),
+            "mermaid": lambda: to_mermaid(drawing, look, drawing.inner),
         }[asked.format]()
     _save(out, text)
     print(f"Saved {out}")

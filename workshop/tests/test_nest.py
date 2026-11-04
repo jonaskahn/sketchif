@@ -8,11 +8,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as xml
 from pathlib import Path
 
+from engine.compose import compose
+from engine.look import full_look
 from engine.model import DrawingError, build
-from engine.nest import bring_inner, nest_notes, places, walk_nested, where, why
+from engine.nest import bring_inner, nest_notes, places, standing_alone, walk_nested, where, why
 from engine.runs import CHANGED, STOPS, UNKNOWN, WORKS
+from formats.drawio import to_drawio
+from formats.mermaid import to_mermaid
 
 from .support import ROOT, drawing
 
@@ -115,6 +120,34 @@ class Stops(unittest.TestCase):
     def test_one_of_two_can_break(self):
         self.assertEqual(len(self.ask("k1/reg").skipped), 3)
         self.assertEqual(len(self.ask("k1/reg", "k2/reg").skipped), 6)
+
+
+class Exports(unittest.TestCase):
+    def test_draw_io_has_a_page_for_each_drawing(self):
+        big = build(kubernetes())
+        inside = {id_: (one, compose(one)) for id_, one in big.inner.items()}
+        file = xml.fromstring(to_drawio(big, compose(big), full_look({}), inside=inside))
+        pages = [page.get("id") for page in file]
+        self.assertEqual(pages, ["drawing", "in-scheduler", "in-filter", "in-kubelet"])
+        links = {one.get("link") for one in file.iter("object")} - {None}
+        self.assertEqual(links, {f"data:page/id,{id_}" for id_ in pages[1:]})
+
+    def test_mermaid_draws_them_in_their_boxes(self):
+        big = build(kubernetes())
+        text = to_mermaid(big, inner=big.inner)
+        self.assertEqual(text.count("subgraph"), text.count("  end\n"))
+        self.assertIn('n2 -.->|"new Pods"| n5_n1', text)  # it goes to its door
+        self.assertEqual(text.count("Network plugin"), 2)
+        made = re.findall(r"^\s+(?:subgraph )?(\w+)[\[({]", text, re.M)
+        self.assertEqual(len(made), len(set(made)))
+
+    def test_one_of_them_alone(self):
+        one = standing_alone(build(kubernetes()), "sched")
+        self.assertEqual(list(one.inner), ["filter"])
+        self.assertEqual(list(places(build(one.source))), ["", "filter"])
+        with self.assertRaises(DrawingError) as error:
+            standing_alone(build(kubernetes()), "etcd")
+        self.assertIn("The places are: sched, sched/filter, k1, k2", str(error.exception))
 
 
 class Files(unittest.TestCase):

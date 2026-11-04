@@ -5,7 +5,7 @@
 from .dress import edge, sign, sign_width
 from .place import LABEL_SIZE
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
-from .shapes import DASH, fate_mark, number_on, stamp, text
+from .shapes import DASH, fate_mark, inside_mark, number_on, stamp, text
 from .text import width, wrap
 
 EDGE, LINE = 36, 32
@@ -89,6 +89,8 @@ def _signs(drawing, sheet, look, ink):
     if any(not link.waits for link in drawing.links.values()):
         dash = ' stroke-dasharray="7 5"'
         yield 40, line(ink["line"], thick * 0.875, dash), "sends it and doesn't wait"
+    if any(part.inside for part in drawing.parts.values()):
+        yield 34, lambda x, y: inside_mark(x + 12, y, ink), "holds a smaller drawing"
     if any(part.outside for part in drawing.parts.values()):
         box = (
             f'<rect x="{{}}" y="{{}}" width="28" height="18" rx="5" fill="none" stroke="{ink["ink"]}" '

@@ -28,13 +28,24 @@ ICON = 28
 RESERVED = {"id", "label", "placeholders", "tooltip", "link"}
 
 
-def to_drawio(drawing, sheet, look, colours=None):
+def to_drawio(drawing, sheet, look, colours=None, inside=None):
     """Write the drawing as an uncompressed draw.io file. A page gives a function in `colours`:
-    it makes a stand-in for each part and group, because people can choose another look there."""
-    colours = colours or _real(drawing, look)
-    ink, frame = look["day"], sheet.frame
+    it makes a stand-in for each part and group, because people can choose another look there.
+    Each smaller drawing in `inside`, {id: (drawing, sheet)}, is a page of its own in the file, and
+    its box is a link to it."""
     file = xml.Element("mxfile", host="sketchif")
-    page = xml.SubElement(file, "diagram", id="drawing", name=drawing.title[:60])
+    for id_, (one, its) in {None: (drawing, sheet), **(inside or {})}.items():
+        own = (lambda *of, level=id_: colours(level, *of)) if colours else _real(one, look)
+        _page(file, id_, one, its, look, own)
+    xml.indent(file)
+    return xml.tostring(file, encoding="unicode") + "\n"
+
+
+def _page(file, id_, drawing, sheet, look, colours):
+    ink, frame = look["day"], sheet.frame
+    page = xml.SubElement(
+        file, "diagram", id=f"in-{id_}" if id_ else "drawing", name=drawing.title[:60]
+    )
     model = xml.SubElement(
         page, "mxGraphModel", grid="1", gridSize="12", page="0", background=ink["page"]
     )
@@ -97,6 +108,7 @@ def to_drawio(drawing, sheet, look, colours=None):
                     **(EDGES.get(look["edge"], {}) if not part.outside else {}),
                 },
             ),
+            part.inside,
         )
         if isinstance(icon, dict):
             _icon(root, part, icon, box, own["ink"])
@@ -131,8 +143,6 @@ def to_drawio(drawing, sheet, look, colours=None):
                 **_touch("entry", sheet.boxes[drawing.links[key].end], line[-1]),
             ),
         )
-    xml.indent(file)
-    return xml.tostring(file, encoding="unicode") + "\n"
 
 
 def _real(drawing, look):
@@ -163,8 +173,8 @@ def _style(**values):
     return "".join(f"{name}={value};" for name, value in values.items()) + "html=0;"
 
 
-def _holder(root, id_, label, facts):
-    names = {}
+def _holder(root, id_, label, facts, holds=None):
+    names = {"link": f"data:page/id,in-{holds}"} if holds else {}
     for fact in facts:
         name = (
             "".join(c if c.isalnum() and c.isascii() else "_" for c in fact.name).strip("_")
@@ -178,9 +188,9 @@ def _holder(root, id_, label, facts):
     return xml.SubElement(root, "object", id=id_, label=label, **names)
 
 
-def _shape(root, id_, label, box, move, facts, style):
+def _shape(root, id_, label, box, move, facts, style, holds=None):
     cell = xml.SubElement(
-        _holder(root, id_, label, facts), "mxCell", style=style, vertex="1", parent="1"
+        _holder(root, id_, label, facts, holds), "mxCell", style=style, vertex="1", parent="1"
     )
     xml.SubElement(
         cell,
