@@ -186,7 +186,7 @@ def parse(text):
 
 def build(data):
     """Turn the short form into a Drawing, or raise DrawingError with every problem found."""
-    drawing = _drawing(data)
+    drawing = plain(data)
     if nested := _nested(drawing):
         raise DrawingError(nested)
     from .nest import choice_problems, sum_times  # they need this module first
@@ -197,7 +197,8 @@ def build(data):
     return drawing
 
 
-def _drawing(data):
+def plain(data):
+    """One drawing as it is written. What its parts hold isn't looked at yet."""
     if not isinstance(data, dict):
         raise DrawingError(["The drawing must be one JSON object."])
     problems = []
@@ -260,7 +261,7 @@ def _inner(data, parts, problems):
             continue
         holder = next((part.name for part in parts.values() if part.inside == id_), id_)
         try:
-            found[id_] = _drawing({"title": holder, **entry, **shared})
+            found[id_] = plain({"title": holder, **entry, **shared})
         except DrawingError as error:
             problems += [f'In "{id_}": {line}' for line in error.problems]
             continue

@@ -37,7 +37,7 @@ SIGNS = {NEW: "new", GONE: "taken out", CHANGED: "changed"}
 def together(found, tall=False):
     """One drawing with the parts of both versions, and its sheet. Boxes keep their places when
     the versions have them, and a part that is gone stands where it was, if that is still free."""
-    before, after = found.before.source, found.after.source
+    before, after = (_flat(one) for one in (found.before, found.after))
     data = copy.deepcopy(after)
     data["runs"], data["shape"] = {}, "tall" if tall else data.get("shape", "wide")
     for table in ("groups", "parts", "links"):
@@ -60,6 +60,18 @@ def together(found, tall=False):
             return drawing, sheet
     drawing = build({**data, "places": {}})
     return drawing, compose(drawing)
+
+
+def _flat(drawing):
+    """The data of one drawing with its look, and without what its parts hold."""
+    data = {**copy.deepcopy(drawing.source), "look": drawing.look}
+    for name in ("inner", "inside", "runs"):
+        data.pop(name, None)
+    for table, names in (("parts", ("inside",)), ("links", ("leaves", "enters"))):
+        for one in (data.get(table) or {}).values():
+            for name in names if isinstance(one, dict) else ():
+                one.pop(name, None)
+    return data
 
 
 def _icons(source):

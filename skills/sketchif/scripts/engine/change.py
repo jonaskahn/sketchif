@@ -15,6 +15,65 @@ TABLES = ("parts", "links", "groups", "runs", "looks")
 def change(data, patch):
     """Change the short form. Returns the new data and one line for each thing that changed."""
     before, after = data, _merge(copy.deepcopy(data), patch)
+    said = _tidy(before, after, patch)
+    if not isinstance(after.get("inner"), dict):
+        return after, said
+    old = before.get("inner") or {}
+    lost = {id_: set() for id_ in after["inner"]}
+    for id_, one in after["inner"].items():
+        if id_ in old and isinstance(one, dict) and isinstance(old[id_], dict):
+            lost[id_] = set(old[id_].get("parts") or {}) - set(one.get("parts") or {})
+            more = (patch.get("inner") or {}).get(id_) or {}
+            said += [f"inner {id_}: {line}" for line in _tidy(old[id_], one, more)]
+    # A drawing goes with the last box that holds it, and a door goes with its part.
+    all_ = [after, *(one for one in after["inner"].values() if isinstance(one, dict))]
+    for one in all_:
+        _doors(one, lost)
+    while loose := set(after["inner"]) & set(old) - {h for one in all_ for h in _held(one)}:
+        for id_ in sorted(loose):
+            all_.remove(after["inner"].pop(id_))
+            said.append(f"inner: removed {id_}")
+    said += [f"inner: added {id_}" for id_ in after["inner"] if id_ not in old]
+    if isinstance(after.get("inside"), dict) and "inside" not in patch:
+        _answers(after)
+    if not after["inner"]:
+        del after["inner"]
+    return after, said
+
+
+def _holds(one):
+    """Which part holds which drawing: {part id: inner id}."""
+    parts = one.get("parts") or {}
+    return {k: v["inside"] for k, v in parts.items() if isinstance(v, dict) and v.get("inside")}
+
+
+def _held(one):
+    return set(_holds(one).values())
+
+
+def _doors(one, lost):
+    held = _holds(one)
+    for key, link in (one.get("links") or {}).items():
+        ends = LINK_KEY.match(key)
+        for door, end in (("leaves", 1), ("enters", 2)) if ends and isinstance(link, dict) else ():
+            if link.get(door) in lost.get(held.get(ends[end]), ()):
+                del link[door]
+
+
+def _answers(after):
+    """Answers for places that aren't there any more go away."""
+
+    def there(path):
+        one = after
+        for id_ in path.split("/"):
+            one = after["inner"].get(_holds(one).get(id_)) if one else None
+        return one is not None
+
+    after["inside"] = {path: say for path, say in after["inside"].items() if there(path)}
+
+
+def _tidy(before, after, patch):
+    """One drawing after a change: what belonged to a part that is gone goes too."""
     said = []
     gone = set(before.get("parts") or {}) - set(after.get("parts") or {})
     for id_ in gone:
@@ -57,26 +116,36 @@ def change(data, patch):
         for k in ("title", "question", "times", "speed", "inside", "look", "audience", "places")
         if before.get(k) != after.get(k) and k in patch
     ]
-    return after, said
+    return said
 
 
 def piece(data, id_=None):
-    """The data that matters for one id: the entry, its links and the runs that use it."""
+    """The data that matters for one id: the entry, its links and the runs that use it. An id like
+    "sched/good" is in the drawing that "sched" holds, and a part comes with what it holds."""
     if id_ is None:
         hidden = ("places", "sizes", "look", "looks", "checked")
         return {k: v for k, v in data.items() if k not in hidden}
+    inner, whole = data.get("inner") or {}, id_
+    *way, id_ = id_.split("/") if id_ not in (data.get("links") or {}) else (id_,)
+    for step in way:
+        data = inner.get(_holds(data).get(step))
+        if data is None:
+            raise KeyError(whole)
     if id_ in (data.get("runs") or {}):
         return {"runs": {id_: data["runs"][id_]}}
     if id_ in (data.get("links") or {}):
         return {"links": {id_: data["links"][id_]}}
     if id_ not in (data.get("parts") or {}):
-        raise KeyError(id_)
+        raise KeyError(whole)
     links = {
         k: v
         for k, v in (data.get("links") or {}).items()
         if (m := LINK_KEY.match(k)) and id_ in (m[1], m[2])
     }
-    return {"parts": {id_: data["parts"][id_]}, "links": links}
+    found = {"parts": {id_: data["parts"][id_]}, "links": links}
+    if holds := _holds(data).get(id_):
+        found["inner"] = {holds: piece(inner.get(holds) or {})}
+    return found
 
 
 def _merge(target, patch):

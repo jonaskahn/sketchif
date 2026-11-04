@@ -9,7 +9,8 @@ the same one, so nobody reads "one gone, one new" about it.
 import copy
 from dataclasses import dataclass, field
 
-from .model import LINK_KEY, STEP_ON, build, split_of
+from .model import LINK_KEY, STEP_ON, plain, split_of
+from .nest import deeper, sum_times
 from .runs import CHANGED as CHANGED_RUN
 from .runs import NEVER, STOPS, UNKNOWN, WORKS, open_questions, say_time, touches, walk
 
@@ -35,6 +36,7 @@ class Comparison:
     links: dict[str, Change]
     runs: dict[str, Change]
     groups: list[str]
+    inner: list[tuple[str, "Comparison"]] = field(default_factory=list)
 
     @property
     def same(self):
@@ -43,7 +45,27 @@ class Comparison:
 
 
 def compare(before, after):
-    """Compare two drawings."""
+    """Compare two drawings, and the smaller ones that both have."""
+    found = _compare(before, after)
+    inner = {
+        id_: _compare(before.inner[id_], one)
+        for id_, one in after.inner.items()
+        if id_ in before.inner
+    }
+    changed = {id_ for id_, one in inner.items() if not one.same}
+    # A box is changed when what it holds is changed, also two levels down.
+    for one in (*inner.values(), found):
+        for id_, part in one.after.parts.items():
+            small = after.inner.get(part.inside)
+            if small and {part.inside, *deeper(small, after.inner)} & changed:
+                there = one.parts.setdefault(id_, Change(CHANGED, part.name))
+                if there.kind == CHANGED:
+                    there.what.append("changed inside")
+    found.inner = [(after.inner[id_].title, one) for id_, one in inner.items() if not one.same]
+    return found
+
+
+def _compare(before, after):
     before = _with_new_ids(before, after)
     old, new = _names(before), _names(after)
     return Comparison(
@@ -171,6 +193,7 @@ def _part(old, new, before, after):
         out += _word("group", home(before, old), home(after, new))
     if old.outside != new.outside:
         out.append("is not ours now" if new.outside else "is ours now")
+    out += _word("the drawing inside", old.inside, new.inside)
     return out + _facts(old, new)
 
 
@@ -179,6 +202,7 @@ def _link(old, new, before, after):
     if old.waits != new.waits:
         out.append("now waits for an answer" if new.waits else "no longer waits for an answer")
     out += _word("answer", old.answer, new.answer)
+    out += _word("the door in", old.enters, new.enters) + _word("out", old.leaves, new.leaves)
     return out + _facts(old, new)
 
 
@@ -246,7 +270,10 @@ def _with_new_ids(before, after):
     data["places"] = {ids.get(id_, id_): at for id_, at in (data.get("places") or {}).items()}
     for run in (data.get("runs") or {}).values():
         run["steps"] = [step(raw) for raw in run["steps"]]
-    return build(data)
+    found = plain(data)
+    found.inner, found.look = before.inner, before.look
+    sum_times(found)
+    return found
 
 
 def _twin(extra):

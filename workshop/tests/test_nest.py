@@ -11,11 +11,15 @@ import unittest
 import xml.etree.ElementTree as xml
 from pathlib import Path
 
+from engine.change import change, piece
+from engine.compare import compare, say
 from engine.compose import compose
 from engine.look import full_look
 from engine.model import DrawingError, build
 from engine.nest import bring_inner, nest_notes, places, standing_alone, walk_nested, where, why
+from engine.redline import together
 from engine.runs import CHANGED, STOPS, UNKNOWN, WORKS
+from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 
@@ -148,6 +152,63 @@ class Exports(unittest.TestCase):
         with self.assertRaises(DrawingError) as error:
             standing_alone(build(kubernetes()), "etcd")
         self.assertIn("The places are: sched, sched/filter, k1, k2", str(error.exception))
+
+
+class Changes(unittest.TestCase):
+    def change(self, patch, data=None):
+        after, said = change(data or kubernetes(), patch)
+        build(after)  # it is still a drawing
+        return after, said
+
+    def test_a_part_inside_goes_with_its_door_and_its_steps(self):
+        after, said = self.change({"inner": {"scheduler": {"parts": {"queue": None}}}})
+        self.assertIn("inner scheduler: parts: removed queue", said)
+        self.assertNotIn("enters", after["links"]["api > sched"])
+        self.assertEqual(len(after["inner"]["scheduler"]["runs"]["place"]["steps"]), 6)
+
+    def test_a_drawing_goes_with_the_last_box_that_holds_it(self):
+        data = kubernetes(lambda d: d.update(inside={"sched/filter": "go", "k1": "pass"}))
+        after, said = self.change({"parts": {"sched": None}}, data)
+        self.assertEqual(list(after["inner"]), ["kubelet"])
+        self.assertEqual(after["inside"], {"k1": "pass"})
+        self.assertIn("inner: removed filter", said)
+        after, _ = self.change({"parts": {"k1": None}}, after)
+        self.assertEqual(list(after["inner"]), ["kubelet"])
+        after, _ = self.change({"parts": {"k2": None}}, after)
+        self.assertNotIn("inner", after)
+
+    def test_a_piece_by_its_path(self):
+        data = kubernetes()
+        self.assertEqual(list(piece(data, "sched/filter/good")["parts"]), ["good"])
+        self.assertIn("filter", piece(data, "sched/filter")["inner"])
+        for wrong in ("sched/good", "api/x", "sched/filter/x"):
+            with self.assertRaises(KeyError):
+                piece(data, wrong)
+
+    def test_compare_looks_inside(self):
+        after, _ = self.change({"inner": {"filter": {"parts": {"fit": {"name": "Room"}}}}})
+        found = compare(build(kubernetes()), build(after))
+        self.assertEqual(say(found), ["Changed: Scheduler: changed inside."])
+        titles = [title for title, _ in found.inner]
+        self.assertEqual(titles, ["Inside the scheduler", "Inside Filter"])
+        self.assertIn('name was "Enough room", now "Room"', say(found.inner[1][1])[0])
+        self.assertTrue(compare(build(kubernetes()), build(kubernetes())).same)
+        together(found)
+
+    def test_the_file_has_a_line_for_each_part_at_every_level(self):
+        text = to_text(kubernetes())
+        self.assertEqual(json.loads(text), kubernetes())
+        self.assertIn('\n        "open": {', text)
+
+
+class Choice(unittest.TestCase):
+    def test_one_word_or_an_answer_for_each_place(self):
+        for good in ("ask", "always", "pass", {}, {"sched": "go", "sched/filter": "pass"}):
+            self.assertEqual(build(kubernetes(lambda d, g=good: d.update(inside=g))).inside, good)
+        for bad in ("in", None, 3, {"etcd": "go"}, {"sched": "in"}, {"": "go"}):
+            with self.assertRaises(DrawingError, msg=bad) as error:
+                build(kubernetes(lambda d, b=bad: d.update(inside=b)))
+            self.assertIn('"inside"', str(error.exception))
 
 
 class Files(unittest.TestCase):

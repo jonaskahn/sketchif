@@ -6,10 +6,12 @@ import json
 
 from engine.model import split_of
 
+TABLES = ("groups", "parts", "links", "runs", "looks", "places", "checked")
+
 
 def to_text(data):
     """Write the JSON. Tables open up until their entries are parts, links, runs or steps."""
-    return _open(data, 0, ("groups", "parts", "links", "runs", "looks", "places", "checked")) + "\n"
+    return _open(data, 0, TABLES) + "\n"
 
 
 def _open(table, depth, inside=()):
@@ -20,6 +22,8 @@ def _open(table, depth, inside=()):
         name = f"{pad}{json.dumps(key, ensure_ascii=False)}: "
         if key == "runs" and isinstance(value, dict):
             rows.append(name + _rows(value, depth + 1, _run))
+        elif key == "inner" and inside and isinstance(value, dict):
+            rows.append(name + _rows(value, depth + 1, _drawing))
         elif key in inside and isinstance(value, dict):
             rows.append(name + _open(value, depth + 1))
         else:
@@ -34,6 +38,10 @@ def _rows(table, depth, write):
         for key, value in table.items()
     ]
     return "{\n" + ",\n".join(rows) + "\n" + "  " * depth + "}" if rows else "{}"
+
+
+def _drawing(one, depth):
+    return _open(one, depth, TABLES) if isinstance(one, dict) else _line(one)
 
 
 def _run(run, depth):

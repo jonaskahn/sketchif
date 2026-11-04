@@ -298,8 +298,14 @@ def _check(asked):
 
 
 def _compare(asked):
-    found = compare(_open(asked.file), _open(asked.new))
-    print("\n".join([*say(found), *stops(found), *unsaid(found)]))
+    before, after = _open(asked.file), _open(asked.new)
+    if asked.inside:
+        before, after = (standing_alone(one, asked.inside) for one in (before, after))
+    found = compare(before, after)
+    lines = [*say(found), *stops(found), *unsaid(found)]
+    for title, one in found.inner:
+        lines += [f'In "{title}": {line}' for line in (*say(one), *stops(one), *unsaid(one))]
+    print("\n".join(lines))
     if asked.out:
         drawing, sheet = together(found, asked.tall)
         if unsafe := looks_problems(drawing):
@@ -395,7 +401,7 @@ def _each(look, all_):
     found = []
     for n, (one, sheet) in enumerate(all_):
         lines = [line for line in look(one, sheet) if line not in found]
-        found += [f"In {one.title}: {line}" for line in lines] if n else lines
+        found += [f'In "{one.title}": {line}' for line in lines] if n else lines
     return found
 
 
