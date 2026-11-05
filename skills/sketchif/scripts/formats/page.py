@@ -228,7 +228,7 @@ RUN = """<section id="run" aria-label="Run" hidden>
 <div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
 <div id="turns" role="group" aria-label="Ways that go at the same time" hidden><button type="button" data-turns="together" data-icon="together" data-hint="Show them at the same time">At once</button><button type="button" data-turns="alone" data-icon="alone" data-hint="Show one way after the other">One by one</button></div>
 <select id="runs"></select>
-<select id="dive"><option value="ask" data-short="Inside: ask me">Ask me each time</option><option value="always" data-short="Inside: always">Always go inside</option><option value="pass" data-short="Inside: pass by">Always pass by</option><option value="manual" data-short="Inside: manual" data-more="Asks once for each box and remembers">Manual</option><option value="reset" hidden>Reset, and ask again</option></select>
+<select id="dive"><option value="ask">Ask me each time</option><option value="always">Always go inside</option><option value="pass">Always pass by</option><option value="manual" data-more="Asks once for each box and remembers">Manual</option><option value="reset" hidden>Reset every box</option></select>
 <details id="timing"><summary data-icon="clock">Timing</summary><div class="menu">
 <div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real" data-icon="clock">Real time</button><button type="button" data-kind="motion" data-icon="motion">Motion time</button></div>
 <p><span id="kind-why"></span> Press a time to change it.</p>

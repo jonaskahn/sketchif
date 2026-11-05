@@ -80,10 +80,12 @@ from now on:
 
 - **Ask me each time.**
 - **Always go inside**, or **Always pass by.**
-- **Manual:** it asks once for each box and remembers. **Reset** makes it ask again, and the facts of a box change
-  one answer.
+- **Manual:** it asks once for each box and remembers.
 
-A video follows the same choice. It never asks, so it passes by a box without an answer.
+A box can also have a setting of its own. Click it, and choose **Run inside**, **Pass by** or **Follow global** in
+its facts. Its own setting always comes first. **Reset every box** takes all of them away.
+
+A video follows the same choices. It never asks, so it passes by a box that would ask.
 
 "What if this stops?" works through all levels. Switch off a filter inside the scheduler, and the big run
 says where it stops: "in Scheduler at step 2, in Filter at step 5".

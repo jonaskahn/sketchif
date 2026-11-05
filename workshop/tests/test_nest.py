@@ -204,9 +204,9 @@ class Changes(unittest.TestCase):
 
 class Choice(unittest.TestCase):
     def test_one_word_or_an_answer_for_each_place(self):
-        for good in ("ask", "always", "pass", {}, {"sched": "go", "sched/filter": "pass"}):
+        for good in ("ask", "pass", {}, {"sched/filter": "pass"}, {"*": "always", "sched": "pass"}):
             self.assertEqual(build(kubernetes(lambda d, g=good: d.update(inside=g))).inside, good)
-        for bad in ("in", None, 3, {"etcd": "go"}, {"sched": "in"}, {"": "go"}):
+        for bad in ("in", None, 3, {"etcd": "go"}, {"sched": "in"}, {"": "go"}, {"*": "go"}):
             with self.assertRaises(DrawingError, msg=bad) as error:
                 build(kubernetes(lambda d, b=bad: d.update(inside=b)))
             self.assertIn('"inside"', str(error.exception))

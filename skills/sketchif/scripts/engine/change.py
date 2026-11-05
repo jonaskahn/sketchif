@@ -61,9 +61,11 @@ def _doors(one, lost):
 
 
 def _answers(after):
-    """Answers for places that aren't there any more go away."""
+    """Settings for places that aren't there any more go away."""
 
     def there(path):
+        if path == "*":
+            return True
         one = after
         for id_ in path.split("/"):
             one = after["inner"].get(_holds(one).get(id_)) if one else None

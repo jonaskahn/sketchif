@@ -216,6 +216,7 @@ body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: n
 .holds-it { margin: 16px 0 4px; padding: 12px 14px 14px; background: var(--zone); border-radius: var(--soft); }
 #panel .holds-it p { margin: 0 0 10px; color: var(--ink); }
 .holds-it > button { width: 100%; }
+#panel .holds-it p.global { margin: 8px 0 0; font-size: 13px; color: var(--quiet); }
 #panel .holds-it p.asks { margin: 14px 0 6px; font-size: 13px; color: var(--quiet); }
 #panel .sleeps { margin: 8px 0 0; color: var(--ink); font-weight: 600; }
 .dive { flex: none; white-space: nowrap; }

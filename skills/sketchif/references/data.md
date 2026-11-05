@@ -174,7 +174,7 @@ More than that is a page of its own.
 | `inside` | a part | Which one it holds. Two parts can hold the same one |
 | `run` | a step on that part | Which run inside this step is. Without it, the first one |
 | `enters`, `leaves` | a link | The door: the part inside where the arrow really ends or begins |
-| `inside` | on top | What a run does there: `"ask"` (the default), `"always"`, `"pass"`, or an answer for each place: `{ "sched": "go", "sched/filter": "pass" }` |
+| `inside` | on top | What a run does there: `"ask"` (the default), `"always"`, `"pass"`, or settings for single places, with `"*"` for the others: `{ "*": "always", "sched/filter": "pass" }`. Without `"*"`, the page asks once at each other box and remembers |
 
 Every run that comes to such a part needs a step on the part itself, or else it never goes inside.
 Leave out `takes` there: the step takes as long as the steps inside. `look`, `times` and `audience`

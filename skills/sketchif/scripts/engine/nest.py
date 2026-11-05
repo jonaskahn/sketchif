@@ -55,18 +55,20 @@ def places(drawing):
 
 
 def choice_problems(drawing):
-    """What a run does at a box that holds a drawing: one word for all of them, or an answer for
-    each place."""
+    """What a run does at a box that holds a drawing: one word for all of them, or settings for
+    single places. Then "*" is the word for the others, and without it the page asks once."""
     chosen = drawing.inside
     if not isinstance(chosen, dict):
         if chosen in INSIDE:
             return []
-        return [f'"inside" is "{chosen}". Use ask, always or pass, or an answer for each place.']
+        return [f'"inside" is "{chosen}". Use ask, always or pass, or a setting for each place.']
     all_ = places(drawing)
-    return [
+    others = chosen.get("*", INSIDE[0])
+    wrong = [] if others in INSIDE else [f'"inside" has "*": "{others}". Use ask, always or pass.']
+    return wrong + [
         f'"inside" has "{path}": "{answer}". It needs a part that holds a drawing, and go or pass.'
         for path, answer in chosen.items()
-        if not path or path not in all_ or answer not in ("go", "pass")
+        if path != "*" and (not path or path not in all_ or answer not in ("go", "pass"))
     ]
 
 

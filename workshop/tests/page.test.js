@@ -28,7 +28,7 @@ test("every word that the page asks for is there", () => {
     for (const [, key] of read(name).matchAll(/\bsay\("(\w+)"/g)) assert.ok(words.includes(`    ${key}: `), `${name}: ${key}`);
   }
   const all = files.filter((name) => name !== "words.js").map(read).join("");
-  for (const [, key] of words.matchAll(/^    (\w+): "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dnp]|sp)_/.test(key), `nobody says ${key}`);
+  for (const [, key] of words.matchAll(/^    (\w+): "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dgnpw]|sp)_/.test(key), `nobody says ${key}`);
   assert.equal(say("step_n", { n: 2, x: "Pay." }), "Step 2: Pay.");
 });
 

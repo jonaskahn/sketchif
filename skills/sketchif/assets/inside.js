@@ -58,10 +58,11 @@ const Inside = (() => {
     const { $, say, hooks, camera } = app, main = $("stage").parentNode, trail = $("trail"), box = $("into");
     const saved = new Map(), trips = [];
     let flying = false, asked = false, asking = null;
-    // What a run does at a box: one word for all of them, or Manual, with an answer for each place.
-    const given = app.data.inside, answers = new Map(typeof given === "object" ? Object.entries(given) : []);
-    let dive = typeof given === "object" ? "manual" : given || "ask";
-    const decide = (path) => (dive === "manual" ? answers.get(path) : { always: "go", pass: "pass" }[dive]) || null;
+    // What a run does at a box: one choice for all of them, and a box can have a setting of its own,
+    // which comes first. Manual asks once for each box and keeps the answer as its setting.
+    const given = app.data.inside ?? "ask", { "*": all0 = "manual", ...own0 } = typeof given === "object" ? given : { "*": given }, answers = new Map(Object.entries(own0));
+    let dive = all0;
+    const decide = (path) => answers.get(path) || { always: "go", pass: "pass" }[dive] || null;
     const here = () => app.places.get(app.at), local = (id) => under(app.at, id), present = () => document.body.classList.contains("present");
     const sizes = (place, run) => { const steps = place.runs.get(run) || place.runs.values().next().value, ends = steps && Runs.clock(steps), n = { p: place.parts.size, s: steps?.steps.length || 0 };
       return ends?.at(-1)?.sure && ends.total ? say("how_big", { ...n, t: Runs.sayTime(ends.total) }) : say("how_big_open", n); };
@@ -101,7 +102,7 @@ const Inside = (() => {
       escape(chosen) { if (asking) { pass(); return true; } if (chosen === null && app.at && !present()) { app.leave(); return true; } return false; },
       holds(id) {
         const place = app.places.get(local(id));
-        return place && make("div", { className: "holds-it" }, make("p", { textContent: `${say("holds")[0].toUpperCase()}${say("holds").slice(1)}: ${sizes(place)}.` }), press(say("go_in"), "enter", () => app.enter(place.path)), ...(dive === "manual" ? own(place.path) : []));
+        return place && make("div", { className: "holds-it" }, make("p", { textContent: `${say("holds")[0].toUpperCase()}${say("holds").slice(1)}: ${sizes(place)}.` }), press(say("go_in"), "enter", () => app.enter(place.path)), ...own(place.path));
       },
     });
     app.retimed = (id, runs) => { if (id === null) app.data.runs = runs; else app.data.inner[id].runs = runs; app.places = Nest.open(app.data); };
@@ -236,12 +237,13 @@ const Inside = (() => {
     };
 
     /* ---------- during a run ---------- */
-    /** One box has its own answer, and people can change it without a reset. */
+    /** The setting of one box: its own one, or the choice for all of them. */
     function own(path) {
-      const all = [["", "ask_me"], ["go", "go_in"], ["pass", "pass_by"]].map(([value, word]) => press(say(word), () => { if (value) answers.set(path, value); else answers.delete(path); mark(); choice(); }, { ariaPressed: "false" }));
-      const mark = () => all.forEach((button, n) => { button.ariaPressed = String((answers.get(path) || "") === ["", "go", "pass"][n]); }), row = make("div", { className: "choose" }, ...all);
+      const ways = [["", "follow_all", "globe"], ["go", "run_in", "enter"], ["pass", "pass_by", "pass"]];
+      const all = ways.map(([value, word, icon]) => press(say(word), icon, () => { if (value) answers.set(path, value); else answers.delete(path); mark(); choice(); }));
+      const mark = () => all.forEach((button, n) => button.setAttribute("aria-pressed", String((answers.get(path) || "") === ways[n][0]))), row = make("div", { className: "choose" }, ...all);
       row.setAttribute("role", "group"); row.setAttribute("aria-label", say("in_a_run")); mark();
-      return [make("p", { className: "asks", textContent: say("in_a_run") }), row];
+      return [make("p", { className: "asks", textContent: say("in_a_run") }), row, make("p", { className: "global", textContent: say("global_now", { x: say(`g_${dive}`) }) })];
     }
 
     const stopTrips = () => { trips.length = 0; close(); };
@@ -281,8 +283,7 @@ const Inside = (() => {
       // Manual keeps the answer for each box. A tick in the question is the short way to it.
       const again = make("input", { type: "checkbox" }), tell = (some) => {
         const way = all.filter((each) => (list.includes(each) ? some.includes(each) : decide(each.path) === "go"));
-        if (again.checked) dive = "manual";
-        if (dive === "manual") for (const each of list) answers.set(each.path, some.includes(each) ? "go" : "pass");
+        if (dive === "manual" || again.checked) for (const each of list) answers.set(each.path, some.includes(each) ? "go" : "pass");
         choice(); close();
         if (way.length) go(m, way); else app.drawing.goOn(m, false);
       };
@@ -339,7 +340,8 @@ const Inside = (() => {
     const control = Controls.select($("dive"), say("dive"), "inside");
     function choice() {
       const reset = $("dive").querySelector('[value="reset"]');
-      reset.hidden = dive !== "manual" || !answers.size; reset.dataset.more = say("dive_reset", { n: answers.size });
+      reset.hidden = !answers.size; reset.dataset.more = say("dive_reset", { n: answers.size });
+      for (const one of $("dive").options) if (one !== reset) one.dataset.short = say(answers.size && dive !== "manual" ? "dive_own" : "dive_all", { x: say(`w_${one.value}`), n: answers.size });
       $("dive").value = dive; control.sync();
       $("dive").nextElementSibling.hidden = ![...here().parts.values()].some((part) => part.inside);
     }
@@ -363,7 +365,7 @@ const Inside = (() => {
     /** The boxes that a film goes into in one moment of the open run. */
     app.insides = (m) => app.arrivals().filter((one) => one.answer === "go" && under(app.at, one.part) === one.path && app.drawing.momentOf(one.i) === m);
     /** What a saved file and a video take over from here. */
-    app.dives = () => (dive === "manual" ? Object.fromEntries(answers) : dive);
+    app.dives = () => (dive !== "manual" && !answers.size ? dive : { ...(dive === "manual" ? {} : { "*": dive }), ...Object.fromEntries(answers) });
     /** The boxes that this run comes to, with the answer for each. */
     app.arrivals = (path = app.at, id = app.drawing.run?.id) => {
       const place = app.places.get(path), run = place.runs.get(id), walked = Nest.walk(app.places, path, run, app.off), all = [];
