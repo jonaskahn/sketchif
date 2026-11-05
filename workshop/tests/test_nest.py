@@ -23,14 +23,15 @@ from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 
-from .support import ROOT, drawing
+from .support import ROOT
 
 SCRIPT = ROOT / "skills" / "sketchif" / "scripts" / "sketchif.py"
 
 
 def kubernetes(change=lambda data: None):
     """Two levels inside: the scheduler, and its filters. The kubelet is used twice."""
-    data = drawing("kubernetes")
+    data = json.loads((ROOT / "examples" / "kubernetes.json").read_text(encoding="utf-8"))
+    data["look"] = {}
     change(data)
     return data
 

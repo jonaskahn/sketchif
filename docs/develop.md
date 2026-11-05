@@ -21,7 +21,7 @@ make package    # one ZIP, unpacked and tried in an empty place
 | `workshop/tests/` | Tests, with made-up systems in `support.py` |
 | `workshop/tests/small/` | Three small drawings with everything that a drawing can have |
 | `workshop/tests/drawings/` | A shop and a bank, as big as real ones |
-| `examples/` | Ten real open-source projects, as data. Their pages are on the site |
+| `examples/` | Ten real open-source projects, as data. Their pages are on the site. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
 | `workshop/tools/` | `validate.py`, `package.py`, `verify_package.py` |
 

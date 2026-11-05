@@ -38,6 +38,7 @@ test.wide: ## 200 made-up systems, each with a random look, which takes minutes
 examples: ## draw the pictures of the guide again
 	$(SKETCHIF) looks examples/jitsi.json -o docs/diagrams/looks.svg
 	$(SKETCHIF) export examples/flamenco.json svg -o docs/diagrams/ways.svg
+	$(SKETCHIF) export examples/kubernetes.json svg -o docs/diagrams/inside.svg
 	$(SKETCHIF) export examples/jellyfin.json svg --view steps -o docs/diagrams/steps.svg
 
 package: package.zip package.verify ## one ZIP for apps that take a skill as an upload

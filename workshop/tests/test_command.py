@@ -170,9 +170,9 @@ class Command(unittest.TestCase):
         self.assertEqual(self.data()["title"], "</script><script>alert(1)</script>")
 
     def test_the_examples_are_right(self):
-        """All ten can be drawn, and nobody has to be warned about their looks."""
+        """All of them can be drawn, and nobody has to be warned about their looks."""
         names = sorted((ROOT / "examples").glob("*.json"))
-        self.assertEqual(len(names), 10)
+        self.assertEqual(len(names), 11)
         for path in names:
             looks = json.loads(path.read_text(encoding="utf-8"))
             looks = [looks["look"], *looks.get("looks", {}).values()]

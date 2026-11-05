@@ -45,6 +45,9 @@ or positions by hand, and never read a finished page back.
    a video of the run come from the page's Export button, and a picture for a phone from
    `export FILE svg --tall`.
 
+One box has steps of its own that matter? Put a smaller drawing inside it, at most two levels deep
+("A drawing inside a part" in `references/data.md`). People then choose to go in or pass by.
+
 The page shows each run on the map, as steps and in lanes. A sequence diagram or "who does
 what" is a good run and `S export FILE svg --view steps` or `--view lanes`.
 
@@ -63,7 +66,7 @@ what" is a good run and `S export FILE svg --view steps` or `--view lanes`.
   mean something else there. `takes` and `without` have no source, so compare them too. Say what's wrong. Change nothing until the user asks.
 - "What changed?": `S compare OLD NEW -o changes.svg`. An older version comes from Git, like
   `git show HEAD~5:drawing.html > /tmp/old.html`. Tell the user the "Without ..." lines first.
-- "What if this stops?": `S without FILE ID`. "Not known" is a real answer. Look in the
+- "What if this stops?": `S without FILE ID`. A part inside another one is `sched/filter`. "Not known" is a real answer. Look in the
   code first, then ask who knows it. Never fill it in from a guess.
 
 ## Always

@@ -11,7 +11,7 @@ global.Runs = require("../../skills/sketchif/assets/runs.js");
 const Nest = require("../../skills/sketchif/assets/nest.js");
 
 const SCRIPT = path.join(__dirname, "../../skills/sketchif/scripts/sketchif.py");
-const DATA = process.env.DATA || path.join(__dirname, "drawings/kubernetes.json");
+const DATA = process.env.DATA || path.join(__dirname, "../../examples/kubernetes.json");
 const kube = JSON.parse(fs.readFileSync(DATA, "utf8"));
 const main = (places, at = "") => places.get(at).runs.values().next().value;
 const ask = (data, off, at = "") => { const places = Nest.open(data); return Nest.walk(places, at, main(places, at), new Set(off)); };
@@ -64,7 +64,7 @@ test("a step without a time takes as long as the steps inside", () => {
 });
 
 test("the page and the script agree on every part, at every place", () => {
-  const places = Nest.open(kube), file = path.join(__dirname, "drawings/kubernetes.json");
+  const places = Nest.open(kube), file = path.join(__dirname, "../../examples/kubernetes.json");
   for (const place of places.values()) for (const id of place.parts.keys()) {
     const whole = Nest.under(place.path, id), said = execFileSync("python3", ["-B", SCRIPT, "without", file, whole], { encoding: "utf8" }).split("\n");
     for (const { path: at, name, runs } of Nest.trail(places, place.path)) for (const run of runs.values()) {

@@ -59,7 +59,34 @@ The same number means the same time. Who is ready first waits with a ring around
 point again. Say "the first one is enough" for two ways that race, like a cache and a database. On the page,
 **One by one** shows the ways one after the other, so that you can read each of them.
 
-Press **Timing** to see every time on its line, and change it there.
+Press **Timing** to see every time on its line, and change it there. Under **Motion time** you choose how fast
+the run goes: Slow, Medium, Fast or Faster, also while it runs. **Manual** is for your own times.
+
+## Go inside a box
+
+```text
+draw how Kubernetes starts my app, and show me what the scheduler does inside
+```
+
+A box with a small square in its corner holds a smaller drawing, and that one can hold another. Double-click
+the box to go in, and the empty paper to come out.
+
+<p align="center">
+  <img src="diagrams/inside.svg" alt="How Kubernetes starts two copies of an app. The scheduler and the two kubelets have a small square in the corner: each holds a smaller drawing." width="820" />
+</p>
+
+When a run comes to such a box, the page asks: go inside, or pass by? Under **Inside** you choose what it does
+from now on:
+
+- **Ask me each time.**
+- **Always go inside**, or **Always pass by.**
+- **Manual:** it asks once for each box and remembers. **Reset** makes it ask again, and the facts of a box change
+  one answer.
+
+A video follows the same choice. It never asks, so it passes by a box without an answer.
+
+"What if this stops?" works through all levels. Switch off a filter inside the scheduler, and the big run
+says where it stops: "in Scheduler at step 2, in Filter at step 5".
 
 ## Choose how it looks
 
@@ -117,7 +144,8 @@ Both versions are on one picture. New, gone and changed parts stand out. Under i
 give me this for draw.io, and a narrow picture for my phone
 ```
 
-SVG, PNG, video, draw.io, Mermaid and JSON come from the same data.
+SVG, PNG, video, draw.io, Mermaid and JSON come from the same data. In draw.io, a smaller drawing is a page
+of its own, and its box is a link to it. Mermaid draws it inside the box.
 
 ## See the products that you use
 
@@ -134,7 +162,8 @@ Press a part to choose another icon.
 
 Open [a film in Jellyfin](https://jonaskahn.github.io/sketchif/live/jellyfin.html) in a browser. Press
 **FFmpeg**, then **What if this stops?** Or use the script from the root of this repository. The
-[ten examples](../examples) are only data, and it makes a page of each:
+[examples](../examples) are only data, and it makes a page of each. `kubernetes.json` has drawings inside. Its times
+and most of its answers to "What if this stops?" are made up.
 
 ```sh
 python3 skills/sketchif/scripts/sketchif.py make examples/jellyfin.json -o jellyfin.html
