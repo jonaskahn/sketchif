@@ -25,7 +25,7 @@ WAYS = {"together": "at the same time", "in turn": "one after the other"}
 WAITS = ("all", "first")
 MOST_WAYS = 8
 DEEPEST = 2
-SPEEDS = ("slow", "medium", "fast", "faster")
+SPEEDS = ("slow", "medium", "fast", "faster", "fastest")
 INSIDE = ("ask", "always", "pass")
 SHARED = ("look", "looks", "audience", "times", "format", "speed", "inside", "inner")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
@@ -218,7 +218,9 @@ def plain(data):
             problems.append(f'Look "{id_}" needs a plain id and must be an object.')
     places = _places(_table(data, "places", problems), parts, problems)
     if (speed := data.get("speed", "medium")) not in SPEEDS:
-        problems.append(f'"speed" is "{speed}". It must be {", ".join(SPEEDS[:-1])} or faster.')
+        problems.append(
+            f'"speed" is "{speed}". It must be {", ".join(SPEEDS[:-1])} or {SPEEDS[-1]}.'
+        )
     if not parts:
         problems.append("There are no parts, so there is nothing to draw.")
     inner = _inner(data, parts, problems)

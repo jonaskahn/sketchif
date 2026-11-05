@@ -30,6 +30,8 @@ test("a speed changes every step, but people can always read it, and fixed steps
   assert.deepEqual(Runs.hurry(base, steps, "fast"), [4, 2, 5]);
   const [long, short] = Runs.hurry([4, 1.2], steps, "faster");
   assert.equal(long, 0.5 + 9 / 4.5); assert.equal(short, 1);
+  const [quick, least] = Runs.hurry([4, 1.2], steps, "fastest");
+  assert.ok(quick < long && least < short && least > 0.6);
 });
 
 test("a total is shared, and fixed steps keep their time", () => {

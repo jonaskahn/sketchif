@@ -134,8 +134,8 @@ does the step.
 Steps with their own `seconds` keep them. The others share the rest of the total, and a
 step that is slow in real life stays longer. No automatic step is shorter than two seconds.
 
-`"speed"` on top is `slow`, `medium` (the default), `fast` or `faster`. People can change it on the page
-under Timing. With `seconds` in the data, the page opens with those.
+`"speed"` on top is `slow`, `medium` (the default), `fast`, `faster` or `fastest`. People can change it on
+the page under Timing. With `seconds` in the data, the page opens with those.
 
 ## A drawing inside a part
 

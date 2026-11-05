@@ -60,7 +60,7 @@ point again. Say "the first one is enough" for two ways that race, like a cache 
 **One by one** shows the ways one after the other, so that you can read each of them.
 
 Press **Timing** to see every time on its line, and change it there. Under **Motion time** you choose how fast
-the run goes: Slow, Medium, Fast or Faster, also while it runs. **Manual** is for your own times.
+the run goes: Slow, Medium, Fast, Faster or Fastest, also while it runs. **Manual** is for your own times.
 
 ## Go inside a box
 

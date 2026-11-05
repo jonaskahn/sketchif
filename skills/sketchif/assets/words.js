@@ -34,6 +34,7 @@ const say = (() => {
     sp_medium: "Medium",
     sp_fast: "Fast",
     sp_faster: "Faster",
+    sp_fastest: "Fastest",
     sp_own: "Steps without a time of your own run at the speed {x}.",
     sp_wait: "Your own times wait under Manual. A saved file gets the speed that you see now.",
     whole: "Whole run, in seconds",

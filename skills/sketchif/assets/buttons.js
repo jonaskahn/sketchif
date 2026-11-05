@@ -20,8 +20,8 @@ const Buttons = (() => {
     back: "M18 6l-8 6 8 6z M6 6v12", next: "M6 6l8 6-8 6z M18 6v12",
     clock: `${RING} M12 8v4.5l3 2`,
     motion: "M3 16c5 0 4-9 9-9s4 6 8 6 M17 10l3 3-3 3",
-    // A dial. The needle goes round from Slow to Faster.
-    slow: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L5.2 14.8", medium: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L7.7 11.0", fast: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L12.0 9.5", faster: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L16.3 11.0",
+    // A dial. The needle goes round from Slow to Fastest.
+    slow: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L5.2 14.8", medium: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L7.7 11.0", fast: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L12.0 9.5", faster: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L16.3 11.0", fastest: "M3.5 16.5a8.5 8.5 0 0 1 17 0 M12 16.5L18.8 14.8",
     pencil: "M5 19l1-4.5L16 4.5l3.5 3.5L9.5 18z M13.5 7l3.5 3.5",
     together: "M4 8h14 M15 5l3 3-3 3 M4 16h14 M15 13l3 3-3 3", alone: "M3 7h7 M7.5 4.5L10 7 7.5 9.5 M13 17h7 M17.5 14.5L20 17l-2.5 2.5 M12 9.5v5",
     enter: "M11 4h9v16h-9 M3 12h11 M10.5 8.5L14 12l-3.5 3.5", leave: "M13 4h-9v16h9 M21 12h-11 M17.5 8.5L21 12l-3.5 3.5",

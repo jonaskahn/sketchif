@@ -232,7 +232,7 @@ RUN = """<section id="run" aria-label="Run" hidden>
 <details id="timing"><summary data-icon="clock">Timing</summary><div class="menu">
 <div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real" data-icon="clock">Real time</button><button type="button" data-kind="motion" data-icon="motion">Motion time</button></div>
 <p><span id="kind-why"></span> Press a time to change it.</p>
-<div class="for-motion"><div id="speeds" role="group" aria-label="Speed"><button type="button" data-speed="slow" data-icon="slow">Slow</button><button type="button" data-speed="medium" data-icon="medium">Medium</button><button type="button" data-speed="fast" data-icon="fast">Fast</button><button type="button" data-speed="faster" data-icon="faster">Faster</button><button type="button" data-speed="manual" data-icon="pencil">Manual</button></div>
+<div class="for-motion"><div id="speeds" role="group" aria-label="Speed"><button type="button" data-speed="slow" data-icon="slow">Slow</button><button type="button" data-speed="medium" data-icon="medium">Medium</button><button type="button" data-speed="fast" data-icon="fast">Fast</button><button type="button" data-speed="faster" data-icon="faster">Faster</button><button type="button" data-speed="fastest" data-icon="fastest">Fastest</button><button type="button" data-speed="manual" data-icon="pencil">Manual</button></div>
 <p id="speed-why" aria-live="polite"></p></div>
 <div class="for-motion for-manual"><label for="whole">Whole run, in seconds</label><input type="number" id="whole" min="1" max="3600" step="1"></div>
 <label class="tick"><input type="checkbox" id="again"> Repeat</label>

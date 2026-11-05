@@ -195,14 +195,15 @@ const Runs = (() => {
       step.seconds || SHORTEST + spare * (real ? (step.ms || 0) / real : reading[i] / words));
   }
   /** How fast a run goes on the screen. Medium is the time that people need to read a step at ease. */
-  const SPEEDS = { slow: 0.6, medium: 1, fast: 1.5, faster: 2.2 };
+  const SPEEDS = { slow: 0.6, medium: 1, fast: 1.5, faster: 2.2, fastest: 3.5 };
   /** The times of a run in another speed. Nobody has to read more than four and a half words in a second,
-   *  and `need` is the time that the points of each moment ask for. */
+   *  and `need` is the time that the points of each moment ask for. Fastest is for a run that people know
+   *  already, so there all of this gets shorter. */
   function hurry(seconds, steps, speed, need = []) {
-    const times = SPEEDS[speed] || 1;
+    const times = SPEEDS[speed] || 1, tight = Math.min(1, SPEEDS.faster / times);
     if (times === 1) return seconds;
     return seconds.map((time, i) => (steps[i].seconds ? time : times < 1 ? time / times
-      : Math.min(time, Math.max(time / times, 1, 0.5 + steps[i].say.split(/\s+/).length / 4.5, (need[i] || 0) * 0.45))));
+      : Math.min(time, Math.max(time / times, tight * Math.max(1, 0.5 + steps[i].say.split(/\s+/).length / 4.5, (need[i] || 0) * 0.45)))));
   }
   /** The steps of one moment as one step: it lasts as long as the longest of them. */
   const joined = (steps) => (steps.length === 1 ? steps[0] : {

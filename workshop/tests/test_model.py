@@ -110,10 +110,10 @@ class Audience(unittest.TestCase):
 class Speed(unittest.TestCase):
     def test_four_speeds_and_medium_is_the_usual_one(self):
         self.assertEqual(build(small()).speed, "medium")
-        self.assertEqual(build(small(speed="faster")).speed, "faster")
+        self.assertEqual(build(small(speed="fastest")).speed, "fastest")
         with self.assertRaises(DrawingError) as error:
             build(small(speed="warp"))
-        self.assertIn("slow, medium, fast or faster", str(error.exception))
+        self.assertIn("slow, medium, fast, faster or fastest", str(error.exception))
 
 
 class Answers(unittest.TestCase):
