@@ -39,6 +39,22 @@ test("no control and no tooltip is left to the browser's own style", () => {
   for (const [, id] of page.matchAll(/<select id="(\w+)"/g)) assert.ok(styled.includes(`Controls.select($("${id}")`), id);
 });
 
+test("every button of the page has a sign, and every sign is there", () => {
+  const read = (name) => fs.readFileSync(path.join(ASSETS, name), "utf8"), page = read("../scripts/formats/page.py"), { SIGNS } = load("buttons");
+  for (const [tag] of page.matchAll(/<(?:button|summary)\b[^>]*>/g)) {
+    const name = /data-icon="([^"]+)"/.exec(tag)?.[1];
+    assert.ok(name, tag);
+    if (!name.includes("{")) assert.ok(SIGNS[name], name);
+  }
+  for (const view of ["map", "steps", "lanes"]) assert.ok(SIGNS[view]);
+  const code = files.map(read).join("");
+  for (const [, name] of code.matchAll(/press\((?:say\([^()]*(?:\([^()]*\))?[^()]*\)|[\w.()[\]]+), "(\w+)"/g)) assert.ok(SIGNS[name], name);
+  for (const [name, d] of Object.entries(SIGNS)) {
+    assert.match(d, /^M[\d\s.a-zA-Z-]+$/, name);
+    assert.ok(code.includes(`"${name}"`) || page.includes(`data-icon="${name}"`) || ["map", "steps", "lanes"].includes(name), `nobody uses ${name}`);
+  }
+});
+
 test("a flight ends where it should, and goes up on a long way", () => {
   const way = Camera.flight([0, 0, 400], [4000, 0, 400]);
   const [x, , w] = way.at(1);

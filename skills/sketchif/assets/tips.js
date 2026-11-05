@@ -19,7 +19,8 @@ const Tips = (() => {
 
   function start() {
     const tip = document.getElementById("tip");
-    let now = null, later = 0, finger = false, before = null;
+    let now = null, later = 0, finger = false, before = null, pressed = null;
+    const mouse = matchMedia("(hover: hover)");
     function hide() { clearTimeout(later); tip.hidden = true; now?.removeAttribute("aria-describedby"); now = null; }
     function show(found, wait) {
       if (!found) return hide();
@@ -35,10 +36,16 @@ const Tips = (() => {
         tip.style.top = `${up >= 8 ? up : at.bottom + 8}px`;
       }, wait);
     }
-    addEventListener("pointerover", (event) => { if (event.pointerType === "mouse") show(about(event.target), 350); });
+    // Every button says what it does. So the words come for a mouse that waits, and not after a press.
+    addEventListener("pointerover", (event) => {
+      if (event.pointerType !== "mouse" || !mouse.matches) return;
+      const found = about(event.target);
+      if (found?.[0] !== pressed) pressed = null;
+      show(pressed ? null : found, 350);
+    });
     addEventListener("focusin", (event) => { if (event.target.matches(":focus-visible")) show(about(event.target), 0); });
     addEventListener("focusout", hide);
-    addEventListener("pointerdown", (event) => { finger = event.pointerType !== "mouse"; before = now; hide(); }, true);
+    addEventListener("pointerdown", (event) => { finger = event.pointerType !== "mouse"; before = now; pressed = about(event.target)?.[0] || null; hide(); }, true);
     addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); }, true);
     // On a phone a tap shows the whole text, and the next tap closes it.
     addEventListener("click", (event) => { const clip = event.target.closest?.("[data-clip]"); if (clip && finger && before !== clip) show(about(clip), 0); });

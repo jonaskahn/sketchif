@@ -24,6 +24,7 @@ ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
 SCRIPTS = (
     "words",
+    "buttons",
     "controls",
     "shapes",
     "skin",
@@ -173,7 +174,8 @@ def _head(drawing):
     views = ""
     if drawing.runs:
         views = "".join(
-            f'<button type="button" data-view="{view.lower()}" aria-pressed="false">{view}</button>'
+            f'<button type="button" data-view="{view.lower()}" data-icon="{view.lower()}" '
+            f'aria-pressed="false">{view}</button>'
             for view in ("Map", "Steps", "Lanes")
         )
         views = f'<div id="views" role="group" aria-label="View">{views}</div>'
@@ -184,15 +186,15 @@ def _head(drawing):
 {views}
 <div class="tools">
 <div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Find a part" aria-label="Find a part"></div>
-<button type="button" id="light"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
+<button type="button" id="light" data-icon="night">Night</button>
 {PRESENT if drawing.runs else ""}
-<button type="button" id="theme" data-hint="Theme" aria-label="Theme" aria-expanded="false" aria-controls="card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M12.5 12.5h8v8h-8z M16 4.5h4.5 M4 20.5l3.5-4.5"/></svg><span>Theme</span></button>
-<button type="button" id="export" data-hint="Export" aria-label="Export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 12v8h14v-8"/></svg><span>Export</span></button>
+<button type="button" id="theme" data-icon="theme" aria-expanded="false" aria-controls="card">Theme</button>
+<button type="button" id="export" data-icon="export">Export</button>
 </div>
 </header>"""
 
 
-PRESENT = """<button type="button" id="show" data-hint="Present" aria-label="Present"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM12 17v4M8 21h8M10.5 8.5v5l4-2.5z"/></svg><span>Present</span></button>"""
+PRESENT = """<button type="button" id="show" data-icon="show">Present</button>"""
 
 
 def _stage(sheets):
@@ -201,16 +203,16 @@ def _stage(sheets):
 <nav id="trail" aria-label="Where you are" hidden></nav>
 <aside id="panel" aria-live="polite" aria-label="Facts"></aside>
 <svg id="small" aria-hidden="true"></svg>
-<details id="signs" open><summary>Signs</summary><ul></ul></details>
+<details id="signs" open><summary data-icon="info">Signs</summary><ul></ul></details>
 <div id="zoom" role="group" aria-label="Zoom">
-<button type="button" id="out" aria-label="Zoom out" data-hint="Zoom out (−)">−</button>
+<button type="button" id="out" aria-label="Zoom out" data-hint="Zoom out (−)" data-icon="less"></button>
 <output id="much" aria-label="Zoom">100%</output>
-<button type="button" id="in" aria-label="Zoom in" data-hint="Zoom in (+)">+</button>
-<button type="button" id="fit" data-hint="See everything (0)">Fit</button>
+<button type="button" id="in" aria-label="Zoom in" data-hint="Zoom in (+)" data-icon="more"></button>
+<button type="button" id="fit" data-hint="See everything (0)" data-icon="fit">Fit</button>
 </div>
-<button type="button" id="again-follow" hidden>Follow the run again</button>
+<button type="button" id="again-follow" data-icon="aim" hidden>Follow the run again</button>
 <form id="pen" hidden><label for="new-time"></label>
-<div class="row"><input id="new-time" type="text" autocomplete="off" spellcheck="false" aria-describedby="pen-why"><button class="main">Save</button></div>
+<div class="row"><input id="new-time" type="text" autocomplete="off" spellcheck="false" aria-describedby="pen-why"><button class="main" data-icon="save">Save</button></div>
 <p id="pen-why" aria-live="polite"></p></form>
 <div id="into" role="dialog" aria-labelledby="into-t" hidden></div>
 </main>"""
@@ -218,26 +220,26 @@ def _stage(sheets):
 
 RUN = """<section id="run" aria-label="Run" hidden>
 <div class="line-one">
-<button type="button" id="play" class="main">Run</button>
-<button type="button" id="stop" data-hint="Stop the run and show everything" aria-label="Stop the run and show everything" disabled><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5h9v9h-9z"/></svg><span>Stop</span></button>
-<button type="button" id="back" aria-label="Step back">Back</button>
-<button type="button" id="next" aria-label="Next step">Next</button>
+<button type="button" id="play" class="main" data-icon="play">Run</button>
+<button type="button" id="stop" data-hint="Stop the run and show everything" data-icon="stop" disabled>Stop</button>
+<button type="button" id="back" data-hint="Step back" data-icon="back">Back</button>
+<button type="button" id="next" data-hint="Next step" data-icon="next">Next</button>
 <span id="nth"></span>
 <div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
-<div id="turns" role="group" aria-label="Ways that go at the same time" hidden><button type="button" data-turns="together" data-hint="Show them at the same time">At once</button><button type="button" data-turns="alone" data-hint="Show one way after the other">One by one</button></div>
+<div id="turns" role="group" aria-label="Ways that go at the same time" hidden><button type="button" data-turns="together" data-icon="together" data-hint="Show them at the same time">At once</button><button type="button" data-turns="alone" data-icon="alone" data-hint="Show one way after the other">One by one</button></div>
 <select id="runs"></select>
 <select id="dive"><option value="ask" data-short="Inside: ask me">Ask me each time</option><option value="always" data-short="Inside: always">Always go inside</option><option value="pass" data-short="Inside: pass by">Always pass by</option><option value="manual" data-short="Inside: manual" data-more="Asks once for each box and remembers">Manual</option><option value="reset" hidden>Reset, and ask again</option></select>
-<details id="timing"><summary>Timing</summary><div class="menu">
-<div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real">Real time</button><button type="button" data-kind="motion">Motion time</button></div>
+<details id="timing"><summary data-icon="clock">Timing</summary><div class="menu">
+<div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real" data-icon="clock">Real time</button><button type="button" data-kind="motion" data-icon="motion">Motion time</button></div>
 <p><span id="kind-why"></span> Press a time to change it.</p>
-<div class="for-motion"><div id="speeds" role="group" aria-label="Speed"><button type="button" data-speed="slow">Slow</button><button type="button" data-speed="medium">Medium</button><button type="button" data-speed="fast">Fast</button><button type="button" data-speed="faster">Faster</button><button type="button" data-speed="manual">Manual</button></div>
+<div class="for-motion"><div id="speeds" role="group" aria-label="Speed"><button type="button" data-speed="slow" data-icon="slow">Slow</button><button type="button" data-speed="medium" data-icon="medium">Medium</button><button type="button" data-speed="fast" data-icon="fast">Fast</button><button type="button" data-speed="faster" data-icon="faster">Faster</button><button type="button" data-speed="manual" data-icon="pencil">Manual</button></div>
 <p id="speed-why" aria-live="polite"></p></div>
 <div class="for-motion for-manual"><label for="whole">Whole run, in seconds</label><input type="number" id="whole" min="1" max="3600" step="1"></div>
 <label class="tick"><input type="checkbox" id="again"> Repeat</label>
 <label class="tick"><input type="checkbox" id="follow" checked> The view follows the run</label>
 <span id="longer"></span>
-<button type="button" id="put-back" hidden>Put all times back</button></div></details>
-<button type="button" id="leave" hidden>Leave</button>
+<button type="button" id="put-back" data-icon="undo" hidden>Put all times back</button></div></details>
+<button type="button" id="leave" data-icon="leave" hidden>Leave</button>
 </div>
 <p id="real" data-clip></p>
 </section>"""
@@ -251,7 +253,7 @@ def _card(drawing):
         )
 
     return f"""<dialog id="card" class="side" aria-labelledby="card-t">
-<form method="dialog"><h2 id="card-t" tabindex="-1" autofocus>Theme</h2><button class="x">Close</button></form>
+<form method="dialog"><h2 id="card-t" tabindex="-1" autofocus>Theme</h2><button class="x" data-icon="close">Close</button></form>
 <div class="pair">
 <div><label for="who">Who sees it?</label><select id="who">{options(READERS, drawing.audience["who"])}</select></div>
 <div><label for="where">Where do they see it?</label><select id="where">{options(PLACES, drawing.audience["where"])}</select></div>
@@ -259,7 +261,7 @@ def _card(drawing):
 <p id="place-why" class="soft"></p>
 <h3>Themes</h3>
 <div id="themes" role="group" aria-label="Theme"></div>
-<button type="button" id="own-back" hidden>Put this theme back</button>
+<button type="button" id="own-back" data-icon="undo" hidden>Put this theme back</button>
 <fieldset><legend>Light</legend>
 <label class="tick"><input type="radio" name="light" value="day"> Day</label>
 <label class="tick"><input type="radio" name="light" value="night"> Night</label></fieldset>
@@ -275,24 +277,24 @@ def _card(drawing):
 <h3>Ask for a new one</h3>
 <label for="context" class="soft">What is it for? One sentence is enough. You get the words for your AI, and sketchif makes the theme.</label>
 <textarea id="context" rows="2" maxlength="400" placeholder="The help desk of a flower market. Sellers see it at 4 in the morning."></textarea>
-<div class="row"><button type="button" id="make">Write the request</button></div>
+<div class="row"><button type="button" id="make" data-icon="pencil">Write the request</button></div>
 <p id="made" role="status"></p>
-<div id="ask" hidden><p id="ask-text"></p><button type="button" id="ask-copy" class="main">Copy</button></div>
+<div id="ask" hidden><p id="ask-text"></p><button type="button" id="ask-copy" class="main" data-icon="copy">Copy</button></div>
 <h3>What the page checks</h3>
 <ul id="checks"></ul>
-<button type="button" id="data-open">See its data</button>
+<button type="button" id="data-open" data-icon="data">See its data</button>
 </dialog>
 <dialog id="look-data" class="side" aria-labelledby="look-data-t">
-<form method="dialog"><h2 id="look-data-t">This is the whole theme</h2><button class="x">Close</button></form>
+<form method="dialog"><h2 id="look-data-t">This is the whole theme</h2><button class="x" data-icon="close">Close</button></form>
 <label for="json" class="soft">Change something, for example corner or a colour, and watch the page. Export saves it.</label>
 <textarea id="json" spellcheck="false" rows="16"></textarea>
 <ul id="wrong" aria-live="polite"></ul>
-<div class="row"><button type="button" id="undo">Undo my changes</button></div>
+<div class="row"><button type="button" id="undo" data-icon="undo">Undo my changes</button></div>
 </dialog>"""
 
 
 EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
-<form method="dialog"><h2 id="exporter-t">Export the drawing</h2><button class="x">Close</button></form>
+<form method="dialog"><h2 id="exporter-t">Export the drawing</h2><button class="x" data-icon="close">Close</button></form>
 <div class="two">
 <figure><img id="look-first" alt="Preview of the picture"><canvas id="film-now" hidden></canvas><video id="film-done" muted loop playsinline hidden></video><div id="reel" hidden><i></i></div><figcaption id="look-size"></figcaption></figure>
 <div>
@@ -303,7 +305,7 @@ EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
 <label class="tick"><input type="radio" name="when" value="day"> Day</label>
 <label class="tick"><input type="radio" name="when" value="night"> Night</label></fieldset>
 <h3>As a picture</h3>
-<div class="row"><button type="button" class="main" data-save="png">PNG</button><button type="button" data-save="svg">SVG</button></div>
+<div class="row"><button type="button" class="main" data-save="png" data-icon="picture">PNG</button><button type="button" data-save="svg" data-icon="vector">SVG</button></div>
 <div id="as-video"><h3>As a video</h3>
 <div class="ticks" role="radiogroup" aria-label="Shape of the video">
 <label class="tick"><input type="radio" name="shape" value="wide" checked> Wide</label>
@@ -311,9 +313,9 @@ EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
 <label class="tick"><input type="radio" name="shape" value="tall"> Tall</label></div>
 <label class="tick"><input type="checkbox" id="film-follow" checked> The view follows the run</label>
 <p id="film-inside" hidden></p>
-<div class="row"><button type="button" id="film">Make the video</button></div></div>
+<div class="row"><button type="button" id="film" data-icon="video">Make the video</button></div></div>
 <h3>For another tool</h3>
-<div class="row"><button type="button" data-save="drawio">draw.io</button><button type="button" data-save="mmd">Mermaid</button><button type="button" data-save="json">The data</button><button type="button" data-save="look">This theme</button></div>
+<div class="row"><button type="button" data-save="drawio" data-icon="chart">draw.io</button><button type="button" data-save="mmd" data-icon="route">Mermaid</button><button type="button" data-save="json" data-icon="data">The data</button><button type="button" data-save="look" data-icon="theme">This theme</button></div>
 <p id="saved" role="status"></p>
 </div></div>
 </dialog>"""

@@ -31,7 +31,7 @@ const Export = (() => {
       making?.abort(); making = null;
       if (now !== "done") { if (film) URL.revokeObjectURL(film.url); film = null; $("film-done").removeAttribute("src"); }
       $("look-first").hidden = Boolean(now); $("film-now").hidden = now !== "now"; $("reel").hidden = now !== "now"; $("film-done").hidden = now !== "done";
-      $("film").textContent = now === "now" ? say("stop") : now === "done" ? say("save_film", { x: film.ending.toUpperCase() }) : say("film");
+      Buttons.set($("film"), now === "now" ? say("stop") : now === "done" ? say("save_film", { x: film.ending.toUpperCase() }) : say("film"), { now: "stop", done: "save" }[now] || "video");
       $("film").classList.toggle("main", now === "done");
     }
     async function shoot(slowly) {

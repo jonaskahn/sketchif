@@ -38,7 +38,7 @@
       node.append(...children.filter((child) => child !== null && child !== undefined));
       return node;
     };
-    const press = (text, action, props = {}) => make("button", { type: "button", textContent: text, onclick: action, ...props });
+    const press = (text, icon, action, props = {}) => Buttons.set(make("button", { type: "button", onclick: action, ...props }), text, icon);
 
     function light(partIds, linkKeys) {
       svg.classList.toggle("quiet", Boolean(partIds));
@@ -88,8 +88,8 @@
       const list = (title, found, side) => found.length ? [
         make("h3", { textContent: title }),
         make("ul", {}, ...found.map((link) => make("li", {},
-          press(parts.get(link[side]).name, () => choose(link[side])),
-          link.name ? press(link.name, () => choose(link.key), { className: "words" }) : null))),
+          press(parts.get(link[side]).name, side === "end" ? "to" : "from", () => choose(link[side])),
+          link.name ? press(link.name, "link", () => choose(link.key), { className: "words" }) : null))),
       ] : [];
       return [...list(say("goes_to"), out, "end"), ...list(say("comes_from"), into, "start")];
     }
@@ -131,7 +131,7 @@
     function panel() {
       const box = $("panel");
       page.body.classList.toggle("open", chosen !== null || offs().length > 0);
-      box.replaceChildren(press(say("close"), close, { className: "close" }));
+      box.replaceChildren(press(say("close"), "close", close, { className: "close" }));
       if (offs().length) box.append(outage());
       const part = parts.get(chosen), link = links.get(chosen);
       if (part) {
@@ -145,8 +145,8 @@
           iconNote(part),
           ...touching(part.id),
           make("div", { className: "row" },
-            press(say("fwd"), () => follow("out")), press(say("bwd"), () => follow("in"))),
-          runs.size ? press(say(isOff ? "on_again" : "what_if"), () => toggle(part.id), { className: "main" }) : null,
+            press(say("fwd"), "to", () => follow("out")), press(say("bwd"), "from", () => follow("in"))),
+          runs.size ? press(say(isOff ? "on_again" : "what_if"), "power", () => toggle(part.id), { className: "main" }) : null,
         ].filter(Boolean)));
       } else if (link) {
         box.append(make("section", {}, ...[
@@ -156,8 +156,8 @@
             sign("out"), make("dt", { textContent: say("answers") }), make("dd", { textContent: link.answer || say("answers_open") })) : null,
           link.waits === false ? make("p", { textContent: say("no_wait") }) : null,
           facts(link.facts),
-          make("div", { className: "row" }, press(parts.get(link.start).name, () => choose(link.start)),
-            press(parts.get(link.end).name, () => choose(link.end))),
+          make("div", { className: "row" }, press(parts.get(link.start).name, "from", () => choose(link.start)),
+            press(parts.get(link.end).name, "to", () => choose(link.end))),
         ].filter(Boolean)));
       } else if (!offs().length) {
         box.append(make("section", {}, make("h2", { textContent: say("press_any") }),
@@ -190,14 +190,14 @@
 
     function outage() {
       const names = offs().join(say("and"));
-      const line = (one, outcome, all, action) => make("li", { className: outcome.result.replaceAll(" ", "-") }, press(one.name, action), make("span", { textContent: sentence(one, outcome, all) }));
+      const line = (one, outcome, all, action, icon = "play") => make("li", { className: outcome.result.replaceAll(" ", "-") }, press(one.name, icon, action), make("span", { textContent: sentence(one, outcome, all) }));
       return make("section", { className: "outage" }, make("h2", { textContent: say("without", { x: names }) }),
         hooks.sleeps?.() || null,
         make("ul", {}, ...[...runs.values()].map((one) => line(one, follow1(one), parts, () => { pick(one.id); play(); }))),
         // The drawings around this one feel it too.
         ...(hooks.around?.() || []).flatMap(({ name: place, parts: all, runs: list, open: go }) => [
-          make("h3", { textContent: say("up_there", { x: place }) }), make("ul", {}, ...list.map(([one, outcome]) => line(one, outcome, all, go)))]),
-        press(say("all_on"), all_on));
+          make("h3", { textContent: say("up_there", { x: place }) }), make("ul", {}, ...list.map(([one, outcome]) => line(one, outcome, all, go, "leave")))]),
+        press(say("all_on"), "power", all_on));
     }
 
     function all_on() { off.clear(); hooks.allOn?.(); refresh(); }
@@ -824,7 +824,7 @@
       playing = true;
       last = 0;
       hooks.began();
-      $("play").textContent = say("pause");
+      Buttons.set($("play"), say("pause"), "pause");
       root.requestAnimationFrame(tick);
     }
 
@@ -833,7 +833,7 @@
       if (!hooks.arrive) return false;
       const list = turns[m].filter((i) => run.steps[i].small && !off.has(run.steps[i].part) && !walked.late.has(i) && (!walked.skipped.has(i) || walked.inside?.has(i)));
       if (!list.length || !hooks.arrive(m, list.map((i) => run.steps[i]))) return false;
-      held = m; playing = false; $("play").textContent = say("run");
+      held = m; playing = false; Buttons.set($("play"), say("run"), "play");
       plain(m);
       return true;
     }
@@ -847,7 +847,7 @@
       if (m !== index || walked.small) show(m);
       passed = own || m === lastStep() ? startOf(m) : startOf(m + 1);
       if (seen && !own && m === lastStep()) passed = startOf(m + 1) - 0.02;
-      last = 0; playing = true; hooks.began(); $("play").textContent = say("pause");
+      last = 0; playing = true; hooks.began(); Buttons.set($("play"), say("pause"), "pause");
       root.requestAnimationFrame(tick);
     }
 
@@ -855,7 +855,7 @@
       playing = false;
       turnOf += 1;
       tell([]);
-      if ($("play")) $("play").textContent = say("run");
+      if ($("play")) Buttons.set($("play"), say("run"), "play");
     }
 
     function tick(frame) {

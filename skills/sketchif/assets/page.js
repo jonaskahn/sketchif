@@ -18,6 +18,8 @@
   const sourceOf = (id) => (id === null ? data : { ...data.inner[id], look: { icons: data.look?.icons }, times: data.times });
   const frame = Wear.frame, on = (id, name, action) => $(id).addEventListener(name, action);
 
+  Buttons.dress();
+
   /** What the cards beside the drawing share. */
   const app = {
     $, narrow, say, sheets, name: about.file,
@@ -60,7 +62,7 @@
     $("sign").replaceChildren(...Wear.sign(look, look.bar === "ink" ? { ink: "page", page: "ink" } : {}, undefined, broad));
     if (app.camera) app.camera.pace = look.pace;
     const other = say(state.time === "night" ? "day" : "night");
-    $("light").querySelector("span").textContent = other; $("light").setAttribute("aria-label", other);
+    Buttons.set($("light"), other, state.time === "night" ? "day" : "night");
     app.worn?.();
   };
   /** The same look on the drawing itself. */
@@ -331,7 +333,7 @@
   addEventListener("beforeprint", () => camera.fit(true));
   document.querySelectorAll("#views button").forEach((button) => button.addEventListener("click", () => app.drawing.see(button.dataset.view)));
   document.querySelectorAll("#turns button").forEach((button) => button.addEventListener("click", () => app.drawing.single(button.dataset.turns === "alone")));
-  const runs = Controls.select($("runs"), say("what_run"));
+  const runs = Controls.select($("runs"), say("what_run"), "route");
   Controls.search($("find"), {
     label: say("parts"), none: () => say("no_part"), all: () => [...app.places.values()].flatMap((place) => [...place.parts.values()].map((one) => ({ value: Nest.under(place.path, one.id), name: one.name, more: [one.kind, place.path && say("in_there", { x: place.name })].filter(Boolean).join(", ") }))),
     async choose(path) {

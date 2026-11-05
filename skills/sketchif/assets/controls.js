@@ -75,9 +75,9 @@ const Controls = (() => {
   }
 
   /** A select. The real one stays in the page as its memory, so other code works as before. */
-  function select(real, name) {
+  function select(real, name, sign) {
     let label = name;
-    const words = make("span"), button = make("button", { type: "button", className: `select ${real.id}`, attributes: { role: "combobox", "aria-label": label } }, words, icon("M4 6l4 4 4-4", "chevron"));
+    const words = make("span"), button = make("button", { type: "button", className: `select ${real.id}`, attributes: { role: "combobox", "aria-label": label } }, ...(sign ? [Buttons.sign(sign)] : []), words, icon("M4 6l4 4 4-4", "chevron"));
     real.hidden = true;
     real.after(button);
     const sync = () => { const one = real.selectedOptions[0]; words.textContent = one?.dataset.short || one?.textContent || ""; };
@@ -129,8 +129,8 @@ const Controls = (() => {
       field.value = String(Math.min(Number(field.max), Math.max(Number(field.min), Math.round((now + way * by) / by) * by)));
       field.dispatchEvent(new Event("change"));
     };
-    const less = make("button", { type: "button", textContent: "−", onclick: () => step(-1) });
-    const more = make("button", { type: "button", textContent: "+", onclick: () => step(1) });
+    const less = make("button", { type: "button", onclick: () => step(-1) }, Buttons.sign("less"));
+    const more = make("button", { type: "button", onclick: () => step(1) }, Buttons.sign("more"));
     const box = make("span", { className: "number" });
     field.before(box);
     box.append(less, field, more);

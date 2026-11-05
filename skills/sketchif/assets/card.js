@@ -12,7 +12,7 @@ const Card = (() => {
 
   function start(app) {
     const { $, say, state } = app, card = $("card"), data = $("look-data"), body = document.body;
-    const who = Controls.select($("who"), say("who")), where = Controls.select($("where"), say("where"));
+    const who = Controls.select($("who"), say("who"), "person"), where = Controls.select($("where"), say("where"), "screen");
 
     /* ---------- what the card shows ---------- */
     app.worn = () => {
@@ -56,7 +56,7 @@ const Card = (() => {
     /** With a dark strip, a store is dark as a whole. Without it, the store needs that colour in the list. */
     const asSeen = ({ fills, side, colour, day }, next) => (!fills.length || side !== "solid" || next.side === "solid" || colour !== "role" ? fills
       : Shapes.ROLES.map((role, n) => (role === "store" ? day.ink : fills[n % fills.length])));
-    const palette = Controls.select($("palette"), say("mix_of")), stand = Controls.select($("stand"), say("stand"));
+    const palette = Controls.select($("palette"), say("mix_of"), "drop"), stand = Controls.select($("stand"), say("stand"), "part");
     const MIXED = ["day", "night", "fills", "zones", "groups", "colour"], STRIPS = ["solid", "soft", "open"];
     $("palette").addEventListener("change", () => {
       const from = app.looks.find((one) => one.id === $("palette").value).look;

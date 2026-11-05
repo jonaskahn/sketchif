@@ -7,7 +7,7 @@ const Inside = (() => {
   "use strict";
   const { under } = Nest;
   const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.filter(Boolean)); return node; };
-  const press = (text, action, props = {}) => make("button", { type: "button", textContent: text, onclick: action, ...props });
+  const press = (text, icon, action, props = {}) => Buttons.set(make("button", { type: "button", onclick: action, ...props }), text, icon);
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const soon = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
   const later = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -101,7 +101,7 @@ const Inside = (() => {
       escape(chosen) { if (asking) { pass(); return true; } if (chosen === null && app.at && !present()) { app.leave(); return true; } return false; },
       holds(id) {
         const place = app.places.get(local(id));
-        return place && make("div", { className: "holds-it" }, make("p", { textContent: `${say("holds")[0].toUpperCase()}${say("holds").slice(1)}: ${sizes(place)}.` }), press(say("go_in"), () => app.enter(place.path)), ...(dive === "manual" ? own(place.path) : []));
+        return place && make("div", { className: "holds-it" }, make("p", { textContent: `${say("holds")[0].toUpperCase()}${say("holds").slice(1)}: ${sizes(place)}.` }), press(say("go_in"), "enter", () => app.enter(place.path)), ...(dive === "manual" ? own(place.path) : []));
       },
     });
     app.retimed = (id, runs) => { if (id === null) app.data.runs = runs; else app.data.inner[id].runs = runs; app.places = Nest.open(app.data); };
@@ -112,7 +112,7 @@ const Inside = (() => {
       trail.hidden = way.length < 2;
       trail.replaceChildren(make("ol", {}, ...way.map((place, n) => {
         const last = n === way.length - 1, off = place.path && app.off.has(place.path), words = `${place.path ? nameOf(place) : place.name}${off ? `, ${say("off")}` : ""}`;
-        return make("li", {}, last ? make("span", { textContent: words, ariaCurrent: "location" }) : press(words, () => { stopTrips(); app.visit(place.path); }, { ariaLabel: say("up_to", { x: place.name }) }));
+        return make("li", {}, last ? make("span", { textContent: words, ariaCurrent: "location" }) : press(words, place.path ? "inside" : "map", () => { stopTrips(); app.visit(place.path); }, { ariaLabel: say("up_to", { x: place.name }) }));
       })));
       const ask = document.querySelector("#head p");
       if (ask) ask.textContent = here().source.question || "";
@@ -286,8 +286,8 @@ const Inside = (() => {
         choice(); close();
         if (way.length) go(m, way); else app.drawing.goOn(m, false);
       };
-      const yes = press(say("go_in"), () => tell(list.filter((each) => chosen.has(each))), { className: "main" });
-      const no = press(say(one ? "pass_by" : "pass_all"), () => tell([]));
+      const yes = press(say("go_in"), "enter", () => tell(list.filter((each) => chosen.has(each))), { className: "main" });
+      const no = press(say(one ? "pass_by" : "pass_all"), "pass", () => tell([]));
       asking = { m, all, pass: () => tell([]) };
       box.replaceChildren(make("h2", { id: "into-t", textContent: one ? say("holds_one", { x: nameOf(places[0]) }) : say("holds_many", { n: list.length }) }),
         ...kinds.map((id) => look(id)), make("p", { textContent: [...new Set(places.map((place, n) => sizes(place, list[n].run)))].join("; ") }), ...(ticks ? [ticks] : []),
@@ -336,7 +336,7 @@ const Inside = (() => {
     }
 
     /* ---------- the choice before a run ---------- */
-    const control = Controls.select($("dive"), say("dive"));
+    const control = Controls.select($("dive"), say("dive"), "inside");
     function choice() {
       const reset = $("dive").querySelector('[value="reset"]');
       reset.hidden = dive !== "manual" || !answers.size; reset.dataset.more = say("dive_reset", { n: answers.size });
