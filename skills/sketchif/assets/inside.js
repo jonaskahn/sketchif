@@ -131,7 +131,7 @@ const Inside = (() => {
         const door = (into ? link.enters : link.leaves) || (into ? first : last), other = up.parts.get(into ? link.start : link.end).name;
         if (place.parts.has(door)) found.set(`${door} ${other}`, { door, other, in: found.get(`${door} ${other}`)?.in || into || Boolean(link.answer), out: found.get(`${door} ${other}`)?.out || !into || Boolean(link.answer) });
       }
-      const layer = Wear.make("g", { class: "doors" }), busy = [...svg.querySelectorAll(".part .box, .label rect, .fate, .holds, .group > text")].map((node) => node.matches(".fate, .holds") ? around(node) : node.localName === "text" ? { x: Number(node.getAttribute("x")), y: Number(node.getAttribute("y")) - 14, w: node.textContent.length * 7.6 + 24, h: 20 } : Wear.frame(node));
+      const layer = Wear.make("g", { class: "doors" }), busy = [...svg.querySelectorAll(".part .box, .label rect, .fate, .holds, .group > text")].map((node) => node.matches(".fate, .holds") ? around(node) : node.localName === "text" ? { x: Number(node.getAttribute("x")) - 28, y: Number(node.getAttribute("y")) - 21, w: node.textContent.length * 11 + 60, h: 30 } : Wear.frame(node));
       const lines = [...svg.querySelectorAll(".link")].flatMap((g) => { const at = g.dataset.way.split(" ").map((one) => one.split(",").map(Number)); return at.slice(1).map((b, n) => ({ x: Math.min(at[n][0], b[0]) - 3, y: Math.min(at[n][1], b[1]) - 3, w: Math.abs(b[0] - at[n][0]) + 6, h: Math.abs(b[1] - at[n][1]) + 6 })); });
       const zones = [...svg.querySelectorAll(".group > rect:first-child")].map(Wear.frame);
       const hit = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
