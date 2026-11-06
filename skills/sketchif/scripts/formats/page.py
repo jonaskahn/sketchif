@@ -298,27 +298,32 @@ EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
 <form method="dialog"><h2 id="exporter-t">Export the drawing</h2><button class="x" data-icon="close">Close</button></form>
 <div class="two">
 <figure><img id="look-first" alt="Preview of the picture"><canvas id="film-now" hidden></canvas><video id="film-done" muted loop playsinline hidden></video><div id="reel" hidden><i></i></div><figcaption id="look-size"></figcaption></figure>
-<div>
+<div class="files">
 <fieldset><legend>What</legend>
 <label class="tick"><input type="radio" name="what" value="all" checked> The whole drawing</label>
 <label class="tick"><input type="radio" name="what" value="screen"> What I see now</label></fieldset>
-<fieldset><legend>Colours</legend>
+<fieldset><legend>Colours</legend><div class="ticks">
 <label class="tick"><input type="radio" name="when" value="day"> Day</label>
-<label class="tick"><input type="radio" name="when" value="night"> Night</label></fieldset>
-<h3>As a picture</h3>
-<div class="row"><button type="button" class="main" data-save="png" data-icon="picture">PNG</button><button type="button" data-save="svg" data-icon="vector">SVG</button></div>
-<div id="as-video"><h3>As a video</h3>
+<label class="tick"><input type="radio" name="when" value="night"> Night</label></div></fieldset>
+<section><h3>As a picture</h3>
+<div class="row"><button type="button" class="main" data-save="png" data-icon="picture">PNG</button><button type="button" data-save="svg" data-icon="vector">SVG</button></div></section>
+<section id="as-video"><h3>As a video</h3>
 <div class="ticks" role="radiogroup" aria-label="Shape of the video">
 <label class="tick"><input type="radio" name="shape" value="wide" checked> Wide</label>
 <label class="tick"><input type="radio" name="shape" value="square"> Square</label>
 <label class="tick"><input type="radio" name="shape" value="tall"> Tall</label></div>
 <label class="tick"><input type="checkbox" id="film-follow" checked> The view follows the run</label>
 <p id="film-inside" hidden></p>
-<div class="row"><button type="button" id="film" data-icon="video">Make the video</button></div></div>
-<h3>For another tool</h3>
-<div class="row"><button type="button" data-save="drawio" data-icon="chart">draw.io</button><button type="button" data-save="mmd" data-icon="route">Mermaid</button><button type="button" data-save="json" data-icon="data">The data</button><button type="button" data-save="look" data-icon="theme">This theme</button></div>
+<div class="row"><button type="button" id="film" data-icon="video">Make the video</button></div></section>
+<section><h3>For draw.io and Mermaid</h3>
+<p>Boxes and arrows that you can change there, in your colours and without icons.<span id="levels-too" hidden> The smaller drawings go along.</span></p>
+<div class="row"><button type="button" data-save="drawio" data-icon="chart">draw.io</button><button type="button" data-save="mmd" data-icon="route">Mermaid</button></div></section>
+</div>
+<section class="keep"><h3>Theme and data</h3>
+<p>To go on later. The theme is only the look. The data is the whole drawing, with your times, icons and settings.</p>
+<div class="row"><button type="button" data-save="look" data-icon="theme">The theme</button><button type="button" data-save="json" data-icon="data">The data</button></div></section>
+</div>
 <p id="saved" role="status"></p>
-</div></div>
 </dialog>"""
 
 

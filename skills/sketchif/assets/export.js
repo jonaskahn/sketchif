@@ -142,6 +142,7 @@ const Export = (() => {
     $("export").addEventListener("click", () => {
       app.drawing.halt(); app.byHand?.(); reel(null);
       $("as-video").hidden = !app.drawing.run;
+      $("levels-too").hidden = ![...app.places.values()].some((place) => place.up === app.at && place.path);
       inside();
       card.querySelector(`input[name="when"][value="${state.time}"]`).checked = true;
       $("saved").textContent = "";
