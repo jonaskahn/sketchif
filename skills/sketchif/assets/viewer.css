@@ -255,6 +255,13 @@ body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: n
 .picks button { display: grid; place-items: center; width: 48px; height: 48px; padding: 3px; }
 .picks [aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--zone); }
 #panel .picks svg { width: 38px; height: 38px; }
+.add-icon { margin-top: 8px; }
+.own-svg { margin-top: 10px; }
+.own-svg label { display: block; margin-bottom: 6px; font-size: 14px; }
+.own-svg textarea { display: block; width: 100%; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; resize: none; }
+.own-svg [aria-invalid=true] { border-color: var(--tip); border-style: dashed; }
+#panel .small { font-size: 13px; }
+#panel .own-svg .small:not(:empty) { margin-top: 6px; color: var(--ink); font-weight: 600; }
 .chip { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid; border-radius: calc(var(--soft) * .7); }
 .chip svg { width: 28px; height: 28px; }
 #card fieldset { display: flex; gap: 20px; margin-top: 20px; }

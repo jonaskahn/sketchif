@@ -109,27 +109,50 @@ const Card = (() => {
 
     /** The icons that one part can have: the native one first, then the others, then its role. */
     app.icons = (id) => {
-      const given = app.source.look?.icons || {}, own = app.first[id], names = [...new Set([own?.icon, ...(own?.icons || [])])].filter((name) => given[name]);
-      if (!names.length) return null;
-      const now = app.source.parts[id].icon, box = element("div", { className: "picks" });
+      const given = app.source.look?.icons || {}, own = app.first[id], part = app.source.parts[id], names = [...new Set([own?.icon, ...(own?.icons || []), part.icon, ...(part.icons || [])])].filter((name) => given[name]);
+      const more = [adding(id), ...(app.look.side === "none" ? [element("p", { className: "small", textContent: say("no_icons") })] : [])];
+      if (!names.length) return element("div", {}, element("h3", { textContent: say("its_icon") }), ...more);
+      const now = part.icon, box = element("div", { className: "picks" });
       box.setAttribute("role", "group"); box.setAttribute("aria-label", say("its_icon"));
       box.append(...[...names, undefined].map((name) => {
         const svg = Wear.make("svg", { viewBox: "4 4 40 40", "aria-hidden": "true" }), button = element("button", { type: "button" }), about = { ...Wear.whole(app.source, id), icon: name, icons: [] };
         svg.innerHTML = Shapes.mark(about, 24, 24, { ...app.look, icons: given, logos: "real" }, "var(--ink)");
         button.append(svg);
-        button.dataset.hint = name || say("i_role"); button.setAttribute("aria-label", name || say("i_role"));
+        const called = name?.startsWith(OWN) ? say("own_icon", { n: name.slice(OWN.length) }) : name || say("i_role");
+        button.dataset.hint = called; button.setAttribute("aria-label", called);
         button.setAttribute("aria-pressed", String(name === (given[now] ? now : undefined)));
-        button.addEventListener("click", () => {
-          const part = app.source.parts[id];
-          part.icons = names.filter((one) => one !== name);
-          if (name) part.icon = name; else delete part.icon;
-          app.dress(); app.drawing.choose(id, true);
-          $("panel").querySelector(".picks [aria-pressed=true]")?.focus();
-        });
+        button.addEventListener("click", () => wear(id, name, names));
         return button;
       }));
-      return element("div", {}, element("h3", { textContent: say("its_icon") }), box);
+      return element("div", {}, element("h3", { textContent: say("its_icon") }), box, ...more);
     };
+    function wear(id, name, names) {
+      const part = app.source.parts[id];
+      part.icons = names.filter((one) => one !== name);
+      if (name) part.icon = name; else delete part.icon;
+      app.dress(); app.drawing.choose(id, true);
+      $("panel").querySelector(".picks [aria-pressed=true]")?.focus();
+    }
+    /** An SVG of one's own: people paste its code, and the part wears it at once. */
+    const OWN = "own-";
+    function adding(id) {
+      const field = element("textarea", { id: "own-svg", rows: 4, spellcheck: false, autocomplete: "off", placeholder: "<svg viewBox=\"0 0 24 24\">...</svg>" }), told = element("p", { className: "small" });
+      const form = element("div", { className: "own-svg", hidden: true }, element("label", { htmlFor: field.id, textContent: say("paste_here") }), field, told);
+      const open = Buttons.set(element("button", { type: "button", onclick: () => { form.hidden = !form.hidden; open.setAttribute("aria-expanded", String(!form.hidden)); if (!form.hidden) { form.scrollIntoView({ block: "nearest" }); field.focus({ preventScroll: true }); } } }), say("add_svg"), "more");
+      open.setAttribute("aria-expanded", "false"); told.setAttribute("role", "status");
+      field.addEventListener("input", () => {
+        const { icon, why } = Paste.read(field.value);
+        told.textContent = why ? say(...why) : ""; field.setAttribute("aria-invalid", String(Boolean(why && field.value.trim())));
+        if (!icon) return told.scrollIntoView({ block: "nearest" });
+        const icons = { ...app.data.look?.icons }, name = Object.keys(icons).find((one) => one.startsWith(OWN) && JSON.stringify(icons[one]) === JSON.stringify(icon)) || `${OWN}${Object.keys(icons).filter((one) => one.startsWith(OWN)).length + 1}`;
+        icons[name] = icon;
+        // Every drawing of the page can wear it, and the files get it too.
+        app.data.look = { ...app.data.look, icons }; app.source.look = { ...app.source.look, icons }; Wear.use(icons);
+        const part = app.source.parts[id], first = app.first[id];
+        wear(id, name, [...new Set([first?.icon, ...(first?.icons || []), part.icon, ...(part.icons || []), name])].filter((one) => icons[one]));
+      });
+      return element("div", { className: "add-icon" }, open, form);
+    }
 
     /* ---------- choose ---------- */
     function choose(id) {

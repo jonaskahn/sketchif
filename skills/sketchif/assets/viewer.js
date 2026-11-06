@@ -79,7 +79,7 @@
     function iconNote(part) {
       const icon = source.look?.icons?.[source.parts[part.id].icon];
       if (!icon?.copy) return null;
-      return make("p", { className: "note", textContent: `Icon from ${icon.from}. ${icon.rule}${icon.read ? `, read ${icon.read}` : ""}.` });
+      return make("p", { className: "note", textContent: `Icon from ${icon.from}.${icon.rule ? ` ${icon.rule}${icon.read ? `, read ${icon.read}` : ""}.` : ""}` });
     }
 
     function touching(id) {

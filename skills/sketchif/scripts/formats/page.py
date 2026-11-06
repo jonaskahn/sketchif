@@ -39,6 +39,7 @@ SCRIPTS = (
     "viewer",
     "inside",
     "timing",
+    "paste",
     "card",
     "export",
     "page",

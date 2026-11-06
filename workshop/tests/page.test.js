@@ -55,6 +55,14 @@ test("every button of the page has a sign, and every sign is there", () => {
   }
 });
 
+test("a pasted icon meets the same rules as an icon file", () => {
+  const page = fs.readFileSync(path.join(ASSETS, "paste.js"), "utf8"), script = fs.readFileSync(path.join(ASSETS, "../scripts/engine/picture.py"), "utf8");
+  const words = (text) => [...text.matchAll(/"(\w+)"/g)].map(([, one]) => one).sort();
+  assert.deepEqual(words(/SHAPES = new Set\(\[(.*?)\]/s.exec(page)[1]), words(/SHAPES = \{(.*?)\}/s.exec(script)[1]));
+  assert.ok(page.includes("MOST = 40 * 1024") && script.includes("MOST = 40 * 1024"));
+  for (const one of ["import", "javascript:", "expression", "url"]) assert.ok(page.includes(one) && script.includes(one));
+});
+
 test("a flight ends where it should, and goes up on a long way", () => {
   const way = Camera.flight([0, 0, 400], [4000, 0, 400]);
   const [x, , w] = way.at(1);

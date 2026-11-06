@@ -158,7 +158,7 @@ draw our Spring Boot services, with icons
 The agent takes the native icon first: from your project, from the product, or from your business. It
 reads what the owner allows, keeps the source in `icons/icons.json`, and writes the credit into every
 picture. Some owners limit their logo. Then it asks you once for the project, or draws letters like "Sb".
-Press a part to choose another icon.
+Press a part to choose another icon, or press **Add an SVG** there and paste your own.
 
 ## Try it without an agent
 
