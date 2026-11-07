@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0
+
+- **A drawing inside a drawing.** A box can hold a smaller drawing, and that one can hold another. Double-click
+  goes in, the empty paper goes out, and the way back stands on top. One look is for all of them.
+- **A run can go inside.** The page asks at the box: go inside, or pass by? Under **Inside** you choose ask me,
+  always, pass by, or Manual, which asks once for each box and remembers. In the facts of a box you give it a
+  setting of its own: run inside, pass by, or follow the global choice.
+- **"What if this stops?" goes through all levels.** The big run says where it stops inside, and a box that is
+  off puts everything inside to sleep.
+- **Speeds.** Timing has Slow, Medium, Fast, Faster, Fastest and Manual, also while a run goes on. No
+  point jumps.
+- **The video goes inside too.** It follows your choices, and passes by a box that would ask.
+- **Your own icon.** Click a part, press **Add an SVG** and paste the code. The part wears it at once, also in the
+  picture, the video and the data. Code and links to other places stay out.
+- **A tidier page.** Every button has a sign and a word. Export has a section for draw.io and Mermaid, and one for
+  the theme and the data.
+- draw.io files have a page for each drawing, with links. Mermaid draws them in their boxes.
+- `show`, `without`, `change`, `check` and `compare` know places like `sched/filter`, and `export --inside` gives
+  one of them alone.
+- A new example, `kubernetes.json`. Old files look and work as before.
+
 ## 0.8.1
 
 - **Calm looks.** Quiet paper, plain boxes, and one strong colour for the main run. Bright is for people who
