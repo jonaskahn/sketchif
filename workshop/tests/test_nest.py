@@ -48,7 +48,7 @@ class Reading(unittest.TestCase):
         self.assertIs(found["k1"].drawing, found["k2"].drawing)
 
     def test_a_step_takes_as_long_as_the_steps_inside(self):
-        step = build(kubernetes()).runs["deploy"].steps[4]
+        step = build(kubernetes()).runs["deploy"].steps[5]
         self.assertEqual(step.takes, 1 + 6 + 1 + 6 + 1 + 1 + 15)
 
     def test_only_two_levels_inside(self):
@@ -69,7 +69,7 @@ class Reading(unittest.TestCase):
             data["parts"]["etcd"]["inside"] = "raft"
 
         def run(data):
-            data["runs"]["deploy"]["steps"][4]["run"] = "nap"
+            data["runs"]["deploy"]["steps"][5]["run"] = "nap"
 
         def door(data):
             data["links"]["api > sched"]["enters"] = "gate"
@@ -78,7 +78,7 @@ class Reading(unittest.TestCase):
             data["inner"]["raft"] = copy.deepcopy(data["inner"]["kubelet"])
 
         self.assertIn('Part "etcd" holds "raft"', self.refused(holds))
-        self.assertIn('step 5: "scheduler" has no run "nap"', self.refused(run))
+        self.assertIn('step 6: "scheduler" has no run "nap"', self.refused(run))
         self.assertIn('enters "gate", but "sched" has no such part inside', self.refused(door))
         self.assertIn('No part holds the drawing "raft"', self.refused(unused))
 
@@ -96,7 +96,7 @@ class Reading(unittest.TestCase):
 
     def test_a_run_that_never_goes_inside(self):
         def passes(data):
-            del data["runs"]["deploy"]["steps"][4]
+            del data["runs"]["deploy"]["steps"][5]
 
         self.assertIn("it passes Scheduler, but no step", nest_notes(build(kubernetes(passes)))[0])
         self.assertEqual(nest_notes(build(kubernetes())), [])
@@ -109,7 +109,7 @@ class Stops(unittest.TestCase):
 
     def test_a_stop_two_levels_down_stops_the_big_run(self):
         end = self.ask("sched/filter/good")
-        self.assertEqual((end.result, end.end), (STOPS, 4))
+        self.assertEqual((end.result, end.end), (STOPS, 5))
         self.assertEqual(where(end), ", in Scheduler at step 2, in Filter at step 5")
         self.assertEqual(why(end), ["no node fits, so the Pod waits"])
 
@@ -249,7 +249,7 @@ class Files(unittest.TestCase):
         self.assertEqual(
             set(back["inner"]["filter"]["places"]), set(back["inner"]["filter"]["parts"])
         )
-        self.assertNotIn("takes", back["runs"]["deploy"]["steps"][4])
+        self.assertNotIn("takes", back["runs"]["deploy"]["steps"][5])
 
     def test_the_page_holds_every_level_once(self):
         (self.folder / "k.json").write_text(json.dumps(kubernetes()), encoding="utf-8")

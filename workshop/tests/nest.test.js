@@ -22,7 +22,7 @@ test("the places are paths, and one drawing can be used twice", () => {
 
 test("a stop two levels down stops the big run, and it says where", () => {
   const out = ask(kube, ["sched/filter/good"]);
-  assert.equal(out.result, "stops"); assert.equal(out.end, 4);
+  assert.equal(out.result, "stops"); assert.equal(out.end, 5);
   assert.equal(out.say, "no node fits, so the Pod waits");
   assert.deepEqual(Nest.bottom(out).map(({ place, end }) => [place.path, end]), [["sched", 1], ["sched/filter", 4]]);
 });
@@ -35,31 +35,31 @@ test("going on inside is going on outside, and it isn't the same as nothing chan
 
 test("what nobody knows inside stays unknown outside", () => {
   const out = ask(kube, ["sched/reserve"]);
-  assert.equal(out.result, "not known"); assert.equal(out.missing, "reserve"); assert.equal(out.end, 4);
+  assert.equal(out.result, "not known"); assert.equal(out.missing, "reserve"); assert.equal(out.end, 5);
 });
 
 test("one of the two kubelets breaks, and the other one still does its work", () => {
   const out = ask(kube, ["k1/reg"]), { steps } = main(Nest.open(kube));
   assert.equal(out.result, "works differently");
   const left = [...out.skipped.keys()].map((i) => steps[i].number);
-  assert.deepEqual(left, ["8a", "9a", "10a"]);   // it got its Pod, and then nothing more came
-  assert.deepEqual([...ask(kube, ["k1/reg", "k2/reg"]).skipped.keys()].map((i) => steps[i].number), ["8a", "8b", "9a", "9b", "10a", "10b"]);
+  assert.deepEqual(left, ["9a", "10a", "11a"]);   // it got its Pod, and then nothing more came
+  assert.deepEqual([...ask(kube, ["k1/reg", "k2/reg"]).skipped.keys()].map((i) => steps[i].number), ["9a", "9b", "10a", "10b", "11a", "11b"]);
 });
 
 test("the outer box is off: its inside sleeps, and the big run asks only the big data", () => {
   const places = Nest.open(kube), out = ask(kube, ["sched"]);
-  assert.equal(out.result, "stops"); assert.equal(out.end, 3); assert.equal(out.say, "the Pods wait without a node");
+  assert.equal(out.result, "stops"); assert.equal(out.end, 4); assert.equal(out.say, "the Pods wait without a node");
   assert.equal(Nest.asleep(places, "sched/filter", new Set(["sched"])).path, "sched");
   assert.equal(Nest.asleep(places, "k1", new Set(["sched"])), null);
 });
 
 test("an arrow needs its door", () => {
-  assert.equal(ask(kube, ["sched/queue"]).end, 3);   // "new Pods" comes in at the queue
-  assert.deepEqual([...ask(kube, ["k1/agent"]).skipped.keys()][0], 6);   // so the kubelet never gets its Pod
+  assert.equal(ask(kube, ["sched/queue"]).end, 4);   // "new Pods" comes in at the queue
+  assert.deepEqual([...ask(kube, ["k1/agent"]).skipped.keys()][0], 7);   // so the kubelet never gets its Pod
 });
 
 test("a step without a time takes as long as the steps inside", () => {
-  const step = main(Nest.open(kube)).steps[4];
+  const step = main(Nest.open(kube)).steps[5];
   assert.ok(step.summed); assert.equal(step.ms, 1 + 6 + 1 + 6 + 1 + 1 + 15);
 });
 
