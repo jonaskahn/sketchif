@@ -114,6 +114,28 @@ class Stops(unittest.TestCase):
         self.assertEqual(unsaid(compare(build(SHOP), build(copy.deepcopy(SHOP)))), [])
 
 
+class Numbers(unittest.TestCase):
+    def test_a_step_has_the_number_of_the_picture(self):
+        """After two ways of two steps, the fourth number is the sixth entry."""
+        ways = [
+            [{"on": f"a > {one}", "say": "x"}, {"on": f"a < {one}", "say": "x"}] for one in "bc"
+        ]
+        last = {"on": "a > d", "say": "x"}
+        data = {
+            "parts": {id_: id_.upper() for id_ in "abcd"},
+            "links": {f"a > {id_}": "x" for id_ in "bcd"},
+            "runs": {"r": {"name": "Go", "steps": [{"on": "a", "say": "x"}, {"together": ways}]}},
+        }
+        steps = data["runs"]["r"]["steps"]
+        old = copy.deepcopy(data)
+        old["runs"]["r"]["steps"] = [*steps, {**last, "without": {"d": "go on: later"}}]
+        data["runs"]["r"]["steps"] = [*steps, {**last, "without": {"d": "stop: gone"}}]
+        said = stops(compare(build(old), build(data)))
+        self.assertEqual(
+            said, ["Without D, go: it stops at step 4. Before: it goes on, but changes."]
+        )
+
+
 class Redline(unittest.TestCase):
     PATCH = {
         "parts": {

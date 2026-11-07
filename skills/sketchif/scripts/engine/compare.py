@@ -7,12 +7,12 @@ the same one, so nobody reads "one gone, one new" about it.
 """
 
 import copy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .model import LINK_KEY, STEP_ON, plain, split_of
-from .nest import deeper, sum_times
+from .nest import deeper, needs, places, stop_at, sum_times, walk_nested
 from .runs import CHANGED as CHANGED_RUN
-from .runs import NEVER, STOPS, UNKNOWN, WORKS, open_questions, say_time, touches, walk
+from .runs import NEVER, STOPS, UNKNOWN, WORKS, open_questions, say_time
 
 NEW, GONE, CHANGED = "new", "gone", "changed"
 
@@ -46,11 +46,15 @@ class Comparison:
 
 def compare(before, after):
     """Compare two drawings, and the smaller ones that both have."""
-    found = _compare(before, after)
+    old = {
+        id_: _with_new_ids(one, after.inner[id_]) if id_ in after.inner else one
+        for id_, one in before.inner.items()
+    }
+    found = _compare(replace(before, inner=old), after)
     inner = {
-        id_: _compare(before.inner[id_], one)
+        id_: _compare(_alone(old[id_], old), _alone(one, after.inner))
         for id_, one in after.inner.items()
-        if id_ in before.inner
+        if id_ in old
     }
     changed = {id_ for id_, one in inner.items() if not one.same}
     # A box is changed when what it holds is changed, also two levels down.
@@ -61,8 +65,15 @@ def compare(before, after):
                 there = one.parts.setdefault(id_, Change(CHANGED, part.name))
                 if there.kind == CHANGED:
                     there.what.append("changed inside")
-    found.inner = [(after.inner[id_].title, one) for id_, one in inner.items() if not one.same]
+    found.inner = [
+        (after.inner[id_].title, one) for id_, one in inner.items() if not one.same or stops(one)
+    ]
     return found
+
+
+def _alone(one, inner):
+    """A smaller drawing with only the drawings that it holds itself."""
+    return replace(one, inner=deeper(one, inner))
 
 
 def _compare(before, after):
@@ -85,9 +96,9 @@ def _compare(before, after):
 
 
 def say(found):
-    """The differences in short lines."""
+    """The differences in short lines. What stops now is a difference too, and `stops` says it."""
     if found.same:
-        return ["Nothing changed."]
+        return [] if found.inner or stops(found) else ["Nothing changed."]
     out = []
     for table in (found.parts, found.links, found.runs):
         for kind, word in ((NEW, "New"), (GONE, "Gone"), (CHANGED, "Changed")):
@@ -101,21 +112,22 @@ def say(found):
 
 def stops(found):
     """What a missing part does now, when it did something else before: one line for each."""
-    out = []
+    out, there, then = [], places(found.after), places(found.before)
     for id_, run in found.after.runs.items():
         was = found.before.runs.get(id_)
-        for part in dict.fromkeys(p for step in run.steps for p in touches(step, found.after)):
-            now = walk(run, found.after, {part})
-            old = walk(was, found.before, {part}) if was and part in found.before.parts else None
+        for part, name in needs(there, "", run).items():
+            now = walk_nested(there, "", run, {part})
+            old = walk_nested(then, "", was, {part}) if was and _is_there(then, part) else None
             if now.say == NEVER or (old and old.result == now.result):
                 continue
-            words = _ending(now)
-            name = found.after.parts[part].name
+            words = _ending(run, now)
             if not old:
                 if now.result in (STOPS, UNKNOWN):
                     out.append(f"Without {name}, which is new, {_small(run.name)}: {words}.")
             else:
-                out.append(f"Without {name}, {_small(run.name)}: {words}. Before: {_ending(old)}.")
+                out.append(
+                    f"Without {name}, {_small(run.name)}: {words}. Before: {_ending(was, old)}."
+                )
     return out
 
 
@@ -133,12 +145,17 @@ def _small(name):
     return name[:1].lower() + name[1:] if name[1:2].islower() or name[1:2] == " " else name
 
 
-def _ending(end):
-    where = f" at step {end.end + 1}" if end.end is not None else ""
+def _is_there(all_, whole):
+    """True when a drawing has this part, also inside a smaller one."""
+    path, _, id_ = whole.rpartition("/")
+    return path in all_ and id_ in all_[path].drawing.parts
+
+
+def _ending(run, end):
     return {
         WORKS: "it still works",
         CHANGED_RUN: "it goes on, but changes",
-        STOPS: f"it stops{where}",
+        STOPS: f"it stops{stop_at(run, end)}",
         UNKNOWN: "nobody has said",
     }[end.result]
 

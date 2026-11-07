@@ -12,7 +12,7 @@ import xml.etree.ElementTree as xml
 from pathlib import Path
 
 from engine.change import change, piece
-from engine.compare import compare, say
+from engine.compare import compare, say, stops
 from engine.compose import compose
 from engine.look import full_look
 from engine.model import DrawingError, build
@@ -195,6 +195,25 @@ class Changes(unittest.TestCase):
         self.assertIn('name was "Enough room", now "Room"', say(found.inner[1][1])[0])
         self.assertTrue(compare(build(kubernetes()), build(kubernetes())).same)
         together(found)
+
+    def test_compare_knows_what_stops_inside(self):
+        before, after = kubernetes(), kubernetes()
+        for step in after["inner"]["filter"]["runs"]["check"]["steps"]:
+            if "fit" in step.get("without", {}):
+                step["without"]["fit"] = "stop: nobody knows"
+        found = compare(build(before), build(after))
+        self.assertTrue(found.same)
+        self.assertEqual(say(found), [])
+        self.assertEqual(
+            stops(found),
+            [
+                "Without Enough room in Filter, start two copies of an app: it stops at step 6, in "
+                "Scheduler at step 2, in Filter at step 4. Before: it goes on, but changes."
+            ],
+        )
+        self.assertEqual(
+            [title for title, _ in found.inner], ["Inside the scheduler", "Inside Filter"]
+        )
 
     def test_the_file_has_a_line_for_each_part_at_every_level(self):
         text = to_text(kubernetes())
