@@ -171,6 +171,25 @@ def mixed(drawing, look, colours=None, icons=None):
     return id_, one
 
 
+def a_theme(text_, drawing):
+    """The look in a file that the page saved as its theme, with the icons of this drawing."""
+    try:
+        look = json.loads(text_)
+        look = look.get("look", look)
+        look = {name: value for name, value in look.items() if name != "why"}
+    except (ValueError, AttributeError) as error:
+        raise DrawingError(["This file holds no theme. Export on the page saves one."]) from error
+    if not OWN & set(look):
+        raise DrawingError(["This file holds no theme. Export on the page saves one."])
+    fonts = drawing.look.get("fonts") or {}
+    used = {name: one for name, one in fonts.items() if name in str(look.get("font"))}
+    own = {"icons": drawing.look.get("icons"), "fonts": used}
+    look = {**{name: value for name, value in own.items() if value}, **look}
+    if wrong := look_problems(look):
+        raise DrawingError(wrong)
+    return look
+
+
 def as_seen(before, after):
     """The box colours of one look for another one. With a dark strip, a store is dark as a whole.
     Without the strip it needs that colour in the list, or else people get what they never saw."""

@@ -125,8 +125,10 @@ def piece(data, id_=None):
     """The data that matters for one id: the entry, its links and the runs that use it. An id like
     "sched/good" is in the drawing that "sched" holds, and a part comes with what it holds."""
     if id_ is None:
-        hidden = ("places", "sizes", "look", "looks", "checked")
-        return {k: v for k, v in data.items() if k not in hidden}
+        return _bare(data)
+    if id_ in ("look", "looks") and id_ not in (data.get("parts") or {}):
+        looks = data.get(id_) or {}
+        return {id_: light(looks) if id_ == "look" else {k: light(v) for k, v in looks.items()}}
     inner, whole = data.get("inner") or {}, id_
     *way, id_ = id_.split("/") if id_ not in (data.get("links") or {}) else (id_,)
     for step in way:
@@ -148,6 +150,34 @@ def piece(data, id_=None):
     if holds := _holds(data).get(id_):
         found["inner"] = {holds: piece(inner.get(holds) or {})}
     return found
+
+
+def _bare(data):
+    """The drawing without its look and without what the script writes, at every level."""
+    hidden = ("places", "sizes", "look", "looks", "checked")
+    left = {k: v for k, v in data.items() if k not in hidden}
+    if isinstance(inner := left.get("inner"), dict):
+        left["inner"] = {k: _bare(v) if isinstance(v, dict) else v for k, v in inner.items()}
+    return left
+
+
+def light(look):
+    """A look without the copies of its files. `make` finds them in the project."""
+    look = dict(look)
+    if isinstance(look.get("icons"), dict):
+        look["icons"] = {k: _light(v, "file", "copy", "wide") for k, v in look["icons"].items()}
+    if isinstance(look.get("fonts"), dict):
+        look["fonts"] = {k: _light(v, "licence", "text") for k, v in look["fonts"].items()}
+        for font in look["fonts"].values():
+            if isinstance(font, dict) and isinstance(font.get("files"), list):
+                font["files"] = [_light(one, "file", "copy") for one in font["files"]]
+    return look
+
+
+def _light(one, name, *copies):
+    if not isinstance(one, dict):
+        return one
+    return {k: v for k, v in one.items() if not one.get(name) or k not in copies}
 
 
 def _merge(target, patch):

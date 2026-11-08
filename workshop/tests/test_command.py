@@ -6,6 +6,8 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,7 +15,7 @@ from pathlib import Path
 from engine.model import flat
 from formats.data import to_text
 from formats.page import data_of
-from sketchif import main
+from sketchif import COMMANDS, main
 from tests.support import ROOT, SMALL, example
 
 
@@ -63,6 +65,127 @@ class Command(unittest.TestCase):
         said = self.run_(0, "change", str(self.page), '{"title":"Newer"}')
         self.assertIn("not the same as the page", said)
         self.assertEqual(json.loads(data.read_text()), {"parts": {"other": "Other"}})
+
+    def test_a_change_of_the_data_file_keeps_every_place(self):
+        data = self.folder / "shop.json"
+        shutil.copy(SMALL / "shop.json", data)
+        before = self.data()["places"]
+        self.run_(0, "change", str(data), '{"parts":{"cache":"Cache"},"links":{"api > cache":"x"}}')
+        self.assertIn("cache", json.loads(data.read_text())["parts"])
+        self.assertNotIn("places", json.loads(data.read_text()))
+        after = self.data()["places"]
+        self.assertEqual({id_: after[id_] for id_ in before}, before)
+        # The page now holds this data, so drawing it once more moves nothing either.
+        page = self.page.read_text(encoding="utf-8")
+        self.assertNotIn("new places", self.run_(0, "make", str(data)))
+        self.assertEqual(self.data()["places"], after)
+        self.assertEqual(self.page.read_text(encoding="utf-8"), page)
+
+    def test_a_change_without_a_page_beside_it_says_that_boxes_will_move(self):
+        data = self.folder / "alone.json"
+        shutil.copy(SMALL / "shop.json", data)
+        said = self.run_(0, "change", str(data), '{"parts":{"cache":"Cache"}}')
+        self.assertIn("There is no page", said)
+        self.assertIn("arranges all boxes anew", said)
+        self.assertNotIn("no page", self.run_(0, "change", str(data), '{"title":"New"}'))
+
+    def test_drawing_the_same_data_twice_gives_the_same_page(self):
+        page = self.folder / "film.html"
+        words = ("make", str(ROOT / "examples" / "jellyfin.json"), "-o", str(page))
+        self.run_(0, *words)
+        first = page.read_text(encoding="utf-8")
+        self.run_(0, *words)
+        self.assertEqual(page.read_text(encoding="utf-8"), first)
+
+    def test_a_drawing_with_smaller_ones_keeps_them_together_too(self):
+        data = self.folder / "k.json"
+        shutil.copy(ROOT / "examples" / "kubernetes.json", data)
+        self.page = data.with_suffix(".html")
+        self.run_(0, "make", str(data))
+        self.assertIn("k.json too", self.run_(0, "change", str(self.page), '{"title":"New"}'))
+        before = self.data()
+        self.run_(0, "change", str(data), '{"inner":{"filter":{"parts":{"fit":{"name":"Room"}}}}}')
+        after = self.data()
+        self.assertEqual(after["inner"]["filter"]["parts"]["fit"]["name"], "Room")
+        for id_, one in before["inner"].items():
+            self.assertEqual(after["inner"][id_]["places"], one["places"])
+        self.assertEqual(after["places"], before["places"])
+
+    def test_new_data_gets_new_places_and_says_so(self):
+        data = self.folder / "shop.json"
+        shop = example("shop")
+        data.write_text(json.dumps({**shop, "title": "Another shop"}))
+        self.assertNotIn("new places", self.run_(0, "make", str(data)))
+        shop["parts"] |= {f"n{i}": f"New {i}" for i in range(6)}
+        shop["links"] |= {f"app > n{i}": "x" for i in range(6)}
+        data.write_text(json.dumps(shop))
+        self.assertIn("new places", self.run_(0, "make", str(data)))
+
+    def test_a_chosen_look_reaches_the_data_file_too(self):
+        data, here = self.folder / "s.json", os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(self.folder)
+        own = {"file": "own.svg", "from": "us", "rule": "ours"}
+        shop = {**example("shop"), "look": {"name": "One", "font": "Georgia, serif"}}
+        shop["looks"] = {"two": {"name": "Two", "font": "Verdana, sans-serif"}}
+        shop["look"]["icons"] = {"own": own}
+        shop["parts"]["api"]["icon"] = "own"
+        Path("own.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0h9v9z"/></svg>'
+        )
+        data.write_text(json.dumps(shop))
+        self.page = data.with_suffix(".html")
+        self.run_(0, "make", str(data))
+        self.assertIn("s.json too", self.run_(0, "choose", str(self.page), "2"))
+        look = json.loads(data.read_text())["look"]
+        self.assertEqual((look["name"], look["icons"]), ("Two", {"own": own}))
+        self.run_(0, "make", str(data))
+        self.assertEqual(self.data()["look"]["name"], "Two")
+
+    def test_a_theme_that_the_page_saved(self):
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(self.folder)
+        theme = self.folder / "shop.look.json"
+        theme.write_text(json.dumps({"name": "Mine", "font": "Georgia, serif", "corner": 3}))
+        self.assertIn("Took Mine", self.run_(0, "choose", str(self.page), str(theme)))
+        self.assertEqual(self.data()["look"]["corner"], 3)
+        theme.write_text('{"parts": {}}')
+        self.assertIn("no theme", self.run_(1, "choose", str(self.page), str(theme)))
+        self.run_(1, "choose", str(self.page), "shop.look.json", "--icons", "1")
+
+    def test_the_look_can_be_read(self):
+        self.run_(0, "change", str(self.page), '{"look":{"name":"Blue","font":"Verdana"}}')
+        self.assertEqual(
+            json.loads(self.run_(0, "show", str(self.page), "look")),
+            {"look": {"name": "Blue", "font": "Verdana"}},
+        )
+        self.assertNotIn("look", json.loads(self.run_(0, "show", str(self.page))))
+
+    def test_options_without_an_effect_are_refused(self):
+        for words in (
+            ("export", "svg", "--view", "steps", "--tall"),
+            ("export", "json", "--tall"),
+            ("export", "svg", "--run", "nobody"),
+        ):
+            self.assertIn("Fix:", self.run_(1, words[0], str(self.page), *words[1:]))
+        self.assertIn("-o", self.run_(1, "compare", str(self.page), str(self.page), "--tall"))
+
+    def test_help_names_every_option(self):
+        for name, (how, _) in COMMANDS.items():
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+                main([name, "--help"])
+            real = set(re.findall(r"(?<![\w-])--?[a-z]+", out.getvalue().split("options:")[1]))
+            said = set(re.findall(r"(?<![\w-])--?[a-z]+", how))
+            self.assertEqual(real - {"-h", "--help", "--out"}, said, name)
+
+    def test_a_reader_may_stop_early(self):
+        words = f"{sys.executable} {ROOT}/skills/sketchif/scripts/sketchif.py show {self.page}"
+        done = subprocess.run(
+            ["sh", "-c", f"{words} | head -c 1"], capture_output=True, text=True, check=True
+        )
+        self.assertEqual(done.stderr, "")
 
     def test_the_data_file_has_a_line_for_each_thing(self):
         for name in ("shop", "new-teammate", "search"):

@@ -1,36 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""The one command of sketchif. It needs Python 3.10 or newer and nothing else.
-
-  sketchif.py make DATA.json [-o PAGE.html]     draw the page from the data
-  sketchif.py brand FOLDER                      find the project's logos, icons, colours and fonts
-  sketchif.py looks FILE [-o LOOKS.svg]         draw `look` and `looks` side by side, to choose from
-  sketchif.py choose FILE 1 [--colours 2] [--icons 3]
-                                                take a look, or mix them, and remember it
-  sketchif.py show FILE [ID]                    print the data, or only one part, link or run
-  sketchif.py change FILE 'JSON' [--dry]        change a piece, draw again, say what changed
-  sketchif.py without FILE ID [ID ...]          say which runs still work without these parts
-  sketchif.py check FILE [--sources FOLDER]     check the drawing, list what isn't known, and
-                                                look the facts up in the files of that folder
-  sketchif.py compare OLD NEW [-o OUT.svg]      say what is new, gone or changed, and which
-                                                missing part stops more now
-  sketchif.py export FILE svg|drawio|mermaid|json [-o OUT] [--tall] [--view steps|lanes [--run ID]]
-
-FILE is a page or a data file. A page holds its own data.
-"""
+"""The one command of sketchif. It needs Python 3.10 or newer and nothing else."""
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
+from textwrap import fill, indent
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.brand import brand
-from engine.change import change, piece
+from engine.change import change, light, piece
 from engine.check import notes, problems
-from engine.choice import KEPT, board, mixed, options, remembered, to_keep
+from engine.choice import KEPT, a_theme, board, mixed, options, remembered, to_keep
 from engine.compare import compare, say, stops, unsaid
 from engine.compose import compose
 from engine.fonts import bring_fonts
@@ -45,10 +30,10 @@ from engine.nest import (
     nest_notes,
     places,
     standing_alone,
+    stop_at,
     trail,
     under,
     walk_nested,
-    where,
     why,
 )
 from engine.paint import paint
@@ -65,33 +50,69 @@ from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
 
 VIEWS = {"steps": paint_steps, "lanes": paint_lanes}
-NAMES = (
-    "make",
-    "brand",
-    "looks",
-    "choose",
-    "show",
-    "change",
-    "without",
-    "check",
-    "compare",
-    "export",
-)
+# What `--help` says: how to write each command, and what it does.
+COMMANDS = {
+    "make": (
+        "DATA.json [-o PAGE.html]",
+        "draw the page. A page with the same data keeps the places of its boxes",
+    ),
+    "brand": ("FOLDER", "find the project's logos, icons, colours and fonts"),
+    "looks": (
+        "FILE [-o LOOKS.svg]",
+        "draw `look` and `looks` side by side, to choose from",
+    ),
+    "choose": (
+        "FILE NUMBER|THEME.look.json [--colours NUMBER] [--icons NUMBER]",
+        "take a look, a mix of them, or a theme that the page saved, and remember it",
+    ),
+    "show": (
+        "FILE [ID]",
+        "print the data without its look, or only one part, link or run. "
+        "The ID `look` or `looks` prints the look",
+    ),
+    "change": (
+        "FILE 'JSON' [--dry]",
+        "change a piece, draw again, say what changed. The page and the data file beside "
+        "it change together. --dry only says it",
+    ),
+    "without": ("FILE ID [ID ...]", "say which runs still work without these parts"),
+    "check": (
+        "FILE [--sources FOLDER]",
+        "check the drawing, list what isn't known, and look the facts up in the files there",
+    ),
+    "compare": (
+        "OLD NEW [-o OUT.svg [--tall]] [--inside PLACE]",
+        "say what is new, gone or changed, and which missing part stops more now",
+    ),
+    "export": (
+        "FILE svg|drawio|mermaid|json [-o OUT] [--inside PLACE] [--tall] "
+        "[--view steps|lanes [--run ID]]",
+        "write a file. --view draws one run, and --tall makes the map narrow",
+    ),
+}
+ABOUT = """FILE is a page or a data file. A page holds its own data. PLACE is a smaller
+drawing inside, like sched/filter."""
+# A change of these moves no box.
+NO_BOX = {"title", "question", "times", "speed", "look", "looks", "audience", "inside"}
 ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
 
 
 def main(words=None):
     """Run one command. The answer is 0 when all is well and 1 when something must be fixed."""
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description=_help(), formatter_class=argparse.RawDescriptionHelpFormatter
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in NAMES:
-        one = commands.add_parser(name)
+    for name, (_, does) in COMMANDS.items():
+        one = commands.add_parser(name, description=f"{does}.")
         one.add_argument("file", type=Path)
         if name in ("make", "looks", "compare", "export"):
             one.add_argument("-o", "--out", type=Path)
-    commands.choices["choose"].add_argument("number", type=int, help="the number in the picture")
+    commands.choices["choose"].add_argument(
+        "look",
+        metavar="number",
+        help="the number in the picture, or a file that the page saved as its theme",
+    )
     for name in ("colours", "icons"):
         commands.choices["choose"].add_argument(f"--{name}", type=int, metavar="NUMBER")
     commands.choices["show"].add_argument("id", nargs="?")
@@ -121,17 +142,69 @@ def main(words=None):
         return globals()[f"_{asked.command}"](asked) or 0
     except DrawingError as error:
         return _fail(error.problems)
+    except BrokenPipeError:
+        raise  # nobody reads the rest, and that is no problem of the file
     except (OSError, UnicodeDecodeError) as error:
         return _fail([f"Can't use this file: {error}"])
+
+
+def _help():
+    rows = [
+        f"  {name} {how}\n{indent(fill(does, 88), ' ' * 6)}"
+        for name, (how, does) in COMMANDS.items()
+    ]
+    return "\n".join([__doc__, "", *rows, "", ABOUT])
 
 
 def _make(asked):
     out = asked.out or asked.file.with_suffix(".html")
     drawing = _open(asked.file, new=True)
-    wrong = _draw(drawing, out)
+    page = _beside(out) if out != asked.file else None
+    sheets = None
+    if page and piece(page) == piece(drawing.source):
+        # The same boxes as before are drawn as before, down to each arrow.
+        sheets, old = _sheets(drawing), build(page)
+        if not _same_places(sheets, old):
+            _keep_places(drawing, old)
+            sheets = None
+    wrong = _draw(drawing, out, sheets=sheets)
+    if page and _moved(page, drawing.source):
+        print("The boxes have new places, because the data is new. `change` keeps every box.")
     if not wrong and OWN & set(drawing.look):
         _repeated(full_look(drawing.look), _neighbours(asked.file))
     return wrong
+
+
+def _same_places(sheets, page):
+    return all(
+        {id_: [box.x, box.y] for id_, box in sheet.boxes.items()}
+        == {id_: place[:2] for id_, place in one.places.items()}
+        for sheet, one in zip(sheets, levels(page), strict=True)
+    )
+
+
+def _keep_places(drawing, page):
+    """Take the places from the page. A place that the data names comes first."""
+    for one, old in (
+        (drawing, page),
+        *((drawing.inner[id_], page.inner[id_]) for id_ in page.inner),
+    ):
+        one.places = {**old.places, **one.places}
+        one.sizes = max(one.sizes, old.sizes)
+
+
+def _moved(old, new):
+    """True when a box of the old page stands somewhere else now."""
+    before, after = (data.get("places") or {} for data in (old, new))
+    return any(after[id_][:2] != at[:2] for id_, at in before.items() if id_ in after)
+
+
+def _beside(path):
+    """The data of a page or a data file that lies beside another one. None: it isn't ours."""
+    try:
+        return _read(path)[0].source
+    except (OSError, ValueError, DrawingError):
+        return None
 
 
 def _brand(asked):
@@ -188,8 +261,39 @@ def _repeated(look, others):
 
 def _choose(asked):
     drawing = _open(asked.file)
-    taken, look = mixed(drawing, asked.number, asked.colours, asked.icons)
-    # The other looks stay, so people can still switch in the page.
+    look = _take(drawing, asked)
+    kept = Path(KEPT)
+    kept.parent.mkdir(exist_ok=True)
+    _save(kept, to_keep(look))
+    said = [f"Took {look.get('name', 'the look')}. The project remembers it in {KEPT}."]
+    if asked.file.suffix == ".json":
+        _save(asked.file, to_text(drawing.source))
+        print("\n".join([*said, f"Saved {asked.file}. Now make the page from it."]))
+        return 0
+    path = asked.file.with_suffix(".json")
+    data = _beside(path)
+    if data and piece(data) == piece(drawing.source):
+        own = (data.get("look") or {}).get("icons") or {}
+        data["look"] = light(drawing.look)
+        # What `icons/icons.json` knows stays there.
+        icons = {k: v for k, v in (data["look"].pop("icons", None) or {}).items() if k in own}
+        data["look"] |= {"icons": icons} if icons else {}
+        data["looks"] = {id_: light(one) for id_, one in drawing.looks.items()}
+        _save(path, to_text(data))
+        said.append(f"Saved {path} too.")
+    elif data:
+        said.append(_not_the_same(path))
+    return _draw(drawing, asked.file, said)
+
+
+def _take(drawing, asked):
+    """Put the chosen look in front. The other ones stay, so people can still switch in the page."""
+    if asked.look.isdigit():
+        taken, look = mixed(drawing, int(asked.look), asked.colours, asked.icons)
+    else:
+        if asked.colours or asked.icons:
+            raise DrawingError(["--colours and --icons mix looks by their numbers, not files."])
+        taken, look = None, a_theme(_text(Path(asked.look)), drawing)
     left = {}
     for n, (id_, other) in enumerate(options(drawing), 1):
         if id_ != taken:
@@ -197,14 +301,14 @@ def _choose(asked):
             left[f"look-{n}" if id_ == "look" else id_] = bare
     drawing.look = drawing.source["look"] = look
     drawing.looks = drawing.source["looks"] = left
-    kept = Path(KEPT)
-    kept.parent.mkdir(exist_ok=True)
-    _save(kept, to_keep(look))
-    said = [f"Took {look.get('name', 'the look')}. The project remembers it in {KEPT}."]
-    if asked.file.suffix != ".json":
-        return _draw(drawing, asked.file, said)
-    _save(asked.file, to_text(drawing.source))
-    print("\n".join([*said, f"Saved {asked.file}. Now make the page from it."]))
+    return look
+
+
+def _not_the_same(path):
+    return (
+        f"{path} is not the same as the page, so nothing changed there. "
+        "`export PAGE json` writes the page's own data."
+    )
 
 
 def _show(asked):
@@ -233,31 +337,31 @@ def _change(asked):
     said = [*copied, *said]
     if unsafe := looks_problems(after):
         return _fail(unsafe)
+    is_data = asked.file.suffix == ".json"
+    path = asked.file.with_suffix(".html" if is_data else ".json")
+    other = _beside(path)
+    same = other and piece(other) == piece(before.source)
+    new = change(other, patch)[0] if same else None
+    if asked.dry:
+        print("\n".join(said))
+        return 0
     # Everything is saved before the first word, because a reader may close the pipe early.
-    if not asked.dry and asked.file.suffix == ".json":
+    if is_data:
         _save(asked.file, to_text(data))
-    elif not asked.dry:
-        said += _change_beside(asked.file.with_suffix(".json"), before.source, patch)
-        return _draw(after, asked.file, said)
-    print("\n".join(said))
-
-
-def _change_beside(path, page, patch):
-    """The data file that made this page changes too. An old one would bring back the old page.
-    Returns what to say about it."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(data, dict) or "parts" not in data:
-        return []
-    if piece(data) == piece(page):
-        _save(path, to_text(change(data, patch)[0]))
-        return [f"Saved {path} too."]
-    return [
-        f"{path} is not the same as the page, so nothing changed there. "
-        "`export PAGE json` writes the page's own data."
-    ]
+        if same:
+            return _draw(_load(path, json.dumps(new))[0], path, [*said, f"Saved {asked.file}."])
+        if other:
+            said.append(f"{path} is another version, so it stays as it is. `make` draws it again.")
+        elif set(patch) - NO_BOX:
+            said.append(f"There is no page {path}, so the next page arranges all boxes anew.")
+        print("\n".join(said))
+        return 0
+    if same:
+        _save(path, to_text(new))
+        said.append(f"Saved {path} too.")
+    elif other:
+        said.append(_not_the_same(path))
+    return _draw(after, asked.file, said)
 
 
 def _without(asked):
@@ -278,11 +382,10 @@ def _without(asked):
         before = f"Inside {name_of(all_, place)}, " if path else ""
         for run in place.drawing.runs.values():
             end = walk_nested(all_, path, run, off)
-            more = (
-                f" at step {run.steps[end.end].number}{where(end)}" if end.end is not None else ""
-            )
             because = "; ".join(why(end))
-            print(f"{before}{run.name}: {end.result}{more}{because and f' ({because})'}")
+            print(
+                f"{before}{run.name}: {end.result}{stop_at(run, end)}{because and f' ({because})'}"
+            )
     if not drawing.runs:
         print("There are no runs in this drawing yet.")
 
@@ -298,6 +401,8 @@ def _check(asked):
 
 
 def _compare(asked):
+    if asked.tall and not asked.out:
+        return _fail(["--tall is for the picture, so it needs -o OUT.svg."])
     before, after = _open(asked.file), _open(asked.new)
     if asked.inside:
         before, after = (standing_alone(one, asked.inside) for one in (before, after))
@@ -316,6 +421,8 @@ def _compare(asked):
 
 def _export(asked):
     drawing = _open(asked.file)
+    if wrong := list(_no_effect(asked)):
+        return _fail(wrong)
     if asked.inside:
         drawing = standing_alone(drawing, asked.inside)
     if asked.tall:
@@ -344,6 +451,14 @@ def _export(asked):
     print(f"Saved {out}")
 
 
+def _no_effect(asked):
+    """Options that would change nothing. Silence would look like an answer."""
+    if asked.tall and (asked.view or asked.format == "json"):
+        yield "--tall is for the map. A run and the data have no wide or tall form."
+    if asked.run and not asked.view:
+        yield "--run needs --view steps or --view lanes."
+
+
 def _export_run(drawing, look, asked, out):
     run = drawing.runs.get(asked.run) if asked.run else main_run(drawing)
     if not run or asked.format != "svg":
@@ -353,11 +468,11 @@ def _export_run(drawing, look, asked, out):
     print(f"Saved {out}")
 
 
-def _draw(drawing, out, said=()):
+def _draw(drawing, out, said=(), sheets=None):
     unsafe = looks_problems(drawing)
     if unsafe:
         return _fail(unsafe)
-    sheets, grown = _sheets(drawing), False
+    sheets, grown = sheets or _sheets(drawing), False
     for one, sheet in zip(levels(drawing), sheets, strict=True):
         now = {id_: [box.x, box.y] for id_, box in sheet.boxes.items()}
         grown |= one.sizes < SIZES and any(now[k] != at[:2] for k, at in one.places.items())
@@ -406,6 +521,13 @@ def _each(look, all_):
 
 
 def _open(path, text=None, new=False):
+    """The drawing with its files. It says what is missing."""
+    drawing, said = _load(path, text, new)
+    print(*said, sep="\n", end="\n" if said else "")
+    return drawing
+
+
+def _load(path, text=None, new=False):
     """The drawing with its icon and font files. They are beside the data, or where this runs."""
     folders = path.resolve().parent, Path.cwd()
     drawing, said = _read(path, text)
@@ -420,8 +542,7 @@ def _open(path, text=None, new=False):
     for id_, look in drawing.looks.items():
         drawing.looks[id_], more = bring_fonts(look, folders)
         said += more
-    print(*said, sep="\n", end="\n" if said else "")
-    return drawing
+    return drawing, said
 
 
 def _read(path, text=None):
@@ -453,4 +574,11 @@ def _fail(lines):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        answer = main()
+        sys.stdout.flush()
+    except BrokenPipeError:
+        # `| head` closed the pipe. Everything is saved, and Python may not complain at the end.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        answer = 0
+    sys.exit(answer)
