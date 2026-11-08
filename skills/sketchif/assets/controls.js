@@ -50,7 +50,7 @@ const Controls = (() => {
         node.addEventListener("click", () => take(i));
         return { ...entry, node };
       });
-      box.replaceChildren(...items.map((item) => item.node), ...(items.length ? [] : [make("li", { className: "none", textContent: empty || "Nothing here", attributes: { role: "presentation" } })]));
+      box.replaceChildren(...items.map((item) => item.node), ...(items.length ? [] : [make("li", { className: "none", textContent: empty || say("nothing"), attributes: { role: "presentation" } })]));
       if (!open()) box.showPopover();
       owner.setAttribute("aria-expanded", "true");
       place();

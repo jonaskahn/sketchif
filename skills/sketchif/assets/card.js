@@ -41,8 +41,8 @@ const Card = (() => {
       add(now.words >= suited.words - 0.05, say("c_words", { n: Math.floor(now.words * 10) / 10, m: suited.words }));
       add(now.blind >= 19.5, say(now.blind >= 19.5 ? "c_blind" : "c_blind_bad"));
       if (state.where === "print" || now.grey >= 20) add(now.grey >= 19.5, say(now.grey >= 19.5 ? "c_grey" : "c_grey_bad"));
-      const habits = Skin.habits(raw, raw.from);
-      habits.forEach(([key, x]) => add(false, say(key, { x })));
+      const habits = Skin.habits(raw);
+      habits.forEach(([key, values]) => { const text = say(key, values); add(false, text[0].toUpperCase() + text.slice(1)); });
       if (!habits.length) add(true, say("c_own", { x: raw.from.join(", ") }));
       $("checks").replaceChildren(...list);
     }
@@ -55,9 +55,9 @@ const Card = (() => {
     }
     /** With a dark strip, a store is dark as a whole. Without it, the store needs that colour in the list. */
     const asSeen = ({ fills, side, colour, day }, next) => (!fills.length || side !== "solid" || next.side === "solid" || colour !== "role" ? fills
-      : Shapes.ROLES.map((role, n) => (role === "store" ? day.ink : fills[n % fills.length])));
+      : Rules.roles.map((role, n) => (role === "store" ? day.ink : fills[n % fills.length])));
     const palette = Controls.select($("palette"), say("mix_of"), "drop"), stand = Controls.select($("stand"), say("stand"), "part");
-    const MIXED = ["day", "night", "fills", "zones", "groups", "colour"], STRIPS = ["solid", "soft", "open"];
+    const MIXED = ["day", "night", "fills", "zones", "groups", "colour"];
     $("palette").addEventListener("change", () => {
       const from = app.looks.find((one) => one.id === $("palette").value).look;
       $("inks-why").textContent = "";
@@ -74,7 +74,7 @@ const Card = (() => {
       $("mix").hidden = app.looks.length < 2;
       $("palette").replaceChildren(...(same ? [] : [option("", say("mix_own"), true)]), ...app.looks.map(({ id, look }) => option(id, look.name, id === same?.id)));
       // Only a plain box has room for a strip.
-      $("stand").replaceChildren(...Skin.CHOICES.side.filter((side) => raw.shape === "round" || !STRIPS.includes(side)).map((side) => option(side, say(`p_${side}`), side === raw.side)));
+      $("stand").replaceChildren(...Rules.choices.side.filter((side) => raw.shape === "round" || !Rules.strips.includes(side)).map((side) => option(side, say(`p_${side}`), side === raw.side)));
       palette.sync(); stand.sync();
       $("logos").hidden = !own;
       card.querySelector(`input[name="logos"][value="${raw.logos}"]`).checked = true;
@@ -189,7 +189,7 @@ const Card = (() => {
     /* ---------- the look as data ---------- */
     $("json").addEventListener("input", () => {
       let next, wrong;
-      try { next = JSON.parse($("json").value); wrong = Skin.problems(next); } catch { wrong = [say("no_json")]; }
+      try { next = JSON.parse($("json").value); wrong = Skin.problems(next).map(([key, values]) => say(key, values)); } catch { wrong = [say("no_json")]; }
       $("wrong").replaceChildren(...wrong.map((text) => element("li", { textContent: text })));
       if (wrong.length) return;
       app.edited[state.theme] = next;

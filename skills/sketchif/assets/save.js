@@ -4,11 +4,10 @@
  * Save what people see, in the look they see. Everything goes into one closed SVG first. */
 const Saver = (() => {
   "use strict";
-  const $ = (id) => document.getElementById(id);
   const css = () => /\/\*draw\*\/([\s\S]*?)\/\*end\*\//.exec(document.querySelector("style").textContent)[1];
 
   /** The drawing as text: colours are real values, and its fonts travel inside. */
-  function picture({ svg, look, colours, fonts, all, seen, stage, large = 1, still = null }) {
+  function picture({ svg, colours, fonts, all, seen, stage, large = 1, still = null }) {
     const copy = svg.cloneNode(true), inside = [];
     const page = copy.querySelector("rect.page");
     if (all) {
@@ -21,7 +20,7 @@ const Saver = (() => {
       // Only the run needs a dark edge, and only a running arrow shows what is under its heads.
       copy.querySelectorAll(".link:not(.main) .case, .stub").forEach((node) => node.remove());
       copy.querySelectorAll(".heads").forEach((node) => node.removeAttribute("transform"));
-      copy.querySelectorAll(".row, .part, .link, .label, .bridge, .rule, .bar").forEach((node) => node.classList.remove("now", "been", "lit", "dead", "skipped", "broken", "off", "back", "in"));
+      copy.querySelectorAll(".row, .part, .link, .label, .bridge").forEach((node) => node.classList.remove("now", "been", "lit", "dead", "skipped", "broken", "off", "back", "in"));
       copy.querySelectorAll(".page, .paper").forEach((node) => { for (const [name, value] of Object.entries({ x, y, width: wide, height: high })) node.setAttribute(name, value); });
     } else {
       copy.setAttribute("width", stage.w); copy.setAttribute("height", stage.h);

@@ -6,8 +6,8 @@
  * then stays one closed picture, or, when it is a plain line icon, one path in the theme's colour. */
 const Paste = (() => {
   "use strict";
-  const MOST = 40 * 1024, SVG = "http://www.w3.org/2000/svg";
-  const SHAPES = new Set(["svg", "g", "defs", "symbol", "use", "title", "desc", "metadata", "style", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "linearGradient", "radialGradient", "stop", "clipPath", "mask"]);
+  const MOST = Rules.iconKb * 1024, SVG = "http://www.w3.org/2000/svg";
+  const SHAPES = new Set(Rules.iconShapes);
   const OUTSIDE = /url\(\s*['"]?(?!#)|[@]import|javascript:|expression\(/i, PATH = /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$/;
 
   /** Why this text can't be an icon, as a word for `say` and its values. */

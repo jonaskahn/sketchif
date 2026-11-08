@@ -9,21 +9,11 @@ from html import escape
 from .dress import SHIFT, block, corners, hand, outline, second_line, shadow
 from .look import letters_of
 from .place import SCREEN_BAR, TILE
+from .rules import RULES
 from .runs import STOPS, UNKNOWN
 
-GLYPHS = {
-    "work": (
-        "M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4z M12 9.6a2.4 2.4 0 1 0 0 4.8a2.4 2.4 "
-        "0 1 0 0-4.8z M12 5.8V3.4 M12 18.2v2.4 M5.8 12H3.4 M18.2 12h2.4 M7.6 7.6L5.9 5.9 "
-        "M16.4 16.4l1.7 1.7 M7.6 16.4l-1.7 1.7 M16.4 7.6l1.7-1.7"
-    ),
-    "screen": "M3 5h18v13H3z M3 9h18 M9 21h6",
-    "door": "M4 20V4h16v16 M8 12h8 M13 9l3 3l-3 3",
-    "queue": "M4 6v12 M9 6v12 M14 6v12 M18 9l3 3l-3 3",
-    "store": "M4 6c0-3.4 16-3.4 16 0s-16 3.4-16 0z M4 6v12c0 3.4 16 3.4 16 0V6 M4 12c0 3.4 16 3.4 16 0",
-    "person": "M12 3.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M4 20.5c0-8 16-8 16 0",
-}
-DASH = ' stroke-dasharray="6 4"'
+GLYPHS = RULES["glyphs"]
+DASH, WAIT = (f' stroke-dasharray="{RULES["dash"][name]}"' for name in ("outside", "wait"))
 
 
 def text(x, y, size, weight, colour, words, anchor="start", font="", fit=None):

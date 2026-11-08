@@ -12,12 +12,12 @@ from .files import read_inside
 from .look import OWN, PLAIN, full_look, look_problems
 from .model import DrawingError
 from .paint import paint
+from .rules import RULES
 from .shapes import text
 from .text import width, wrap
 
 KEPT = "looks/chosen.json"
 MOST = 3
-ROLES = ("work", "screen", "door", "store", "queue", "person")
 COLOURS = ("day", "night", "fills", "zones", "groups", "colour")
 ICONS = ("side", "logos")
 PLACES = {
@@ -164,7 +164,7 @@ def mixed(drawing, look, colours=None, icons=None):
             one["from"] = [thing for part in (one, other) for thing in part.get("from", [])[:2]]
     if colours and colours != look:
         one["fills"] = as_seen(found[colours - 1][1], one)
-    if one.get("side", "solid") in ("solid", "soft", "open"):
+    if one.get("side", "solid") in RULES["strips"]:
         one.pop("shape", None)  # only a plain box has room for a strip
     if wrong := look_problems(one):
         raise DrawingError([f"These two don't fit together. {line}" for line in wrong])
@@ -198,7 +198,9 @@ def as_seen(before, after):
     if not fills or not dark or before.get("colour", PLAIN["colour"]) != "role":
         return fills
     ink = {**PLAIN["day"], **(before.get("day") or {})}["ink"]
-    return [ink if role == "store" else fills[n % len(fills)] for n, role in enumerate(ROLES)]
+    return [
+        ink if role == "store" else fills[n % len(fills)] for n, role in enumerate(RULES["roles"])
+    ]
 
 
 def to_keep(look):

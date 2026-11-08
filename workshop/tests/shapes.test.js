@@ -6,8 +6,9 @@ const assert = require("node:assert");
 const { test } = require("node:test");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const Shapes = require("../../skills/sketchif/assets/shapes.js");
-const { CHOICES } = require("../../skills/sketchif/assets/skin.js");
+global.Rules = require("../../skills/sketchif/assets/rules.js");
+const Shapes = global.Shapes = require("../../skills/sketchif/assets/shapes.js");
+const Wear = require("../../skills/sketchif/assets/wear.js"), { choices: CHOICES } = Rules;
 
 const SCRIPTS = path.join(__dirname, "../../skills/sketchif/scripts");
 const python = (code, value) => JSON.parse(execFileSync("python3", ["-c", `import json,sys\nsys.path.insert(0, sys.argv[1])\nvalue = json.loads(sys.stdin.read())\n${code}`, SCRIPTS], { encoding: "utf8", input: JSON.stringify(value), maxBuffer: 1e8 }));
@@ -19,10 +20,10 @@ const some = (low, high) => low + any([0, 1, 2, 3, 4, 5, 6, 7, 8]) * (high - low
 
 const ICONS = { gear: "M4 4h16v16h-16z", own: { copy: "data:image/png;base64,iVBORw0KGgo=" }, "two words": { letters: "Tw" }, short: {} };
 const cases = Array.from({ length: 600 }, () => {
-  const side = any(CHOICES.side), shape = ["solid", "soft", "open"].includes(side) ? "round" : any(CHOICES.shape);
+  const side = any(CHOICES.side), shape = Rules.strips.includes(side) ? "round" : any(CHOICES.shape);
   return {
     look: { side, shape, edge: any(CHOICES.edge), number: any(CHOICES.number), run: any(CHOICES.run), logos: any(CHOICES.logos), colour: any(CHOICES.colour), corner: some(0, 28), line: any([0, 0.8, 1, 1.5, 2, 3, 4]), bend: some(0, 24), head: any([0.6, 0.8, 1, 1.2]), fills: any([[], ["#FFE100"], ["#114488", "#FF8800", "#00AA77"]]), groups: any([[], ["#AA3300", "#0077AA"]]) },
-    part: { mark: any(Shapes.ROLES), outside: any([false, false, true]), group: any([null, "one", "two"]), icon: any([null, "gear", "own", "two words", "short"]), icons: any([[], ["own", "gear"]]) },
+    part: { mark: any(Rules.roles), outside: any([false, false, true]), group: any([null, "one", "two"]), icon: any([null, "gear", "own", "two words", "short"]), icons: any([[], ["own", "gear"]]) },
     box: { x: any([0, -40, 17, 230]), y: any([0, 12, 310]), w: any([128, 176, 231]), h: any([48, 64, 72, 110]) },
     way: any([[[0, 0], [90, 0]], [[0, 0], [0, 50], [120, 50], [120, 200]], [[40, 80], [40, 60], [30, 60], [30, 9]]]), main: any([true, false]), back: any([true, false]),
   };
@@ -70,4 +71,20 @@ test("an arrow head from below stays in sight, in the page and in a file", () =>
   assert.deepEqual(["line", "double", "block"].map((edge) => Shapes.hidden(edge, false, 96, 96, 109)), [0, 0, python("from engine.dress import SIDE\nprint(SIDE)", 0)]);
   assert.equal(Shapes.hidden("block", true, 96, 96, 109), 0);
   assert.equal(Shapes.hidden("block", false, 96, 0, -13), 0);
+});
+
+test("the arrows between the steps in the lanes bend like the look says", () => {
+  const ways = [[[10, 5], [10, 40], [242, 40], [242, 70]], [[0, 0], [0, 9], [116, 9], [116, 88], [-116, 88], [-116, 110]], [[5, 5], [5, 45]], [[0, 0], [0, 12], [9, 12], [9, 30]]];
+  const said = python("from engine.lanes import _bent\nprint(json.dumps([[_bent(way, bend) for bend in (0, 4, 10, 16)] for way in value]))", ways);
+  ways.forEach((way, n) => {
+    [0, 4, 10, 16].forEach((bend, i) => {
+      assert.equal(Shapes.bent(way, bend), said[n][i]);
+      // The page has the arrow of the plain look, and makes the one of any other look from it.
+      assert.equal(Wear.turned(said[n][2], { bend }), said[n][i]);
+    });
+  });
+});
+
+test("the sign on a box that holds a drawing is the same", () => {
+  assert.equal(Shapes.holds(20, 31, { ink: "[ink]", page: "[page]" }), python("from engine.shapes import inside_mark\nprint(json.dumps(inside_mark(20, 31, {'ink': '[ink]', 'page': '[page]'})))", 0));
 });

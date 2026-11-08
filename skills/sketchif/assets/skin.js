@@ -1,22 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 jonaskahn
  *
- * A look is data. This file checks it, works out the colours that follow, and fits it to a place. */
+ * A look is data. This file checks it with the rules of `rules.js`, works out the colours that follow, and fits it to a place. */
 const Skin = (() => {
   "use strict";
-  const HEX = /^#[0-9a-f]{6}$/i, PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]+$/, FONT = /^[\w\s,'-]+$/;
-  const COLOURS = ["page", "zone", "box", "ink", "quiet", "line", "rim", "signal"];
-  const RULES = [["ink", "page", 4.5], ["ink", "box", 4.5], ["ink", "zone", 4.5], ["quiet", "page", 4.5], ["quiet", "box", 4.5],
-    ["quiet", "zone", 4.5], ["line", "page", 3]];
-  const SIX = [0, 1, 2, 3, 4, 5], INKS = [...COLOURS, "tile0", "tile1", "tile2", ...["fill", "zone"].flatMap((name) => SIX.map((n) => name + n))];
-  /** The words that a field may have, as in `look.py`. */
-  const CHOICES = {
-    colour: ["role", "group", "part"], logos: ["real", "none"], shape: ["round", "cut", "leaf", "scoop", "pill"],
-    edge: ["line", "double", "block", "none", "shadow", "corners", "hand", "offset", "under"],
-    side: ["solid", "soft", "open", "badge", "plain", "none"], ground: ["fill", "line", "dash", "none"],
-    run: ["line", "rail"], number: ["round", "square"], bar: ["page", "ink"],
-  };
-  const RANGES = { corner: [0, 28], line: [0, 4], pace: [200, 1500], bend: [0, 24], head: [0.6, 1.2] };
+  const HEX = /^#[0-9a-f]{6}$/i, PATH = /^\s*[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$/, FONT = /^[\w\s,'-]+$/;
+  const SIX = [0, 1, 2, 3, 4, 5], INKS = [...Rules.colours, "tile0", "tile1", "tile2", ...["fill", "zone"].flatMap((name) => SIX.map((n) => name + n))];
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const mix = (one, two, part) => "#" + rgb(one).map((a, i) => Math.round(a + (rgb(two)[i] - a) * part).toString(16).padStart(2, "0")).join("").toUpperCase();
@@ -27,41 +16,55 @@ const Skin = (() => {
     return (light + 0.05) / (dark + 0.05);
   };
 
-  /** Why this look can't be used, in plain words. An empty list means that it's fine. */
+  const between = (value, [low, high]) => typeof value === "number" && value >= low && value <= high;
+  const words = (value) => typeof value === "string" && value.length <= 80;
+  const quoted = (list) => list.map((one) => `"${one}"`).join(" or ");
+  const listed = (value, good) => Array.isArray(value) && value.every(good);
+
+  /** Why this look can't be used: keys of words and their values, the same as `look_problems` in
+   *  `look.py`. An empty list means that it's fine. */
   function problems(look) {
-    const found = [];
+    const found = [], add = (key, values = {}) => found.push([key, values]);
     for (const time of ["day", "night"]) {
-      const c = look?.[time] || {};
-      const bad = COLOURS.filter((name) => !HEX.test(c[name] ?? ""));
-      bad.forEach((name) => found.push(`${time}: "${name}" must look like #1A2B3C.`));
+      const c = look?.[time] || {}, bad = [...new Set([...Rules.colours, ...Object.keys(c)])].filter((name) => !Rules.colours.includes(name) || !HEX.test(c[name] ?? ""));
+      bad.forEach((name) => add("l_colour", { t: time, x: name }));
       if (bad.length) continue;
-      for (const [front, back, least] of RULES) {
+      for (const [front, back, least] of Rules.contrast) {
         if (back === "box" && look.fills?.length) continue;
         const now = contrast(c[front], c[back]);
-        if (now < least) found.push(`${time}: ${front} on ${back} has contrast ${now.toFixed(1)}. It needs ${least}.`);
+        if (now < least) add("l_weak", { t: time, a: front, b: back, n: now.toFixed(1), m: least });
       }
     }
-    for (const [name, [low, top]] of Object.entries(RANGES)) {
-      if (typeof look?.[name] !== "number" || look[name] < low || look[name] > top) found.push(`"${name}" must be a number from ${low} to ${top}.`);
+    const { size = 26, weight = 700, names = "text", ...fonts } = look?.font || {};
+    for (const [name, value] of [["size", size], ["weight", weight]]) if (!between(value, Rules.font[name])) add(`l_${name}`, { a: Rules.font[name][0], b: Rules.font[name][1] });
+    if (!Rules.font.names.includes(names)) add("l_names");
+    if (!["title", "text", ...Object.keys(fonts)].every((name) => typeof fonts[name] === "string" && FONT.test(fonts[name]))) add("l_font");
+    if (typeof (look?.why ?? "") !== "string" || (look?.why ?? "").length > 160) add("l_why");
+    if (!words(look?.name) || !listed(look?.from, words)) add("l_name");
+    for (const [name, range] of Object.entries(Rules.ranges)) if (!between(look?.[name], range)) add("l_range", { x: name, a: range[0], b: range[1] });
+    for (const [name, choices] of Object.entries(Rules.choices)) if (!choices.includes(look?.[name])) add("l_choice", { x: name, y: quoted(choices) });
+    if (look?.shape !== "round" && Rules.strips.includes(look?.side)) add("l_side");
+    for (const name of ["groups", "fills", "zones"]) if (!listed(look?.[name], (one) => HEX.test(one))) add("l_list", { x: name });
+    return [...found, ...shapeProblems(look || {})];
+  }
+  function shapeProblems({ sign, rider, paper }) {
+    const found = [], add = (key, values = {}) => found.push([key, values]);
+    const path = (name, value) => {
+      const x = `"${name}"`, n = Rules.grids[name];
+      if (typeof value !== "string" || !PATH.test(value)) add("l_path", { x });
+      else if (value.length > Rules.longest) add("l_path_long", { x, n: Rules.longest });
+      else if ((value.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).some((one) => Math.abs(one) > n)) add("l_path_out", { x, n });
+    };
+    // A sign with an icon is a logo of the drawing. The script looks for its file.
+    if (typeof sign?.icon !== "string") {
+      if (!Array.isArray(sign) || !sign.length || sign.length > Rules.mostShapes) add("l_sign", { n: Rules.mostShapes });
+      else for (const one of sign) if (!Array.isArray(one) || one.length !== 2 || !INKS.includes(one[0])) add("l_sign_one", { x: INKS.join(", ") }); else path("sign", one[1]);
     }
-    for (const [name, words] of Object.entries(CHOICES)) {
-      if (!words.includes(look?.[name])) found.push(`"${name}" is ${words.map((word) => `"${word}"`).join(" or ")}.`);
-    }
-    if (look?.shape !== "round" && ["solid", "soft", "open"].includes(look?.side)) found.push('A "shape" needs "side": "badge", "plain" or "none".');
-    const { size = 26, weight = 700, names = "text" } = look?.font || {};
-    if (!(size >= 20 && size <= 60)) found.push('The "size" of the title must be a number from 20 to 60.');
-    if (!(weight >= 300 && weight <= 900)) found.push('The "weight" of the font must be a number from 300 to 900.');
-    if (!["text", "title"].includes(names)) found.push('"names" of the font is "text" or "title".');
-    for (const name of ["title", "text"]) if (!FONT.test(look?.font?.[name] ?? "")) found.push(`The font for "${name}" may only hold names, commas and single quotes.`);
-    const shapes = Array.isArray(look?.sign) ? look.sign : [];
-    if (typeof look?.sign?.icon === "string") { /* a logo of the drawing */ } else if (!shapes.length || shapes.length > 6 || shapes.some((one) => !INKS.includes(one?.[0]))) found.push(`"sign" needs one to six shapes, each [colour, path]. Colours: ${INKS.join(", ")}.`);
-    const paths = [["paper", look?.paper?.path, look?.paper], ["rider", look?.rider?.path, true], ...shapes.map((one) => ["sign", one?.[1], true])];
-    for (const [name, path, asked] of paths) {
-      if (asked && (typeof path !== "string" || !PATH.test(path) || path.length > 1500)) found.push(`"${name}" must be one plain SVG path with fewer than 1500 characters.`);
-    }
-    for (const name of ["groups", "fills", "zones"]) if (!Array.isArray(look?.[name]) || look[name].some((one) => !HEX.test(one))) found.push(`Every colour in "${name}" must look like #1A2B3C.`);
-    if (look?.paper && !(look.paper.size >= 8 && look.paper.size <= 200)) found.push('"paper" needs a "size" from 8 to 200.');
-    if (look?.paper && !(look.paper.strong > 0 && look.paper.strong <= 0.2)) found.push('"strong" of the paper goes up to 0.2, so that words stay clear.');
+    if (!rider || typeof rider !== "object" || typeof (rider.turn ?? false) !== "boolean") add("l_rider"); else path("rider", rider.path);
+    if (paper === null || paper === undefined) return found;
+    if (typeof paper !== "object" || Array.isArray(paper)) { add("l_paper"); return found; }
+    path("paper", paper.path);
+    for (const [name, range] of Object.entries(Rules.paper)) if (!between(paper[name], range)) add("l_paper_n", { x: name, a: range[0], b: range[1] });
     return found;
   }
 
@@ -150,17 +153,12 @@ const Skin = (() => {
 
   const lin = (hex) => rgb(hex).map((c) => c / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   /** What people with a colour deficiency see. After Machado, Oliveira and Fernandes, 2009. */
-  const EYES = {
-    protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
-    deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
-    grey: [[0.2126, 0.7152, 0.0722], [0.2126, 0.7152, 0.0722], [0.2126, 0.7152, 0.0722]],
-  };
   const lab = ([r, g, b]) => {
     const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883]
       .map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116));
     return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
   };
-  const seenBy = (hex, eye) => { const c = lin(hex); return lab(EYES[eye].map((row) => Math.min(1, Math.max(0, row.reduce((sum, part, i) => sum + part * c[i], 0))))); };
+  const seenBy = (hex, eye) => { const c = lin(hex); return lab(Rules.eyes[eye].map((row) => Math.min(1, Math.max(0, row.reduce((sum, part, i) => sum + part * c[i], 0))))); };
   /** How different two colours look for these eyes. Under 20 they are easy to mix up. */
   const apart = (one, two, eye) => { const a = seenBy(one, eye), b = seenBy(two, eye); return Math.hypot(...a.map((v, i) => v - b[i])); };
   const blind = (c) => Math.min(apart(c.signal, c.line, "protan"), apart(c.signal, c.line, "deutan"));
@@ -189,7 +187,7 @@ const Skin = (() => {
     if (place.thick) next.line = Math.min(4, Math.max(1.75, +(look.line * place.thick).toFixed(2)));
     for (const time of ["day", "night"]) {
       const c = next[time], end = (back) => (bright(back) > 0.18 ? "#000000" : "#FFFFFF");
-      const push = (name, backs, least, way = 0) => {
+      const push = (name, backs, least) => {
         const good = (now) => backs.every((back) => contrast(now, c[back]) >= least && (!place.wash || time === "night" || washed(now, c[back], place.wash) >= Math.min(4.5, least)));
         const before = c[name];
         for (let part = 0.04; !good(c[name]) && part <= 1; part += 0.04) c[name] = mix(before, end(c[backs[0]]), part);
@@ -215,7 +213,7 @@ const Skin = (() => {
   /** The main run has to differ from the other arrows, also for colour-blind eyes and in grey. */
   function divide(c, place) {
     const cased = contrast(c.signal, c.page) < 3, least = place.lines || 3, fine = (now) => ["page", "zone"].every((back) => contrast(now, c[back]) >= least);
-    const good = () => blind(c) >= 20 && (!place.grey || apart(c.signal, c.line, "grey") >= 20);
+    const good = () => blind(c) >= Rules.clear && (!place.grey || apart(c.signal, c.line, "grey") >= Rules.clear);
     if (good()) return false;
     const { line, signal } = c, end = bright(c.page) > 0.18 ? "#000000" : "#FFFFFF";
     // First the other arrows step back a little. Then the signal colour gets stronger.
@@ -237,7 +235,8 @@ const Skin = (() => {
 
   /* ---------- things that an AI does by habit ---------- */
 
-  const HABIT = /^['"]?(Inter|Roboto|Poppins|Montserrat|Space Grotesk|Outfit|Sora|Manrope|DM Sans|Plus Jakarta Sans|Geist|Fraunces|Instrument Serif|Playfair Display)\b/i;
+  /** How strong a colour is. Grey is 0, tinted paper about 5, and a bright poster 60. */
+  const strength = (hex) => { const [, a, b] = seenBy(hex, "every"); return Math.hypot(a, b); };
   const hue = (hex) => {
     const [r, g, b] = rgb(hex).map((c) => c / 255), top = Math.max(r, g, b), low = Math.min(r, g, b), d = top - low;
     const h = !d ? 0 : top === r ? ((g - b) / d + 6) % 6 : top === g ? (b - r) / d + 2 : (r - g) / d + 4;
@@ -245,14 +244,33 @@ const Skin = (() => {
   };
   // Older Safari versions stop at a "not before" in a pattern, so these are two questions.
   const serif = (font) => /serif\s*$/i.test(font) && !/sans-serif\s*$/i.test(font);
-  /** Keys of the words for what looks like nobody chose it. An empty list is good. */
-  function habits(look, from) {
-    const found = [], page = hue(look.day.page), signal = hue(look.day.signal), first = look.font.title.split(",")[0].replace(/['"]/g, "");
-    if ((from || []).filter((one) => String(one).trim().length > 2).length < 2) found.push(["a_from"]);
-    if (signal.h > 240 && signal.h < 292 && signal.s > 0.35) found.push(["a_violet"]);
-    if (page.l > 0.75 && page.h > 25 && page.h < 65 && page.s > 0.03 && signal.h > 8 && signal.h < 30 && serif(look.font.title)) found.push(["a_cream"]);
-    if (look.fills.length + look.zones.length < 3 && page.l < 0.03 && signal.s > 0.75 && signal.l > 0.3) found.push(["a_neon"]);
-    if (HABIT.test(look.font.title)) found.push(["a_font", first]);
+  /** What makes a drawing noisy, and what looks as if nobody chose it: keys of words and their
+   *  values, the same as in `taste.py`. An empty list is good. */
+  const habits = (look) => [...loud(look), ...usual(look)];
+  function loud(look) {
+    const { page, poster, box } = Rules.strong, [boxes, groups] = [look.fills, look.zones].map((all) => new Set(all.filter((one) => strength(one) > box))), said = {}, found = [];
+    for (const time of ["day", "night"]) {
+      const under = strength(look[time].page), run = strength(look[time].signal);
+      if (under > poster) said.a_page ??= time;
+      else if (under > page && boxes.size && run > box) said.a_all ??= time;
+    }
+    for (const [key, t] of Object.entries(said)) found.push([key, { t }]);
+    if (boxes.size > 2) found.push(["a_boxes", { n: boxes.size }]);
+    if (groups.size > 1) found.push(["a_groups", { n: groups.size }]);
+    return found;
+  }
+  function usual(look) {
+    const found = [], add = (key, values = {}) => found.push([key, values]), page = hue(look.day.page), signal = hue(look.day.signal), first = look.font.title.split(",")[0].replace(/^['"\s]+|['"\s]+$/g, "");
+    if ((look.from || []).filter((one) => String(one).trim().length > 2).length < 2) add("a_from");
+    if (signal.h > 240 && signal.h < 292 && signal.s > 0.35) add("a_violet");
+    if (page.l > 0.75 && page.h > 25 && page.h < 65 && page.s > 0.03 && signal.h > 8 && signal.h < 30 && serif(look.font.title)) add("a_cream");
+    if (look.fills.length + look.zones.length < 3 && page.l < 0.03 && signal.s > 0.75 && signal.l > 0.3) add("a_neon");
+    if (Rules.everywhere.includes(first.toLowerCase())) add("a_font", { x: first });
+    // Who may not use one habit takes the next one. These are the next ones.
+    if (signal.h > 150 && signal.h < 196 && signal.s > 0.35 && strength(look.day.page) < Rules.strong.page) add("a_teal");
+    if (look.line >= 2 && ["block", "offset"].includes(look.edge)) add("a_poster");
+    if (look.edge === "under") add("a_under");
+    if ([...["page", "zone", "box"].map((name) => look.day[name]), ...look.fills, ...look.zones].every((one) => strength(one) < Rules.strong.grey)) add("a_grey");
     return found;
   }
 
@@ -262,6 +280,6 @@ const Skin = (() => {
     return { words, blind: blind(c), grey: apart(c.signal, c.line, "grey") };
   }
 
-  return { problems, colours, contrast, mix, wordsOn, steady, suit, habits, measured, PLACES, COLOURS, CHOICES };
+  return { problems, colours, contrast, mix, wordsOn, steady, suit, habits, measured, PLACES };
 })();
 if (typeof module === "object") module.exports = Skin;

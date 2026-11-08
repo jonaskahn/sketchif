@@ -6,26 +6,11 @@ import re
 from colorsys import rgb_to_hsv
 
 from .colour import CLEAR, apart, brightness, strength
+from .rules import RULES, says
 
-EVERYWHERE = {
-    "inter",
-    "roboto",
-    "poppins",
-    "montserrat",
-    "space grotesk",
-    "outfit",
-    "sora",
-    "manrope",
-    "dm sans",
-    "plus jakarta sans",
-    "geist",
-    "fraunces",
-    "instrument serif",
-    "playfair display",
-}
 GOOD = 19.5  # a little less than CLEAR, because the colours are rounded
 # How strong a colour may be before it calls for attention. A page is big, so it calls earlier.
-PAGE, POSTER, BOX, GREY = 18, 40, 30, 2.5
+PAGE, POSTER, BOX, GREY = (RULES["strong"][name] for name in ("page", "poster", "box", "grey"))
 
 
 def look_notes(look, grey=False):
@@ -46,14 +31,14 @@ def loud(look):
     for time in ("day", "night"):
         page, run = (strength(look[time][name]) for name in ("page", "signal"))
         if page > POSTER:
-            said.setdefault("the whole page is a strong colour. A tint of it is enough.", time)
+            said.setdefault("a_page", time)
         elif page > PAGE and boxes and run > BOX:
-            said.setdefault("the page, the boxes and the main run are strong together.", time)
-    yield from (f"by {time}, {line}" for line, time in said.items())
+            said.setdefault("a_all", time)
+    yield from (says(key, t=time) for key, time in said.items())
     if len(boxes) > 2:
-        yield f"{len(boxes)} strong box colours. Keep one or two that mean something."
+        yield says("a_boxes", n=len(boxes))
     if len(groups) > 1:
-        yield f"{len(groups)} groups have a strong colour. Tints are enough to tell them apart."
+        yield says("a_groups", n=len(groups))
 
 
 def like_another(look, others):
@@ -88,32 +73,32 @@ def habits(look):
     title = look["font"]["title"]
     first = title.split(",")[0].strip("' ")
     if len([one for one in look["from"] if len(one.strip()) > 2]) < 2:
-        yield '"from" names no real things from this context. Then it could be anybody\'s.'
+        yield says("a_from")
     if 240 < signal["hue"] < 292 and signal["full"] > 0.35:
-        yield "violet is the usual pick without an idea. What is violet in this business?"
+        yield says("a_violet")
     clay = 8 < signal["hue"] < 30
     cream = page["bright"] > 0.75 and 25 < page["hue"] < 65 and page["full"] > 0.03
     if cream and clay and re.search(r"(?<!sans-)serif\s*$", title):
-        yield "cream paper, a serif and a clay colour: many AI pages look like this."
+        yield says("a_cream")
     if (
         len(look["fills"]) + len(look["zones"]) < 3
         and page["bright"] < 0.03
         and signal["full"] > 0.75
         and signal["bright"] > 0.3
     ):
-        yield 'nearly black with one neon colour: the usual "tech" look.'
-    if first.lower() in EVERYWHERE:
-        yield f"{first} is a font that is everywhere."
+        yield says("a_neon")
+    if first.lower() in RULES["everywhere"]:
+        yield says("a_font", x=first)
     # A model that may not use one habit takes the next one. These are the next ones.
     if 150 < signal["hue"] < 196 and signal["full"] > 0.35 and strength(look["day"]["page"]) < PAGE:
-        yield "teal on a quiet page is the next usual pick. What is teal in this business?"
+        yield says("a_teal")
     if look["line"] >= 2 and look["edge"] in ("block", "offset"):
-        yield "thick lines and a hard edge: the usual poster look. One of the two is enough."
+        yield says("a_poster")
     if look["edge"] == "under":
-        yield "a line on one side only looks like a web card. Use a whole line, or none."
+        yield says("a_under")
     calm = [look["day"][name] for name in ("page", "zone", "box")]
     if all(strength(one) < GREY for one in (*calm, *look["fills"], *look["zones"])):
-        yield "everything is grey with one accent. Give the page a tint from this context."
+        yield says("a_grey")
 
 
 def _tone(colour):

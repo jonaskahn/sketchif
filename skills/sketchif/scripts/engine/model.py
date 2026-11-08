@@ -10,12 +10,14 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from .rules import RULES
+
 FORMAT = 1
 PART_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 LINK_KEY = re.compile(r"^(\S+) > (\S+?)(?: #(\S+))?$")
 STEP_ON = re.compile(r"^(\S+) ([<>]) (\S+?)(?: #(\S+))?$")
 WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
-MARKS = ("work", "screen", "door", "queue", "store", "person")
+MARKS = RULES["roles"]
 SHAPES = ("wide", "tall")
 AUDIENCE = {
     "who": ("makers", "deciders", "new"),
@@ -25,19 +27,11 @@ WAYS = {"together": "at the same time", "in turn": "one after the other"}
 WAITS = ("all", "first")
 MOST_WAYS = 8
 DEEPEST = 2
-SPEEDS = ("slow", "medium", "fast", "faster", "fastest")
+SPEEDS = tuple(RULES["speeds"])
 INSIDE = ("ask", "always", "pass")
 SHARED = ("look", "looks", "audience", "times", "format", "speed", "inside", "inner")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
-TIME_MS = {
-    "ms": 1,
-    "s": 1000,
-    "min": 60_000,
-    "h": 3_600_000,
-    "day": 86_400_000,
-    "week": 604_800_000,
-    "month": 2_592_000_000,
-}
+TIME_MS = RULES["times"]
 
 
 class DrawingError(ValueError):

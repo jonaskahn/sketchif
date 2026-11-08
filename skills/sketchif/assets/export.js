@@ -14,7 +14,7 @@ const Export = (() => {
     const colours = () => app.colours(value("when"));
 
     /* ---------- the picture ---------- */
-    const picture = (more = {}) => Saver.picture({ svg: app.view, look: app.look, colours: colours(), fonts: app.fonts, all: value("what") === "all", seen: app.seen, stage: { w: $("stage").clientWidth, h: $("stage").clientHeight }, large: app.suited.big, ...more });
+    const picture = (more = {}) => Saver.picture({ svg: app.view, colours: colours(), fonts: app.fonts, all: value("what") === "all", seen: app.seen, stage: { w: $("stage").clientWidth, h: $("stage").clientHeight }, large: app.suited.big, ...more });
     let shown = "";
     function preview() {
       URL.revokeObjectURL(shown);

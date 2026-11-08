@@ -23,11 +23,7 @@ const Inside = (() => {
   }
 
   /** The sign: a small drawing in a drawing. It stands on the corner under the mark for a stop. */
-  const sign = () => [
-    Wear.make("rect", { x: -11, y: -11, width: 22, height: 22, rx: 5, fill: "var(--ink)", stroke: "var(--page)", "stroke-width": 3, "paint-order": "stroke" }),
-    Wear.make("rect", { x: -6.5, y: -6.5, width: 13, height: 13, rx: 2, fill: "none", stroke: "var(--page)", "stroke-width": 1.6 }),
-    Wear.make("rect", { x: -2.6, y: -2.6, width: 5.2, height: 5.2, rx: 1, fill: "var(--page)" }),
-  ];
+  const sign = () => [...Wear.nodes(Shapes.holds(0, 0, { ink: "var(--ink)", page: "var(--page)" }))[0].childNodes];
 
   /** Things that the page needs before the first drawing opens. */
   function prepare(app) {
@@ -136,7 +132,7 @@ const Inside = (() => {
       const zones = [...svg.querySelectorAll(".group > rect:first-child")].map(Wear.frame);
       const hit = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
       for (const one of found.values()) {
-        const b = Wear.frame(svg.querySelector(`.part[data-part="${one.door}"] .box`)), words = say(one.in && one.out ? "door_both" : one.in ? "door_in" : "door_out", { x: one.other }), w = 26 + words.length * 6.4, h = 22;
+        const b = Wear.frame(svg.querySelector(`.part[data-part="${one.door}"] .box`)), words = say(one.in && one.out ? "door_both" : one.in ? "from" : "door_out", { x: one.other }), w = 26 + words.length * 6.4, h = 22;
         const spots = [[b.x, b.y + b.h + 7], [b.x + b.w - w, b.y + b.h + 7], [b.x, b.y - h - 7], [b.x + b.w - w, b.y - h - 11], [b.x - w - 8, b.y + b.h / 2 - 11], [b.x + b.w + 8, b.y + b.h / 2 - 11], [b.x, b.y + b.h + 33], [b.x - w - 8, b.y + b.h - 24]]
           .map(([x, y], n) => ({ x, y, w, h, cost: n + busy.reduce((sum, r) => sum + hit({ x, y, w, h }, r), 0) + lines.reduce((sum, r) => sum + hit({ x, y, w, h }, r), 0)
             // Half in a group and half out of it looks wrong.
@@ -397,6 +393,6 @@ const Inside = (() => {
     app.inside = { get trips() { return trips; }, get asking() { return asking; }, get flying() { return flying; }, set dive(how) { dive = how; choice(); }, answers, decide, get dive() { return dive; } };
   }
 
-  return { start, prepare, lens, sign };
+  return { start, prepare, lens };
 })();
 if (typeof module === "object") module.exports = Inside;

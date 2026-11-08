@@ -10,15 +10,13 @@ import xml.etree.ElementTree as xml
 from base64 import b64decode, b64encode
 from binascii import Error as NotBase64
 
-MOST = 40 * 1024
+from .rules import RULES
+
+MOST = RULES["iconKb"] * 1024
 SVG = "{http://www.w3.org/2000/svg"
 PNG = b"\x89PNG\r\n\x1a\n"
 COPY = re.compile(r"^data:image/(?:svg\+xml|png);base64,([A-Za-z0-9+/]+={0,2})$")
-SHAPES = {
-    "svg", "g", "defs", "symbol", "use", "title", "desc", "metadata", "style",
-    "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
-    "linearGradient", "radialGradient", "stop", "clipPath", "mask",
-}  # fmt: skip
+SHAPES = set(RULES["iconShapes"])
 OUTSIDE = re.compile(r"url\(\s*['\"]?(?!#)|@import|javascript:|expression\(", re.I)
 
 

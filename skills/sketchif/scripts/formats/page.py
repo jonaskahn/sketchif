@@ -23,6 +23,7 @@ from .mermaid import nodes, to_mermaid
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
 SCRIPTS = (
+    "rules",
     "words",
     "buttons",
     "controls",

@@ -5,7 +5,7 @@
  * is off, and which points move where. The script says the same about the steps in `runs.py`. */
 const Runs = (() => {
   "use strict";
-  const TIMES = { ms: 1, s: 1e3, min: 6e4, h: 36e5, day: 864e5, week: 6048e5, month: 2592e6 };
+  const TIMES = Rules.times;
   const SHORTEST = 2, KINDS = ["together", "in turn"];
 
   const entry = (value) => (typeof value === "string" ? { name: value } : value || {});
@@ -195,7 +195,7 @@ const Runs = (() => {
       step.seconds || SHORTEST + spare * (real ? (step.ms || 0) / real : reading[i] / words));
   }
   /** How fast a run goes on the screen. Medium is the time that people need to read a step at ease. */
-  const SPEEDS = { slow: 0.6, medium: 1, fast: 1.5, faster: 2.2, fastest: 3.5 };
+  const SPEEDS = Rules.speeds;
   /** The times of a run in another speed. Nobody has to read more than four and a half words in a second,
    *  and `need` is the time that the points of each moment ask for. Fastest is for a run that people know
    *  already, so there all of this gets shorter. */

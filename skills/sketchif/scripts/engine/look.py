@@ -11,6 +11,7 @@ import re
 from .colour import HEX, contrast, mix, oklch
 from .fonts import font_problems
 from .picture import copy_problem
+from .rules import RULES, says
 
 PLAIN = {
     "name": "Red and black",
@@ -70,49 +71,16 @@ FONT = re.compile(r"^[\w\s,'-]+$")
 PATH = re.compile(r"^[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$")
 LETTERS = re.compile(r"^[^\W_]{1,3}$")
 NEEDED = {"from": "where the file comes from", "rule": "what its owner allows"}
-RULES = (
-    ("ink", "page", 4.5),
-    ("ink", "box", 4.5),
-    ("quiet", "page", 4.5),
-    ("quiet", "box", 4.5),
-    ("ink", "zone", 4.5),
-    ("quiet", "zone", 4.5),
-    ("line", "page", 3),
-)
 # With one of these, the look has a face of its own.
 OWN = {"day", "night", "font"}
-CHOICES = {
-    "colour": ("role", "group", "part"),
-    "shape": ("round", "cut", "leaf", "scoop", "pill"),
-    "edge": ("line", "double", "block", "none", "shadow", "corners", "hand", "offset", "under"),
-    "side": ("solid", "soft", "open", "badge", "plain", "none"),
-    "ground": ("fill", "line", "dash", "none"),
-    "run": ("line", "rail"),
-    "number": ("round", "square"),
-    "logos": ("real", "none"),
-    "bar": ("page", "ink"),
-}
-RANGES = {
-    "corner": (0, 28),
-    "line": (0, 4),
-    "pace": (200, 1500),
-    "bend": (0, 24),
-    "head": (0.6, 1.2),
-}
-PAPER = {"size": (8, 200), "wide": (0.3, 8), "strong": (0.02, 0.2)}
+CHOICES, RANGES, PAPER = RULES["choices"], RULES["ranges"], RULES["paper"]
 INKS = (
-    "ink",
-    "page",
-    "signal",
-    "box",
-    "quiet",
-    "line",
+    *RULES["colours"],
     "tile0",
     "tile1",
     "tile2",
     *(f"{kind}{n}" for kind in ("fill", "zone") for n in range(6)),
 )
-MOST_SHAPES, LONGEST_PATH = 6, 1500
 
 
 def full_look(look, groups=()):
@@ -233,7 +201,8 @@ def looks_problems(drawing):
 
 
 def look_problems(look):
-    """Why people couldn't read this look, or why it isn't safe to put in a page."""
+    """Why people couldn't read this look, or why it isn't safe to put in a page. The page asks the
+    same questions in `skin.js`."""
     if not isinstance(look, dict):
         return ["A look must be an object."]
     look = _merged(look)
@@ -243,56 +212,57 @@ def look_problems(look):
         for line in _colour_problems(time, look[time], bool(look["fills"]))
     ]
     font = look["font"] if isinstance(look["font"], dict) else {"font": look["font"]}
-    if not _between(font.get("size", 26), 20, 60):
-        found.append('The "size" of the title must be a number from 20 to 60.')
-    if font.get("names", "text") not in ("text", "title"):
-        found.append('"names" of the font is "text" or "title".')
-    if not _between(font.get("weight", 700), 300, 900):
-        found.append('The "weight" of the font must be a number from 300 to 900.')
+    for name, plain in (("size", 26), ("weight", 700)):
+        low, high = RULES["font"][name]
+        if not _between(font.get(name, plain), low, high):
+            found.append(says(f"l_{name}", a=low, b=high))
+    if font.get("names", "text") not in RULES["font"]["names"]:
+        found.append(says("l_names"))
     if not all(
         isinstance(v, str) and FONT.match(v)
         for k, v in font.items()
         if k not in ("weight", "size", "names")
     ):
-        found.append("The font may only hold names, commas and single quotes.")
+        found.append(says("l_font"))
     if not isinstance(look["why"], str) or len(look["why"]) > 160:
-        found.append('"why" is one short sentence: the reason to recommend this look.')
+        found.append(says("l_why"))
     if not _is_words(look["name"]) or not all(map(_is_words, _list(look["from"]))):
-        found.append('"name" is one short text, and "from" is a list of short texts.')
+        found.append(says("l_name"))
     for name, (low, high) in RANGES.items():
         if not _between(look[name], low, high):
-            found.append(f'"{name}" must be a number from {low} to {high}.')
+            found.append(says("l_range", x=name, a=low, b=high))
     for name, words in CHOICES.items():
         if look[name] not in words:
-            said = " or ".join(f'"{word}"' for word in words)
-            found.append(f'"{name}" is {said}.')
-    if look["shape"] != "round" and look["side"] in ("solid", "soft", "open"):
-        found.append('A "shape" needs "side": "badge", "plain" or "none".')
+            found.append(says("l_choice", x=name, y=" or ".join(f'"{word}"' for word in words)))
+    if look["shape"] != "round" and look["side"] in RULES["strips"]:
+        found.append(says("l_side"))
     for name in ("groups", "fills", "zones"):
         if not all(HEX.match(str(one)) for one in _list(look[name])):
-            found.append(f'Every colour in "{name}" must look like #1A2B3C.')
+            found.append(says("l_list", x=name))
     found += [*_shape_problems(look), *font_problems(look)]
     for name, icon in look["icons"].items():
-        why = _product_problems(icon) if isinstance(icon, dict) else _icon_problems(icon)
-        found += [f'Icon "{name}" {one}' for one in why]
+        if isinstance(icon, dict):
+            found += [f'Icon "{name}" {why}' for why in _product_problems(icon)]
+        else:
+            found += _path_problems(f'Icon "{name}"', icon, "icon", RULES["longestIcon"])
     return found
 
 
 def _colour_problems(time, colours, filled=False):
     wrong = [
-        f'{time} colour "{name}" must look like #1A2B3C.'
+        says("l_colour", t=time, x=name)
         for name, value in colours.items()
-        if name not in PLAIN["day"] or not HEX.match(str(value))
+        if name not in RULES["colours"] or not HEX.match(str(value))
     ]
     if wrong:
         return wrong
     ratios = [
         (front, back, least, contrast(colours[front], colours[back]))
-        for front, back, least in RULES
+        for front, back, least in RULES["contrast"]
         if not (filled and back == "box")
     ]
     return [
-        f"{time}: {front} on {back} has contrast {ratio:.1f}. It needs {least}."
+        says("l_weak", t=time, a=front, b=back, n=f"{ratio:.1f}", m=least)
         for front, back, least, ratio in ratios
         if ratio < least
     ]
@@ -301,44 +271,44 @@ def _colour_problems(time, colours, filled=False):
 def _shape_problems(look):
     """The paper, the sign and the rider are drawn by paths, and a path can't carry code."""
     found, sign, rider, paper = [], look["sign"], look["rider"], look["paper"]
+    most = RULES["mostShapes"]
     if isinstance(sign, dict):
         icon = look["icons"].get(sign.get("icon"))
         if not isinstance(icon, dict) or "copy" not in icon:
             found.append('"sign" can be {"icon": "name"}, when that icon has a file.')
-    elif not isinstance(sign, list) or not 0 < len(sign) <= MOST_SHAPES:
-        found.append(f'"sign" needs one to {MOST_SHAPES} shapes, like [["ink", "M4 4h40v40H4z"]].')
+    elif not isinstance(sign, list) or not 0 < len(sign) <= most:
+        found.append(says("l_sign", n=most))
     else:
         for one in sign:
             if not isinstance(one, list) or len(one) != 2 or one[0] not in INKS:
-                found.append(
-                    f'Every shape of "sign" is [colour, path]. Colours: {", ".join(INKS)}.'
-                )
-            elif why := _path_problem(one[1], 48):
-                found.append(f'"sign" {why}')
+                found.append(says("l_sign_one", x=", ".join(INKS)))
+            else:
+                found += _path_problems('"sign"', one[1], "sign")
     if not isinstance(rider, dict) or not isinstance(rider.get("turn", False), bool):
-        found.append('"rider" is {"path": "M...", "turn": true or false}.')
-    elif why := _path_problem(rider.get("path"), 24):
-        found.append(f'"rider" {why}')
+        found.append(says("l_rider"))
+    else:
+        found += _path_problems('"rider"', rider.get("path"), "rider")
     if paper is None:
         return found
     if not isinstance(paper, dict):
-        return [*found, '"paper" is {"size": 48, "path": "M...", "wide": 1, "strong": 0.08}.']
-    if why := _path_problem(paper.get("path"), 400):
-        found.append(f'"paper" {why}')
+        return [*found, says("l_paper")]
+    found += _path_problems('"paper"', paper.get("path"), "paper")
     for name, (low, high) in PAPER.items():
         if not _between(paper.get(name), low, high):
-            found.append(f'"{name}" of the paper must be a number from {low} to {high}.')
+            found.append(says("l_paper_n", x=name, a=low, b=high))
     return found
 
 
-def _path_problem(path, grid):
-    if not isinstance(path, str) or not PATH.match(path):
-        return "must be one plain SVG path that begins with M."
-    if len(path) > LONGEST_PATH:
-        return f"is too detailed. Keep it under {LONGEST_PATH} characters."
+def _path_problems(what, path, kind, longest=RULES["longest"]):
+    """What is wrong with one path, said once: it's no path, it's too long, or it's too big."""
+    grid = RULES["grids"][kind]
+    if not isinstance(path, str) or not PATH.match(path.lstrip()):
+        return [says("l_path", x=what)]
+    if len(path) > longest:
+        return [says("l_path_long", x=what, n=longest)]
     if any(abs(float(n)) > grid for n in re.findall(r"-?(?:\d+\.?\d*|\.\d+)", path)):
-        return f"goes outside its {grid} by {grid} grid."
-    return ""
+        return [says("l_path_out", x=what, n=grid)]
+    return []
 
 
 def _between(value, low, high):
@@ -369,13 +339,3 @@ def _product_problems(icon):
     if not LETTERS.match(letters_of("ok", icon)):
         found.append("may have one to three letters or numbers.")
     return found
-
-
-def _icon_problems(path):
-    if not isinstance(path, str) or not PATH.match(path.lstrip()):
-        return ['must be one line path on a 24 by 24 grid, like "M4 12h16".']
-    if len(path) > 1200:
-        return ["is too detailed. Keep it under 1200 characters."]
-    if any(abs(float(n)) > 24 for n in re.findall(r"-?\d*\.?\d+", path)):
-        return ["goes outside the 24 by 24 grid."]
-    return []

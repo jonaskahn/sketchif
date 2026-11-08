@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
 
-  const { TIMES, timeOf, sayTime, open, moments, clock, walk, share, hurry, joined, chain, journey } = Runs, SLOW = 0.4;
+  const { TIMES, timeOf, sayTime, open, moments, clock, walk, share, hurry, joined, chain, journey } = Runs;
 
   /** Start one drawing. `hooks` are what the frame around it does, and `say` has its words.
    *  `end` takes all listeners away, so that the drawing can start again with other times. */
@@ -23,7 +23,6 @@
     const lines = new Map(all(".link").map((g) => [g.dataset.link, g]));
     const words = new Map(all(".label").map((g) => [g.dataset.link, g]));
     const bridges = all(".bridge");
-    const small = root.matchMedia ? root.matchMedia("(max-width: 900px)") : { matches: false };
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
     const off = new Set(hooks.off?.() || []), offs = () => hooks.offs?.() || [...off].map((id) => parts.get(id).name);
     const follow1 = (one) => hooks.walk?.(one, off) || walk(one, off);
@@ -59,7 +58,7 @@
       const line = source.checked?.[`${from}\n${text}`];
       if (line === undefined) return say("from", { x: from });
       const file = from.replace(/:\d+(-\d+)?$/, "");
-      return line ? `found in ${file}, line ${line}` : say("from", { x: from });
+      return line ? say("found_in", { x: file, n: line }) : say("from", { x: from });
     }
 
     function facts(table) {
@@ -79,7 +78,7 @@
     function iconNote(part) {
       const icon = source.look?.icons?.[source.parts[part.id].icon];
       if (!icon?.copy) return null;
-      return make("p", { className: "note", textContent: `Icon from ${icon.from}.${icon.rule ? ` ${icon.rule}${icon.read ? `, read ${icon.read}` : ""}.` : ""}` });
+      return make("p", { className: "note", textContent: [say("icon_from", { x: icon.from }), icon.rule && say(icon.read ? "icon_rule_read" : "icon_rule", { x: icon.rule, d: icon.read })].filter(Boolean).join(" ") });
     }
 
     function touching(id) {
@@ -716,7 +715,7 @@
       const known = run.steps.map((step) => step.ms).filter((ms) => ms !== null), most = Math.max(...run.steps.map((step, i) => (late(i) ? 0 : step.ms || 0)));
       for (const sheet of sheets.filter((one) => one.dataset.run === run.id)) {
         run.steps.forEach((step, i) => {
-          const { ms: sum, sure } = ends[i], slowest = known.length > 1 && !late(i) && step.ms === most && most > SLOW * ends.total;
+          const { ms: sum, sure } = ends[i], slowest = known.length > 1 && !late(i) && step.ms === most && most > Rules.slow * ends.total;
           const text = (slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms)) + (sum && !(step.number === "1" || step.split === 0 && !step.at && run.steps[0].split === 0) ? `, ${say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })}` : "");
           const nodes = [...sheet.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
           if (!nodes.length) return;

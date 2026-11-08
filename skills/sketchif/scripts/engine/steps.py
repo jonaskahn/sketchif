@@ -14,15 +14,16 @@ from .legend import EDGE, WORDS, title
 from .model import WAYS
 from .paint import BIG, RAIL, SMALL, Ground, draw_part, icons_of, inside, open_svg, rule, said_again
 from .place import Box, part_size
+from .rules import RULES
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, ahead, clock, say_time, touches, walk
-from .shapes import fate_mark, number_on, stamp, text
+from .shapes import WAIT, fate_mark, number_on, stamp, text
 from .text import width, wrap
 
 STORY, ANSWER = 330, 250
 GAP, ROW, TEXT_LINE = 20, 72, 21
 SAY, ON_LINE = 17, 15
 HEAD = 1.15  # people read the names from the same distance as the steps
-SLOW = 0.4
+SLOW = RULES["slow"]
 CAPTION = 34
 
 
@@ -256,7 +257,7 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
     at = centre + (8 if row.name else 0)
     if a != b:
         side = 1 if b > a else -1
-        dash = "" if row.waits else ' stroke-dasharray="7 5"'
+        dash = "" if row.waits else WAIT
         far = (
             (BIG * SMALL if row.back else BIG)
             * (1.4 if look["run"] == "rail" else 1)

@@ -28,8 +28,9 @@ from .place import (
     part_fact,
     part_text,
 )
+from .rules import RULES
 from .runs import WORKS, answers, fates, numbers
-from .shapes import body, fate_mark, filled, inside_mark, number_on, stamp, text
+from .shapes import WAIT, body, fate_mark, filled, inside_mark, number_on, stamp, text
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
@@ -234,7 +235,7 @@ def draw_link(link, line, pen, main, back=False, page=False, look=None, ink=None
     neck = _toward(tip, last, far)
     path.append(f"L{neck[0]:g} {neck[1]:g}")
     points = f' data-way="{" ".join(f"{x:g},{y:g}" for x, y in line)}"' if page else ""
-    dash = "" if link.waits else ' stroke-dasharray="7 5"'
+    dash = "" if link.waits else WAIT
     rim = ink["tip"] if ink and colour == ink["signal"] else colour
     heads = _head("head", tip, last, far, colour, page, rim)
     if back:
@@ -344,7 +345,7 @@ def dressed(drawing, part, look, ink):
     if not look["fills"] or part.outside:
         return ink
     order = {
-        "role": ["work", "screen", "door", "store", "queue", "person"],
+        "role": RULES["roles"],
         "group": [*drawing.groups, None],
         "part": list(drawing.parts),
     }[look["colour"]]
@@ -364,12 +365,12 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
     tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
     bar = (
         SCREEN_BAR
-        if part.mark == "screen" and not part.outside and look["side"] in ("solid", "soft", "open")
+        if part.mark == "screen" and not part.outside and look["side"] in RULES["strips"]
         else 0
     )
     x, y = box.x + MARK_ROOM, box.y + bar + (box.h - bar - tall) / 2
     anchor, face = "start", look["font"]["title"] if look["font"].get("names") == "title" else ""
-    tail = part.mark == "queue" and not part.outside and look["side"] in ("solid", "soft", "open")
+    tail = part.mark == "queue" and not part.outside and look["side"] in RULES["strips"]
     room = box.w - MARK_ROOM - (36 if tail else 14)
     if look["side"] == "none":  # only words, so they stand in the middle
         x, anchor, room = box.x + box.w / 2, "middle", box.w - 28

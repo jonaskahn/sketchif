@@ -6,17 +6,7 @@
 const Shapes = (() => {
   "use strict";
   const TILE = 48, BAR = 12, SHIFT = 5, SIDE = 6, RAIL = 2.2, SMALL = 0.6, BIG = 15, NORMAL = 13;
-  const DASH = ' stroke-dasharray="6 4"', WAIT = ' stroke-dasharray="7 5"';
-  const GLYPHS = {
-    work: "M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4z M12 9.6a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8z M12 5.8V3.4 M12 18.2v2.4 M5.8 12H3.4 M18.2 12h2.4 M7.6 7.6L5.9 5.9 M16.4 16.4l1.7 1.7 M7.6 16.4l-1.7 1.7 M16.4 7.6l1.7-1.7",
-    screen: "M3 5h18v13H3z M3 9h18 M9 21h6",
-    door: "M4 20V4h16v16 M8 12h8 M13 9l3 3l-3 3",
-    queue: "M4 6v12 M9 6v12 M14 6v12 M18 9l3 3l-3 3",
-    store: "M4 6c0-3.4 16-3.4 16 0s-16 3.4-16 0z M4 6v12c0 3.4 16 3.4 16 0V6 M4 12c0 3.4 16 3.4 16 0",
-    person: "M12 3.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M4 20.5c0-8 16-8 16 0",
-  };
-  /** In this order the roles get the colours of a look. */
-  const ROLES = ["work", "screen", "door", "store", "queue", "person"];
+  const DASH = ` stroke-dasharray="${Rules.dash.outside}"`, GLYPHS = Rules.glyphs;
 
   const g = (n) => String(Number(n.toPrecision(6)));
   const safe = (text) => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
@@ -175,7 +165,7 @@ const Shapes = (() => {
   /** The colours of one part, when the look has a colour for each role, group or part. */
   function dressed(part, look, ink, order) {
     if (!look.fills.length || part.outside) return ink;
-    const list = { role: ROLES, group: [...order.groups, null], part: order.parts }[look.colour];
+    const list = { role: Rules.roles, group: [...order.groups, null], part: order.parts }[look.colour];
     const n = list.indexOf({ role: part.mark, group: part.group ?? null, part: part.id }[look.colour]) % look.fills.length;
     return { ...ink, edge: ink.ink, box: ink[`fill${n}`], ink: ink[`word${n}`], quiet: ink[`hush${n}`], alarm: ink[`word${n}`] };
   }
@@ -208,11 +198,28 @@ const Shapes = (() => {
     return { way, wide: main && look.run === "rail" ? wide * RAIL : wide, thin: wide, head: head(tip, last, far), tail: back ? head(line[0], line[1], far * SMALL) : "", out: stub(line[0], start), into: stub(tip, neck) };
   }
 
+  /** A line through these points with round corners, like the arrow to the next step in the lanes. */
+  function bent(points, bend) {
+    let out = `M${g(points[0][0])} ${g(points[0][1])}`;
+    for (let i = 1; i < points.length - 1; i += 1) {
+      const here = points[i], sides = [points[i - 1], points[i + 1]];
+      const round = Math.min(bend, ...sides.map((p) => Math.max(Math.abs(p[0] - here[0]), Math.abs(p[1] - here[1])) / 2));
+      const [a, b] = sides.map((p) => here.map((n, axis) => n + round * Math.sign(p[axis] - n)));
+      out += `L${g(a[0])} ${g(a[1])}${round ? `Q${g(here[0])} ${g(here[1])} ${g(b[0])} ${g(b[1])}` : ""}`;
+    }
+    return `${out}L${g(points.at(-1)[0])} ${g(points.at(-1)[1])}`;
+  }
+
+  /** A small drawing in a drawing: this part holds one. */
+  const holds = (x, y, ink) => `<g class="extra holds"><rect x="${x - 11}" y="${y - 11}" width="22" height="22" rx="5" fill="${ink.ink}" stroke="${ink.page}" stroke-width="3" paint-order="stroke"/>`
+    + `<rect x="${x - 6.5}" y="${y - 6.5}" width="13" height="13" rx="2" fill="none" stroke="${ink.page}" stroke-width="1.6"/>`
+    + `<rect x="${x - 2.6}" y="${y - 2.6}" width="5.2" height="5.2" rx="1" fill="${ink.page}"/></g>`;
+
   /** How far the darker side of a box hides an arrow that comes from below. */
   const hidden = (edge, away, bottom, tip, before) => (edge === "block" && !away && tip === bottom && before > tip ? SIDE : 0);
   /** The line of an area that has a line and no colour: a group, a row or a lane. */
   const rule = (look) => (look.ground === "fill" || look.ground === "none" ? "" : ` stroke="var(--rim)" stroke-width="1.25"${look.ground === "dash" ? ' stroke-dasharray="3 5" stroke-linecap="round"' : ""}`);
 
-  return { TILE, BAR, SIDE, RAIL, WAIT, ROLES, GLYPHS, g, safe, text, outline, block, frame, second, stamp, mark, chosen, body, dressed, filled, arrow, hidden, rule };
+  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, frame, second, stamp, mark, body, bent, holds, dressed, filled, arrow, hidden, rule };
 })();
 if (typeof module === "object") module.exports = Shapes;

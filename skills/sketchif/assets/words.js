@@ -1,12 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 jonaskahn
  *
- * The words that the page writes while people use it. Fixed words stand in the page itself. */
+ * The words that the page writes while people use it. Fixed words stand in the page itself, and what
+ * the script says too stands in `rules.js`. */
 const say = (() => {
   "use strict";
   const WORDS = {
+    ...Rules.says,
     parts: "Parts",
     no_part: "No part has this name",
+    nothing: "Nothing here",
     night: "Night",
     day: "Day",
     s_two: "asks, gets an answer",
@@ -60,6 +63,10 @@ const say = (() => {
     a_to_b: "{a} to {b}",
     unknown: "not known",
     from: "from {x}",
+    found_in: "found in {x}, line {n}",
+    icon_from: "Icon from {x}.",
+    icon_rule: "{x}.",
+    icon_rule_read: "{x}, read {d}.",
     press_any: "Press a box or an arrow",
     see_facts: "You see its facts and its neighbours.",
     without: "Without {x}",
@@ -140,11 +147,6 @@ const say = (() => {
     c_grey: "The main run also stays clear in grey.",
     c_grey_bad: "In grey, only the thicker line shows the main run.",
     c_own: "Comes from: {x}.",
-    a_from: "It names no real things from this context. Then it could be anybody's.",
-    a_violet: "Violet is what an AI picks when it has no idea. What is violet in this business?",
-    a_cream: "Cream paper, a serif and a clay colour: many AI pages look like this now.",
-    a_neon: "Nearly black with one neon colour: the usual \"tech\" look.",
-    a_font: "{x} is a font that AI pages use by habit.",
     film: "Make the video",
     filming: "Making the video, {n}%",
     filmed: "{s} seconds, {w} by {h}, {m} MB",
@@ -162,7 +164,6 @@ const say = (() => {
     times_from: "These times come from: {x}.",
     no_json: "This isn't JSON yet.",
     holds: "holds a smaller drawing",
-    s_holds: "holds a smaller drawing",
     holds_one: "{x} holds a smaller drawing",
     holds_many: "{n} smaller drawings run now",
     how_big: "{p} parts, {s} steps, {t}",
@@ -202,7 +203,6 @@ const say = (() => {
     up_there: "In {x}",
     sleeps: "{x} is off, so nothing in here works.",
     inside_off: "{n} off inside",
-    door_in: "from {x}",
     door_out: "to {x}",
     door_both: "{x}",
     up_to: "Back to {x}",

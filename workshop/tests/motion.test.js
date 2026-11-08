@@ -7,6 +7,7 @@ const { test } = require("node:test");
 const path = require("node:path");
 
 const load = (name) => require(path.join(__dirname, "../../skills/sketchif/assets", `${name}.js`));
+global.Rules = load("rules");
 const Motion = load("motion"), Runs = load("runs");
 
 /** Three boxes in a row, 100 wide and 60 high, with an arrow between neighbours. */

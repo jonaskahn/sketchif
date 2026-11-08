@@ -6,7 +6,7 @@
  * no new shapes. */
 const Wear = (() => {
   "use strict";
-  const SVG = "http://www.w3.org/2000/svg", SIDED = ["solid", "soft", "open"];
+  const SVG = "http://www.w3.org/2000/svg", SIDED = Rules.strips;
   /** The icons belong to the drawing and not to one look, so every look can use them. */
   let icons = {};
   const use = (all) => { icons = all || {}; };
@@ -45,7 +45,7 @@ const Wear = (() => {
   const wide = (words, size, weight, font) => { pen ??= document.createElement("canvas").getContext("2d"); pen.font = `${weight} ${size}px ${font}`; return pen.measureText(words).width; };
 
   const inkOf = (look, count) => {
-    const names = [...Skin.COLOURS, "pale", "on", "alarm", "soft", "case", "tip"];
+    const names = [...Rules.colours, "pale", "on", "alarm", "soft", "case", "tip"];
     for (let n = 0; n < count; n += 1) names.push(`zone${n}`, `tile${n}`, `soft${n}`);
     look.fills.forEach((_, n) => names.push(`fill${n}`, `word${n}`, `hush${n}`));
     return Object.fromEntries(names.map((name) => [name, `var(--${name})`]));
@@ -164,12 +164,10 @@ const Wear = (() => {
     svg.querySelectorAll(".then").forEach((node) => set(node, { stroke: line, "stroke-width": Math.max(1, look.line), d: turned(first(node, "d"), look) }));
     svg.querySelectorAll(".then-head").forEach((node) => node.setAttribute("fill", line));
   }
-  /** The arrow to the next step, with the bend of the look. */
+  /** The arrow to the next step, with the bend of the look. Each corner is the middle of a curve. */
   function turned(own, look) {
-    const found = /^M([-\d.]+) ([-\d.]+)V[-\d.]+Q[-\d.]+ ([-\d.]+) [^H]*H[-\d.]+Q([-\d.]+) [^V]*V([-\d.]+)$/.exec(own);
-    if (!found) return own;
-    const [a, start, turn, b, tip] = found.slice(1).map(Number), way = Math.sign(b - a), round = Math.min(look.bend, Math.abs(b - a) / 2, 16);
-    return `M${a} ${start}V${turn - round}Q${a} ${turn} ${a + way * round} ${turn}H${b - way * round}Q${b} ${turn} ${b} ${turn + round}V${tip}`;
+    const two = "([-\\d.]+) ([-\\d.]+)", at = (pattern) => [...own.matchAll(new RegExp(pattern, "g"))].map((found) => found.slice(1).map(Number));
+    return Shapes.bent([...at(`M${two}`), ...at(`Q${two}`), at(`L${two}$`).at(-1)], Math.min(look.bend, 16));
   }
 
   /* ---------- arrows ---------- */
@@ -351,5 +349,6 @@ const Wear = (() => {
     return [...new Set(said)].join(" | ").replaceAll(/\.? \| /g, ". ");
   }
 
-  return { wear, whole, use, make, frame, outline, wide, sign, stamps, logoOf, logoWidth, credits };
+  return { wear, whole, use, make, nodes, turned, frame, outline, sign, stamps, logoOf, logoWidth, credits };
 })();
+if (typeof module === "object") module.exports = Wear;

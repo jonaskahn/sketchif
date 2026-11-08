@@ -9,6 +9,7 @@ const path = require("node:path");
 
 const ASSETS = path.join(__dirname, "../../skills/sketchif/assets");
 const load = (name) => require(path.join(ASSETS, `${name}.js`));
+global.Rules = load("rules");
 global.Runs = load("runs");
 const say = load("words"), Camera = load("camera"), Film = load("film"), Timing = load("timing");
 const files = fs.readdirSync(ASSETS).filter((name) => name.endsWith(".js"));
@@ -23,12 +24,16 @@ test("a video needs no logo, and it waits for the one that is there", async () =
 });
 
 test("every word that the page asks for is there", () => {
-  const read = (name) => fs.readFileSync(path.join(ASSETS, name), "utf8"), words = read("words.js");
+  const read = (name) => fs.readFileSync(path.join(ASSETS, name), "utf8"), words = read("words.js"), known = (key) => words.includes(`    ${key}: `) || key in Rules.says;
   for (const name of files) {
-    for (const [, key] of read(name).matchAll(/\bsay\("(\w+)"/g)) assert.ok(words.includes(`    ${key}: `), `${name}: ${key}`);
+    for (const [, key] of read(name).matchAll(/\bsay\("(\w+)"/g)) assert.ok(known(key), `${name}: ${key}`);
   }
   const all = files.filter((name) => name !== "words.js").map(read).join("");
   for (const [, key] of words.matchAll(/^    (\w+): "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dgnpw]|sp)_/.test(key), `nobody says ${key}`);
+  // The words that the script says too: `skin.js` or the script has to use each of them.
+  const both = read("skin.js") + ["look", "taste"].map((name) => read(`../scripts/engine/${name}.py`)).join("");
+  for (const key of Object.keys(Rules.says)) assert.ok(both.includes(`"${key}"`) || /^l_(size|weight)$/.test(key), `nobody says ${key}`);
+  assert.equal(say("l_range", { x: "corner", a: 0, b: 28 }), '"corner" must be a number from 0 to 28.');
   assert.equal(say("step_n", { n: 2, x: "Pay." }), "Step 2: Pay.");
 });
 
@@ -57,9 +62,8 @@ test("every button of the page has a sign, and every sign is there", () => {
 
 test("a pasted icon meets the same rules as an icon file", () => {
   const page = fs.readFileSync(path.join(ASSETS, "paste.js"), "utf8"), script = fs.readFileSync(path.join(ASSETS, "../scripts/engine/picture.py"), "utf8");
-  const words = (text) => [...text.matchAll(/"(\w+)"/g)].map(([, one]) => one).sort();
-  assert.deepEqual(words(/SHAPES = new Set\(\[(.*?)\]/s.exec(page)[1]), words(/SHAPES = \{(.*?)\}/s.exec(script)[1]));
-  assert.ok(page.includes("MOST = 40 * 1024") && script.includes("MOST = 40 * 1024"));
+  assert.ok(page.includes("SHAPES = new Set(Rules.iconShapes)") && script.includes('SHAPES = set(RULES["iconShapes"])'));
+  assert.ok(page.includes("MOST = Rules.iconKb * 1024") && script.includes('MOST = RULES["iconKb"] * 1024'));
   for (const one of ["import", "javascript:", "expression", "url"]) assert.ok(page.includes(one) && script.includes(one));
 });
 

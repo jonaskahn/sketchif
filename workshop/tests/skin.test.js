@@ -6,7 +6,8 @@ const assert = require("node:assert");
 const { test } = require("node:test");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const Skin = require("../../skills/sketchif/assets/skin.js");
+global.Rules = require("../../skills/sketchif/assets/rules.js");
+const say = require("../../skills/sketchif/assets/words.js"), Skin = require("../../skills/sketchif/assets/skin.js");
 
 const SCRIPTS = path.join(__dirname, "../../skills/sketchif/scripts");
 /** Ask the Python side, so that both sides always say the same. */
@@ -33,21 +34,37 @@ print(json.dumps({k: [{t: full_look(v, 'abc')[t] for t in ('day', 'night')}, min
   }
 });
 
-test("the page and the script warn about the same habits", () => {
-  const said = python("from engine.look import full_look\nfrom engine.taste import habits\nprint(json.dumps({k: len(list(habits(full_look(v)))) for k, v in value.items()}))", LOOKS);
-  for (const [name, look] of Object.entries(looks)) assert.equal(Skin.habits(look, look.from).length, said[name], name);
-  assert.ok(said.usual > 1);
+test("the page and the script warn about the same things in the same words", () => {
+  const quiet = { page: "#F4F1EA", zone: "#ECE7DC", signal: "#0F8A80" }, warn = {
+    ...LOOKS, teal: { from: ["pool", "tile"], day: quiet }, poster: { line: 3, edge: "block" }, under: { edge: "under" },
+    grey: { from: ["fog", "slate"], day: { page: "#F4F4F4", zone: "#EAEAEA", box: "#FFFFFF" } },
+    loud: { from: ["fair", "tent"], day: { page: "#FFD400" }, night: { page: "#3B0764", signal: "#FF9A5C" }, fills: ["#E11D48", "#2563EB", "#16A34A"], zones: ["#F97316", "#7C3AED"] },
+    all: { from: ["tent", "flag"], day: { page: "#FFE9B0" }, fills: ["#E11D48"] },
+    violet: { day: { signal: "#7C3AED" }, font: "Inter, sans-serif" }, neon: { day: { page: "#0B0B0B", ink: "#FFFFFF", signal: "#39FF14" } },
+  };
+  const said = python(`from engine.look import full_look, look_for_page\nfrom engine.taste import habits, loud
+print(json.dumps({k: [look_for_page(v, ''), [*loud(full_look(v)), *habits(full_look(v))]] for k, v in value.items()}))`, warn), all = new Set();
+  for (const [name, [look, lines]] of Object.entries(said)) {
+    const ours = Skin.habits(look);
+    ours.forEach(([key]) => all.add(key));
+    assert.deepEqual(ours.map(([key, values]) => say(key, values)), lines, name);
+  }
+  assert.deepEqual([...all].sort(), Object.keys(Rules.says).filter((key) => key.startsWith("a_")).sort(), "every warning is tried once");
 });
 
-test("the page refuses what the script refuses", () => {
+test("the page refuses what the script refuses, in the same words", () => {
   const { plain } = looks, bad = [
-    { ...plain, day: { ...plain.day, ink: "#BBBBBB" } }, { ...plain, corner: 90 }, { ...plain, edge: "x" }, { ...plain, pace: 1 },
-    { ...plain, sign: [["url(x)", "M0 0h9"]] }, { ...plain, sign: [] }, { ...plain, rider: { path: "x()" } },
-    { ...plain, font: { title: "a;}", text: "b" } }, { ...plain, paper: { size: 1, path: "M0 0", wide: 1, strong: 0.1 } }, { ...plain, groups: ["red"] },
+    { ...plain, day: { ...plain.day, ink: "#BBBBBB" } }, { ...plain, day: { ...plain.day, page: "red" } }, { ...plain, corner: 90 }, { ...plain, edge: "x" }, { ...plain, pace: 1 },
+    { ...plain, sign: [["url(x)", "M0 0h9"]] }, { ...plain, sign: [] }, { ...plain, sign: [["ink", "M0 0h90"]] }, { ...plain, rider: { path: "x()" } }, { ...plain, rider: { path: "M0 0h30" } }, { ...plain, rider: 3 },
+    { ...plain, rider: { path: `M0 0${"h1".repeat(800)}` } }, { ...plain, font: { title: "a;}", text: "b" } }, { ...plain, font: { title: "a", text: "b", size: 9, weight: 5, names: "x" } },
+    { ...plain, paper: { size: 1, path: "M0 0", wide: 1, strong: 0.5 } }, { ...plain, paper: { size: 9, path: "M0 0" } }, { ...plain, paper: "x" }, { ...plain, groups: ["red"] },
+    { ...plain, shape: "cut", side: "solid" }, { ...plain, name: 4 }, { ...plain, why: "x".repeat(161) },
   ];
-  const said = python("from engine.look import look_problems\nprint(json.dumps([len(look_problems(v)) for v in value]))", [plain, ...bad]);
-  assert.deepEqual([plain, ...bad].map((look) => Skin.problems(look).length > 0), said.map((n) => n > 0));
-  assert.equal(said[0], 0);
+  const said = python("from engine.look import look_problems\nprint(json.dumps([look_problems(v) for v in value]))", [plain, ...bad]);
+  const ours = [plain, ...bad].map((look) => Skin.problems(look).map(([key, values]) => say(key, values)));
+  assert.deepEqual(ours, said);
+  assert.ok(said.slice(1).every((lines) => lines.length));
+  assert.deepEqual(said[0], []);
 });
 
 test("the words on the buttons and panels stay readable, also when the boxes are light on a dark page", () => {

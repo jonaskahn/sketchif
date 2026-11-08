@@ -27,7 +27,7 @@ from .paint import (
 )
 from .place import LABEL_SIZE, SIZES, Box
 from .runs import answers
-from .shapes import text
+from .shapes import WAIT, text
 from .text import width, wrap
 
 COLUMN, MOST = 300, 9  # how wide a column of old words is, and how many of them there are
@@ -118,7 +118,7 @@ def redline(found, drawing, sheet, look, time="day"):
                 key in back,
                 look=look,
             )
-            one = one.replace(' stroke-dasharray="7 5"', "").replace(
+            one = one.replace(WAIT, "").replace(
                 'class="line"', 'class="line" stroke-dasharray="2 6" stroke-linecap="round"'
             )
         out.append(one)

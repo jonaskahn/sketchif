@@ -281,7 +281,7 @@
       [run?.steps.some((one) => one.together), () => [0, 1].flatMap((n) => [Wear.make("circle", { cx: 11 + 22 * n, cy: 11, r: 10, fill: "var(--signal)" }), Wear.make("text", { x: 11 + 22 * n, y: 15.3, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "var(--on)" }, n ? "2b" : "2a")]), say("s_pair"), 44],
       [links.some((one) => one.answer) || steps.some((one) => one.on.includes(" < ")), () => [line("M8 11h18", { "stroke-width": 2 }), solid("M39 11l-14-7.5v15zM1 11l8-4.6v9.2z")], say("s_two"), 40],
       [links.some((one) => one.waits === false), () => [line("M1 11h28", { "stroke-dasharray": "5 4" })], say("s_wait")],
-      [parts.some((one) => one.inside), () => [Wear.make("g", { transform: "translate(15 11)" }, undefined)].map((g) => { g.append(...app.sign()); return g; }), say("s_holds")],
+      [parts.some((one) => one.inside), () => [Wear.make("g", { transform: "translate(15 11)" }, undefined)].map((g) => { g.append(...app.sign()); return g; }), say("holds")],
       [parts.some((one) => one.outside), () => [line("M2 3h26v16h-26z", { "stroke-dasharray": "5 4" })], say("s_not")],
       [marked("stops"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 10.5, fill: "var(--signal)" }), Wear.make("rect", { x: 11, y: 7, width: 8, height: 8, fill: "var(--on)" })], say("s_stop")],
       [marked("works-differently"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }), solid("M12 6.5l8 4.5-8 4.5z")], say("s_go")],
