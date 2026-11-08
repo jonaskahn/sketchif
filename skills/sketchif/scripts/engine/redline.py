@@ -276,6 +276,8 @@ def _legend(found, drawing, sheet, look, ink):
             )
             x += round(38 + width(words, WORDS) + 24)
     same = "Thin: the same as before"
+    if x + 38 + width(same, WORDS) > frame.right - EDGE:  # a narrow picture needs a second line
+        x, y = left, y + LINE
     if look["fills"]:
         out.append(_swatch(x, y, look["fills"][2 % len(look["fills"])], "none"))
         x, same = x + 38, "the same as before"

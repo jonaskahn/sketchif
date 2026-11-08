@@ -12,6 +12,7 @@ from engine.look import full_look
 from engine.model import build
 from engine.place import SIZES, Box
 from engine.redline import _covers, _frame, redline, together
+from engine.text import width
 from tests.support import drawing, example
 
 SHOP = example("shop")
@@ -191,3 +192,13 @@ class Redline(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_the_signs_fit_in_a_narrow_picture(self):
+        old = {"parts": {"a": "A", "b": "B", "c": "C"}, "links": {"a > b": "x", "b > c": "y"}}
+        new = {"parts": {"a": "New A", "b": "B", "d": "D"}, "links": {"a > b": "x", "b > d": "y"}}
+        found = compare(build(old), build(new))
+        drawing_, sheet = together(found)
+        svg = xml.fromstring(redline(found, drawing_, sheet, full_look({})))
+        x, _, wide, _ = map(float, svg.get("viewBox").split())
+        [last] = [one for one in svg.iter() if one.text == "Thin: the same as before"]
+        self.assertLess(float(last.get("x")) + width(last.text, 13), x + wide)
