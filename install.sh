@@ -7,6 +7,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.sh | sh
 #   sh install.sh --agent cursor --agent claude-code
 #   sh install.sh --project
+#   sh install.sh --edition core
 #
 # It changes only folders named "sketchif". Run it again to update.
 set -eu
@@ -16,6 +17,8 @@ SITE="https://github.com/jonaskahn/$SKILL"
 PLACE=home
 PROJECT=$PWD
 REF=
+EDITION=full
+EXTRAS=
 AGENTS=
 WORK=
 OLD=
@@ -29,6 +32,7 @@ Usage: install.sh [options]
   --agent <id>      install for this agent (more: --agent cursor,codex)
   --project         install into this project, not for all projects
   --target <path>   the same, for the project in this folder
+  --edition <name>  full: core and extras (this is the default), or core: only core
   --branch <name>   take this branch from GitHub
   --tag <name>      take this release from GitHub, like v0.1.0
   --list-agents     show the agents and their folders
@@ -82,11 +86,14 @@ pick_ref() {
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-	--agent | --target | --branch | --tag) [ -n "${2:-}" ] || fail "$1 needs a value" ;;
+	--agent | --target | --edition | --branch | --tag) [ -n "${2:-}" ] || fail "$1 needs a value" ;;
 	esac
 	case "$1" in
 	--agent) AGENTS="$AGENTS $(printf '%s' "$2" | tr ',' ' ')" ;;
 	--target) PROJECT=$2 PLACE=project ;;
+	--edition)
+		case "$2" in core | full) EDITION=$2 ;; *) fail "there is no edition $2. Choose core or full" ;; esac
+		;;
 	--branch) pick_ref heads "$2" ;;
 	--tag) pick_ref tags "$2" ;;
 	--project) PLACE=project ;;
@@ -95,7 +102,7 @@ while [ $# -gt 0 ]; do
 	*) fail "there is no option $1. Try --help" ;;
 	esac
 	case "$1" in
-	--agent | --target | --branch | --tag) shift ;;
+	--agent | --target | --edition | --branch | --tag) shift ;;
 	esac
 	shift
 done
@@ -104,7 +111,7 @@ done
 find_source() {
 	here=$(dirname "$0")
 	if [ -z "$REF" ] && [ -f "$0" ] && [ -f "$here/skills/$SKILL/SKILL.md" ]; then
-		SOURCE="$here/skills/$SKILL"
+		SOURCE="$here/skills/$SKILL" EXTRAS="$here/extras"
 		return
 	fi
 	url=${SKETCHIF_URL:-$SITE/archive/${REF:-refs/heads/main}.tar.gz}
@@ -115,7 +122,7 @@ find_source() {
 	fi
 	mkdir "$WORK/repo"
 	tar -xzf "$WORK/repo.tar.gz" -C "$WORK/repo" --strip-components 1 || fail "can't unpack $url"
-	SOURCE="$WORK/repo/skills/$SKILL"
+	SOURCE="$WORK/repo/skills/$SKILL" EXTRAS="$WORK/repo/extras"
 	[ -f "$SOURCE/SKILL.md" ] || fail "there is no skill in $url"
 }
 
@@ -149,13 +156,14 @@ put() {
 	NEW=$(mktemp -d "$1/.$SKILL-new.XXXXXX")
 	OLD=$(mktemp -d "$1/.$SKILL-old.XXXXXX")
 	cp -R "$SOURCE" "$NEW/$SKILL"
+	[ "$EDITION" = core ] || cp -R "$EXTRAS" "$NEW/$SKILL/extras"
 	find "$NEW" -name __pycache__ -prune -exec rm -rf {} +
 	[ ! -e "$DEST" ] || mv "$DEST" "$OLD/$SKILL"
 	mv "$NEW/$SKILL" "$DEST"
 	done_with=$OLD OLD=
 	rm -rf "$done_with" "$NEW"
 	NEW=
-	printf 'Installed %s\n' "$DEST"
+	printf 'Installed %s (%s)\n' "$DEST" "$EDITION"
 }
 
 [ -d "$PROJECT" ] || fail "there is no folder $PROJECT"
@@ -163,6 +171,10 @@ WORK=$(mktemp -d)
 choose_agents
 places >"$WORK/places"
 find_source
+if [ "$EDITION" = full ] && [ ! -f "$EXTRAS/index.md" ]; then
+	EDITION=core
+	echo 'This version has no extras yet, so you get core.'
+fi
 sort -u "$WORK/places" >"$WORK/each"
 while IFS= read -r place; do
 	put "$place"

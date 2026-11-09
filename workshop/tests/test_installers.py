@@ -89,6 +89,22 @@ class Installer(unittest.TestCase):
         self.install("--agent", "claude-code")
         self.assert_works(place)
 
+    def test_the_editions(self):
+        place = self.home / ".claude" / "skills"
+        index, core = place / "sketchif" / "extras" / "index.md", ("--edition", "core")
+        self.assertIn("(full)", self.install("--agent", "claude-code"))
+        self.assertTrue(index.is_file())
+        self.assert_works(place)
+        # Core over full takes the extras away, and full over core brings them back.
+        self.assertIn("(core)", self.install("--agent", "claude-code", *core))
+        self.assertFalse(index.parent.exists())
+        self.assert_works(place)
+        self.install("--agent", "claude-code", "--edition", "full")
+        self.assertTrue(index.is_file())
+        said = self.install("--agent", "claude-code", "--edition", "half", answer=1)
+        self.assertIn("noeditionhalf", said)
+        self.assertTrue(index.is_file())
+
     def test_a_folder_of_somebody_else_stays(self):
         other = self.home / ".claude" / "skills" / "sketchif"
         other.mkdir(parents=True)
@@ -105,11 +121,16 @@ class Installer(unittest.TestCase):
     @unittest.skipIf(POWERSHELL, "only install.sh takes another address")
     def test_a_download(self):
         archive, alone = self.home / "repo.tar.gz", self.home / "install.sh"
-        with tarfile.open(archive, "w:gz") as out:
-            out.add(ROOT / "skills", "sketchif-main/skills")
         shutil.copy(ROOT / "install.sh", alone)
-        self.install("--agent", "codex", script=alone, SKETCHIF_URL=archive.as_uri())
-        self.assert_works(self.home / ".agents" / "skills")
+        extras = self.home / ".agents" / "skills" / "sketchif" / "extras"
+        for folders in (["skills", "extras"], ["skills"]):  # an old version has no extras
+            with tarfile.open(archive, "w:gz") as out:
+                for folder in folders:
+                    out.add(ROOT / folder, f"sketchif-main/{folder}")
+            said = self.install("--agent", "codex", script=alone, SKETCHIF_URL=archive.as_uri())
+            self.assertEqual(extras.is_dir(), "extras" in folders)
+            self.assertEqual("noextrasyet" in said, "extras" not in folders)
+            self.assert_works(self.home / ".agents" / "skills")
 
     @unittest.skipIf(POWERSHELL, "only install.sh takes another address")
     def test_a_failed_download_keeps_the_old_skill(self):

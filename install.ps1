@@ -16,6 +16,8 @@ Install for these agents only.
 Install into this project, not for all projects.
 .PARAMETER Target
 The same, for the project in this folder.
+.PARAMETER Edition
+full: core and extras (this is the default), or core: only core.
 .PARAMETER Branch
 Take this branch from GitHub.
 .PARAMETER Tag
@@ -27,6 +29,7 @@ param(
 	[string[]]$Agent = @(),
 	[switch]$Project,
 	[string]$Target = '',
+	[string]$Edition = 'full',
 	[string]$Branch = '',
 	[string]$Tag = '',
 	[switch]$ListAgents
@@ -80,7 +83,7 @@ function Get-Source($work) {
 	}
 	if (-not ($Branch -or $Tag) -and $PSScriptRoot) {
 		$near = Join-Path $PSScriptRoot "skills/$Skill"
-		if (Test-Path -LiteralPath (Join-Path $near 'SKILL.md')) { return $near }
+		if (Test-Path -LiteralPath (Join-Path $near 'SKILL.md')) { return $near, (Join-Path $PSScriptRoot 'extras') }
 	}
 	$ref = if ($Tag) { "tags/$Tag" } elseif ($Branch) { "heads/$Branch" } else { 'heads/main' }
 	$zip = Join-Path $work 'repo.zip'
@@ -91,11 +94,11 @@ function Get-Source($work) {
 	if (-not (Test-Path -LiteralPath (Join-Path $source 'SKILL.md'))) {
 		throw "Not installed: there is no skill in $ref"
 	}
-	$source
+	$source, (Join-Path $top.FullName 'extras')
 }
 
 # The old skill waits next to the new one until the copy is complete.
-function Install-Skill($source, $place) {
+function Install-Skill($source, $extras, $place) {
 	$dest = Join-Path $place $Skill
 	$old = Join-Path $place ".$Skill-old"
 	$new = Join-Path $place ".$Skill-new"
@@ -110,6 +113,7 @@ function Install-Skill($source, $place) {
 		if (Test-Path -LiteralPath $left) { Remove-Item -LiteralPath $left -Recurse -Force }
 	}
 	Copy-Item -LiteralPath $source -Destination $new -Recurse
+	if ($Edition -eq 'full') { Copy-Item -LiteralPath $extras -Destination (Join-Path $new 'extras') -Recurse }
 	Get-ChildItem -LiteralPath $new -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
 	if (Test-Path -LiteralPath $dest) { Move-Item -LiteralPath $dest -Destination $old }
 	try {
@@ -119,7 +123,7 @@ function Install-Skill($source, $place) {
 		throw
 	}
 	if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
-	Write-Output "Installed $dest"
+	Write-Output "Installed $dest ($Edition)"
 }
 
 $Agent = @($Agent | ForEach-Object { $_ -split ',' })
@@ -128,6 +132,7 @@ if ($ListAgents) {
 	$known | Select-Object Id, AllProjects, InProject | Format-Table -AutoSize
 	return
 }
+if ($Edition -notin 'core', 'full') { throw "Not installed: there is no edition $Edition. Choose core or full" }
 if ($Target -and -not (Test-Path -LiteralPath $Target)) { throw "Not installed: there is no folder $Target" }
 $root = if ($Target) { (Resolve-Path -LiteralPath $Target).Path } else { (Get-Location).Path }
 $inProject = $Project -or $Target
@@ -138,8 +143,12 @@ $places = Select-Agents $known |
 $work = Join-Path ([IO.Path]::GetTempPath()) "$Skill-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
-	$source = Get-Source $work
-	foreach ($place in $places) { Install-Skill $source $place }
+	$source, $extras = Get-Source $work
+	if ($Edition -eq 'full' -and -not (Test-Path -LiteralPath (Join-Path $extras 'index.md'))) {
+		$Edition = 'core'
+		Write-Output 'This version has no extras yet, so you get core.'
+	}
+	foreach ($place in $places) { Install-Skill $source $extras $place }
 } finally {
 	Remove-Item -LiteralPath $work -Recurse -Force
 }
