@@ -46,7 +46,8 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | `in` | The group around it. A group can be `in` another group |
 | `icon` | The name of a product or of a line icon, like `"harbor-pay"` |
 | `icons` | Other icons that fit, like `["card", "coin"]`. People can choose one on the page |
-| `facts` | `"Name": ["value", "source"]`. `[]` means not known. A source in a file has its line, like `"README.md:12"` |
+| `facts` | `"Name": ["value", "source"]`. `[]` means not known |
+| `inside` | The smaller drawing that it holds: `references/inside.md` |
 
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.
 Pick the one that answers the question best. A gap says so, like "Owner not known".
@@ -115,9 +116,6 @@ Two to eight ways, and a way can't split again. Every way has to come to the par
 begins, or go back to it with an answer. The steps get the numbers 2a, 2b and 3a: the same number means the same
 time. A run can also begin with several ways. Real times count once: the longest way, or the first one.
 
-Only write `together` when the code or a person says so, like `Promise.all`, a parallel job or two teams.
-Steps that you don't know about stand one after the other.
-
 ### More about runs
 
 The script may say that "the run hasn't been there yet". That's fine when a step begins at something
@@ -129,63 +127,15 @@ A lane is a fact that parts share, like an owner, or else their group. The first
 does the step.
 
 `"times"` on top says where the real times come from, like `"logs of last week"`, `"you said"` or
-`"made up"`. The page then says it too. Never leave a made-up time without these words.
+`"made up"`. The page says it too, so a made-up time always needs these words.
 
 Steps with their own `seconds` keep them. The others share the rest of the total, and a
-step that is slow in real life stays longer. No automatic step is shorter than two seconds.
+step that is slow in real life stays longer. At the speed `medium`, no automatic step is shorter than
+two seconds.
 
-`"speed"` on top is `slow`, `medium` (the default), `fast`, `faster` or `fastest`. People can change it on
-the page under Timing. With `seconds` in the data, the page opens with those.
-
-## A drawing inside a part
-
-A part can hold a smaller drawing. People go inside with a double-click, or when a run comes there.
-Use it when one box has steps of its own that answer the question. Two levels inside are the most.
-More than that is a page of its own.
-
-```json
-{
-  "parts": {
-    "api": "API server",
-    "sched": { "name": "Scheduler", "inside": "scheduler" }
-  },
-  "links": { "api > sched": { "name": "new Pods", "enters": "queue" } },
-  "runs": { "deploy": { "name": "Start a Pod", "steps": [
-    { "on": "api > sched", "say": "The scheduler sees the Pod." },
-    { "on": "sched", "run": "place", "say": "It finds a node.",
-      "without": { "sched": "stop: the Pod waits" } }
-  ] } },
-  "inner": {
-    "scheduler": {
-      "title": "Inside the scheduler",
-      "parts": { "queue": "Queue", "filter": "Filter" },
-      "links": { "queue > filter": "next Pod" },
-      "runs": { "place": { "name": "Find a node", "steps": [
-        { "on": "queue > filter", "say": "The next Pod goes to the filters." }
-      ] } }
-    }
-  }
-}
-```
-
-| Field | Where | Meaning |
-| --- | --- | --- |
-| `inner` | on top | All smaller drawings, also those inside another one. Each has its own ids, or is a file name like `"scheduler.json"`, which is then copied in |
-| `inside` | a part | Which one it holds. Two parts can hold the same one |
-| `run` | a step on that part | Which run inside this step is. Without it, the first one |
-| `enters`, `leaves` | a link | The door: the part inside where the arrow really ends or begins |
-| `inside` | on top | What a run does there: `"ask"` (the default), `"always"`, `"pass"`, or settings for single places, with `"*"` for the others: `{ "*": "always", "sched/filter": "pass" }`. Without `"*"`, the page asks once at each other box and remembers |
-
-Every run that comes to such a part needs a step on the part itself, or else it never goes inside.
-Leave out `takes` there: the step takes as long as the steps inside. `look`, `times` and `audience`
-stand once, on top.
-
-A stop goes through all levels. When the run inside stops, the step around it stops too, but not when its
-own `without` says `go on`. Then that text counts.
-
-Everywhere else, a place is a path: `without FILE sched/filter`, `show FILE sched/filter`,
-`export FILE svg --inside sched`. In a change, write the way down:
-`{"inner": {"scheduler": {"parts": {"filter": {"name": "Filters"}}}}}`.
+`"speed"` on top is `slow`, `medium` (the default), `fast`, `faster` or `fastest`. It changes only the
+automatic steps, and people can change it on the page under Timing. With `seconds` in the data, the page
+opens with those.
 
 ## Who sees it, and where
 
@@ -203,5 +153,5 @@ both on the page.
 
 ## Places
 
-The script writes `places` and `sizes`. Leave them alone. When a user wants a box somewhere, write
-`"places": { "api": [240, 120, "you"] }`. The script then never moves that box.
+The script writes `places` and `sizes` into the page. Leave them alone. When a user wants a box
+somewhere, write `"places": { "api": [240, 120, "you"] }`. The script then never moves that box.

@@ -11,7 +11,7 @@ Stop at the first one that answers:
 2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so.
 3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts.
 4. The context, as described below. Then let the user choose: see "Three looks to choose from".
-5. Nothing at all: leave `look` out. The plain look is red and black.
+5. The context says nothing either: leave `look` out. The plain look is red and black.
 
 From the context:
 
@@ -48,8 +48,6 @@ habit takes its place: after violet comes cream with clay, then black with neon,
    things it comes from. No word? Choose it again.
 3. Look at the other drawings in the folder. Same project: the very same look. Another one: another
    tint, another signal and another title font. The script says when two are too much alike.
-4. At the end, look at the picture as somebody who sees it for the first time. What do you see first?
-   It must be the main run. Whatever calls louder gets quieter. Then look once more.
 
 ## Three looks to choose from
 
@@ -60,8 +58,7 @@ A new drawing with no style of its own gets three looks and one question.
    one of the three. A colourful one is only for people who ask for it.
 2. Put the best one in `look` and the other two in `looks`. Only the best one gets a `why`: one short
    reason about this drawing, like how many parts it has and where people see it.
-3. `S looks drawing.json` checks all three and draws them side by side. Fix what it says, and look at
-   the picture yourself.
+3. `S looks drawing.json` checks all three and draws them side by side. Fix what it says.
 4. Show the picture and ask once: "Which one: 1, 2 or 3? You can mix them, like the colours of 2 with
    the icons of 1. I recommend 1, because ...". Put the question about strict logos in the same message.
 5. Take the answer:
@@ -73,7 +70,14 @@ A new drawing with no style of its own gets three looks and one question.
 The project remembers the choice in `looks/chosen.json`, so the next drawing doesn't ask again.
 
 Don't ask when the user already said what they want, when they say "just draw it", or when nobody is
-there to answer. Then take your own recommendation and say so in one line.
+there to answer. Then make one look, take it, and say so in one line.
+
+## The last look
+
+Look at the finished picture as somebody who sees it for the first time. What do you see first? It must
+be the main run. Is anything louder, or hard to read? Make it quieter, and look once more.
+
+## The data of a look
 
 ```json
 "look": {
@@ -84,7 +88,7 @@ there to answer. Then take your own recommendation and say so in one line.
   "night": { "page": "#0B1B21", "zone": "#12272E", "box": "#18323B", "ink": "#E8F0EE",
              "quiet": "#A5BABF", "line": "#9DB4BA", "rim": "#4E6A73", "signal": "#FF9A5C" },
   "font":  { "title": "'Gill Sans', 'Trebuchet MS', sans-serif", "text": "Verdana, sans-serif" },
-  "corner": 4, "line": 2, "edge": "double",
+  "corner": 4, "line": 1.5, "edge": "double",
   "sign":  [["signal", "M24 4a14 14 0 0 1 14 14v18h-28v-18a14 14 0 0 1 14-14z"], ["ink", "M6 38h36v6h-36z"]],
   "rider": { "path": "M3 13h18l-3 6h-12z M11 4h2v8h-2z", "turn": false }
 }
@@ -99,7 +103,7 @@ there to answer. Then take your own recommendation and say so in one line.
 | `zones` | Colours for the groups and the lanes, one after another |
 | `groups` | Your own colours for the groups and the sides of their boxes, or only `"colour": "group"` for calm ones |
 | `font` | One for all, or `{"title": "...", "text": "...", "size": 26, "weight": 700}`. The title has 20 to 60, and 300 to 900. `"names": "title"` puts the title font on the boxes too. End each one with a common font |
-| `fonts` | The files of a font that travels inside the page. See below |
+| `fonts` | The files of a font that travels inside the page: `references/fonts.md` |
 | `shape` | `round`, or `cut`, `leaf`, `scoop` like a plaque, and `pill`. The last four need `side` as `badge`, `plain` or `none` |
 | `corner`, `line` | How round (0 to 28) and how thick (0 to 4) |
 | `edge` | `line`, `double` like a certificate, `block` on a darker side, `shadow`, `corners` like a technical drawing, `hand` like a pencil, `offset` with the colour beside its line, `under` with only a line below, or `none` |
@@ -129,44 +133,11 @@ loud. Then say so and keep it.
 
 ## More than one look
 
-Two drawings of one project can share a look on purpose. When they shouldn't, give each its own page
-colour, title font and shape.
-
 `look` is what people see first. Others for the same drawing go into `looks`, each with its own id:
 `"looks": { "night-shift": { "name": "Night shift", ... } }`. People choose on the page's Theme card.
 
 A user who sends you the page's request for a new look gets one more in `looks`. Keep the old ones:
 `S change drawing.html '{"looks": {"night-shift": {...}}}'`.
 
-## A font inside the page
-
-A page works offline, so it can't load a font. A font that people don't have needs its files:
-
-```json
-"font": { "title": "'Jost', Futura, sans-serif", "text": "Arial, sans-serif" },
-"fonts": { "Jost": {
-  "from": "npm: @fontsource-variable/jost",
-  "rule": "SIL Open Font License 1.1",
-  "licence": "fonts/jost-OFL.txt",
-  "files": [{ "file": "fonts/jost.woff2", "weight": "100 900" }]
-} }
-```
-
-- Only open fonts. The script refuses every other one, also when the user has paid for it.
-- Take the WOFF2 file with only the letters that the drawing needs (10 to 40 KB), and keep its
-  licence beside it. A second file for more letters has a `range`, like `"U+0102-0103"`.
-- Check that the font has all letters of the drawing. Vietnamese and Polish are often missing.
-- No web access, or no open font that fits: name common fonts and leave `fonts` out.
-
-## Line icons for general ideas
-
-Every part has a sign for its role. A product, a team or a thing of this business has a native icon, so
-read `icons.md` first. A line icon is for a general idea that has none, like a truck. It's one line path on a 24 by 24 grid:
-
-```json
-"look": { "icons": { "truck": "M3 7h11v9H3z M14 10h4l3 3v3h-7" } },
-"parts": { "van": { "name": "Delivery", "icon": "truck" } }
-```
-
-Use the project's own icons first. Draw a new one with few lines, no words, and nothing outside
-the grid. Still unclear? Leave it out. The name always says what the part is.
+People can change a theme on the page and save it there with Export, as a file like
+`shop.look.json`. `S choose drawing.html shop.look.json` puts it into a drawing.

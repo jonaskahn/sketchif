@@ -7,8 +7,8 @@ For every part, offer the icon that already belongs to it. Stop at the first one
 1. **The project's own:** its logo and its icon set. `S brand .` finds them.
 2. **The product:** the official icon of a framework, a database or a cloud service.
 3. **The business:** a sign that people of that trade really use, like a platform sign for a railway.
-4. **A line icon** that says what the part does.
-5. **Letters,** for a product whose owner keeps the logo.
+4. **None of them is there, or its owner keeps it?** A product gets letters. A general idea, like a truck,
+   gets a line icon.
 
 Then add one or two others to `icons` on the part, so people can choose on the page:
 `"icon": "harbor-pay", "icons": ["card", "coin"]`. The system itself is a product with a logo? Then
@@ -60,6 +60,19 @@ A, B. Do you have the right to use them? If not, I show letters." Write the answ
 in `asked`, and take `ask` away. A yes: save the file, with the user's words as the `rule`. A no, or no answer:
 letters. When `asked` is there, never ask again in this project. A new strict owner after a no
 gets letters. After a yes, ask only when the user's words didn't cover this product.
+
+## Line icons
+
+Every part has a sign for its role already. A line icon says more, for a general idea or as the second
+choice of a product. Use the project's own icons first. A new one is one line path on a 24 by 24 grid:
+
+```json
+"look": { "icons": { "truck": "M3 7h11v9H3z M14 10h4l3 3v3h-7" } },
+"parts": { "van": { "name": "Delivery", "icon": "truck" } }
+```
+
+Draw few lines, no words, and nothing outside the grid. Still unclear? Leave it out. The name always
+says what the part is.
 
 ## Always
 
