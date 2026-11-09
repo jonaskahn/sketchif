@@ -5,6 +5,7 @@
 
   package.py [--out dist]
 
+There is a ZIP for each edition: `sketchif.zip` is core, and `sketchif-full.zip` has the extras too.
 The same files always give the same ZIP.
 """
 
@@ -13,19 +14,18 @@ import sys
 import zipfile
 from pathlib import Path
 
-from validate import NAME, ROOT, shipped, skill_problems
+from validate import EDITIONS, NAME, ROOT, edition_of, problems
 
 SAME_DATE = (2020, 1, 1, 0, 0, 0)
 
 
-def pack(skill, folder):
-    """Write `folder/sketchif.zip` with the skill folder on top. Returns its path."""
+def pack(root, folder, edition="core"):
+    """Write the ZIP of one edition with the skill folder on top. Returns its path."""
     folder.mkdir(parents=True, exist_ok=True)
-    out = folder / f"{NAME}.zip"
+    out = folder / f"{NAME}{'' if edition == 'core' else f'-{edition}'}.zip"
     with zipfile.ZipFile(out, "w") as archive:
-        for path in shipped(skill):
-            name = f"{NAME}/{path.relative_to(skill).as_posix()}"
-            entry = zipfile.ZipInfo(name, SAME_DATE)
+        for name, path in edition_of(root, edition).items():
+            entry = zipfile.ZipInfo(f"{NAME}/{name}", SAME_DATE)
             entry.compress_type = zipfile.ZIP_DEFLATED
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, path.read_bytes())
@@ -39,12 +39,12 @@ def main(words=None):
     )
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     asked = parser.parse_args(words)
-    skill = ROOT / "skills" / NAME
-    found = skill_problems(skill)
+    found = [line for edition in EDITIONS for line in problems(edition_of(ROOT, edition))]
     if found:
         print("\n".join(f"Fix: {line}" for line in found), file=sys.stderr)
         return 1
-    print(f"Saved {pack(skill, asked.out)}")
+    for edition in EDITIONS:
+        print(f"Saved {pack(ROOT, asked.out, edition)}")
     return 0
 
 

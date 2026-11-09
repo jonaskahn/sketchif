@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""Unpack the ZIP in an empty place and draw with it, the way an app would.
+"""Unpack each ZIP in an empty place and draw with it, the way an app would.
 
-verify_package.py [dist/sketchif.zip]
+verify_package.py dist/sketchif.zip [dist/sketchif-full.zip]
 """
 
 import argparse
@@ -57,10 +57,13 @@ def main(words=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("package", type=Path, nargs="?", default=ROOT / "dist" / f"{NAME}.zip")
-    found = package_problems(parser.parse_args(words).package)
-    print("\n".join(f"Fix: {line}" for line in found) or "The ZIP works on its own.")
-    return 1 if found else 0
+    parser.add_argument("packages", type=Path, nargs="+")
+    wrong = 0
+    for package in parser.parse_args(words).packages:
+        found = package_problems(package)
+        print("\n".join(f"Fix: {line}" for line in found) or f"{package.name} works on its own.")
+        wrong |= bool(found)
+    return wrong
 
 
 if __name__ == "__main__":

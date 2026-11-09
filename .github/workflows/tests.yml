@@ -36,5 +36,5 @@ jobs:
         working-directory: workshop
         env:
           POWERSHELL: pwsh
-      - name: Pack the skill and draw with the ZIP
+      - name: Pack both editions and draw with each
         run: make package PYTHON=python

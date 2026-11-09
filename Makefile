@@ -41,11 +41,11 @@ examples: ## draw the pictures of the guide again
 	$(SKETCHIF) export examples/kubernetes.json svg -o docs/diagrams/inside.svg
 	$(SKETCHIF) export examples/jellyfin.json svg --view steps -o docs/diagrams/steps.svg
 
-package: package.zip package.verify ## one ZIP for apps that take a skill as an upload
-package.zip: ## write dist/sketchif.zip
+package: package.zip package.verify ## a ZIP of each edition, for uploads and releases
+package.zip: ## write dist/sketchif.zip and dist/sketchif-full.zip
 	$(PYTHON) workshop/tools/package.py --out dist
-package.verify: ## unpack it in an empty place and draw with it
-	$(PYTHON) workshop/tools/verify_package.py dist/sketchif.zip
+package.verify: ## unpack each one in an empty place and draw with it
+	$(PYTHON) workshop/tools/verify_package.py dist/sketchif.zip dist/sketchif-full.zip
 
 clean: ## remove what the commands made
 	rm -rf dist .ruff_cache

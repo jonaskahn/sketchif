@@ -8,7 +8,7 @@ from pathlib import Path
 
 from package import pack
 from tests.support import ROOT
-from validate import repo_problems, skill_problems
+from validate import EDITIONS, edition_of, files_of, problems, repo_problems, skill_problems
 from verify_package import package_problems
 
 SKILL = ROOT / "skills" / "sketchif"
@@ -39,7 +39,24 @@ class Validate(unittest.TestCase):
 
     def test_a_guide_that_nobody_names_is_found(self):
         (self.skill / "references" / "extra.md").write_text("Hello")
-        self.assertEqual(skill_problems(self.skill), ["SKILL.md never names references/extra.md"])
+        self.assertEqual(skill_problems(self.skill), ["nobody names references/extra.md"])
+
+    def test_the_editions(self):
+        core, full = (edition_of(ROOT, edition) for edition in EDITIONS)
+        self.assertFalse([name for name in core if name.startswith("extras/")])
+        self.assertEqual({name: full[name] for name in core}, core)
+        self.assertIn("extras/index.md", full)
+        # Every extra is on a way from the index, and core never needs one.
+        shutil.copytree(ROOT / "extras", self.skill / "extras")
+        self.assertEqual(problems(files_of(self.skill)), [])
+        (self.skill / "extras" / "kinds" / "system.md").unlink()
+        missing = "extras/index.md: names extras/kinds/system.md, and there is no such file"
+        self.assertEqual(skill_problems(self.skill), [missing])
+        self.edit("references/ask.md", "# Before you draw", "Read `extras/look/signs.md`.")
+        self.assertIn(
+            "references/ask.md: names extras/look/signs.md, but core works without extras",
+            skill_problems(self.skill),
+        )
 
     def test_a_package_is_found(self):
         self.edit("scripts/engine/runs.py", "from dataclasses", "import requests\nfrom dataclasses")
@@ -59,14 +76,15 @@ class Package(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.folder)
 
     def test_it_works_on_its_own(self):
-        self.assertEqual(package_problems(pack(SKILL, self.folder)), [])
+        for edition in EDITIONS:
+            self.assertEqual(package_problems(pack(ROOT, self.folder, edition)), [], edition)
 
     def test_the_same_files_give_the_same_zip(self):
-        first = pack(SKILL, self.folder / "a").read_bytes()
-        self.assertEqual(first, pack(SKILL, self.folder / "b").read_bytes())
+        first = pack(ROOT, self.folder / "a").read_bytes()
+        self.assertEqual(first, pack(ROOT, self.folder / "b").read_bytes())
 
     def test_a_missing_module_is_found(self):
-        whole, half = pack(SKILL, self.folder), self.folder / "half.zip"
+        whole, half = pack(ROOT, self.folder), self.folder / "half.zip"
         with zipfile.ZipFile(whole) as old, zipfile.ZipFile(half, "w") as new:
             for name in old.namelist():
                 if not name.endswith("route.py"):

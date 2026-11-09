@@ -6,6 +6,9 @@
   validate.py           check this repo
   validate.py FOLDER    check only a skill folder, for example an installed one
 
+There are two editions. "core" is `skills/sketchif/` as it is, and "full" is the same folder with
+`extras/` inside.
+
 It ends with 0 when all is well and 1 when something must be fixed.
 """
 
@@ -19,7 +22,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 NAME = "sketchif"
 REPO = f"https://github.com/jonaskahn/{NAME}.git"
-FILE_NAMED_IN_TEXT = re.compile(r"(?<![\w/.-])((?:references|scripts|assets)/[\w./-]+\.\w+)")
+EDITIONS = ("core", "full")
+FILE_NAMED_IN_TEXT = re.compile(r"(?<![\w/.-])((?:references|scripts|assets|extras)/[\w./-]+\.\w+)")
+EXTRAS = "extras/index.md"  # the only name of an extra that core may know
 OWN_MODULES = {"engine", "formats"}
 
 # What AI apps accept when somebody uploads a skill or a plugin.
@@ -32,7 +37,10 @@ FILE_TYPES = {".md", ".py", ".js", ".css", ""}
 def repo_problems(root):
     """Everything that is wrong in the repo: a list of lines."""
     skill = root / "skills" / NAME
-    found = skill_problems(skill) + _plugin_problems(root) + _eval_problems(root)
+    found = [
+        f"{edition}: {line}" for edition in EDITIONS for line in problems(edition_of(root, edition))
+    ]
+    found += _plugin_problems(root) + _eval_problems(root)
     if (skill / "LICENSE").read_bytes() != (root / "LICENSE").read_bytes():
         found.append("skills/sketchif/LICENSE isn't the same as LICENSE")
     return found
@@ -40,10 +48,27 @@ def repo_problems(root):
 
 def skill_problems(skill):
     """What is wrong in one skill folder, wherever it is."""
-    start = skill / "SKILL.md"
-    if not start.is_file():
+    if not (skill / "SKILL.md").is_file():
         return [f"{skill} has no SKILL.md"]
-    return _front_problems(start.read_text(encoding="utf-8")) + _file_problems(skill)
+    return problems(files_of(skill))
+
+
+def problems(files):
+    """What is wrong in one edition. `files` is {name in the skill folder: path}."""
+    return _front_problems(files["SKILL.md"].read_text(encoding="utf-8")) + _file_problems(files)
+
+
+def edition_of(root, edition):
+    """The files of one edition: {name in the skill folder: path}."""
+    files = files_of(root / "skills" / NAME)
+    if edition == "full":
+        files |= {f"extras/{name}": path for name, path in files_of(root / "extras").items()}
+    return files
+
+
+def files_of(folder):
+    """The files of a folder: {name: path}."""
+    return {path.relative_to(folder).as_posix(): path for path in shipped(folder)}
 
 
 def shipped(skill):
@@ -74,38 +99,39 @@ def _front_problems(text):
     return [problem for problem, fine in rules.items() if not fine]
 
 
-def _file_problems(skill):
-    files = shipped(skill)
+def _file_problems(files):
     found = (
         [f"{len(files)} files, and {MOST_FILES} is the limit"] if len(files) > MOST_FILES else []
     )
-    for path in files:
-        name = path.relative_to(skill).as_posix()
+    for name, path in files.items():
         if path.suffix not in FILE_TYPES:
             found.append(f"{name}: some apps don't take {path.suffix} files")
-        if path.suffix == ".md":
-            found += _guide_problems(path, name, skill)
+        if path.suffix == ".md" and path.stat().st_size > LONGEST_GUIDE:
+            found.append(f"{name}: longer than {LONGEST_GUIDE // 1024} KB")
         if path.suffix == ".py":
             found += [
                 f"{name}: needs {package}, which isn't in Python" for package in _packages(path)
             ]
-    guides = {path.relative_to(skill).as_posix() for path in (skill / "references").glob("*.md")}
-    start = (skill / "SKILL.md").read_text(encoding="utf-8")
-    return found + [
-        f"SKILL.md never names {guide}" for guide in sorted(guides) if guide not in start
-    ]
+    return found + _way_problems(files)
 
 
-def _guide_problems(path, name, skill):
-    text = path.read_text(encoding="utf-8")
-    found = [
-        f"{name}: names {other}, and there is no such file"
-        for other in sorted(set(FILE_NAMED_IN_TEXT.findall(text)))
-        if not (skill / other).is_file()
-    ]
-    if path.stat().st_size > LONGEST_GUIDE:
-        found.append(f"{name}: longer than {LONGEST_GUIDE // 1024} KB")
-    return found
+def _way_problems(files):
+    """Every guide is on a way that begins at SKILL.md, and no way ends at a missing file."""
+    guides, found = {name for name in files if name.endswith(".md")}, []
+    full, seen, todo = EXTRAS in files, set(), ["SKILL.md"]
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        for other in sorted(set(FILE_NAMED_IN_TEXT.findall(files[name].read_text("utf-8")))):
+            if other.startswith("extras/") and not name.startswith("extras/") and other != EXTRAS:
+                found.append(f"{name}: names {other}, but core works without extras")
+            elif other in guides:
+                todo.append(other)
+            elif other not in files and (full or other != EXTRAS):
+                found.append(f"{name}: names {other}, and there is no such file")
+    return found + [f"nobody names {guide}" for guide in sorted(guides - seen)]
 
 
 def _packages(path):
