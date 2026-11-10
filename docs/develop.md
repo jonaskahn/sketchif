@@ -6,7 +6,7 @@ make lint       # format, mistakes, and the skill and plugin files (Ruff runs th
 make test       # Python tests, and the page's own code in Node
 make test.wide  # 200 made-up systems, before a change to placing, arrows or labels
 make examples   # draw the pictures of the guide again
-make package    # one ZIP, unpacked and tried in an empty place
+make package    # a ZIP of each edition, unpacked and tried in an empty place
 ```
 
 ## Where things are
@@ -21,7 +21,8 @@ make package    # one ZIP, unpacked and tried in an empty place
 | `workshop/tests/` | Tests, with made-up systems in `support.py` |
 | `workshop/tests/small/` | Three small drawings with everything that a drawing can have |
 | `workshop/tests/drawings/` | A shop and a bank, as big as real ones |
-| `examples/` | Ten real open-source projects, as data. Their pages are on the site. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
+| `extras/` | The guides of the full edition. An installer puts the folder into the skill |
+| `examples/` | Eleven real open-source projects, as data. The site shows ten of them. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
 | `workshop/tools/` | `validate.py`, `package.py`, `verify_package.py` |
 
@@ -33,6 +34,18 @@ make package    # one ZIP, unpacked and tried in an empty place
    keeps the calmest. `measure.py` says how calm a finished drawing is.
 3. `check.py` measures the result again and trusts none of them.
 4. `paint.py` draws it, with the shapes from `shapes.py` and the list from `legend.py`.
+
+Around that, one file has one job:
+
+| File in `engine/` | What it does |
+| --- | --- |
+| `model.py` | Reads the data and says what is wrong in it |
+| `rules.py` | Reads `rules.js`: what the script and the page both have to know |
+| `place.py`, `text.py`, `fit.py` | How big a box is, how wide words are, and smaller words for a wide font |
+| `runs.py`, `nest.py` | Follow a run while a part is off, also through smaller drawings |
+| `change.py` | Changes a piece, and gives a piece |
+| `sources.py`, `secrets.py` | Look facts up in their files, and stop at passwords |
+| `icons.py`, `picture.py`, `files.py` | Icons from the project, which files are safe, and only from inside a folder |
 
 `steps.py` and `lanes.py` draw one run. They need no search, because every step has its own row.
 `compare.py` finds the differences between two versions, and `redline.py` draws them.
@@ -47,18 +60,24 @@ A box with a saved place is never moved, so none of this happens in an update.
 
 | File in `assets/` | What it does |
 | --- | --- |
-| `viewer.js` | The drawing: facts, runs, "what if this stops?", and the times on the lines |
-| `page.js` | The frame around it. It joins everything below |
+| `page.js`, `viewer.css` | The frame, and the style of everything. It joins the files below |
+| `rules.js` | What the script and the page both have to know: allowed values, limits, and the words about them |
+| `viewer.js` | The drawing: facts, "what if this stops?", the run on the screen, and the times on the lines |
+| `runs.js`, `motion.js` | What a run is, without a picture, and where its points move |
+| `nest.js`, `inside.js` | Smaller drawings: which part holds which one, and the way in and out |
 | `camera.js` | Zoom, move, and fly to a part |
 | `skin.js` | The colours of a look, its checks, and how it fits a place |
 | `shapes.js`, `wear.js` | Draw every shape of a look, and put it on a finished drawing. No box ever moves |
 | `card.js`, `timing.js`, `export.js` | The Theme card, the Timing menu and the Export card |
+| `paste.js` | An icon that somebody pastes: is it safe, and is it a line icon? |
+| `buttons.js` | The sign on each button |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
 | `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |
 | `words.js` | The words that change while people use the page |
 
-`skin.js` and `look.py` know the same rules, and `shapes.js` draws the same shapes as `shapes.py` and
-`dress.py`. `skin.test.js` and `shapes.test.js` ask both sides and compare the answers letter by letter.
+The page works without Python, so some code is there twice: `skin.js` checks a look like `look.py` and
+`taste.py`, and `shapes.js` draws the same shapes as `shapes.py` and `dress.py`. What they know stands once,
+in `rules.js`. `skin.test.js` and `shapes.test.js` ask both sides and compare the answers letter by letter.
 
 ## A few rules
 
@@ -66,12 +85,24 @@ A box with a saved place is never moved, so none of this happens in an update.
 - Everything that the skill needs lies in its own folder. Tests and tools stay outside, so nobody
   installs them.
 - No command has the name of the skill, because the skill is already one: `/sketchif`.
-- Every guide is named in `SKILL.md`. `make lint` finds the ones that aren't.
+- A rule stands in one file, and other files name that file. `test_words.py` checks that every command, option,
+  section and field in a text is really there.
+- Every guide is on a way that begins at `SKILL.md`. `make lint` finds the ones that aren't.
+
+## Core and extras
+
+- **Core** is `skills/sketchif/`. It has every feature and works alone. npx, the Claude Code plugin and
+  `sketchif.zip` give this one.
+- **Full** is core with `extras/` inside. The installers give it, and so does `sketchif-full.zip`.
+- Extras are know-how for the agent, and no code. So every page works the same in both.
+- Core knows only `extras/index.md`, in one place of `SKILL.md`. A rule that both need stands in core.
+- A new extra needs a row in `extras/index.md` that says when the agent reads it. Try it with a real project first,
+  with nothing but the commands of core. No lists of products: they get old.
 
 ## A new version
 
-1. Change the number in `workshop/pyproject.toml` in both files of `.claude-plugin/`, and
+1. Change the number in `workshop/pyproject.toml`, in both files of `.claude-plugin/`, and
    in the badge of `README.md`.
 2. Write what's new on top of `CHANGELOG.md`.
 3. Run `make lint test package`. It stops when the numbers don't agree.
-4. Commit, and tag it, like `v0.2.0`. GitHub then packs the ZIP and publishes it as a release.
+4. Commit, and tag it, like `v0.2.0`. GitHub then packs both ZIPs and publishes them as a release.

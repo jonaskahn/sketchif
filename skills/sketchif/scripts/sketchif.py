@@ -97,8 +97,8 @@ NO_BOX = {"title", "question", "times", "speed", "look", "looks", "audience", "i
 ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
 
 
-def main(words=None):
-    """Run one command. The answer is 0 when all is well and 1 when something must be fixed."""
+def arguments():
+    """What each command understands."""
     parser = argparse.ArgumentParser(
         description=_help(), formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -137,7 +137,12 @@ def main(words=None):
         commands.choices[name].add_argument(
             "--tall", action="store_true", help="arrange it again, for a phone or a document"
         )
-    asked = parser.parse_args(words)
+    return parser
+
+
+def main(words=None):
+    """Run one command. The answer is 0 when all is well and 1 when something must be fixed."""
+    asked = arguments().parse_args(words)
     try:
         return globals()[f"_{asked.command}"](asked) or 0
     except DrawingError as error:

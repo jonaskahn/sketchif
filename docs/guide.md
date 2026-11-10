@@ -36,7 +36,7 @@ show what happens when a customer orders, in 20 seconds
 ```
 
 Each step shows how long it really takes, from milliseconds to months. Slow steps stay longer on the
-screen. The first run is also on the map itself, in red with step numbers.
+screen. The first run is also on the map itself, in the strong colour of the look, with step numbers.
 
 The buttons on top switch the view: **Map**, **Steps** and **Lanes**. Steps show who talks to whom.
 Lanes show who does what.
@@ -115,7 +115,8 @@ make a theme for a flower market, people see it on a big screen at 4 in the morn
 The agent takes the theme from real things of that business. The script checks the contrast, also for
 colour-blind people, and fits the colours to the place: a projector, a phone in the sun, a printer.
 Readers can change it with the **Theme** button: another look, single colours, and where the icons stand.
-The words on a new colour stay readable by themselves. A theme can carry an open font inside the page. An
+The words on a new colour stay readable by themselves. **Export** saves such a theme as a file, and "use this
+theme for the drawing" puts it into any other one. A theme can carry an open font inside the page. An
 example is [a call with Jitsi Meet](https://jonaskahn.github.io/sketchif/live/jitsi.html), made from the glass wall of a meeting room.
 
 ## Show it to others
@@ -129,7 +130,8 @@ or tall, in the theme that you see. All of it happens in the browser, and nothin
 add a cache between the API and the database
 ```
 
-Only the piece that changes is written. Every old box keeps its place.
+Only the piece that changes is written, and every old box keeps its place. The page and the data file beside it
+change together.
 
 ## See what changed
 
@@ -159,6 +161,17 @@ The agent takes the native icon first: from your project, from the product, or f
 reads what the owner allows, keeps the source in `icons/icons.json`, and writes the credit into every
 picture. Some owners limit their logo. Then it asks you once for the project, or draws letters like "Sb".
 Press a part to choose another icon, or press **Add an SVG** there and paste your own.
+
+## Get a drawing that fits its subject
+
+```text
+draw what happened in last night's outage, for the team
+```
+
+With the full edition, the agent knows more about some kinds of drawing: a system, the way of data, an AI agent,
+an approval, a release, an incident, old and new beside each other, and what one person goes through. It can
+also read a big project in a good order, and give a finished drawing a strict second look. Core draws all of
+this too, with fewer questions of its own. See [the two editions](install.md#two-editions).
 
 ## Try it without an agent
 

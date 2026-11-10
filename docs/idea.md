@@ -51,3 +51,4 @@ change and send. A change is only the piece that changes.
 - No list of products, frameworks, clouds, icons or styles. They're found or made for
   each drawing.
 - A guess is never shown as a fact.
+- What the script and the page both know, and every rule for the agent, stands in one place.
