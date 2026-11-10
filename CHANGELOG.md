@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.10.0
+
+- **Two editions.** Core has every feature, as before. Full adds `extras/`: eight guides for kinds of drawing, like an
+  approval, an incident or an AI agent, one for reading a big project, one for a strict second look, and one for the
+  paper, the sign and the rider of a look. The installers give full, and `--edition core` gives core. npx, the
+  plugin and `sketchif.zip` give core.
+- **Boxes keep their places when the data file changes.** Before, only a change of the page kept them. The page
+  and the data file beside it are one drawing now, for `change` and `choose`.
+- **`compare` sees what stops inside a smaller drawing,** and it gives the same step numbers as the picture.
+- **The Theme card gives the same warnings as the script,** in the same words. In the lanes, the arrows bend as
+  the look says.
+- **A theme that the page saved** goes into any drawing with `choose FILE THEME.look.json`.
+- `show FILE look` prints the look. `--help` names every option. An option that would do nothing says so.
+- The list of signs fits into a narrow picture of what changed.
+- Every rule stands in one place: for the agent, for the script and for the page. A test looks up every command,
+  option, field and section that a text names.
+- Old files look and work as before.
+
 ## 0.9.0
 
 - **A drawing inside a drawing.** A box can hold a smaller drawing, and that one can hold another. Double-click

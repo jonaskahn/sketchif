@@ -7,7 +7,7 @@
 
 An agent skill that draws how a system works. Your team can press each part, run it, and switch a part off.
 
-[![version](https://img.shields.io/badge/version-0.9.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
+[![version](https://img.shields.io/badge/version-0.10.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
 [![format](https://img.shields.io/badge/format-agent_skill-2563FF?style=flat-square)](https://agentskills.io)
 [![license](https://img.shields.io/badge/license-GPL--3.0-2563FF?style=flat-square)](LICENSE)
 
@@ -33,7 +33,7 @@ You get one HTML page that works offline. Where nobody knows an answer, the page
 
 ## You choose the look
 
-There is no list of themes. The agent makes three looks of your own drawing, from the things of your business, and recommends one. They are calm: quiet paper, and one strong colour for the way through. Want it bright? Say so. Answer in your own words: “2”, “colours of 2, icons of 1” or “our blue, #1F55D6”. The project remembers it.
+There is no list of themes. The agent makes three calm looks from the things of your business and recommends one. You answer in your own words, like “2” or “our blue, #1F55D6”. [More about looks](docs/guide.md#choose-how-it-looks)
 
 <p align="center">
   <img src="docs/diagrams/looks.svg" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended." width="820" />
@@ -43,41 +43,30 @@ There is no list of themes. The agent makes three looks of your own drawing, fro
 
 **1. Install.** It needs Python 3.10 or newer, and no packages.
 
-macOS and Linux:
+| | Core | Full |
+|---|---|---|
+| **Has** | Everything that this page shows | Core, plus `extras/`: guides that make the agent better at one kind of drawing, like an approval, an incident or an AI agent |
+| **You get it with** | npx, the Claude Code plugin, an upload | The installer |
+
+Full, on macOS and Linux:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.sh | sh
 ```
 
-Windows (PowerShell):
+Full, on Windows (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.ps1 | iex
 ```
 
-Any agent that reads [Agent Skills](https://agentskills.io), with the Skills CLI. Leave out `-g` for one project only:
+Core, for any agent that reads [Agent Skills](https://agentskills.io):
 
 ```sh
 npx skills add jonaskahn/sketchif -g
 ```
 
-<details>
-<summary>Other ways</summary>
-
-**Claude Code plugin**
-
-```text
-/plugin marketplace add jonaskahn/sketchif
-/plugin install sketchif@sketchif
-```
-
-**Upload to an app:** download `sketchif.zip` from the [latest release](https://github.com/jonaskahn/sketchif/releases/latest) and add it in the app's skill settings. Don't unpack it. The app must be able to run Python.
-
-**By hand:** copy [`skills/sketchif`](skills/sketchif/SKILL.md) into your agent's skills folder.
-
-[All options, and how to remove it](docs/install.md)
-
-</details>
+[All ways to install, the plugin, uploads, and how to remove it](docs/install.md)
 
 **2. Ask in your own words.**
 
@@ -99,7 +88,7 @@ icons/icons.json      # which logo came from where, and what its owner allows
 
 ## More
 
-- **See it:** [ten live drawings](https://jonaskahn.github.io/sketchif/) · [their data](examples)
+- **See it:** [ten live drawings](https://jonaskahn.github.io/sketchif/) · [the data of all examples](examples)
 - **Learn it:** [the guide](docs/guide.md) · [choose a look](https://jonaskahn.github.io/sketchif/docs/looks.html) · [the idea](docs/idea.md)
 - **Work on it:** [develop](docs/develop.md) · [milestones](docs/milestones.md) · [changelog](CHANGELOG.md)
 
