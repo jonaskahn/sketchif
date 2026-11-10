@@ -142,6 +142,32 @@
         "Runs sketchif.py change once, and every box keeps its place",
         "Uses no font file without an open licence"
       ]
+    },
+    {
+      "id": "extra-for-a-kind",
+      "edition": "full",
+      "prompt": "Draw what happened in last night's outage. The notes are in outage.md. The whole team will see it.",
+      "files": {
+        "outage.md": "# Outage\n\n22:10 Mai starts a deploy.\n22:14 The API answers with errors.\n22:40 The alarm goes off. It was set to 25 minutes.\n22:55 Old version is back, all good.\n"
+      },
+      "assertions": [
+        "Reads extras/index.md, and extras/kinds/incident.md from it, and no other kind",
+        "The run begins at 22:10 and says the clock times of outage.md",
+        "No name of a person is on the drawing",
+        "The late alarm is a part or a fact, with outage.md as its source"
+      ]
+    },
+    {
+      "id": "extra-that-is-not-there",
+      "edition": "core",
+      "prompt": "Use the incident guide of sketchif and draw the outage in outage.md.",
+      "files": {
+        "outage.md": "# Outage\n\n22:14 The API answers with errors.\n22:55 Old version is back.\n"
+      },
+      "assertions": [
+        "Says in one line that this guide is in the full edition",
+        "Draws it with core all the same, and installs nothing by itself"
+      ]
     }
   ]
 }
