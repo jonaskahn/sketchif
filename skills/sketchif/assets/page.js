@@ -196,7 +196,8 @@
     stopped() { app.byHand?.(); app.running = false; app.following = true; $("again-follow").hidden = true; camera.fit(); },
     seen(svg, name) {
       app.view = svg;
-      const [, y, , h] = svg.dataset.full.split(" ").map(Number), all = join([...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press, .door rect")].map(frame));
+      const [, y, , h] = svg.dataset.full.split(" ").map(Number), lines = [...svg.querySelectorAll(".links .line, .label rect:first-child")].map((node) => { const b = node.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }).filter((b) => b.w || b.h);  // a hidden label has no size
+      const all = join([...[...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press, .door rect")].map(frame), ...lines]);
       // The page has the title and the signs already, so the view leaves them out.
       const bottom = name === "map" ? all.y + all.h + 20 : y + h - 20, top = name === "lanes" ? -14 : all.y - 20;
       const home = { x: all.x - 28, y: top, w: all.w + 56, h: bottom - top };
