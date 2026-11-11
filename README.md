@@ -66,6 +66,17 @@ Core, for any agent that reads [Agent Skills](https://agentskills.io):
 npx skills add jonaskahn/sketchif -g
 ```
 
+**Claude Code plugin (core)**
+
+In Claude Code, add the marketplace, then install the plugin and its skill:
+
+```text
+/plugin marketplace add jonaskahn/sketchif
+/plugin install sketchif@sketchif
+```
+
+Use `/sketchif` followed by what you want to draw.
+
 [All ways to install, the plugin, uploads, and how to remove it](docs/install.md)
 
 **2. Ask in your own words.**
