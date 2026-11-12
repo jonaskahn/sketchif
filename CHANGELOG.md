@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1
+
+- **The tags in a smaller drawing** ("from Your app", "to Wheels") lie on nothing: not on each other, on words, on
+  numbers or on arrows. Each one takes the nearest free place at its box.
+- Boxes with their icon in a pale strip aren't black in the page any more.
+- The first view shows the whole map, also an arrow that goes around the outside.
+- Old files look and work as before.
+
 ## 0.10.0
 
 - **Two editions.** Core has every feature, as before. Full adds `extras/`: eight guides for kinds of drawing, like an
