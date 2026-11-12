@@ -65,6 +65,7 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `viewer.js` | The drawing: facts, "what if this stops?", the run on the screen, and the times on the lines |
 | `runs.js`, `motion.js` | What a run is, without a picture, and where its points move |
 | `nest.js`, `inside.js` | Smaller drawings: which part holds which one, and the way in and out |
+| `doors.js` | Where the tags stand that say where the big drawing comes in and goes out |
 | `camera.js` | Zoom, move, and fly to a part |
 | `skin.js` | The colours of a look, its checks, and how it fits a place |
 | `shapes.js`, `wear.js` | Draw every shape of a look, and put it on a finished drawing. No box ever moves |

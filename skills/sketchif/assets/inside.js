@@ -127,27 +127,29 @@ const Inside = (() => {
         const door = (into ? link.enters : link.leaves) || (into ? first : last), other = up.parts.get(into ? link.start : link.end).name;
         if (place.parts.has(door)) found.set(`${door} ${other}`, { door, other, in: found.get(`${door} ${other}`)?.in || into || Boolean(link.answer), out: found.get(`${door} ${other}`)?.out || !into || Boolean(link.answer) });
       }
-      const layer = Wear.make("g", { class: "doors" }), busy = [...svg.querySelectorAll(".part .box, .label rect, .fate, .holds, .group > text")].map((node) => node.matches(".fate, .holds") ? around(node) : node.localName === "text" ? { x: Number(node.getAttribute("x")) - 28, y: Number(node.getAttribute("y")) - 21, w: node.textContent.length * 11 + 60, h: 30 } : Wear.frame(node));
-      const lines = [...svg.querySelectorAll(".link")].flatMap((g) => { const at = g.dataset.way.split(" ").map((one) => one.split(",").map(Number)); return at.slice(1).map((b, n) => ({ x: Math.min(at[n][0], b[0]) - 3, y: Math.min(at[n][1], b[1]) - 3, w: Math.abs(b[0] - at[n][0]) + 6, h: Math.abs(b[1] - at[n][1]) + 6 })); });
-      const zones = [...svg.querySelectorAll(".group > rect:first-child")].map(Wear.frame);
-      const hit = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-      for (const one of found.values()) {
-        const b = Wear.frame(svg.querySelector(`.part[data-part="${one.door}"] .box`)), words = say(one.in && one.out ? "door_both" : one.in ? "from" : "door_out", { x: one.other }), w = 26 + words.length * 6.4, h = 22;
-        const spots = [[b.x, b.y + b.h + 7], [b.x + b.w - w, b.y + b.h + 7], [b.x, b.y - h - 7], [b.x + b.w - w, b.y - h - 11], [b.x - w - 8, b.y + b.h / 2 - 11], [b.x + b.w + 8, b.y + b.h / 2 - 11], [b.x, b.y + b.h + 33], [b.x - w - 8, b.y + b.h - 24]]
-          .map(([x, y], n) => ({ x, y, w, h, cost: n + busy.reduce((sum, r) => sum + hit({ x, y, w, h }, r), 0) + lines.reduce((sum, r) => sum + hit({ x, y, w, h }, r), 0)
-            // Half in a group and half out of it looks wrong.
-            + zones.filter((r) => { const both = hit({ x, y, w, h }, r); return both > 0 && both < w * h - 1; }).length * 300 }));
-        const at = spots.reduce((best, spot) => (spot.cost < best.cost ? spot : best));
-        busy.push(at);
-        const g = Wear.make("g", { class: "door", transform: `translate(${at.x} ${at.y})` });
-        g.append(Wear.make("rect", { x: 0, y: 0, width: w, height: h, rx: 11, fill: "var(--page)", stroke: "var(--line)", "stroke-width": 1.25, "stroke-dasharray": "4 3", "data-at": JSON.stringify(at) }),
+      const layer = Wear.make("g", { class: "doors" }), tags = [...found.values()], boxOf = new Map([...svg.querySelectorAll(".part")].map((g) => [g.dataset.part, Wear.frame(g.querySelector(".box"))]));
+      for (const one of tags) { one.words = say(one.in && one.out ? "door_both" : one.in ? "from" : "door_out", { x: one.other }); one.w = 26 + one.words.length * 6.4; one.box = boxOf.get(one.door); }
+      const spots = Doors.place(tags, room(svg, [...boxOf.values()]));
+      tags.forEach((one, n) => {
+        const at = spots[n], g = Wear.make("g", { class: "door", transform: `translate(${at.x} ${at.y})` });
+        g.append(Wear.make("rect", { x: 0, y: 0, width: at.w, height: at.h, rx: 11, fill: "var(--page)", stroke: "var(--line)", "stroke-width": 1.25, "stroke-dasharray": "4 3", "data-at": JSON.stringify(at) }),
           Wear.make("path", { d: one.in && one.out ? "M7 11h10M10 7.5L6.500 11l3.500 3.500M14 7.5l3.500 3.500-3.500 3.500" : "M7 11h10M13 7l4 4-4 4", fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round" }),
-          Wear.make("text", { x: 22, y: 15.2, "font-size": 11.5, "font-weight": 600, fill: "var(--ink)" }, words));
+          Wear.make("text", { x: 22, y: 15.2, "font-size": 11.5, "font-weight": 600, fill: "var(--ink)" }, one.words));
         layer.append(g);
-      }
+      });
       svg.querySelector(".parts").before(layer);
     }
-    const around = (g) => { const [, x, y] = /translate\(([-\d.]+)[ ,]([-\d.]+)\)/.exec(g.getAttribute("transform") || "") || [], c = g.querySelector("circle"); return x !== undefined ? { x: x - 13, y: y - 13, w: 26, h: 26 } : { x: Number(c?.getAttribute("cx")) - 13, y: Number(c?.getAttribute("cy")) - 13, w: 26, h: 26 }; };
+    /** The drawing around the tags, as `Doors` needs it. */
+    function room(svg, boxes) {
+      const labels = [...svg.querySelectorAll(".labels .label")].filter((g) => g.querySelector(":scope > rect")), worded = new Set(labels.map((g) => g.dataset.link)), links = [...svg.querySelectorAll(".links .link")];
+      return {
+        boxes, zones: [...svg.querySelectorAll(".group > rect:first-child")].map(Wear.frame),
+        labels: labels.map((g) => Wear.frame(g.querySelector(":scope > rect"))),
+        ways: links.map((g) => g.dataset.way.split(" ").map((one) => one.split(",").map(Number))),
+        numbers: links.filter((g) => !worded.has(g.dataset.link)).map((g) => g.querySelector(".line")).filter(Boolean).map((path) => path.getPointAtLength(path.getTotalLength() / 2)),
+        titles: [...svg.querySelectorAll(".group > text")].map((node) => ({ x: Number(node.getAttribute("x")), y: Number(node.getAttribute("y")), w: Math.max(node.getBBox().width, node.textContent.length * 11) })),
+      };
+    }
 
     /* ---------- in and out ---------- */
     const keep = () => { const all = app.whole(); saved.set(app.at, { ...app.drawing.about(), off: [], view: app.drawing.about().view, camera: camera.now, all }); };

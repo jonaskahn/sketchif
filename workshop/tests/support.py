@@ -59,3 +59,22 @@ def random_system(seed, size=None):
             if pick.random() < 0.7:
                 parts[f"p{i}"]["in"] = f"g{i * count // size}"
     return data
+
+
+def random_nested(seed):
+    """A system where one box holds a smaller one, and arrows go in and out through random doors."""
+    pick = random.Random(seed)
+    data = random_system(seed, pick.randint(4, 12))
+    small = random_system(1000 + seed, pick.randint(3, 14))
+    small.pop("title")
+    way = list(small["links"])[0]
+    small["runs"] = {"in": {"name": "Inside", "steps": [{"on": way, "say": "It goes on."}]}}
+    ends = [end for link in data["links"] for end in link.split(" > ")]
+    box = max(data["parts"], key=ends.count)
+    data["parts"][box]["inside"], data["inner"] = "small", {"small": {"question": "How?", **small}}
+    for key, words in data["links"].items():
+        start, end = key.split(" > ")
+        if box in (start, end):
+            door = "leaves" if start == box else "enters"
+            data["links"][key] = {"label": words, door: pick.choice(list(small["parts"]))}
+    return data

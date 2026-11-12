@@ -36,6 +36,7 @@ SCRIPTS = (
     "film",
     "runs",
     "nest",
+    "doors",
     "motion",
     "viewer",
     "inside",
