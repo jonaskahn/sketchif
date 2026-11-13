@@ -110,11 +110,13 @@ const Export = (() => {
     /* ---------- files ---------- */
     /** The data as people see it now: their times, their theme, and who sees it where. */
     function data() {
-      const { look: first, looks, ...source } = app.asPlayed(app.data), id = state.theme, next = { ...source, audience: { who: state.who, where: state.where } };
+      const now = app.asPlayed(app.data);
+      if (app.changes.rider) Keep.apply({ ...Keep.none(), rider: app.changes.rider, riders: app.changes.riders }, now, { looks: app.looks });
+      const { look: first, looks, ...source } = now, id = state.theme, next = { ...source, audience: { who: state.who, where: state.where } };
       const given = id === "#first" ? first : looks?.[id], others = { ...looks };
       if (id !== "#first") { delete others[id]; if (first && Object.keys(first).length) others[others.first ? "first-1" : "first"] = first; }
-      const kept = { icons: first?.icons, fonts: given?.fonts };
-      next.look = app.edited[id] ? { ...app.edited[id], ...kept } : { ...given, icons: first?.icons };
+      const kept = { icons: first?.icons, fonts: given?.fonts }, { rider } = app.changes, moves = { ...(rider ? { rider } : {}), ...(first?.riders ? { riders: first.riders } : {}) };
+      next.look = app.edited[id] ? { ...app.edited[id], ...kept, ...moves } : { ...given, icons: first?.icons, ...moves };
       if (Object.keys(others).length) next.looks = others;
       return JSON.stringify(next, null, 2);
     }

@@ -43,6 +43,7 @@ SCRIPTS = (
     "inside",
     "timing",
     "paste",
+    "keep",
     "card",
     "export",
     "page",
@@ -278,6 +279,11 @@ def _card(drawing):
 <fieldset id="logos" hidden><legend>Style</legend>
 <label class="tick"><input type="radio" name="logos" value="real"> Real ones</label>
 <label class="tick"><input type="radio" name="logos" value="none"> One style</label></fieldset>
+<h3>Running icon</h3>
+<p class="soft">It moves on the arrows during a run. The line goes through its middle.</p>
+<div id="riders" role="group" aria-label="Running icon"></div>
+<label class="tick" id="rider-turns" hidden><input type="checkbox"> It turns with the arrow</label>
+<div id="rider-own"></div>
 <h3>Ask for a new one</h3>
 <label for="context" class="soft">What is it for? One sentence is enough. You get the words for your AI, and sketchif makes the theme.</label>
 <textarea id="context" rows="2" maxlength="400" placeholder="The help desk of a flower market. Sellers see it at 4 in the morning."></textarea>

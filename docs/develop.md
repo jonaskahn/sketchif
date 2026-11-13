@@ -72,7 +72,8 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `shapes.js`, `wear.js` | Draw every shape of a look, and put it on a finished drawing. No box ever moves |
 | `card.js`, `timing.js`, `export.js` | The Theme card, the Timing menu and the Export card |
 | `rider.js` | The running icon: is it even, where is its middle, and how does it look on the page and in a video |
-| `paste.js` | An icon that somebody pastes: is it safe, and is it a line icon? |
+| `paste.js` | An icon that somebody pastes: is it safe, is it a line icon, and how does it become a running icon? |
+| `keep.js` | Icons that people chose stay: in the file of the page, in the browser, or in a copy |
 | `buttons.js` | The sign on each button |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
 | `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |

@@ -3,7 +3,8 @@
  *
  * An icon that somebody pastes. It is text from outside, so it goes through the same rules as an
  * icon file (`picture.py`): plain shapes only, no code, nothing from outside, and not too big. It
- * then stays one closed picture, or, when it is a plain line icon, one path in the theme's colour. */
+ * then stays one closed picture, or, when it is a plain line icon, one path in the theme's colour.
+ * The same text can become a running icon, and that one gets its middle and its size here. */
 const Paste = (() => {
   "use strict";
   const MOST = Rules.iconKb * 1024, SVG = "http://www.w3.org/2000/svg";
@@ -23,8 +24,8 @@ const Paste = (() => {
     return node.localName === "style" && OUTSIDE.test(node.textContent) ? ["v_outside"] : null;
   }
 
-  /** `text` as an icon: { icon }, or { why } with what is wrong. */
-  function read(text) {
+  /** `text` as a safe SVG: { root, all }, or { why } with what is wrong. */
+  function open(text) {
     // The first lines of a file say nothing about the picture. A DOCTYPE with rules of its own stays out.
     const whole = String(text).trim().replace(/^\uFEFF?(?:\s*<\?xml[^>]*\?>|\s*<!--(?:(?!-->)[^])*-->|\s*<!DOCTYPE\s+svg[^>[]*>)*\s*/i, "");
     if (!whole) return { why: ["v_empty"] };
@@ -39,8 +40,18 @@ const Paste = (() => {
     const all = [root, ...root.querySelectorAll("*")], wrong = all.map(unsafe).find(Boolean);
     if (wrong) return { why: wrong };
     if (!all.some((node) => ["path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "use"].includes(node.localName))) return { why: ["v_nothing"] };
+    return { root };
+  }
+  /** An SVG as text that fits into the page. */
+  function closed(root) {
     const bytes = new TextEncoder().encode(new XMLSerializer().serializeToString(root));
-    return { icon: line(root) || { copy: `data:image/svg+xml;base64,${btoa(Array.from(bytes, (one) => String.fromCharCode(one)).join(""))}`, wide: ratio(root), from: "your own SVG" } };
+    return `data:image/svg+xml;base64,${btoa(Array.from(bytes, (one) => String.fromCharCode(one)).join(""))}`;
+  }
+  const FROM = "your own SVG";
+  /** `text` as an icon: { icon }, or { why } with what is wrong. */
+  function read(text) {
+    const { root, why } = open(text);
+    return why ? { why } : { icon: line(root) || { copy: closed(root), wide: ratio(root), from: FROM } };
   }
 
   function ratio(root) {
@@ -79,8 +90,113 @@ const Paste = (() => {
       return true;
     };
     const path = take(root) && colours.size === 1 ? out.join(" ") : "";
-    return PATH.test(path) && path.length <= 1200 && !(path.match(/-?\d*\.?\d+/g) || []).some((one) => Math.abs(one) > 24) ? path : null;
+    return fits(path) ? path : null;
   }
-  return { read };
+  /** Can this path be a line icon? */
+  const fits = (path) => PATH.test(path) && path.length <= Rules.longestIcon && inGrid(path);
+  const inGrid = (path) => !(path.match(/-?\d*\.?\d+/g) || []).some((one) => Math.abs(one) > 24);
+
+  /* ---------- a running icon ---------- */
+  const SAFE = ["title", "desc", "metadata", "defs"], CLEVER = ["style", "class", "opacity", "fill-opacity", "stroke-opacity", "stroke-dasharray", "clip-path", "mask", "filter"];
+  /** The matrix [a, b, c, d, e, f] of a "transform", or null when it can do more than this. */
+  function matrix(text) {
+    let now = [1, 0, 0, 1, 0, 0];
+    const left = (text || "").replace(/(\w+)\s*\(([^)]*)\)[\s,]*/g, (whole, name, list) => {
+      const v = (list.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) || []).map(Number), t = ((v[0] || 0) * Math.PI) / 180, [cos, sin] = [Math.cos(t), Math.sin(t)], [x, y] = [v[1] || 0, v[2] || 0];
+      const step = { matrix: v, translate: [1, 0, 0, 1, v[0], x], scale: [v[0], 0, 0, v[1] ?? v[0], 0, 0], rotate: [cos, sin, -sin, cos, x - cos * x + sin * y, y - sin * x - cos * y] }[name];
+      if (step?.length !== 6) return whole;
+      now = after(now, step);
+      return "";
+    });
+    return left.trim() ? null : now;
+  }
+  const after = ([a, b, c, d, e, f], [g, h, i, j, k, l]) => [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
+  const grey = (colour) => { const own = colour.trim().toLowerCase(), hex = /^#(?:([0-9a-f])([0-9a-f])([0-9a-f])|([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2}))$/.exec(own)?.slice(1).filter(Boolean); return ["currentcolor", "black", "white", "gray", "grey"].includes(own) || (hex && new Set(hex).size === 1); };
+
+  /** One path with its middle on 12 12, when the picture has one quiet colour and is only filled, or only
+   *  drawn with a line. It then wears the colour of the run. Or else null: a logo keeps its own colours. */
+  function plain(root) {
+    const colours = new Set(), kinds = new Set(), pieces = [], counts = [];
+    const take = (node, fill, pen, at) => {
+      if (SAFE.includes(node.localName) || node.namespaceURI !== SVG) return !node.querySelector?.("style");
+      if (CLEVER.some((name) => node.hasAttribute(name))) return false;
+      const paint = node.getAttribute("fill") ?? fill, line = node.getAttribute("stroke") ?? pen, move = node === root ? at : matrix(node.getAttribute("transform")), now = move && after(at, move);
+      if (!now) return false;
+      if (["svg", "g"].includes(node.localName)) return (node === root || node.localName === "g") && [...node.children].every((child) => take(child, paint, line, now));
+      if (!WAYS[node.localName]) return false;
+      const full = paint !== "none", drawn = line !== "none";
+      if (!full && !drawn) return true;
+      if (full && drawn && paint !== line) return false;
+      colours.add(full ? paint : line); kinds.add(full ? "full" : "line");
+      const [a, b, c, d, e, f] = now;
+      const own = Rider.read(Rider.write(Rider.read(WAYS[node.localName](node)), (x, y) => [a * x + c * y + e, b * x + d * y + f], 4));
+      pieces.push(...own); counts.push(own.length);
+      return true;
+    };
+    if (!take(root, "black", "none", [1, 0, 0, 1, 0, 0]) || colours.size !== 1 || kinds.size !== 1 || ![...colours].every(grey) || !pieces.length) return null;
+    const line = kinds.has("line");
+    // Big numbers first come to the grid, because the balance is measured in its units.
+    const [l, t, r, o] = Rider.balance({ path: Rider.write(pieces, undefined, 4) }).box, big = 20 / Math.max(r - l, o - t, 1e-6), near = Rider.read(Rider.write(pieces, (x, y) => [(x - (l + r) / 2) * big + 12, (y - (t + o) / 2) * big + 12], 4));
+    // Shapes that lie on each other would become holes, so such a picture stays as it is.
+    if (!line && counts.length > 1 && !apart(near, counts)) return null;
+    const now = Rider.balance({ path: Rider.write(near, undefined, 4), line }), far = Math.max(now.x - now.box[0], now.box[2] - now.x, now.y - now.box[1], now.box[3] - now.y), size = Math.min(1.05, 11.5 / far);
+    for (const digits of [2, 1]) {
+      const path = Rider.write(near, (x, y) => [(x - now.x) * size + 12, (y - now.y) * size + 12], digits);
+      if (path.length <= Rules.longest && inGrid(path)) return { path, turn: false, ...(line ? { line: true } : {}) };
+    }
+    return null;
+  }
+  /** True when no shape lies on another one: each alone fills as much as all of them together. */
+  function apart(pieces, counts) {
+    const all = Rider.corners(pieces), long = (row) => row.reduce((sum, [a, b]) => sum + b - a, 0);
+    let first = 0, alone = 0, both = 0;
+    const each = counts.map((count) => all.slice(first, first += count));
+    for (let y = 1; y < 23; y += 0.5) { alone += each.reduce((sum, shape) => sum + long(Rider.filled(shape, y)), 0); both += long(Rider.filled(all, y)); }
+    return alone > 0 && Math.abs(alone - both) / alone < 0.02;
+  }
+
+  /** The middle and the size of what a picture really shows, in its own units: { x, y, size }. */
+  async function shown(root) {
+    const box = (root.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number), [x, y, w, h] = box.length === 4 && box.every(Number.isFinite) ? box : [0, 0, Number.parseFloat(root.getAttribute("width")), Number.parseFloat(root.getAttribute("height"))];
+    const long = Math.max(w, h), fine = 96, copy = root.cloneNode(true);
+    for (const [name, value] of Object.entries({ viewBox: `${x + w / 2 - long / 2} ${y + h / 2 - long / 2} ${long} ${long}`, width: fine, height: fine })) copy.setAttribute(name, value);
+    const image = Object.assign(new Image(), { src: closed(copy) }), paper = Object.assign(document.createElement("canvas"), { width: fine, height: fine }), pen = paper.getContext("2d", { willReadFrequently: true });
+    await image.decode();
+    pen.drawImage(image, 0, 0, fine, fine);
+    const { data } = pen.getImageData(0, 0, fine, fine), seen = [fine, fine, 0, 0];
+    for (let n = 3; n < data.length; n += 4) if (data[n] > 24) { const i = ((n - 3) / 4) % fine, j = Math.floor((n - 3) / 4 / fine); seen[0] = Math.min(seen[0], i); seen[1] = Math.min(seen[1], j); seen[2] = Math.max(seen[2], i + 1); seen[3] = Math.max(seen[3], j + 1); }
+    if (seen[2] <= seen[0]) return null;
+    const unit = long / fine, [l, t, r, o] = seen;
+    return { x: x + w / 2 - long / 2 + ((l + r) / 2) * unit, y: y + h / 2 - long / 2 + ((t + o) / 2) * unit, size: Math.hypot(r - l, o - t) * unit };
+  }
+  /** A picture with colours of its own stands on a round white plate, so it is even on every side. */
+  async function plate(root) {
+    const middle = await shown(root);
+    if (!middle) return null;
+    const { x, y, size } = middle, make = (tag, given) => { const node = root.ownerDocument.createElementNS(SVG, tag); for (const [name, value] of Object.entries(given)) node.setAttribute(name, value); return node; };
+    const out = make("svg", { viewBox: "0 0 24 24" }), inner = root.cloneNode(true);
+    for (const [name, value] of Object.entries({ viewBox: `${short(x - size / 2)} ${short(y - size / 2)} ${short(size)} ${short(size)}`, x: 1.5, y: 1.5, width: 21, height: 21 })) inner.setAttribute(name, value);
+    out.append(make("circle", { cx: 12, cy: 12, r: 12, fill: "#FFFFFF" }), inner);
+    const copy = closed(out);
+    return copy.length * 0.75 > MOST ? null : copy;
+  }
+
+  /** `text` as a running icon: { rider }, or { why } with what is wrong. */
+  async function rider(text) {
+    const { root, why } = open(text);
+    if (why) return { why };
+    const own = plain(root);
+    if (own) {
+      const { sides, over } = Rider.balance(own);
+      // The same above and below, but with a front: it points to the right, so it can turn.
+      return { rider: { ...own, turn: over >= Rules.balanced && sides < Rules.balanced, from: FROM } };
+    }
+    const copy = await plate(root).catch(() => null);
+    return copy ? { rider: { copy, turn: false, from: FROM } } : { why: ["v_nothing"] };
+  }
+  /** An icon that looks up, turned to the right, so that it can follow the arrow. */
+  const ahead = (path) => Rider.write(Rider.read(path), (x, y) => [24 - y, x]);
+
+  return { read, rider, ahead, fits, matrix, FROM };
 })();
 if (typeof module === "object") module.exports = Paste;

@@ -27,7 +27,7 @@ const Card = (() => {
       }));
       card.querySelector(`input[name="light"][value="${state.time}"]`).checked = true;
       $("place-why").textContent = say(`d_${state.where}`);
-      colours(); places();
+      colours(); places(); runners();
       checks();
     };
 
@@ -41,7 +41,7 @@ const Card = (() => {
       add(now.words >= suited.words - 0.05, say("c_words", { n: Math.floor(now.words * 10) / 10, m: suited.words }));
       add(now.blind >= 19.5, say(now.blind >= 19.5 ? "c_blind" : "c_blind_bad"));
       if (state.where === "print" || now.grey >= 20) add(now.grey >= 19.5, say(now.grey >= 19.5 ? "c_grey" : "c_grey_bad"));
-      const habits = Skin.habits(raw);
+      const habits = Skin.habits({ ...raw, riders: [] });
       habits.forEach(([key, values]) => { const text = say(key, values); add(false, text[0].toUpperCase() + text.slice(1)); });
       if (!habits.length) add(true, say("c_own", { x: raw.from.join(", ") }));
       $("checks").replaceChildren(...list);
@@ -110,7 +110,7 @@ const Card = (() => {
     /** The icons that one part can have: the native one first, then the others, then its role. */
     app.icons = (id) => {
       const given = app.source.look?.icons || {}, own = app.first[id], part = app.source.parts[id], names = [...new Set([own?.icon, ...(own?.icons || []), part.icon, ...(part.icons || [])])].filter((name) => given[name]);
-      const more = [adding(id), ...(app.look.side === "none" ? [element("p", { className: "small", textContent: say("no_icons") })] : [])];
+      const more = [adding(id), app.kept(), ...(app.look.side === "none" ? [element("p", { className: "small", textContent: say("no_icons") })] : [])];
       if (!names.length) return element("div", {}, element("h3", { textContent: say("its_icon") }), ...more);
       const now = part.icon, box = element("div", { className: "picks" });
       box.setAttribute("role", "group"); box.setAttribute("aria-label", say("its_icon"));
@@ -130,29 +130,86 @@ const Card = (() => {
       const part = app.source.parts[id];
       part.icons = names.filter((one) => one !== name);
       if (name) part.icon = name; else delete part.icon;
+      const level = app.places.get(app.at).id;
+      app.changes.worn[`${level ?? ""}/${id}`] = { icon: part.icon, icons: part.icons };
+      app.changed();
       app.dress(); app.drawing.choose(id, true);
       $("panel").querySelector(".picks [aria-pressed=true]")?.focus();
     }
-    /** An SVG of one's own: people paste its code, and the part wears it at once. */
-    const OWN = "own-";
-    function adding(id) {
-      const field = element("textarea", { id: "own-svg", rows: 4, spellcheck: false, autocomplete: "off", placeholder: "<svg viewBox=\"0 0 24 24\">...</svg>" }), told = element("p", { className: "small" });
+    /** A button that opens a field for an SVG of one's own. `take` gets the text, and says what is wrong. */
+    function pasting(id, take) {
+      const field = element("textarea", { id, rows: 4, spellcheck: false, autocomplete: "off", placeholder: "<svg viewBox=\"0 0 24 24\">...</svg>" }), told = element("p", { className: "small" });
       const form = element("div", { className: "own-svg", hidden: true }, element("label", { htmlFor: field.id, textContent: say("paste_here") }), field, told);
       const open = Buttons.set(element("button", { type: "button", onclick: () => { form.hidden = !form.hidden; open.setAttribute("aria-expanded", String(!form.hidden)); if (!form.hidden) { form.scrollIntoView({ block: "nearest" }); field.focus({ preventScroll: true }); } } }), say("add_svg"), "more");
       open.setAttribute("aria-expanded", "false"); told.setAttribute("role", "status");
-      field.addEventListener("input", () => {
-        const { icon, why } = Paste.read(field.value);
-        told.textContent = why ? say(...why) : ""; field.setAttribute("aria-invalid", String(Boolean(why && field.value.trim())));
-        if (!icon) return told.scrollIntoView({ block: "nearest" });
+      field.addEventListener("input", async () => {
+        const text = field.value, why = await take(text);
+        if (text !== field.value) return;   // people went on typing
+        told.textContent = why ? say(...why) : ""; field.setAttribute("aria-invalid", String(Boolean(why && text.trim())));
+        if (why) told.scrollIntoView({ block: "nearest" });
+      });
+      return element("div", { className: "add-icon" }, open, form);
+    }
+    /** An SVG for a part. It wears it at once. */
+    const OWN = "own-";
+    function adding(id) {
+      return pasting("own-svg", (text) => {
+        const { icon, why } = Paste.read(text);
+        if (!icon) return why;
         const icons = { ...app.data.look?.icons }, name = Object.keys(icons).find((one) => one.startsWith(OWN) && JSON.stringify(icons[one]) === JSON.stringify(icon)) || `${OWN}${Object.keys(icons).filter((one) => one.startsWith(OWN)).length + 1}`;
         icons[name] = icon;
         // Every drawing of the page can wear it, and the files get it too.
         app.data.look = { ...app.data.look, icons }; app.source.look = { ...app.source.look, icons }; Wear.use(icons);
+        app.changes.icons[name] = icon;
         const part = app.source.parts[id], first = app.first[id];
         wear(id, name, [...new Set([first?.icon, ...(first?.icons || []), part.icon, ...(part.icons || []), name])].filter((one) => icons[one]));
+        return null;
       });
-      return element("div", { className: "add-icon" }, open, form);
     }
+
+    /* ---------- the running icon ---------- */
+    const { changes } = app;
+    /** All that people can choose: the recommended one, those of the drawing and of this theme, and their own ones. */
+    const place = (rider) => (rider.why ? 0 : rider.from === Paste.FROM ? 2 : 1);
+    const runs = () => Keep.choices(app.looks[0].look, app.edited[state.theme] || app.looks.find((one) => one.id === state.theme).look, { riders: changes.riders }).sort((a, b) => place(a) - place(b));
+    function runners() {
+      const now = app.raw.rider, all = runs(), box = $("riders"), held = [...box.children].indexOf(document.activeElement);
+      box.replaceChildren(...all.map((rider, n) => {
+        const svg = Wear.make("svg", { viewBox: "0 0 96 32", "aria-hidden": "true" }), dot = Wear.make("g", { class: "dot", transform: "translate(48 16)" }), button = element("button", { type: "button", onclick: () => run(rider) });
+        dot.append(...Rider.nodes(rider));
+        svg.append(Wear.make("path", { class: "way", d: "M0 16H96" }), dot);
+        button.append(svg, element("span", { textContent: rider.name || say(all.length > 1 ? "rider_n" : "rider_one", { n: n + 1 }) }), ...(rider.why ? [element("small", { textContent: say("best") })] : []));
+        if (rider.why) button.dataset.hint = rider.why;
+        button.setAttribute("aria-pressed", String(Keep.same(rider, now)));
+        return button;
+      }));
+      box.children[held]?.focus({ preventScroll: true });
+      // Only an icon of one's own needs the question. The others come with their answer.
+      const own = now.from === Paste.FROM && now.path, even = own && ["sides", "over"].every((side) => Rider.balance(now)[side] >= Rules.balanced);
+      $("rider-turns").hidden = !own || even; $("rider-turns").firstChild.checked = Boolean(now.turn);
+    }
+    function run(rider) {
+      changes.rider = rider;
+      app.changed(); app.wear(); app.dress();
+    }
+    /** An icon that looks up has to look ahead before it can turn with the arrow. */
+    $("rider-turns").firstChild.addEventListener("change", (event) => {
+      const now = app.raw.rider, turn = event.target.checked, { sides, over } = Rider.balance(now), up = turn && sides >= Rules.balanced && over < Rules.balanced;
+      const next = { ...now, turn, path: up ? Paste.ahead(now.path) : now.path }, back = !turn && turned.get(now.path);
+      if (up) turned.set(next.path, now.path);
+      if (back) next.path = back;
+      changes.riders = changes.riders.map((one) => (Keep.same(one, now) ? next : one));
+      run(next);
+    });
+    const turned = new Map();
+    $("rider-own").replaceChildren(pasting("own-rider", async (text) => {
+      const { rider, why } = await Paste.rider(text);
+      if (!rider) return why;
+      const there = runs().find((one) => Keep.same(one, rider)), mine = there || { name: say("own_icon", { n: runs().filter((one) => one.from === Paste.FROM).length + 1 }), ...rider };
+      if (!there) changes.riders.push(mine);
+      run(mine);
+      return null;
+    }), app.kept());
 
     /* ---------- choose ---------- */
     function choose(id) {
@@ -193,6 +250,7 @@ const Card = (() => {
       $("wrong").replaceChildren(...wrong.map((text) => element("li", { textContent: text })));
       if (wrong.length) return;
       app.edited[state.theme] = next;
+      if (changes.rider) changes.rider = next.rider;
       app.wear(); app.dress();
     });
     $("undo").addEventListener("click", () => { delete app.edited[state.theme]; choose(state.theme); });

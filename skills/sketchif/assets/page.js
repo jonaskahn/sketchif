@@ -5,11 +5,14 @@
  * drawing, the camera, the look and the cards. */
 {
   "use strict";
+  // The page as it was made, before anything changes in it. A saved copy begins with this text.
+  const whole = `<!doctype html>\n${document.documentElement.outerHTML}\n`;
   const $ = (id) => document.getElementById(id), root = document.documentElement, body = document.body;
   const read = (id) => JSON.parse($(id).textContent);
   const stage = $("stage"), narrow = matchMedia("(max-width: 820px)");
-  const data = read("drawing"), about = read("looks"), levels = new Map();
-  Wear.use(read("drawing").look?.icons);
+  const data = read("drawing"), about = read("looks"), levels = new Map(), changes = Keep.recall();
+  Keep.apply(changes, data, about);
+  Wear.use(data.look?.icons);
   // Every drawing has its sheets. Only the one that people see stands on the stage, and the others wait.
   const level = (id, source, box) => { const divs = [...box.children].filter((node) => node.dataset.view); levels.set(id, { id, source, divs, svgs: divs.map((div) => div.querySelector("svg")), box, worn: 0 }); };
   level(null, data, stage);
@@ -26,11 +29,11 @@
     looks: about.looks, fonts: {}, edited: {},
     state: { theme: about.looks[0].id, time: "day", ...about.audience },
     source: own, first: structuredClone(own.parts), count: Math.max(3, ...[...levels.values()].map((one) => Object.keys(one.source.groups || {}).length)),
-    data, levels, at: "",
+    data, levels, at: "", changes,
     look: null, suited: null, view: null, seen: null, camera: null, drawing: null,
     side: 0, running: false, following: true,
-    /** The chosen look as it was made, before it fits a place. */
-    get raw() { const id = app.state.theme; return app.edited[id] || app.looks.find((one) => one.id === id).look; },
+    /** The chosen look as it was made, before it fits a place. A running icon that people chose goes with every look. */
+    get raw() { const id = app.state.theme, look = app.edited[id] || app.looks.find((one) => one.id === id).look, { rider } = app.changes; return rider ? { ...look, rider } : look; },
     // People who only decide, or who are new, and people far from a screen get the names alone.
     get names() { return app.state.who !== "makers" || app.suited.big > 1.2 ? 1.2 : 0.8; },
     colours: (time) => Skin.colours(app.look, time, app.count),
@@ -391,7 +394,7 @@
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
   app.places = Nest.open(data);
   Tips.start();
-  Inside.prepare(app);
+  Inside.prepare(app); Keep.start(app, whole);
   app.wear(); app.dress(); stickAll();
   Card.start(app); Timing.start(app); Export.start(app);
   Inside.start(app);
