@@ -49,6 +49,28 @@ habit takes its place: after violet comes cream with clay, then black with neon,
 3. Look at the other drawings in the folder. Same project: the very same look. Another one: another
    tint, another signal and another title font. The script says when two are too much alike.
 
+## The running icon
+
+It moves on the arrows during a run, so people look at it more than at anything else. Make three for each
+new drawing, also when nobody is there to choose. They come from this business: a ticket, a film frame, a coin.
+
+1. **The right thing.** The best one fits every arrow of the main run, from the first step on. Different things move?
+   Take the one that is there longest, or the tool or the paper that all of them share.
+2. **Even.** The same left and right, above and below, like a wheel, a card or a gear. It then looks right in all four
+   directions. Leave `turn` out.
+3. **With a front** it needs `"turn": true`, and it looks to the right. Draw it from above, so that it's the same above
+   and below its middle: on an arrow to the left, the page turns it by 180 degrees.
+4. A pin, a drop, a cup and a letter with one flap aren't even. Take the thing from above, from behind or from the
+   front.
+5. Few details: a hole or a gap of 1.5 or more, because it's 24 pixels big. A shape inside of another one is a hole, and
+   a shape inside of that hole is filled again.
+6. Put the best one in `rider` with a `why`, and the two others in `riders` without one. Give each one a `name`.
+7. `S export drawing.json riders` draws them big and as people see them. Look at it. Would somebody name each one
+   without its label? What else could it be: a battery, a button, a dice? Then draw it again.
+
+The page puts the middle of the weight on the line by itself, and `make` says when less than 90% is the same. When
+you give the page, say once that **Theme**, **Running icon** has the other two and takes an SVG of their own.
+
 ## Three looks to choose from
 
 A new drawing with no style of its own gets three looks and one question.
@@ -90,14 +112,16 @@ be the main run. Is anything louder, or hard to read? Make it quieter, and look 
   "font":  { "title": "'Gill Sans', 'Trebuchet MS', sans-serif", "text": "Verdana, sans-serif" },
   "corner": 4, "line": 1.5, "edge": "double",
   "sign":  [["signal", "M24 4a14 14 0 0 1 14 14v18h-28v-18a14 14 0 0 1 14-14z"], ["ink", "M6 38h36v6h-36z"]],
-  "rider": { "path": "M3 13h18l-3 6h-12z M11 4h2v8h-2z", "turn": false }
+  "rider": { "name": "Ship from above", "why": "It looks ahead, and both sides are the same",
+             "path": "M2 7h13l7 5-7 5h-13z M5 10v4h5v-4z", "turn": true },
+  "riders": [{ "name": "Lifebuoy", "path": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0z M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0z" }]
 }
 ```
 
 | Field | Meaning |
 | --- | --- |
 | `name`, `from` | One to three words, and the real things that it comes from |
-| `why` | Only on the look that you recommend: the reason, at most 160 characters |
+| `why` | Only on the look or the running icon that you recommend: the reason, at most 160 characters |
 | `day`, `night` | The colours. Night is the same idea in the dark, not only black |
 | `fills` | One to six colours for the boxes. `"colour": "role"` gives them out in this order: work, screen, door, store, queue, person. `"group"` and `"part"` go through the groups or the parts. A short list begins again |
 | `zones` | Colours for the groups and the lanes, one after another |
@@ -114,7 +138,8 @@ be the main run. Is anything louder, or hard to read? Make it quieter, and look 
 | `bar` | The head of the page is like the `page`, or dark like the `ink` |
 | `paper` | One line path that repeats: `{"size": 48, "path": "M0 24h48", "wide": 1, "strong": 0.08}` |
 | `sign` | One to six filled shapes on a 48 by 48 grid, each `[colour, path]`. Or the logo of the system: `{"icon": "harbor-pay"}` |
-| `rider` | What travels on the arrows: one filled shape on a 24 by 24 grid that people know at 20 pixels. It points to the right, and `turn` lets it follow the arrow |
+| `rider` | The running icon, as above: one filled path on a 24 by 24 grid, where a shape inside of another one is a hole. `turn` lets it follow the arrow, and `line` makes it a line icon. Left out, it's a plain dot |
+| `riders` | Up to eight others that people can choose. A look in `looks` without a `rider` has the one of `look` |
 | `pace` | How fast the view moves, in milliseconds (200 to 1500) |
 
 Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark shapes), `quiet`
@@ -125,8 +150,8 @@ A colour that you leave out comes from the plain look, so
 write all eight when the page has another tone.
 
 The script refuses weak contrast and says which pair is wrong. It also warns, and you decide: a
-main run that colour-blind people can't tell apart, too much that is strong at the same time, a look
-with no real things, the colours of another drawing in the folder, and what an AI picks by habit,
+main run that colour-blind people can't tell apart, a running icon that isn't even, too much that is strong at the
+same time, a look with no real things, the colours of another drawing in the folder, and what an AI picks by habit,
 like violet, cream with a serif and clay, black with one neon colour, teal on a quiet page, only grey, a
 line on one side, or a font that is everywhere. A flower shop may really be violet, and a fair may be
 loud. Then say so and keep it.

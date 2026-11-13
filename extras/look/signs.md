@@ -32,14 +32,17 @@ like one of somebody else.
 
 ## The rider
 
-The thing that travels on the arrows. It's 20 pixels big, and it moves, so only its outline counts.
+The thing that travels on the arrows. It's 24 pixels big, and it moves, so its outline counts most.
 
-- What really travels in this business: a parcel, a tram, a drop, a paper plane. For data, the plain dot is
-  honest.
-- It looks to the right. Something with a front needs `"turn": true`, and something that has to stay upright, like
-  a cup or a person, needs `false`.
-- One closed shape in the middle of the 24, and as heavy on the left as on the right. Else it seems to jump at
-  corners.
+"The running icon" in `references/look.md` has the rules. This is how to get there.
+
+- Write down what really goes from hand to hand: a parcel, a ticket, a page, a token. Then turn it in your head until
+  both halves are the same. A tram from the side leans, and from above it doesn't. A letter from the front has one flap,
+  and from behind it has four and a seal.
+- Draw a quarter and mirror it twice, or a half and mirror it once. Numbers that add up to 24 on both sides are even.
+- Wheels, rings and discs are always even, but three drawings with a ring look like one. Give each one the holes of
+  its own thing: the teeth of a gear, the holes of a film reel, the square hole of a coin.
+- Make the three really different, for example one thing that travels, one tool and one paper.
 
 ## Together
 

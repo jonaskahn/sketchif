@@ -119,6 +119,24 @@ The words on a new colour stay readable by themselves. **Export** saves such a t
 theme for the drawing" puts it into any other one. A theme can carry an open font inside the page. An
 example is [a call with Jitsi Meet](https://jonaskahn.github.io/sketchif/live/jitsi.html), made from the glass wall of a meeting room.
 
+## Choose what runs on the arrows
+
+```text
+let a gear run on the arrows
+```
+
+Each drawing brings three running icons from its own subject, and one is recommended. All of them are even: the same
+left and right, above and below, so none of them leans on its line. Choose one under **Theme**, **Running icon**, or press
+**Add an SVG** there and paste your own. The page puts its middle on the line and gives it the right size. A picture
+in one quiet colour takes the colour of the run, and a logo keeps its own colours, on a round plate.
+
+Your icons stay in the page:
+
+- **Chrome and Edge on a computer, with the page as a file:** press **Save into the file** and choose the page once. From
+  then on, every new icon goes into it by itself. On a later visit, the browser may ask for your yes once more.
+- **Safari, Firefox, phones, and a page on the web:** no page may write into its own file there. The browser remembers
+  your icon, and **Save a copy** gives you the page with the icon inside.
+
 ## Show it to others
 
 **Present** runs it on the full screen. **Export** gives a picture or a video of the run, wide, square
@@ -160,7 +178,8 @@ draw our Spring Boot services, with icons
 The agent takes the native icon first: from your project, from the product, or from your business. It
 reads what the owner allows, keeps the source in `icons/icons.json`, and writes the credit into every
 picture. Some owners limit their logo. Then it asks you once for the project, or draws letters like "Sb".
-Press a part to choose another icon, or press **Add an SVG** there and paste your own.
+Press a part to choose another icon, or press **Add an SVG** there and paste your own. It stays in the page, like
+[a running icon](#choose-what-runs-on-the-arrows).
 
 ## Get a drawing that fits its subject
 
