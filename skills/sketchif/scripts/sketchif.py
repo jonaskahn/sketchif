@@ -21,7 +21,7 @@ from engine.compose import compose
 from engine.fonts import bring_fonts
 from engine.icons import bring_icons
 from engine.lanes import paint_lanes
-from engine.look import OWN, full_look, look_problems, looks_problems
+from engine.look import MOVES, OWN, full_look, look_problems, looks_problems
 from engine.model import DrawingError, build, parse
 from engine.nest import (
     bring_inner,
@@ -39,6 +39,7 @@ from engine.nest import (
 from engine.paint import paint
 from engine.place import SIZES
 from engine.redline import redline, together
+from engine.rider import riders
 from engine.runs import main_run
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
@@ -85,9 +86,10 @@ COMMANDS = {
         "say what is new, gone or changed, and which missing part stops more now",
     ),
     "export": (
-        "FILE svg|drawio|mermaid|json [-o OUT] [--inside PLACE] [--tall] "
+        "FILE svg|drawio|mermaid|json|riders [-o OUT] [--inside PLACE] [--tall] "
         "[--view steps|lanes [--run ID]]",
-        "write a file. --view draws one run, and --tall makes the map narrow",
+        "write a file. --view draws one run, --tall makes the map narrow, and `riders` is a "
+        "picture of the running icons, to check them",
     ),
 }
 ABOUT = """FILE is a page or a data file. A page holds its own data. PLACE is a smaller
@@ -95,6 +97,7 @@ drawing inside, like sched/filter."""
 # A change of these moves no box.
 NO_BOX = {"title", "question", "times", "speed", "look", "looks", "audience", "inside"}
 ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
+ENDINGS["riders"] = "riders.svg"
 
 
 def arguments():
@@ -303,6 +306,9 @@ def _take(drawing, asked):
     for n, (id_, other) in enumerate(options(drawing), 1):
         if id_ != taken:
             bare = {name: value for name, value in other.items() if name not in ("icons", "why")}
+            for name in MOVES:
+                if bare.get(name) == look.get(name):
+                    bare.pop(name, None)
             left[f"look-{n}" if id_ == "look" else id_] = bare
     drawing.look = drawing.source["look"] = look
     drawing.looks = drawing.source["looks"] = left
@@ -451,6 +457,7 @@ def _export(asked):
                 inside={id_: (one, compose(one)) for id_, one in drawing.inner.items()},
             ),
             "mermaid": lambda: to_mermaid(drawing, look, drawing.inner),
+            "riders": lambda: riders(look),
         }[asked.format]()
     _save(out, text)
     print(f"Saved {out}")
@@ -458,8 +465,8 @@ def _export(asked):
 
 def _no_effect(asked):
     """Options that would change nothing. Silence would look like an answer."""
-    if asked.tall and (asked.view or asked.format == "json"):
-        yield "--tall is for the map. A run and the data have no wide or tall form."
+    if asked.tall and (asked.view or asked.format in ("json", "riders")):
+        yield "--tall is for the map. Nothing else has a wide or tall form."
     if asked.run and not asked.view:
         yield "--run needs --view steps or --view lanes."
 

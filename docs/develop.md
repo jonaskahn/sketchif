@@ -50,7 +50,8 @@ Around that, one file has one job:
 `steps.py` and `lanes.py` draw one run. They need no search, because every step has its own row.
 `compare.py` finds the differences between two versions, and `redline.py` draws them.
 
-`look.py` checks a look, `colour.py` measures it, `taste.py` warns, and `dress.py` puts it on a file.
+`look.py` checks a look, `colour.py` measures it, `taste.py` warns, and `dress.py` puts it on a file. `rider.py` measures
+if a running icon is even.
 `choice.py` draws two or three looks side by side and mixes them, and `brand.py` finds what a project
 already looks like. `fonts.py` carries open fonts.
 
@@ -70,6 +71,7 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `skin.js` | The colours of a look, its checks, and how it fits a place |
 | `shapes.js`, `wear.js` | Draw every shape of a look, and put it on a finished drawing. No box ever moves |
 | `card.js`, `timing.js`, `export.js` | The Theme card, the Timing menu and the Export card |
+| `rider.js` | The running icon: is it even, where is its middle, and how does it look on the page and in a video |
 | `paste.js` | An icon that somebody pastes: is it safe, and is it a line icon? |
 | `buttons.js` | The sign on each button |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
@@ -77,8 +79,9 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `words.js` | The words that change while people use the page |
 
 The page works without Python, so some code is there twice: `skin.js` checks a look like `look.py` and
-`taste.py`, and `shapes.js` draws the same shapes as `shapes.py` and `dress.py`. What they know stands once,
-in `rules.js`. `skin.test.js` and `shapes.test.js` ask both sides and compare the answers letter by letter.
+`taste.py`, `rider.js` measures like `rider.py`, and `shapes.js` draws the same shapes as `shapes.py` and `dress.py`.
+What they know stands once, in `rules.js`. `skin.test.js`, `rider.test.js` and `shapes.test.js` ask both sides and compare
+the answers letter by letter.
 
 ## A few rules
 

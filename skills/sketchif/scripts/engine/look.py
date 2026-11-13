@@ -58,7 +58,8 @@ PLAIN = {
         ["signal", "M2 24a22 22 0 1 0 44 0a22 22 0 1 0 -44 0z"],
         ["ink", "M24 24h22v22h-22z"],
     ],
-    "rider": {"path": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z", "turn": False},
+    "rider": {"name": "Dot", "path": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z", "turn": False},
+    "riders": [],
     "pace": 750,
     "colour": "role",
     "logos": "real",
@@ -73,6 +74,8 @@ LETTERS = re.compile(r"^[^\W_]{1,3}$")
 NEEDED = {"from": "where the file comes from", "rule": "what its owner allows"}
 # With one of these, the look has a face of its own.
 OWN = {"day", "night", "font"}
+# What moves on the arrows belongs to the drawing. A look without its own takes these.
+MOVES = ("rider", "riders")
 CHOICES, RANGES, PAPER = RULES["choices"], RULES["ranges"], RULES["paper"]
 INKS = (
     *RULES["colours"],
@@ -119,6 +122,11 @@ def words_on(ground, ink):
     return next((c for c in ways if contrast(c, ground) >= 5.5), None) or max(
         ways, key=lambda c: contrast(c, ground)
     )
+
+
+def with_moves(look, drawing):
+    """Another look of this drawing, with its running icons when it has none."""
+    return {**{name: drawing.look[name] for name in MOVES if name in drawing.look}, **look}
 
 
 def look_for_page(look, groups):
@@ -269,8 +277,8 @@ def _colour_problems(time, colours, filled=False):
 
 
 def _shape_problems(look):
-    """The paper, the sign and the rider are drawn by paths, and a path can't carry code."""
-    found, sign, rider, paper = [], look["sign"], look["rider"], look["paper"]
+    """The paper, the sign and the riders are drawn by paths, and a path can't carry code."""
+    found, sign, paper = [], look["sign"], look["paper"]
     most = RULES["mostShapes"]
     if isinstance(sign, dict):
         icon = look["icons"].get(sign.get("icon"))
@@ -284,10 +292,7 @@ def _shape_problems(look):
                 found.append(says("l_sign_one", x=", ".join(INKS)))
             else:
                 found += _path_problems('"sign"', one[1], "sign")
-    if not isinstance(rider, dict) or not isinstance(rider.get("turn", False), bool):
-        found.append(says("l_rider"))
-    else:
-        found += _path_problems('"rider"', rider.get("path"), "rider")
+    found += _rider_problems(look)
     if paper is None:
         return found
     if not isinstance(paper, dict):
@@ -296,6 +301,28 @@ def _shape_problems(look):
     for name, (low, high) in PAPER.items():
         if not _between(paper.get(name), low, high):
             found.append(says("l_paper_n", x=name, a=low, b=high))
+    return found
+
+
+def _rider_problems(look):
+    """The running icon and the others that people can choose. One that somebody pasted on the page
+    can be a closed picture in place of a path."""
+    found, others = [], look["riders"]
+    if not isinstance(others, list) or len(others) > RULES["mostRiders"]:
+        found.append(says("l_riders", n=RULES["mostRiders"]))
+        others = []
+    for n, rider in enumerate((look["rider"], *others)):
+        what = f'"riders" {n}' if n else '"rider"'
+        if not isinstance(rider, dict) or not (
+            all(isinstance(rider.get(name, False), bool) for name in ("turn", "line"))
+            and all(_is_words(rider.get(name, "")) for name in ("name", "from"))
+            and _is_words(rider.get("why", ""), 160)
+        ):
+            found.append(says("l_rider", x=what))
+        elif "copy" in rider:
+            found += [says("l_rider_copy", x=what)] if copy_problem(rider["copy"]) else []
+        else:
+            found += _path_problems(what, rider.get("path"), "rider")
     return found
 
 
@@ -315,8 +342,8 @@ def _between(value, low, high):
     return type(value) in (int, float) and low <= value <= high
 
 
-def _is_words(value):
-    return isinstance(value, str) and len(value) <= 80
+def _is_words(value, most=80):
+    return isinstance(value, str) and len(value) <= most
 
 
 def _list(value):

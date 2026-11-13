@@ -71,7 +71,7 @@
     const id = app.places ? app.places.get(app.at).id : null;
     app.wearLevel(id);
     if (app.drawing) signs();
-    stage.querySelectorAll(".dot path").forEach((path) => path.setAttribute("d", app.look.rider.path));
+    stage.querySelectorAll(".dot .rider").forEach((g) => g.replaceChildren(...Rider.nodes(app.look.rider)));
     app.camera?.draw();
   };
   /** The drawings that wait put the look on when somebody wants to see them. */

@@ -7,6 +7,7 @@ const { test } = require("node:test");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 global.Rules = require("../../skills/sketchif/assets/rules.js");
+global.Rider = require("../../skills/sketchif/assets/rider.js");
 const say = require("../../skills/sketchif/assets/words.js"), Skin = require("../../skills/sketchif/assets/skin.js");
 
 const SCRIPTS = path.join(__dirname, "../../skills/sketchif/scripts");
@@ -41,6 +42,7 @@ test("the page and the script warn about the same things in the same words", () 
     loud: { from: ["fair", "tent"], day: { page: "#FFD400" }, night: { page: "#3B0764", signal: "#FF9A5C" }, fills: ["#E11D48", "#2563EB", "#16A34A"], zones: ["#F97316", "#7C3AED"] },
     all: { from: ["tent", "flag"], day: { page: "#FFE9B0" }, fills: ["#E11D48"] },
     violet: { day: { signal: "#7C3AED" }, font: "Inter, sans-serif" }, neon: { day: { page: "#0B0B0B", ink: "#FFFFFF", signal: "#39FF14" } },
+    leans: { from: ["nozzle", "reel"], rider: { name: "Nozzle", path: "M6 3h12v7l-6 9-6-9z" }, riders: [{ path: "M4 12h14l-8-8z", turn: true }, { path: "M4 5h13l4 7-4 7h-13z", turn: true }] },
   };
   const said = python(`from engine.look import full_look, look_for_page\nfrom engine.taste import habits, loud
 print(json.dumps({k: [look_for_page(v, ''), [*loud(full_look(v)), *habits(full_look(v))]] for k, v in value.items()}))`, warn), all = new Set();
@@ -55,7 +57,8 @@ print(json.dumps({k: [look_for_page(v, ''), [*loud(full_look(v)), *habits(full_l
 test("the page refuses what the script refuses, in the same words", () => {
   const { plain } = looks, bad = [
     { ...plain, day: { ...plain.day, ink: "#BBBBBB" } }, { ...plain, day: { ...plain.day, page: "red" } }, { ...plain, corner: 90 }, { ...plain, edge: "x" }, { ...plain, pace: 1 },
-    { ...plain, sign: [["url(x)", "M0 0h9"]] }, { ...plain, sign: [] }, { ...plain, sign: [["ink", "M0 0h90"]] }, { ...plain, rider: { path: "x()" } }, { ...plain, rider: { path: "M0 0h30" } }, { ...plain, rider: 3 },
+    { ...plain, sign: [["url(x)", "M0 0h9"]] }, { ...plain, sign: [] }, { ...plain, sign: [["ink", "M0 0h90"]] }, { ...plain, rider: { path: "x()" } }, { ...plain, rider: { path: "M0 0h30" } }, { ...plain, rider: 3 }, { ...plain, rider: { path: "M0 0h9", name: 4 } }, { ...plain, rider: { copy: "https://a.example/x.svg" } },
+    { ...plain, riders: "x" }, { ...plain, riders: [{ path: "M0 0h9" }, { path: "M0 0h90" }] }, { ...plain, riders: Array(9).fill({ path: "M0 0h9" }) },
     { ...plain, rider: { path: `M0 0${"h1".repeat(800)}` } }, { ...plain, font: { title: "a;}", text: "b" } }, { ...plain, font: { title: "a", text: "b", size: 9, weight: 5, names: "x" } },
     { ...plain, paper: { size: 1, path: "M0 0", wide: 1, strong: 0.5 } }, { ...plain, paper: { size: 9, path: "M0 0" } }, { ...plain, paper: "x" }, { ...plain, groups: ["red"] },
     { ...plain, shape: "cut", side: "solid" }, { ...plain, name: 4 }, { ...plain, why: "x".repeat(161) },

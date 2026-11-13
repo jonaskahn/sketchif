@@ -31,7 +31,7 @@ test("every word that the page asks for is there", () => {
   const all = files.filter((name) => name !== "words.js").map(read).join("");
   for (const [, key] of words.matchAll(/^    (\w+): "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dgnpw]|sp)_/.test(key), `nobody says ${key}`);
   // The words that the script says too: `skin.js` or the script has to use each of them.
-  const both = read("skin.js") + ["look", "taste"].map((name) => read(`../scripts/engine/${name}.py`)).join("");
+  const both = read("skin.js") + ["look", "taste", "rider"].map((name) => read(`../scripts/engine/${name}.py`)).join("");
   for (const key of Object.keys(Rules.says)) assert.ok(both.includes(`"${key}"`) || /^l_(size|weight)$/.test(key), `nobody says ${key}`);
   assert.equal(say("l_range", { x: "corner", a: 0, b: 28 }), '"corner" must be a number from 0 to 28.');
   assert.equal(say("step_n", { n: 2, x: "Pay." }), "Step 2: Pay.");

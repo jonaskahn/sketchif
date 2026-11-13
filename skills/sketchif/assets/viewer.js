@@ -544,8 +544,7 @@
           dot = add(layer, "g", { class: "dot", "data-id": id });
           const same = add(dot, "g", { class: "same" });
           add(same, "circle", { r: 10, opacity: 0 });
-          const rider = add(same, "g", {}), d = hooks.rider().path;
-          for (const part of ["halo", "body"]) add(rider, "path", { class: part, d, transform: "translate(-12 -12)" });
+          add(same, "g", { class: "rider" }).append(...Rider.nodes(hooks.rider()));
         }
         const [circle, rider] = dot.firstChild.children;
         circle.setAttribute("opacity", ring !== null ? (1 - ring).toFixed(2) : waits ? 0.7 : 0); circle.setAttribute("r", (ring !== null ? 10 + 12 * ring : 13).toFixed(1));

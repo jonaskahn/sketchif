@@ -4,7 +4,7 @@
  * A look is data. This file checks it with the rules of `rules.js`, works out the colours that follow, and fits it to a place. */
 const Skin = (() => {
   "use strict";
-  const HEX = /^#[0-9a-f]{6}$/i, PATH = /^\s*[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$/, FONT = /^[\w\s,'-]+$/;
+  const HEX = /^#[0-9a-f]{6}$/i, PATH = /^\s*[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$/, FONT = /^[\w\s,'-]+$/, COPY = /^data:image\/(?:svg\+xml|png);base64,[A-Za-z0-9+/]+={0,2}$/;
   const SIX = [0, 1, 2, 3, 4, 5], INKS = [...Rules.colours, "tile0", "tile1", "tile2", ...["fill", "zone"].flatMap((name) => SIX.map((n) => name + n))];
 
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -16,8 +16,9 @@ const Skin = (() => {
     return (light + 0.05) / (dark + 0.05);
   };
 
+  const isCopy = (value) => typeof value === "string" && COPY.test(value);
   const between = (value, [low, high]) => typeof value === "number" && value >= low && value <= high;
-  const words = (value) => typeof value === "string" && value.length <= 80;
+  const words = (value, most = 80) => typeof value === "string" && value.length <= most;
   const quoted = (list) => list.map((one) => `"${one}"`).join(" or ");
   const listed = (value, good) => Array.isArray(value) && value.every(good);
 
@@ -40,17 +41,17 @@ const Skin = (() => {
     if (!Rules.font.names.includes(names)) add("l_names");
     if (!["title", "text", ...Object.keys(fonts)].every((name) => typeof fonts[name] === "string" && FONT.test(fonts[name]))) add("l_font");
     if (typeof (look?.why ?? "") !== "string" || (look?.why ?? "").length > 160) add("l_why");
-    if (!words(look?.name) || !listed(look?.from, words)) add("l_name");
+    if (!words(look?.name) || !listed(look?.from, (one) => words(one))) add("l_name");
     for (const [name, range] of Object.entries(Rules.ranges)) if (!between(look?.[name], range)) add("l_range", { x: name, a: range[0], b: range[1] });
     for (const [name, choices] of Object.entries(Rules.choices)) if (!choices.includes(look?.[name])) add("l_choice", { x: name, y: quoted(choices) });
     if (look?.shape !== "round" && Rules.strips.includes(look?.side)) add("l_side");
     for (const name of ["groups", "fills", "zones"]) if (!listed(look?.[name], (one) => HEX.test(one))) add("l_list", { x: name });
     return [...found, ...shapeProblems(look || {})];
   }
-  function shapeProblems({ sign, rider, paper }) {
+  function shapeProblems({ sign, rider, riders, paper }) {
     const found = [], add = (key, values = {}) => found.push([key, values]);
-    const path = (name, value) => {
-      const x = `"${name}"`, n = Rules.grids[name];
+    const path = (name, value, x = `"${name}"`) => {
+      const n = Rules.grids[name];
       if (typeof value !== "string" || !PATH.test(value)) add("l_path", { x });
       else if (value.length > Rules.longest) add("l_path_long", { x, n: Rules.longest });
       else if ((value.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).some((one) => Math.abs(one) > n)) add("l_path_out", { x, n });
@@ -60,7 +61,14 @@ const Skin = (() => {
       if (!Array.isArray(sign) || !sign.length || sign.length > Rules.mostShapes) add("l_sign", { n: Rules.mostShapes });
       else for (const one of sign) if (!Array.isArray(one) || one.length !== 2 || !INKS.includes(one[0])) add("l_sign_one", { x: INKS.join(", ") }); else path("sign", one[1]);
     }
-    if (!rider || typeof rider !== "object" || typeof (rider.turn ?? false) !== "boolean") add("l_rider"); else path("rider", rider.path);
+    // A page from an older version has no list of others.
+    const others = riders ?? [], most = Rules.mostRiders, good = Array.isArray(others) && others.length <= most;
+    if (!good) add("l_riders", { n: most });
+    [rider, ...(good ? others : [])].forEach((one, n) => {
+      const x = n ? `"riders" ${n}` : '"rider"';
+      if (!one || typeof one !== "object" || Array.isArray(one) || ["turn", "line"].some((name) => typeof (one[name] ?? false) !== "boolean") || ["name", "why", "from"].some((name) => !words(one[name] ?? "", name === "why" ? 160 : 80))) add("l_rider", { x });
+      else if ("copy" in one) { if (!isCopy(one.copy)) add("l_rider_copy", { x }); } else path("rider", one.path, x);
+    });
     if (paper === null || paper === undefined) return found;
     if (typeof paper !== "object" || Array.isArray(paper)) { add("l_paper"); return found; }
     path("paper", paper.path);
@@ -271,6 +279,7 @@ const Skin = (() => {
     if (look.line >= 2 && ["block", "offset"].includes(look.edge)) add("a_poster");
     if (look.edge === "under") add("a_under");
     if ([...["page", "zone", "box"].map((name) => look.day[name]), ...look.fills, ...look.zones].every((one) => strength(one) < Rules.strong.grey)) add("a_grey");
+    [look.rider, ...(look.riders || [])].forEach((rider, n) => { const wrong = Rider.uneven(rider); if (wrong) add(wrong[0], { n: wrong[1], x: `"${rider.name || n + 1}"` }); });
     return found;
   }
 

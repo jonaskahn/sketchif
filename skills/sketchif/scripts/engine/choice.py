@@ -9,7 +9,7 @@ import re
 from html import escape
 
 from .files import read_inside
-from .look import OWN, PLAIN, full_look, look_problems
+from .look import OWN, PLAIN, full_look, look_problems, with_moves
 from .model import DrawingError
 from .paint import paint
 from .rules import RULES
@@ -35,9 +35,9 @@ ANSWERS = ("1", "colours of 2, icons of 1", "our blue, #1F55D6", "three more")
 
 def options(drawing):
     """The looks that people choose from, the first one in front: [(id, look)]."""
-    icons = drawing.look.get("icons") or {}
+    icons = {"icons": drawing.look.get("icons") or {}}
     own = [("look", drawing.look)] if OWN & set(drawing.look) else []
-    more = [(id_, {**look, "icons": icons}) for id_, look in drawing.looks.items()]
+    more = [(id_, {**with_moves(look, drawing), **icons}) for id_, look in drawing.looks.items()]
     return [*own, *more][:MOST]
 
 

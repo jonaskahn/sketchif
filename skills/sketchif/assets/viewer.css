@@ -387,12 +387,17 @@ svg.far .holds, svg.far .doors { display: none; }
 svg .doors { pointer-events: none; }
 svg .badge rect { fill: var(--signal); }
 svg .badge text { fill: var(--on); }
-/* A pale ring, so that people see the point on the coloured edge of a box too. */
-.dot .halo { fill: none; stroke: var(--page); stroke-width: 6.5; stroke-linejoin: round; }
-.dot path:not(.halo) { fill: var(--signal); stroke: var(--dot); stroke-width: 1.6; paint-order: stroke; fill-rule: evenodd; }
+/* A pale ground, so that people see the icon on the coloured edge of a box too, and no line in its holes. */
+.dot .halo { fill: var(--page); stroke: var(--page); stroke-width: 6.5; stroke-linejoin: round; }
+.dot .body { fill: var(--signal); stroke: var(--dot); stroke-width: 1.6; paint-order: stroke; fill-rule: evenodd; }
+/* An icon that is only a line gets its pale ring and its edge from thicker lines below it. */
+.dot .line { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dot .trim.line { stroke: var(--dot); stroke-width: 4.2; }
+.dot .halo.line { fill: none; stroke: var(--page); stroke-width: 7.5; }
+.dot .ring { fill: none; stroke: var(--tip); stroke-width: 1.6; }
 /* A moving point has one size on the screen, whatever the zoom is. */
 .dot .same { transform: scale(calc(1.1 * var(--large, 1) / var(--k, 1))); }
-.dot circle { fill: none; stroke: var(--tip); stroke-width: 2; }
+.dot .same > circle { fill: none; stroke: var(--tip); stroke-width: 2; }
 #dots { pointer-events: none; }
 /*end*/
 

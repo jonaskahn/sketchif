@@ -6,6 +6,7 @@ import re
 from colorsys import rgb_to_hsv
 
 from .colour import CLEAR, apart, brightness, strength
+from .rider import uneven
 from .rules import RULES, says
 
 GOOD = 19.5  # a little less than CLEAR, because the colours are rounded
@@ -99,6 +100,9 @@ def habits(look):
     calm = [look["day"][name] for name in ("page", "zone", "box")]
     if all(strength(one) < GREY for one in (*calm, *look["fills"], *look["zones"])):
         yield says("a_grey")
+    for n, rider in enumerate((look["rider"], *look["riders"])):
+        if wrong := uneven(rider):
+            yield says(wrong[0], n=wrong[1], x=f'"{rider.get("name") or n + 1}"')
 
 
 def _tone(colour):

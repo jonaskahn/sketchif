@@ -240,7 +240,7 @@ const Film = (() => {
       await new Promise((done) => setTimeout(done, 200));
       signal.throwIfAborted();
       const own = await signOf(logo);
-      const rider = new Path2D(look.rider.path);
+      const rider = await Rider.ready(look.rider);
       const band = bar ? { back: c.ink, ink: c.page, quiet: c.pale } : { back: c.page, ink: c.ink, quiet: c.quiet };
       const middle = { x: w / 2, y: top + 12 + free.h / 2 };
       let last = "";
@@ -332,11 +332,8 @@ const Film = (() => {
         pen.scale(near, near);
         if (dot.ring !== null || dot.waits) { pen.globalAlpha = dot.ring === null ? 0.7 : 1 - dot.ring; pen.strokeStyle = c.signal; pen.lineWidth = 2; pen.beginPath(); pen.arc(0, 0, dot.ring === null ? 13 : 10 + 12 * dot.ring, 0, 7); pen.stroke(); }
         pen.globalAlpha = dot.clear * (dot.empty ? 0.5 : 1);
-        pen.rotate(((look.rider.turn ? dot.turn : 0) * Math.PI) / 180); pen.translate(-12, -12);
-        pen.lineJoin = "round";
-        pen.strokeStyle = c.page; pen.lineWidth = 6.5; pen.stroke(rider);
-        if (c.case) { pen.strokeStyle = c.case; pen.lineWidth = 1.6; pen.stroke(rider); }
-        pen.fillStyle = c.signal; pen.fill(rider, "evenodd");
+        pen.rotate(((look.rider.turn ? dot.turn : 0) * Math.PI) / 180);
+        Rider.paint(pen, rider, c);
         pen.restore();
       };
       const config = slowly ? null : await encoder(canvas.width, canvas.height), how = { signal, told };

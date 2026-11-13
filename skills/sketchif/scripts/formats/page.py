@@ -12,7 +12,7 @@ from html import escape
 from pathlib import Path
 
 from engine.lanes import paint_lanes
-from engine.look import PLAIN, full_look, look_for_page
+from engine.look import PLAIN, full_look, look_for_page, with_moves
 from engine.nest import deeper
 from engine.paint import paint
 from engine.steps import paint_steps
@@ -28,6 +28,7 @@ SCRIPTS = (
     "buttons",
     "controls",
     "shapes",
+    "rider",
     "skin",
     "wear",
     "camera",
@@ -141,7 +142,7 @@ def _looks(drawing):
     looks = [
         {"id": "#first", "look": look_for_page(drawing.look, drawing.groups)},
         *(
-            {"id": id_, "look": look_for_page(look, drawing.groups)}
+            {"id": id_, "look": look_for_page(with_moves(look, drawing), drawing.groups)}
             for id_, look in drawing.looks.items()
         ),
     ]
