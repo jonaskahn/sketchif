@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0
+
+- **Running icons are even now.** The middle of the icon is always on the line. The script and the page measure if a
+  shape is the same left and right, above and below, and say which one leans.
+- **Three running icons for each drawing,** from its own subject, and one is recommended. The readers choose under
+  **Theme**, **Running icon**.
+- **Paste your own running icon** as an SVG. The page gives it the right middle and size. It runs in the smaller
+  drawings and in the video too.
+- **Your icons stay in the page.** In Chrome and Edge, a page on your computer writes them into its own file, after one
+  yes. In other browsers and on the web the browser remembers them, and **Save a copy** puts them into a new file. This
+  counts for the icons of the parts too.
+- `export FILE riders` draws the running icons big and in their real size, so that the agent sees them before you do.
+- All examples have three new running icons.
+- Old files look and work as before. Only a running icon beside its line moves onto it.
+
 ## 0.10.1
 
 - **The tags in a smaller drawing** ("from Your app", "to Wheels") lie on nothing: not on each other, on words, on
