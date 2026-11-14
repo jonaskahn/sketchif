@@ -3,12 +3,12 @@
 A page works offline, so it can't load a font. A font that people don't have needs its files:
 
 ```json
-"font": { "title": "'Jost', Futura, sans-serif", "text": "Arial, sans-serif" },
-"fonts": { "Jost": {
-  "from": "npm: @fontsource-variable/jost",
+"font": { "title": "'Cabin', 'Gill Sans', sans-serif", "text": "Arial, sans-serif" },
+"fonts": { "Cabin": {
+  "from": "npm: @fontsource-variable/cabin",
   "rule": "SIL Open Font License 1.1",
-  "licence": "fonts/jost-OFL.txt",
-  "files": [{ "file": "fonts/jost.woff2", "weight": "100 900" }]
+  "licence": "fonts/cabin-OFL.txt",
+  "files": [{ "file": "fonts/cabin.woff2", "weight": "400 700" }]
 } }
 ```
 

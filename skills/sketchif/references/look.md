@@ -1,7 +1,8 @@
 # Looks
 
 A look is the theme of one drawing: small JSON that you make from its context. There is no list to
-choose from. The page's frame never changes, so people learn it once.
+choose from and no default. `make` draws nothing until the drawing has a look, and you're the one who
+makes it. The page's frame never changes, so people learn it once.
 
 ## Where a look comes from
 
@@ -11,7 +12,10 @@ Stop at the first one that answers:
 2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so.
 3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts.
 4. The context, as described below. Then let the user choose: see "Three looks to choose from".
-5. The context says nothing either: leave `look` out. The plain look is red and black.
+   There is nearly always a context: the question, the words in it, the parts, the readers, the place
+   where they see it. "A shop, a queue and a mail" already has a till roll, a receipt and a stamp.
+5. Only a few boxes named A, B and C, and nothing else? Ask one short question: "What is it for, and who
+   looks at it?" Nobody is there to answer? Take the three things from the question itself, and say so.
 
 From the context:
 
@@ -41,7 +45,9 @@ fair.
 ## Nobody chose that
 
 A look that comes to mind at once is a habit, and other drawings have it too. Forbid it, and the next
-habit takes its place: after violet comes cream with clay, then black with neon, then grey with teal. So:
+habit takes its place: after violet comes cream with clay, then black with neon, then grey with teal. The oldest one is
+the Bauhaus poster: red, black, a font like Futura, thick lines, and signs made of flat circles and squares.
+It looks like good design, and that is why it comes back in every business. So:
 
 1. Write down the first look that you think of, and the one that you would take instead. Use neither.
 2. For the page colour, the signal, the title font and the boxes, say in one word which of your three
@@ -62,14 +68,24 @@ new drawing, also when nobody is there to choose. They come from this business: 
    and below its middle: on an arrow to the left, the page turns it by 180 degrees.
 4. A pin, a drop, a cup and a letter with one flap aren't even. Take the thing from above, from behind or from the
    front.
-5. Few details: a hole or a gap of 1.5 or more, because it's 24 pixels big. A shape inside of another one is a hole, and
-   a shape inside of that hole is filled again.
-6. Put the best one in `rider` with a `why`, and the two others in `riders` without one. Give each one a `name`.
-7. `S export drawing.json riders` draws them big and as people see them. Look at it. Would somebody name each one
+5. Draw it with thin lines: `"line": true`, and the path is the pen. A filled shape is for a thing that is one dark
+   piece, like a stamp or a coal. Only circles and squares, and it could be anything? Add what makes it this thing: the
+   thread of the spool, the teeth of the gear, the fold of the letter.
+6. Few details, because it's 24 pixels big: 3 or more between two lines, and a hole or a gap of 1.5 or more in a filled
+   shape. There, a shape inside of another one is a hole.
+7. Put the best one in `rider` with a `why`, and the two others in `riders` without one. Give each one a `name`.
+8. `S export drawing.json riders` draws them big and as people see them. Look at it. Would somebody name each one
    without its label? What else could it be: a battery, a button, a dice? Then draw it again.
 
 The page puts the middle of the weight on the line by itself, and `make` says when less than 90% is the same. When
 you give the page, say once that **Theme**, **Running icon** has the other two and takes an SVG of their own.
+
+## The sign beside the title
+
+It's the first thing that people see, and it's one of your three things, drawn so that somebody names it at once.
+Draw it with a pen: `["ink", "M...", 2]` is a line of that width. One small part may be in the signal colour, and a
+filled shape in `box` or `zone` behind the lines gives it a body. Show how the thing is made: the lid and the label of a
+jar, the hook over a container. Three flat blocks are a poster, not a jar.
 
 ## Three looks to choose from
 
@@ -111,10 +127,11 @@ be the main run. Is anything louder, or hard to read? Make it quieter, and look 
              "quiet": "#A5BABF", "line": "#9DB4BA", "rim": "#4E6A73", "signal": "#FF9A5C" },
   "font":  { "title": "'Gill Sans', 'Trebuchet MS', sans-serif", "text": "Verdana, sans-serif" },
   "corner": 4, "line": 1.5, "edge": "double",
-  "sign":  [["signal", "M24 4a14 14 0 0 1 14 14v18h-28v-18a14 14 0 0 1 14-14z"], ["ink", "M6 38h36v6h-36z"]],
+  "sign":  [["box", "M12 24h24l4 12h-32z"], ["ink", "M12 24h24l4 12h-32zM18 24l3-14h6l3 14M16 30h16M24 10v-5", 2],
+            ["signal", "M4 42c4-3 6-3 10 0s6 3 10 0 6-3 10 0 6 3 10 0", 2]],
   "rider": { "name": "Ship from above", "why": "It looks ahead, and both sides are the same",
-             "path": "M2 7h13l7 5-7 5h-13z M5 10v4h5v-4z", "turn": true },
-  "riders": [{ "name": "Lifebuoy", "path": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0z M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0z" }]
+             "path": "M2 7h12l8 5-8 5h-12zM6 10h5v4h-5z", "line": true, "turn": true },
+  "riders": [{ "name": "Lifebuoy", "line": true, "path": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0zM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0zM12 2v6M12 16v6M2 12h6M16 12h6" }]
 }
 ```
 
@@ -137,8 +154,8 @@ be the main run. Is anything louder, or hard to read? Make it quieter, and look 
 | `run`, `bend`, `head`, `number` | The main run is a `line` or a double `rail`. Arrows bend from 0 (square) to 24, their heads are 0.6 to 1.2, and step numbers are `round` or `square` |
 | `bar` | The head of the page is like the `page`, or dark like the `ink` |
 | `paper` | One line path that repeats: `{"size": 48, "path": "M0 24h48", "wide": 1, "strong": 0.08}` |
-| `sign` | One to six filled shapes on a 48 by 48 grid, each `[colour, path]`. Or the logo of the system: `{"icon": "harbor-pay"}` |
-| `rider` | The running icon, as above: one filled path on a 24 by 24 grid, where a shape inside of another one is a hole. `turn` lets it follow the arrow, and `line` makes it a line icon. Left out, it's a plain dot |
+| `sign` | Up to six shapes on a 48 by 48 grid: `[colour, path, 2]` is a drawn line of that width (1 to 4), and `[colour, path]` a filled shape. Or the logo of the system: `{"icon": "harbor-pay"}` |
+| `rider` | The running icon, as above: one path on a 24 by 24 grid. `line` draws it with a pen, and without it the path is filled. `turn` lets it follow the arrow. Left out, it's only a dot |
 | `riders` | Up to eight others that people can choose. A look in `looks` without a `rider` has the one of `look` |
 | `pace` | How fast the view moves, in milliseconds (200 to 1500) |
 
@@ -146,13 +163,13 @@ Colours: `page`, `zone` (behind a group), `box`, `ink` (names, borders and dark 
 (kinds and notes), `line` (arrows), `rim` (thin lines) and `signal`. The signal is the only strong
 one: the main run, and what stops it. It can be any colour. When it's too pale for the page, the script
 puts a thin dark edge around it. Words on `fills` and `zones` get a light or dark colour by themselves.
-A colour that you leave out comes from the plain look, so
-write all eight when the page has another tone.
+`page`, `ink` and `signal` always come from you. The other five follow from them when you leave them out, and so
+does the whole night. Better write all of them, because only you know the things.
 
 The script refuses weak contrast and says which pair is wrong. It also warns, and you decide: a
 main run that colour-blind people can't tell apart, a running icon that isn't even, too much that is strong at the
 same time, a look with no real things, the colours of another drawing in the folder, and what an AI picks by habit,
-like violet, cream with a serif and clay, black with one neon colour, teal on a quiet page, only grey, a
+like violet, a Bauhaus poster, cream with a serif and clay, black with one neon colour, teal on a quiet page, only grey, a
 line on one side, or a font that is everywhere. A flower shop may really be violet, and a fair may be
 loud. Then say so and keep it.
 

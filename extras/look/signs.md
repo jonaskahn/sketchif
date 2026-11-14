@@ -25,8 +25,10 @@ It stands beside the title, about as big as a thumbnail. It isn't the logo of th
 like one of somebody else.
 
 - One thing, seen from the side or from above. A buoy, a ticket, a key. Not a whole harbour.
-- One to three filled shapes. The biggest one has the `signal` or the `ink`, and a hole or a cut in the
-  colour of the `page` makes it clear.
+- Draw it like a pen drawing: lines of 1.8 to 2.2 in `ink`, and one small part of it in `signal`. A shape in `box`
+  or `zone` behind the lines gives it a body.
+- Two or three things that only this object has: the hook and the ribs of a container, the wavy jam in a jar, the
+  torn edge of a ticket. Flat circles and squares alone could be any logo of any company.
 - Half-close your eyes. Only a blob is left? Then take away details, and make the outline stranger.
 - Leave 2 to 4 units of air on every side of the 48.
 
@@ -40,7 +42,7 @@ The thing that travels on the arrows. It's 24 pixels big, and it moves, so its o
   both halves are the same. A tram from the side leans, and from above it doesn't. A letter from the front has one flap,
   and from behind it has four and a seal.
 - Draw a quarter and mirror it twice, or a half and mirror it once. Numbers that add up to 24 on both sides are even.
-- Wheels, rings and discs are always even, but three drawings with a ring look like one. Give each one the holes of
+- Wheels, rings and discs are always even, but three drawings with a ring look like one. Give each one the details of
   its own thing: the teeth of a gear, the holes of a film reel, the square hole of a coin.
 - Make the three really different, for example one thing that travels, one tool and one paper.
 

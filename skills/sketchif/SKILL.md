@@ -28,8 +28,8 @@ or positions by hand, and never read a finished page back.
 1. Collect the parts, links and facts as `references/ask.md` says.
 2. Write the data as `references/data.md` says.
 3. Icons: read `references/icons.md`. The native one comes first.
-4. Look: read `references/look.md`. It says where the look comes from, when people choose it, and how
-   to make the icons that run on the arrows.
+4. Look: read `references/look.md`, and make one from the user's context. There is no default look, so
+   `make` stops without one. That line is for you: make the look and run it again, and don't ask the user.
 5. `S make drawing.json -o drawing.html`
 6. A line starts with `Fix:`: change the data and run it again. "Look again" is a fact that
    its file doesn't say in these words: use the file's words, or name the right source.
