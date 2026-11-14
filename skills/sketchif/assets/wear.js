@@ -91,7 +91,7 @@ const Wear = (() => {
   /** The title of a saved picture. Big letters need more room, so the picture grows upwards. */
   function title(svg, look) {
     const g = svg.querySelector("g.title"), [left, was, across, high] = svg.dataset.full.split(" ").map(Number), low = was + high, top = Number(g.dataset.y);
-    const big = look.font.size || 26, weight = look.font.weight || 700, tall = (big * 31) / 26, tile = big < 34 ? (44 * big) / 26 : 60, broad = logoWidth(look, tile), aside = broad + 16, room = across - 72 - aside;
+    const big = look.font.size || 26, weight = look.font.weight || 700, tall = (big * 31) / 26, tile = big < 34 ? (44 * big) / 26 : 60, broad = logoWidth(look, tile), aside = broad && broad + 16, room = across - 72 - aside;
     const lines = (words, size, bold, font) => {
       const out = [""];
       for (const word of words.split(" ")) { const next = `${out.at(-1)} ${word}`.trim(); if (out.at(-1) && wide(next, size, bold, font) > room) out.push(word); else out[out.length - 1] = next; }
@@ -107,16 +107,21 @@ const Wear = (() => {
   }
   const logoOf = (look) => icons[look.sign.icon]?.copy || "";
   /** A wide logo is less high than a square one, and takes more room before the title. */
-  const logoWidth = (look, size) => { const own = icons[look.sign.icon]?.wide || 1; return own > 1.5 ? Math.round(size * 0.55 * Math.min(6, own)) : size; };
+  const logoWidth = (look, size) => {
+    if (!look.sign.icon && !look.sign.length) return 0;
+    const own = icons[look.sign.icon]?.wide || 1; return own > 1.5 ? Math.round(size * 0.55 * Math.min(6, own)) : size; };
+  /** A shape of the sign is filled. With a width it's a drawn line. */
+  const asDrawn = (colour, wide) => (wide ? { fill: "none", stroke: colour, "stroke-width": Number(wide), "stroke-linecap": "round", "stroke-linejoin": "round" } : { fill: colour });
   function bigSign(look, x, y, size, broad) {
-    if (!look.sign.icon) return `<g class="sign" transform="translate(${x} ${y}) scale(${(size / 48).toFixed(4)})">${look.sign.map(([colour, d]) => `<path d="${Shapes.safe(d)}" fill="var(--${colour})"/>`).join("")}</g>`;
+    if (!broad) return "";
+    if (!look.sign.icon) return `<g class="sign" transform="translate(${x} ${y}) scale(${(size / 48).toFixed(4)})">${look.sign.map(([colour, d, wide]) => `<path d="${Shapes.safe(d)}" ${Object.entries(asDrawn(`var(--${colour})`, wide)).map(([name, value]) => `${name}="${value}"`).join(" ")}/>`).join("")}</g>`;
     const high = broad > size ? size * 0.55 : size;
     return `<image class="sign" x="${x}" y="${y + (size - high) / 2}" width="${broad}" height="${high}" href="${Shapes.safe(logoOf(look))}"/>`;
   }
   /** The sign on a 48 by 48 grid, or the logo. `flip` swaps two colours, for a dark head. */
   const sign = (look, flip = {}, value = (name) => `var(--${name})`, broad = 48) => (look.sign.icon
     ? [make("image", { width: broad, height: 48, href: logoOf(look) })]
-    : look.sign.map(([colour, d]) => make("path", { d, fill: value(flip[colour] || colour) })));
+    : look.sign.map(([colour, d, wide]) => make("path", { d, ...asDrawn(value(flip[colour] || colour), wide) })));
 
   function paper(svg, look) {
     if (!look.paper) return;

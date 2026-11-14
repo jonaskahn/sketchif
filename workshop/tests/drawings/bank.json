@@ -64,5 +64,18 @@
       ]
     }
   },
-  "look": {"icons": {"spring-boot": {"letters": "Sb", "rule": "The owner keeps the logo", "read": "2026-12-25"}, "postgresql": {"letters": "Pg", "rule": "The owner keeps the logo", "read": "2026-12-25"}, "redis": {"letters": "Re", "rule": "The owner keeps the logo", "read": "2026-12-25"}}}
+  "look": {
+    "name": "Tracing paper",
+    "from": ["tracing paper", "blue copying pencil", "soft eraser"],
+    "day": {"page": "#EDF2F4", "zone": "#DFE8EB", "box": "#FFFFFF", "ink": "#22323D", "quiet": "#52636E", "line": "#6C7F8A", "rim": "#A9B9C1", "signal": "#1F62A8"},
+    "night": {"page": "#141D23", "zone": "#1B272E", "box": "#23323B", "ink": "#E6EEF2", "quiet": "#A7B8C2", "line": "#8FA3AE", "rim": "#4C606B", "signal": "#7DB7F0"},
+    "font": {"title": "'Gill Sans', 'Trebuchet MS', sans-serif", "text": "'Source Sans 3', 'Segoe UI', sans-serif"},
+    "corner": 12,
+    "line": 2,
+    "side": "solid",
+    "bend": 10,
+    "head": 1,
+    "sign": [["ink", "M9 39l3-11 19-19a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-19 19z", 2], ["signal", "M9 39l3-11 8 8z"]],
+    "rider": {"name": "Eraser", "path": "M4 7h16v10h-16z", "turn": false},
+"icons": {"spring-boot": {"letters": "Sb", "rule": "The owner keeps the logo", "read": "2026-12-25"}, "postgresql": {"letters": "Pg", "rule": "The owner keeps the logo", "read": "2026-12-25"}, "redis": {"letters": "Re", "rule": "The owner keeps the logo", "read": "2026-12-25"}}}
 }

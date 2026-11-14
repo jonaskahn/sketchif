@@ -75,6 +75,8 @@ def habits(look):
     first = title.split(",")[0].strip("' ")
     if len([one for one in look["from"] if len(one.strip()) > 2]) < 2:
         yield says("a_from")
+    if bare := _bare(look):
+        yield says("a_bare", x=" and no ".join(bare))
     if 240 < signal["hue"] < 292 and signal["full"] > 0.35:
         yield says("a_violet")
     clay = 8 < signal["hue"] < 30
@@ -95,6 +97,8 @@ def habits(look):
         yield says("a_teal")
     if look["line"] >= 2 and look["edge"] in ("block", "offset"):
         yield says("a_poster")
+    if len(seen := _bauhaus(look, signal)) > 1:
+        yield says("a_bauhaus", x=", ".join(seen))
     if look["edge"] == "under":
         yield says("a_under")
     calm = [look["day"][name] for name in ("page", "zone", "box")]
@@ -103,6 +107,27 @@ def habits(look):
     for n, rider in enumerate((look["rider"], *look["riders"])):
         if wrong := uneven(rider):
             yield says(wrong[0], n=wrong[1], x=f'"{rider.get("name") or n + 1}"')
+
+
+def _bare(look):
+    """What the look didn't take from its things. Then the drawing has a quiet stand-in there."""
+    own = {
+        "title font": look["font"]["title"] != RULES["noFont"],
+        "sign": look["sign"],
+        "running icon": look["rider"].get("path") != RULES["dot"],
+    }
+    return [name for name, there in own.items() if not there]
+
+
+def _bauhaus(look, signal):
+    """Red, black and Futura: a model takes them for "good design", and then every business gets the
+    same poster. One of the three alone is fine."""
+    fonts, words = RULES["bauhaus"]["fonts"], RULES["bauhaus"]["words"]
+    title, ink = look["font"]["title"].lower(), _tone(look["day"]["ink"])
+    red = (signal["hue"] < 14 or signal["hue"] > 345) and signal["full"] > 0.7
+    thick = ink["bright"] < 0.02 and (look["line"] >= 2 or look["side"] == "solid")
+    there = (any(name in title for name in fonts), red, thick)
+    return [word for word, one in zip(words, there, strict=True) if one]
 
 
 def _tone(colour):

@@ -29,6 +29,7 @@ const cases = Array.from({ length: 600 }, () => {
   };
 });
 
+const LOOK = require("./look.json");
 const DRAW = `
 import re
 from engine.look import full_look
@@ -43,7 +44,7 @@ for one in value["cases"]:
     drawing = build({"groups": {"one": "One", "two": "Two"}, "look": {"icons": value["icons"]}, "parts": {"a": "A", "p": {
         "name": "P", **({"is": part["mark"]}), "outside": part["outside"],
         **({"in": part["group"]} if part["group"] else {}), **({"icon": part["icon"]} if part["icon"] else {}), "icons": part["icons"]}}})
-    look = full_look({**one["look"], "icons": value["icons"]}, drawing.groups)
+    look = full_look({**value["look"], **one["look"], "icons": value["icons"]}, drawing.groups)
     ink, box = {name: f"[{name}]" for name in look["day"]}, Box(**one["box"])
     own, number = dressed(drawing, drawing.parts["p"], look, ink), {"one": 0, "two": 1}.get(part["group"])
     line = [tuple(p) for p in one["way"]]
@@ -55,9 +56,9 @@ for one in value["cases"]:
 print(json.dumps([sorted(ink), out]))`;
 
 test("the page and the script draw the same shapes, letter by letter", () => {
-  const [names, theirs] = python(DRAW, { cases, icons: ICONS });
+  const [names, theirs] = python(DRAW, { cases, icons: ICONS, look: LOOK });
   cases.forEach((one, n) => {
-    const look = { ...one.look, icons: ICONS }, ink = {}, part = { id: "p", ...one.part };
+    const look = { ...LOOK, ...one.look, icons: ICONS }, ink = {}, part = { id: "p", ...one.part };
     for (const name of [...names, ...look.fills.flatMap((_, i) => [`fill${i}`, `word${i}`, `hush${i}`]), ...(look.groups.length || look.colour === "group" ? ["tile0", "tile1", "soft0", "soft1"] : [])]) ink[name] = `[${name}]`;
     if (!look.groups.length && look.colour !== "group") for (const name of ["tile0", "tile1", "soft0", "soft1"]) delete ink[name];
     const own = Shapes.dressed(part, look, ink, { parts: ["a", "p"], groups: ["one", "two"] }), number = { one: 0, two: 1 }[part.group] ?? null;
@@ -79,7 +80,7 @@ test("the arrows between the steps in the lanes bend like the look says", () => 
   ways.forEach((way, n) => {
     [0, 4, 10, 16].forEach((bend, i) => {
       assert.equal(Shapes.bent(way, bend), said[n][i]);
-      // The page has the arrow of the plain look, and makes the one of any other look from it.
+      // The page draws the arrow with a bend of 10 first, and makes the one of any other look from it.
       assert.equal(Wear.turned(said[n][2], { bend }), said[n][i]);
     });
   });

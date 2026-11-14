@@ -261,7 +261,12 @@ const Film = (() => {
         under.fillStyle = c.rim; if (!bar) under.fillRect(0, top - 1.5, w, 1.5); under.fillRect(0, h - foot, w, 1.5);
         const flip = bar ? { ink: "page", page: "ink" } : {};
         if (own) { const k = Math.min(38 / own.naturalWidth, 38 / own.naturalHeight); under.drawImage(own, 39 - own.naturalWidth * k / 2, 30 - own.naturalHeight * k / 2, own.naturalWidth * k, own.naturalHeight * k); }
-        else for (const [colour, d] of look.sign) { under.save(); under.translate(20, 11); under.scale(38 / 48, 38 / 48); under.fillStyle = c[flip[colour] || colour] || band.ink; under.fill(new Path2D(d)); under.restore(); }
+        else for (const [colour, d, wide] of look.sign) {
+          under.save(); under.translate(20, 11); under.scale(38 / 48, 38 / 48);
+          under.fillStyle = under.strokeStyle = c[flip[colour] || colour] || band.ink; under.lineWidth = wide || 0; under.lineCap = under.lineJoin = "round";
+          if (wide) under.stroke(new Path2D(d)); else under.fill(new Path2D(d));
+          under.restore();
+        }
         under.textBaseline = "alphabetic";
         if (credit) { under.font = `400 10px ${look.font.text}`; under.fillStyle = c.quiet; under.textAlign = "right"; under.fillText(credit, w - 12, h - 6); }
         under.textAlign = "left";

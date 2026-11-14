@@ -7,7 +7,7 @@ const Rider = (() => {
   "use strict";
   const COUNT = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
   const NAME = /[\s,]*([a-z])/iy, NUMBER = /[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)/iy, FLAG = /[\s,]*([01])/y;
-  const BENDS = 8, ROW = 0.1, PEN = 1.2;   // points of a curve, height of a row, half of a line's width
+  const BENDS = 8, ROW = 0.1, PEN = 1;   // points of a curve, height of a row, half of a line's width
 
   /* ---------- a path as lines and curves ---------- */
 
@@ -171,7 +171,7 @@ const Rider = (() => {
     }
     const { x, y } = balance(rider), line = (colour, wide) => { pen.strokeStyle = colour; pen.lineWidth = wide; pen.stroke(shape); };
     pen.translate(-x, -y);
-    if (rider.line) { line(c.page, 7.5); if (c.case) line(c.case, 4.2); line(c.signal, 2 * PEN); return; }
+    if (rider.line) { pen.fillStyle = c.page; pen.fill(shape); line(c.page, 7); if (c.case) line(c.case, 3.8); line(c.signal, 2 * PEN); return; }
     pen.fillStyle = c.page; pen.fill(shape); line(c.page, 6.5);
     if (c.case) line(c.case, 1.6);
     pen.fillStyle = c.signal; pen.fill(shape, "evenodd");

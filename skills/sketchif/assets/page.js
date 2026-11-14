@@ -61,6 +61,7 @@
     Object.assign(root.dataset, { time: state.time, edge: look.edge, bar: look.bar, where: state.where });
     root.style.colorScheme = state.time === "night" ? "dark" : "light";
     const broad = Wear.logoWidth(look, 48);
+    $("sign").style.display = broad ? "" : "none";
     $("sign").setAttribute("viewBox", `0 0 ${broad} 48`); $("sign").style.setProperty("--broad", broad / 48);
     $("sign").replaceChildren(...Wear.sign(look, look.bar === "ink" ? { ink: "page", page: "ink" } : {}, undefined, broad));
     if (app.camera) app.camera.pace = look.pace;

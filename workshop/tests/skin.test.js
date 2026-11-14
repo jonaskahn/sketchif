@@ -15,11 +15,12 @@ const SCRIPTS = path.join(__dirname, "../../skills/sketchif/scripts");
 const python = (code, value) => JSON.parse(execFileSync("python3", ["-c", `import json,sys\nsys.path.insert(0, sys.argv[1])\nvalue = json.loads(sys.argv[2])\n${code}`, SCRIPTS, JSON.stringify(value)], { encoding: "utf8" }));
 
 const GREEN = { page: "#F1F5EE", zone: "#E0E9DD", box: "#FCFDFA", ink: "#12352B", quiet: "#47605A", line: "#608174", rim: "#86A093", signal: "#94193B" };
+const LOOK = { ...require("./look.json"), line: 1 };
 const LOOKS = {
-  plain: {},
+  plain: LOOK, few: { day: { page: "#FFF7E6", ink: "#3A2412", signal: "#0A6B4F" } },
   bank: { from: ["banknote", "wax seal"], day: GREEN, font: "Georgia, serif", edge: "double", paper: { size: 64, path: "M0 32h64", wide: 1, strong: 0.1 } },
   weak: { from: ["fog", "rain"], day: { ...GREEN, line: "#5F8A3C", signal: "#A8472F" }, groups: ["#FFE100", "#2A6FDB"] },
-  usual: { day: { page: "#FAF6EE", signal: "#B5532F" }, font: { title: "'Playfair Display', serif" } },
+  usual: { day: { page: "#FAF6EE", ink: "#2A2018", signal: "#B5532F" }, font: { title: "'Playfair Display', serif" } },
 };
 const looks = python("from engine.look import look_for_page\nprint(json.dumps({k: look_for_page(v, 'abc') for k, v in value.items()}))", LOOKS);
 
@@ -36,13 +37,14 @@ print(json.dumps({k: [{t: full_look(v, 'abc')[t] for t in ('day', 'night')}, min
 });
 
 test("the page and the script warn about the same things in the same words", () => {
-  const quiet = { page: "#F4F1EA", zone: "#ECE7DC", signal: "#0F8A80" }, warn = {
-    ...LOOKS, teal: { from: ["pool", "tile"], day: quiet }, poster: { line: 3, edge: "block" }, under: { edge: "under" },
-    grey: { from: ["fog", "slate"], day: { page: "#F4F4F4", zone: "#EAEAEA", box: "#FFFFFF" } },
-    loud: { from: ["fair", "tent"], day: { page: "#FFD400" }, night: { page: "#3B0764", signal: "#FF9A5C" }, fills: ["#E11D48", "#2563EB", "#16A34A"], zones: ["#F97316", "#7C3AED"] },
-    all: { from: ["tent", "flag"], day: { page: "#FFE9B0" }, fills: ["#E11D48"] },
-    violet: { day: { signal: "#7C3AED" }, font: "Inter, sans-serif" }, neon: { day: { page: "#0B0B0B", ink: "#FFFFFF", signal: "#39FF14" } },
-    leans: { from: ["nozzle", "reel"], rider: { name: "Nozzle", path: "M6 3h12v7l-6 9-6-9z" }, riders: [{ path: "M4 12h14l-8-8z", turn: true }, { path: "M4 5h13l4 7-4 7h-13z", turn: true }] },
+  const quiet = { ...LOOK.day, page: "#F4F1EA", zone: "#ECE7DC", signal: "#0F8A80" }, own = (look) => ({ ...LOOK, ...look, day: { ...LOOK.day, ...look.day }, night: { ...LOOK.night, ...look.night } }), warn = {
+    ...LOOKS, teal: { from: ["pool", "tile"], day: quiet }, poster: own({ line: 3, edge: "block" }), under: own({ edge: "under" }),
+    bauhaus: own({ day: { ink: "#111111", signal: "#D0021B" }, font: "Futura, sans-serif", side: "solid" }), red: own({ day: { signal: "#D0021B" } }),
+    grey: own({ day: { page: "#F4F4F4", zone: "#EAEAEA", box: "#FFFFFF" } }),
+    loud: own({ day: { page: "#FFD400" }, night: { page: "#3B0764", signal: "#FF9A5C" }, fills: ["#E11D48", "#2563EB", "#16A34A"], zones: ["#F97316", "#7C3AED"] }),
+    all: own({ day: { page: "#FFE9B0" }, fills: ["#E11D48"] }),
+    violet: own({ from: [], day: { signal: "#7C3AED" }, font: "Inter, sans-serif" }), neon: { day: { page: "#0B0B0B", ink: "#FFFFFF", signal: "#39FF14" } },
+    leans: { ...LOOK, rider: { name: "Nozzle", path: "M6 3h12v7l-6 9-6-9z" }, riders: [{ path: "M4 12h14l-8-8z", turn: true }, { path: "M4 5h13l4 7-4 7h-13z", turn: true }] },
   };
   const said = python(`from engine.look import full_look, look_for_page\nfrom engine.taste import habits, loud
 print(json.dumps({k: [look_for_page(v, ''), [*loud(full_look(v)), *habits(full_look(v))]] for k, v in value.items()}))`, warn), all = new Set();
@@ -57,7 +59,7 @@ print(json.dumps({k: [look_for_page(v, ''), [*loud(full_look(v)), *habits(full_l
 test("the page refuses what the script refuses, in the same words", () => {
   const { plain } = looks, bad = [
     { ...plain, day: { ...plain.day, ink: "#BBBBBB" } }, { ...plain, day: { ...plain.day, page: "red" } }, { ...plain, corner: 90 }, { ...plain, edge: "x" }, { ...plain, pace: 1 },
-    { ...plain, sign: [["url(x)", "M0 0h9"]] }, { ...plain, sign: [] }, { ...plain, sign: [["ink", "M0 0h90"]] }, { ...plain, rider: { path: "x()" } }, { ...plain, rider: { path: "M0 0h30" } }, { ...plain, rider: 3 }, { ...plain, rider: { path: "M0 0h9", name: 4 } }, { ...plain, rider: { copy: "https://a.example/x.svg" } },
+    { ...plain, sign: [["url(x)", "M0 0h9"]] }, { ...plain, sign: [["ink", "M0 0h9", 9]] }, { ...plain, sign: [["ink", "M0 0h9", 2, 1]] }, { ...plain, sign: Array(7).fill(["ink", "M0 0h9"]) }, { ...plain, sign: [["ink", "M0 0h90"]] }, { ...plain, rider: { path: "x()" } }, { ...plain, rider: { path: "M0 0h30" } }, { ...plain, rider: 3 }, { ...plain, rider: { path: "M0 0h9", name: 4 } }, { ...plain, rider: { copy: "https://a.example/x.svg" } },
     { ...plain, riders: "x" }, { ...plain, riders: [{ path: "M0 0h9" }, { path: "M0 0h90" }] }, { ...plain, riders: Array(9).fill({ path: "M0 0h9" }) },
     { ...plain, rider: { path: `M0 0${"h1".repeat(800)}` } }, { ...plain, font: { title: "a;}", text: "b" } }, { ...plain, font: { title: "a", text: "b", size: 9, weight: 5, names: "x" } },
     { ...plain, paper: { size: 1, path: "M0 0", wide: 1, strong: 0.5 } }, { ...plain, paper: { size: 9, path: "M0 0" } }, { ...plain, paper: "x" }, { ...plain, groups: ["red"] },

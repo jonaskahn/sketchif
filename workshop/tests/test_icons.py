@@ -11,6 +11,7 @@ from pathlib import Path
 from engine.picture import MOST, PNG, as_copy, copy_problem, why_not
 from formats.page import data_of
 from sketchif import main
+from tests.support import LOOK
 
 START = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
 SAIL = f'{START}<path d="M4 20L12 3l8 17z" fill="#0B6E4F"/></svg>'
@@ -66,7 +67,7 @@ class Command(unittest.TestCase):
 
     def write(self, **icon):
         icon = {"file": "icons/harbor-pay.svg", **icon}
-        look = {"icons": {"harbor-pay": icon}}
+        look = {**LOOK, "icons": {"harbor-pay": icon}}
         parts = {"pay": {"name": "Payments", "kind": "Harbor Pay", "icon": "harbor-pay"}}
         self.data.write_text(json.dumps({"look": look, "parts": parts}))
 
@@ -119,7 +120,7 @@ class Command(unittest.TestCase):
     def test_the_project_remembers_a_product(self):
         self.write(**ALLOWED)
         data = json.loads(self.data.read_text())
-        icon = data.pop("look")["icons"]["harbor-pay"]
+        icon = data["look"].pop("icons")["harbor-pay"]
         self.data.write_text(json.dumps(data))
         self.assertIn("nobody added yet: harbor-pay", self.run_(0, "make", self.data))
         (self.folder / "icons" / "icons.json").write_text(
@@ -132,7 +133,7 @@ class Command(unittest.TestCase):
         icon = {"file": "icons/harbor-pay.svg", **ALLOWED}
         known = {"icons": {"harbor-pay": icon}}
         (self.folder / "icons" / "icons.json").write_text(json.dumps(known))
-        look = {"sign": {"icon": "harbor-pay"}}
+        look = {**LOOK, "sign": {"icon": "harbor-pay"}}
         self.data.write_text(json.dumps({"look": look, "parts": {"a": "A"}}))
         self.run_(0, "make", self.data)
         self.assertIn('<image class="sign"', self.page.read_text())

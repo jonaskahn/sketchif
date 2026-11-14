@@ -17,7 +17,7 @@ COUNT = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7,
 NAME = re.compile(r"[\s,]*([A-Za-z])")
 NUMBER = re.compile(r"[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)")
 FLAG = re.compile(r"[\s,]*([01])")
-BENDS, ROW, PEN = 8, 0.1, 1.2  # points of a curve, height of a row, half of a line's width
+BENDS, ROW, PEN = 8, 0.1, 1  # points of a curve, height of a row, half of a line's width
 
 
 def uneven(rider):
@@ -64,7 +64,7 @@ def _on_line(rider, x, y, way, size, ink):
         fill, pen = ("none", 2 * PEN) if rider.get("line") else (ink["signal"], 0)
         d = f'd="{escape(rider["path"])}" transform="translate({-cx:.2f} {-cy:.2f})"'
         shape = (
-            f'<path {d} fill="{"none" if rider.get("line") else ink["page"]}" '
+            f'<path {d} fill="{ink["page"]}" '
             f'stroke="{ink["page"]}" stroke-width="6.5"/><path {d} '
             f'fill="{fill}" fill-rule="evenodd" stroke="{ink["signal"]}" stroke-width="{pen:g}"/>'
         )

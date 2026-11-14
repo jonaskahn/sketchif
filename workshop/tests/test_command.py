@@ -16,7 +16,7 @@ from engine.model import flat
 from formats.data import to_text
 from formats.page import data_of
 from sketchif import COMMANDS, main
-from tests.support import ROOT, SMALL, example
+from tests.support import LOOK, ROOT, SMALL, example
 
 
 class Command(unittest.TestCase):
@@ -126,8 +126,8 @@ class Command(unittest.TestCase):
         self.addCleanup(os.chdir, here)
         os.chdir(self.folder)
         own = {"file": "own.svg", "from": "us", "rule": "ours"}
-        shop = {**example("shop"), "look": {"name": "One", "font": "Georgia, serif"}}
-        shop["looks"] = {"two": {"name": "Two", "font": "Verdana, sans-serif"}}
+        shop = {**example("shop"), "look": {**LOOK, "name": "One", "font": "Georgia, serif"}}
+        shop["looks"] = {"two": {**LOOK, "name": "Two", "font": "Verdana, sans-serif"}}
         shop["look"]["icons"] = {"own": own}
         shop["parts"]["api"]["icon"] = "own"
         Path("own.svg").write_text(
@@ -147,18 +147,53 @@ class Command(unittest.TestCase):
         self.addCleanup(os.chdir, here)
         os.chdir(self.folder)
         theme = self.folder / "shop.look.json"
-        theme.write_text(json.dumps({"name": "Mine", "font": "Georgia, serif", "corner": 3}))
+        theme.write_text(json.dumps({**LOOK, "name": "Mine", "corner": 3}))
         self.assertIn("Took Mine", self.run_(0, "choose", str(self.page), str(theme)))
         self.assertEqual(self.data()["look"]["corner"], 3)
         theme.write_text('{"parts": {}}')
         self.assertIn("no theme", self.run_(1, "choose", str(self.page), str(theme)))
         self.run_(1, "choose", str(self.page), "shop.look.json", "--icons", "1")
 
+    def test_a_drawing_without_a_look_waits_for_one(self):
+        shop, file = example("shop"), self.folder / "bare.json"
+        look = shop.pop("look")
+        file.write_text(json.dumps(shop))
+        self.assertIn("Make one from its own context", self.run_(1, "make", str(file)))
+        self.assertFalse(file.with_suffix(".html").exists())
+        self.assertIn("no look yet", self.run_(1, "export", str(file), "svg"))
+        # Everything that shows no colours works without one.
+        self.assertIn("no look yet", self.run_(0, "check", str(file)))
+        self.run_(0, "without", str(file), "db")
+        self.run_(0, "export", str(file), "mermaid")
+        self.run_(0, "change", str(file), '{"title": "New"}')
+        self.run_(0, "change", str(file), json.dumps({"look": look}))
+        self.run_(0, "make", str(file))
+
+    def test_a_page_from_before_keeps_what_people_saw(self):
+        """Until 0.11, a look could leave out everything, and the skill had one for everybody."""
+        page = self.page.read_text(encoding="utf-8")
+        data, seen = self.data(), dict(LOOK)
+        data.pop("look")
+        text = json.dumps(data).replace("<", "\\u003c")
+        page = re.sub(r'(id="drawing">).*?(</script>)', lambda m: m[1] + text + m[2], page)
+        old = page.replace(',"alone":1}', "}")
+        self.assertNotEqual(old, page)
+        self.page.write_text(old, encoding="utf-8")
+        self.run_(0, "export", str(self.page), "svg")
+        self.run_(0, "change", str(self.page), '{"title": "New"}')
+        now = self.data()["look"]
+        self.assertEqual({name: now[name] for name in seen}, seen)
+        # The data file beside it has no look either, and takes the one of the page.
+        file = self.folder / "shop.json"
+        file.write_text(json.dumps({k: v for k, v in example("shop").items() if k != "look"}))
+        self.run_(0, "make", str(file))
+        self.assertEqual(self.data()["look"]["day"], LOOK["day"])
+
     def test_the_look_can_be_read(self):
         self.run_(0, "change", str(self.page), '{"look":{"name":"Blue","font":"Verdana"}}')
         self.assertEqual(
             json.loads(self.run_(0, "show", str(self.page), "look")),
-            {"look": {"name": "Blue", "font": "Verdana"}},
+            {"look": {**LOOK, "name": "Blue", "font": "Verdana"}},
         )
         self.assertNotIn("look", json.loads(self.run_(0, "show", str(self.page))))
 
@@ -243,17 +278,20 @@ class Command(unittest.TestCase):
         ids = re.findall(r'<\w+[^>]* id="([^"]+)"', page)
         self.assertEqual(len(ids), len(set(ids)))
 
-    def test_people_can_choose_every_look_and_the_plain_one(self):
+    def test_people_can_choose_every_look_and_no_other_one(self):
         def looks(**data):
             page = self.page_of({"parts": {"a": "A"}, **data})
             found = re.search(r'id="looks">(.*?)</script>', page)[1]
             return json.loads(found)
 
-        sea = {"name": "Sea", "font": "Georgia, serif"}
+        sea = {**LOOK, "name": "Sea", "font": "Georgia, serif"}
         self.assertEqual([one["id"] for one in looks()["looks"]], ["#first"])
         self.assertEqual(
-            [(one["id"], one["look"]["name"]) for one in looks(look=sea, looks={"b": {}})["looks"]],
-            [("#first", "Sea"), ("b", "Red and black"), ("#plain", "Red and black")],
+            [
+                (one["id"], one["look"]["name"])
+                for one in looks(look=sea, looks={"b": LOOK})["looks"]
+            ],
+            [("#first", "Sea"), ("b", "Tracing paper")],
         )
         self.assertEqual(looks(audience={"where": "wall"})["audience"]["where"], "wall")
 
@@ -264,7 +302,7 @@ class Command(unittest.TestCase):
 
     def page_of(self, data):
         small = self.folder / "small.json"
-        small.write_text(json.dumps(data))
+        small.write_text(json.dumps({"look": LOOK, **data}))
         self.run_(0, "make", str(small))
         return small.with_suffix(".html").read_text(encoding="utf-8")
 

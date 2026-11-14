@@ -23,7 +23,7 @@ from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 
-from .support import ROOT
+from .support import LOOK, ROOT
 
 SCRIPT = ROOT / "skills" / "sketchif" / "scripts" / "sketchif.py"
 
@@ -31,7 +31,7 @@ SCRIPT = ROOT / "skills" / "sketchif" / "scripts" / "sketchif.py"
 def kubernetes(change=lambda data: None):
     """Two levels inside: the scheduler, and its filters. The kubelet is used twice."""
     data = json.loads((ROOT / "examples" / "kubernetes.json").read_text(encoding="utf-8"))
-    data["look"] = {}
+    data["look"] = LOOK
     change(data)
     return data
 
@@ -131,7 +131,7 @@ class Exports(unittest.TestCase):
     def test_draw_io_has_a_page_for_each_drawing(self):
         big = build(kubernetes())
         inside = {id_: (one, compose(one)) for id_, one in big.inner.items()}
-        file = xml.fromstring(to_drawio(big, compose(big), full_look({}), inside=inside))
+        file = xml.fromstring(to_drawio(big, compose(big), full_look(LOOK), inside=inside))
         pages = [page.get("id") for page in file]
         self.assertEqual(pages, ["drawing", "in-scheduler", "in-filter", "in-kubelet"])
         links = {one.get("link") for one in file.iter("object")} - {None}

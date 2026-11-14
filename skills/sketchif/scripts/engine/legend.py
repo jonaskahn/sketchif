@@ -17,7 +17,8 @@ def title(name, question, x, y, wide, look, ink):
     """The title and the question: (svg, height). `x` and `y` are the corner above the drawing."""
     big = look["font"].get("size", TITLE)
     tall, icon = big * 31 / 26, 44 * big / 26 if big < 34 else 60
-    left = sign_width(look, icon) + 16
+    left = sign_width(look, icon)
+    left += 16 if left else 0
     room = wide - 2 * EDGE - left
     names, asks = wrap(name, big, room), []
     if question:

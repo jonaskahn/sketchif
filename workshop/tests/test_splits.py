@@ -11,6 +11,8 @@ from engine.look import full_look
 from engine.model import DrawingError, build
 from formats.data import to_text
 
+from .support import LOOK
+
 
 def step(on, say="One thing.", **more):
     return {"on": on, "say": say, **more}
@@ -124,7 +126,7 @@ class Truth(unittest.TestCase):
 class Pictures(unittest.TestCase):
     def setUp(self):
         self.drawing = build(drawing(step("app > node"), RACE, step("out > app")))
-        self.look = full_look({})
+        self.look = full_look(LOOK)
 
     def test_the_steps_say_how_the_ways_go(self):
         svg = steps.paint_steps(self.drawing, self.drawing.runs["r"], self.look)

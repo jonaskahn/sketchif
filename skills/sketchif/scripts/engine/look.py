@@ -13,52 +13,25 @@ from .fonts import font_problems
 from .picture import copy_problem
 from .rules import RULES, says
 
-PLAIN = {
-    "name": "Red and black",
-    "from": ["Bauhaus poster", "circle and square", "one red"],
-    "day": {
-        "page": "#F6F0E4",
-        "zone": "#EAE1CF",
-        "box": "#FFFFFF",
-        "ink": "#141210",
-        "quiet": "#5A5248",
-        "line": "#3B352D",
-        "rim": "#141210",
-        "signal": "#D0021B",
-    },
-    "night": {
-        "page": "#12100E",
-        "zone": "#1E1B17",
-        "box": "#2A2620",
-        "ink": "#F6F0E4",
-        "quiet": "#B8AE9D",
-        "line": "#CFC6B6",
-        "rim": "#6F675A",
-        "signal": "#FF4B3A",
-    },
-    "font": {
-        "title": "Futura, 'Century Gothic', 'Helvetica Neue', Arial, sans-serif",
-        "text": "Inter, 'Helvetica Neue', Arial, sans-serif",
-    },
-    "corner": 12,
-    "line": 2,
+# What isn't a matter of taste, or has a quiet middle. There are no colours, no sign and no name
+# here: those come from the context of each drawing, and a drawing without them isn't drawn.
+BASE = {
+    "corner": 8,
+    "line": 1.25,
     "shape": "round",
     "edge": "line",
-    "side": "solid",
+    "side": "plain",
     "ground": "fill",
     "run": "line",
     "number": "round",
     "bend": 10,
-    "head": 1,
+    "head": 0.8,
     "fills": [],
     "zones": [],
     "bar": "page",
     "paper": None,
-    "sign": [
-        ["signal", "M2 24a22 22 0 1 0 44 0a22 22 0 1 0 -44 0z"],
-        ["ink", "M24 24h22v22h-22z"],
-    ],
-    "rider": {"name": "Dot", "path": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z", "turn": False},
+    "sign": [],
+    "rider": {"name": "Dot", "path": RULES["dot"], "turn": False},
     "riders": [],
     "pace": 750,
     "colour": "role",
@@ -68,11 +41,14 @@ PLAIN = {
     "icons": {},
     "fonts": {},
 }
+PRINT = {"title": RULES["noFont"], "text": RULES["noFont"]}
+FIELDS = {*BASE, "name", "from", "day", "night", "font"}
+NEEDED_INKS = ("page", "ink", "signal")
 FONT = re.compile(r"^[\w\s,'-]+$")
 PATH = re.compile(r"^[Mm][MmLlHhVvCcSsQqTtAaZz0-9\s,.eE+-]*$")
 LETTERS = re.compile(r"^[^\W_]{1,3}$")
 NEEDED = {"from": "where the file comes from", "rule": "what its owner allows"}
-# With one of these, the look has a face of its own.
+# With one of these, a drawing has a look.
 OWN = {"day", "night", "font"}
 # What moves on the arrows belongs to the drawing. A look without its own takes these.
 MOVES = ("rider", "riders")
@@ -87,8 +63,8 @@ INKS = (
 
 
 def full_look(look, groups=()):
-    """The project's look with the plain one behind it, and the colours that follow from it."""
-    look = _merged(look)
+    """The look with every field, and the colours that follow from it."""
+    look = complete(look)
     count = len(groups)
     if look["colour"] == "group" and not look["groups"]:
         # The hues share the circle, without the red of the signal.
@@ -134,7 +110,7 @@ def look_for_page(look, groups):
     follow by itself. The drawing keeps the icons and the fonts."""
     full = full_look(look, groups)
     for time in ("day", "night"):
-        full[time] = {name: full[time][name] for name in PLAIN["day"]}
+        full[time] = {name: full[time][name] for name in RULES["colours"]}
     return {name: value for name, value in full.items() if name not in ("icons", "fonts")}
 
 
@@ -164,22 +140,61 @@ def _group_colours(own, ink, day):
     return zone, next((tile for tile in tiles if contrast(tile, ink["page"]) >= 6.4), end)
 
 
-def _merged(look):
-    done = {**PLAIN, **{k: v for k, v in look.items() if k in PLAIN and v is not None}}
-    if OWN & set(look):
-        # These colours are not from the poster of the plain look, so nobody may say so.
-        done |= {"name": look.get("name") or "Own look", "from": look.get("from") or []}
+def has_look(look):
+    """Icons alone are no look."""
+    return isinstance(look, dict) and bool(OWN & set(look))
+
+
+def complete(look):
+    """The look with every field. The colours that it leaves out follow from its own ones."""
+    done = {**BASE, "name": "Own look", "from": [], "font": PRINT}
+    done |= {k: v for k, v in look.items() if k in FIELDS and v is not None}
     if isinstance(done["font"], str):
         done["font"] = {"title": done["font"], "text": done["font"]}
     elif isinstance(done["font"], dict):
-        done["font"] = {**PLAIN["font"], **done["font"]}
-    for time in ("day", "night"):
-        own = look.get(time) or {}
-        done[time] = {**PLAIN[time], **own}
-        ends = str(own.get("page")), str(done[time]["ink"])
-        if "zone" not in own and all(map(HEX.match, ends)):
-            done[time]["zone"] = mix(*ends, 0.06)
+        done["font"] = {**PRINT, **done["font"]}
+    day, night = (look.get(time) or {} for time in ("day", "night"))
+    done["day"] = _all_eight(day)
+    done["night"] = _all_eight({**_after_dark(done["day"]), **night})
     return done
+
+
+def _ready(ink):
+    return all(HEX.match(str(ink.get(name))) for name in NEEDED_INKS)
+
+
+def _all_eight(own):
+    """Paper, ink and signal are enough. The other five lie between the paper and the ink."""
+    if not isinstance(own, dict) or not _ready(own):
+        return own
+    page, ink = own["page"], own["ink"]
+    light = contrast(page, "#000000") > contrast(page, "#FFFFFF")
+    done = {
+        "zone": mix(page, ink, 0.06),
+        "box": mix(page, "#FFFFFF", 0.7 if light else 0.07),
+        "rim": mix(ink, page, 0.6),
+        **own,
+    }
+    grounds = [done[name] for name in ("page", "zone", "box") if HEX.match(str(done[name]))]
+    for name, least, most, where in (("quiet", 4.6, 0.35, grounds), ("line", 3.2, 0.5, [page])):
+        parts = (most - step / 40 for step in range(round(most * 40) + 1))
+        tones = (mix(ink, page, part) for part in parts)
+        fits = (one for one in tones if min(contrast(one, back) for back in where) >= least)
+        done.setdefault(name, next(fits, ink))
+    return done
+
+
+def _after_dark(day):
+    """The same idea in the dark: the ink becomes the paper, and the signal gets lighter."""
+    if not isinstance(day, dict) or not _ready(day):
+        return {}
+    page, ink = day["page"], day["ink"]
+    if contrast(page, "#FFFFFF") > contrast(page, "#000000"):
+        return day  # it is dark already
+    dark = mix(ink, "#000000", 0.5)
+    lighter = (mix(day["signal"], "#FFFFFF", step / 20) for step in range(20))
+    signal = next((one for one in lighter if contrast(one, dark) >= 5.5), ink)
+    return {"page": dark, "ink": mix(page, "#FFFFFF", 0.3), "signal": signal}
 
 
 def _following(ink):
@@ -213,7 +228,9 @@ def look_problems(look):
     same questions in `skin.js`."""
     if not isinstance(look, dict):
         return ["A look must be an object."]
-    look = _merged(look)
+    if not has_look(look):
+        return [says("l_none")]
+    look = complete(look)
     found = [
         line
         for time in ("day", "night")
@@ -257,6 +274,8 @@ def look_problems(look):
 
 
 def _colour_problems(time, colours, filled=False):
+    if missing := [name for name in NEEDED_INKS if name not in colours]:
+        return [says("l_few", t=time, x=", ".join(missing))]
     wrong = [
         says("l_colour", t=time, x=name)
         for name, value in colours.items()
@@ -284,12 +303,15 @@ def _shape_problems(look):
         icon = look["icons"].get(sign.get("icon"))
         if not isinstance(icon, dict) or "copy" not in icon:
             found.append('"sign" can be {"icon": "name"}, when that icon has a file.')
-    elif not isinstance(sign, list) or not 0 < len(sign) <= most:
+    elif not isinstance(sign, list) or len(sign) > most:
         found.append(says("l_sign", n=most))
     else:
         for one in sign:
-            if not isinstance(one, list) or len(one) != 2 or one[0] not in INKS:
+            pen = one[2:] if isinstance(one, list) else None
+            if pen is None or len(one) not in (2, 3) or one[0] not in INKS:
                 found.append(says("l_sign_one", x=", ".join(INKS)))
+            elif pen and not _between(pen[0], *RULES["pen"]):
+                found.append(says("l_sign_pen", a=RULES["pen"][0], b=RULES["pen"][1]))
             else:
                 found += _path_problems('"sign"', one[1], "sign")
     found += _rider_problems(look)

@@ -11,7 +11,7 @@ from engine.look import full_look
 from engine.model import build
 from engine.runs import CHANGED, STOPS, UNKNOWN, main_run, say_time
 from engine.steps import paint_steps, rows
-from tests.support import drawing, example
+from tests.support import LOOK, drawing, example
 
 
 def words_of(svg):
@@ -73,7 +73,7 @@ class Picture(unittest.TestCase):
 
     def test_a_step_inside_one_part(self):
         steps = [{"on": "a", "say": "It thinks."}]
-        _, _, svg = picture({"parts": {"a": "A"}, "runs": {"r": {"steps": steps}}})
+        _, _, svg = picture({"look": LOOK, "parts": {"a": "A"}, "runs": {"r": {"steps": steps}}})
         self.assertNotIn('class="line"', svg)
         self.assertIn("It thinks.", svg)
 
@@ -85,7 +85,7 @@ class Origin(unittest.TestCase):
             ("logs of May", "The times come from: logs of May."),
         ):
             data = {**example("shop"), "times": origin}
-            drawing, look = build(data), full_look({})
+            drawing, look = build(data), full_look(LOOK)
             run = drawing.runs["order"]
             for draw in (paint_steps, paint_lanes):
                 self.assertIn(words, words_of(draw(drawing, run, look)))
@@ -94,7 +94,7 @@ class Origin(unittest.TestCase):
         data = example("shop")
         del data["times"]
         drawing = build(data)
-        svg = paint_steps(drawing, drawing.runs["order"], full_look({}))
+        svg = paint_steps(drawing, drawing.runs["order"], full_look(LOOK))
         self.assertNotIn("The times", words_of(svg))
         said = notes(drawing, compose(drawing))
         self.assertTrue(any(line.startswith("No source") and "the times" in line for line in said))

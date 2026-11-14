@@ -58,8 +58,12 @@ const Skin = (() => {
     };
     // A sign with an icon is a logo of the drawing. The script looks for its file.
     if (typeof sign?.icon !== "string") {
-      if (!Array.isArray(sign) || !sign.length || sign.length > Rules.mostShapes) add("l_sign", { n: Rules.mostShapes });
-      else for (const one of sign) if (!Array.isArray(one) || one.length !== 2 || !INKS.includes(one[0])) add("l_sign_one", { x: INKS.join(", ") }); else path("sign", one[1]);
+      if (!Array.isArray(sign) || sign.length > Rules.mostShapes) add("l_sign", { n: Rules.mostShapes });
+      else for (const one of sign) {
+        if (!Array.isArray(one) || ![2, 3].includes(one.length) || !INKS.includes(one[0])) add("l_sign_one", { x: INKS.join(", ") });
+        else if (one.length === 3 && !between(one[2], Rules.pen)) add("l_sign_pen", { a: Rules.pen[0], b: Rules.pen[1] });
+        else path("sign", one[1]);
+      }
     }
     // A page from an older version has no list of others.
     const others = riders ?? [], most = Rules.mostRiders, good = Array.isArray(others) && others.length <= most;
@@ -270,6 +274,8 @@ const Skin = (() => {
   function usual(look) {
     const found = [], add = (key, values = {}) => found.push([key, values]), page = hue(look.day.page), signal = hue(look.day.signal), first = look.font.title.split(",")[0].replace(/^['"\s]+|['"\s]+$/g, "");
     if ((look.from || []).filter((one) => String(one).trim().length > 2).length < 2) add("a_from");
+    const bare = [["title font", look.font.title !== Rules.noFont], ["sign", look.sign.icon || look.sign.length], ["running icon", look.rider.path !== Rules.dot]].filter(([, there]) => !there);
+    if (bare.length) add("a_bare", { x: bare.map(([name]) => name).join(" and no ") });
     if (signal.h > 240 && signal.h < 292 && signal.s > 0.35) add("a_violet");
     if (page.l > 0.75 && page.h > 25 && page.h < 65 && page.s > 0.03 && signal.h > 8 && signal.h < 30 && serif(look.font.title)) add("a_cream");
     if (look.fills.length + look.zones.length < 3 && page.l < 0.03 && signal.s > 0.75 && signal.l > 0.3) add("a_neon");
@@ -277,6 +283,11 @@ const Skin = (() => {
     // Who may not use one habit takes the next one. These are the next ones.
     if (signal.h > 150 && signal.h < 196 && signal.s > 0.35 && strength(look.day.page) < Rules.strong.page) add("a_teal");
     if (look.line >= 2 && ["block", "offset"].includes(look.edge)) add("a_poster");
+    // Red, black and Futura: together they are the same poster in every business. One alone is fine.
+    const { fonts, words: three } = Rules.bauhaus, title = look.font.title.toLowerCase(), seen = [
+      fonts.some((name) => title.includes(name)), (signal.h < 14 || signal.h > 345) && signal.s > 0.7, hue(look.day.ink).l < 0.02 && (look.line >= 2 || look.side === "solid"),
+    ];
+    if (seen.filter(Boolean).length > 1) add("a_bauhaus", { x: three.filter((_, n) => seen[n]).join(", ") });
     if (look.edge === "under") add("a_under");
     if ([...["page", "zone", "box"].map((name) => look.day[name]), ...look.fills, ...look.zones].every((one) => strength(one) < Rules.strong.grey)) add("a_grey");
     [look.rider, ...(look.riders || [])].forEach((rider, n) => { const wrong = Rider.uneven(rider); if (wrong) add(wrong[0], { n: wrong[1], x: `"${rider.name || n + 1}"` }); });

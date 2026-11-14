@@ -13,6 +13,7 @@ from .compose import compose
 from .dress import credits, hand, in_sight
 from .fit import fitted
 from .legend import EDGE, LINE, WORDS, title
+from .look import has_look
 from .model import build
 from .paint import (
     BIG,
@@ -44,6 +45,8 @@ def together(found, tall=False):
         data[table] = {**(data.get(table) or {})}
         for id_, one in (before.get(table) or {}).items():
             data[table].setdefault(id_, copy.deepcopy(one))
+    if not has_look(data["look"]) and has_look(before["look"]):
+        data["look"] = {**before["look"], **data["look"]}
     icons = {**_icons(before), **_icons(after)}  # a part that is gone keeps its icon
     if icons:
         data["look"] = {**(data.get("look") or {}), "icons": icons}

@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SMALL = ROOT / "workshop" / "tests" / "small"
+# The skill has no look of its own, so the tests bring one.
+LOOK = json.loads((ROOT / "workshop" / "tests" / "look.json").read_text(encoding="utf-8"))
 
 NAMES = (
     "API",

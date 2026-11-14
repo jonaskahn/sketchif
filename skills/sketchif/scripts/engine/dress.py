@@ -40,16 +40,26 @@ def sign(look, x, y, ink, size=SIGN):
             f'height="{high:g}" href="{escape(copy)}"/>'
         )
     shapes = "".join(
-        f'<path d="{escape(path)}" fill="{ink.get(colour, ink["ink"])}"/>'
-        for colour, path in look["sign"]
+        f'<path d="{escape(path)}" {_pen(ink.get(colour, ink["ink"]), *wide)}/>'
+        for colour, path, *wide in look["sign"]
     )
     return f'<g class="sign" transform="translate({x} {y}) scale({size / 48:.4f})">{shapes}</g>'
+
+
+def _pen(colour, wide=0):
+    """A shape of the sign is filled. With a width it's a drawn line."""
+    if not wide:
+        return f'fill="{colour}"'
+    return (
+        f'fill="none" stroke="{colour}" stroke-width="{wide:g}" '
+        'stroke-linecap="round" stroke-linejoin="round"'
+    )
 
 
 def sign_width(look, size):
     """A wide logo is less high than a square one, and takes more room before the title."""
     if not isinstance(look["sign"], dict):
-        return size
+        return size if look["sign"] else 0
     ratio = look["icons"][look["sign"]["icon"]].get("wide", 1)
     return round(size * 0.55 * min(6, ratio)) if ratio > 1.5 else size
 

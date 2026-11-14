@@ -21,7 +21,7 @@ from engine.compose import compose
 from engine.fonts import bring_fonts
 from engine.icons import bring_icons
 from engine.lanes import paint_lanes
-from engine.look import MOVES, OWN, full_look, look_problems, looks_problems
+from engine.look import MOVES, full_look, has_look, look_problems, looks_problems
 from engine.model import DrawingError, build, parse
 from engine.nest import (
     bring_inner,
@@ -40,6 +40,7 @@ from engine.paint import paint
 from engine.place import SIZES
 from engine.redline import redline, together
 from engine.rider import riders
+from engine.rules import says
 from engine.runs import main_run
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
@@ -169,6 +170,9 @@ def _make(asked):
     drawing = _open(asked.file, new=True)
     page = _beside(out) if out != asked.file else None
     sheets = None
+    if page and not has_look(drawing.look) and has_look(page.get("look")):
+        # The data is older than 0.12, when a look could be missing. The page has what people saw.
+        drawing.look = drawing.source["look"] = {**page["look"], **drawing.look}
     if page and piece(page) == piece(drawing.source):
         # The same boxes as before are drawn as before, down to each arrow.
         sheets, old = _sheets(drawing), build(page)
@@ -178,7 +182,7 @@ def _make(asked):
     wrong = _draw(drawing, out, sheets=sheets)
     if page and _moved(page, drawing.source):
         print("The boxes have new places, because the data is new. `change` keeps every box.")
-    if not wrong and OWN & set(drawing.look):
+    if not wrong:
         _repeated(full_look(drawing.look), _neighbours(asked.file))
     return wrong
 
@@ -254,7 +258,7 @@ def _neighbours(path):
             look = json.loads(one.read_text(encoding="utf-8")).get("look")
         except (OSError, ValueError, AttributeError):
             continue  # some other file
-        if isinstance(look, dict) and OWN & set(look) and not look_problems(look):
+        if has_look(look) and not look_problems(look):
             found[one.name] = full_look(look)
     return found
 
@@ -346,9 +350,10 @@ def _change(asked):
         print("Nothing changed.")
         return 0
     said = [*copied, *said]
-    if unsafe := looks_problems(after):
-        return _fail(unsafe)
     is_data = asked.file.suffix == ".json"
+    # Data can wait for its look. A page can't.
+    if (has_look(after.look) or not is_data) and (unsafe := looks_problems(after)):
+        return _fail(unsafe)
     path = asked.file.with_suffix(".html" if is_data else ".json")
     other = _beside(path)
     same = other and piece(other) == piece(before.source)
@@ -408,6 +413,8 @@ def _check(asked):
         if not asked.sources.is_dir():
             return _fail([f"{asked.sources} isn't a folder."])
         wrong, know = report(look_up(drawing, asked.sources))
+    if not has_look(drawing.look):
+        know = [*know, says("l_none")]
     return _report(drawing, _sheets(drawing), wrong, know)
 
 
@@ -442,10 +449,10 @@ def _export(asked):
     if asked.format == "json":
         text = to_text(drawing.source)
     else:
-        found = looks_problems(drawing)
-        if found:
+        bare = asked.format == "mermaid" and not has_look(drawing.look)
+        if not bare and (found := looks_problems(drawing)):
             return _fail(found)
-        look = full_look(drawing.look, drawing.groups)
+        look = None if bare else full_look(drawing.look, drawing.groups)
         if asked.view:
             return _export_run(drawing, look, asked, out)
         text = {

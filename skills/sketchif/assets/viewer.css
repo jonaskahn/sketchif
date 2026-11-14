@@ -401,9 +401,9 @@ svg .badge text { fill: var(--on); }
 .dot .halo { fill: var(--page); stroke: var(--page); stroke-width: 6.5; stroke-linejoin: round; }
 .dot .body { fill: var(--signal); stroke: var(--dot); stroke-width: 1.6; paint-order: stroke; fill-rule: evenodd; }
 /* An icon that is only a line gets its pale ring and its edge from thicker lines below it. */
-.dot .line { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.dot .trim.line { stroke: var(--dot); stroke-width: 4.2; }
-.dot .halo.line { fill: none; stroke: var(--page); stroke-width: 7.5; }
+.dot .line { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dot .trim.line { stroke: var(--dot); stroke-width: 3.8; }
+.dot .halo.line { fill: var(--page); stroke: var(--page); stroke-width: 7; }
 .dot .ring { fill: none; stroke: var(--tip); stroke-width: 1.6; }
 /* A moving point has one size on the screen, whatever the zoom is. */
 .dot .same { transform: scale(calc(1.1 * var(--large, 1) / var(--k, 1))); }

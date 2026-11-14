@@ -13,7 +13,7 @@ from engine.model import build
 from engine.place import SIZES, Box
 from engine.redline import _covers, _frame, redline, together
 from engine.text import width
-from tests.support import drawing, example
+from tests.support import LOOK, drawing, example
 
 SHOP = example("shop")
 
@@ -153,7 +153,7 @@ class Redline(unittest.TestCase):
             both, sheet = together(found, tall)
             self.assertEqual(problems(both, sheet), [])
             self.assertEqual(set(sheet.boxes), set(found.before.parts) | set(found.after.parts))
-            svg = redline(found, both, sheet, full_look({}))
+            svg = redline(found, both, sheet, full_look(LOOK))
             xml.fromstring(svg)
             for kind in (NEW, GONE, CHANGED):
                 self.assertEqual(svg.count(f'<rect class="{kind}"'), 1, kind)
@@ -161,7 +161,7 @@ class Redline(unittest.TestCase):
             self.assertIn("3 new, 2 gone, 1 changed", svg)
 
     def test_a_tag_stays_beside_the_arrows(self):
-        look, box = full_look({}), Box(100, 100, 200, 72)
+        look, box = full_look(LOOK), Box(100, 100, 200, 72)
         for lines in (
             [[(270, 0), (270, 100)]],
             [[(270, 0), (270, 100)], [(270, 172), (270, 300)]],
@@ -174,7 +174,7 @@ class Redline(unittest.TestCase):
             self.assertEqual(_covers(Box(x, y, wide, 19), lines), 0, lines)
 
     def test_a_part_that_is_gone_keeps_its_icon(self):
-        look = {"icons": {"truck": "M3 7h11v9H3z"}}
+        look = {**LOOK, "icons": {"truck": "M3 7h11v9H3z"}}
         parts = {"van": {"name": "Van", "icon": "truck"}, "shop": "Shop"}
         found = compare(build({"parts": parts, "look": look}), build({"parts": {"shop": "Shop"}}))
         both, sheet = together(found)
@@ -198,7 +198,7 @@ if __name__ == "__main__":
         new = {"parts": {"a": "New A", "b": "B", "d": "D"}, "links": {"a > b": "x", "b > d": "y"}}
         found = compare(build(old), build(new))
         drawing_, sheet = together(found)
-        svg = xml.fromstring(redline(found, drawing_, sheet, full_look({})))
+        svg = xml.fromstring(redline(found, drawing_, sheet, full_look(LOOK)))
         x, _, wide, _ = map(float, svg.get("viewBox").split())
         [last] = [one for one in svg.iter() if one.text == "Thin: the same as before"]
         self.assertLess(float(last.get("x")) + width(last.text, 13), x + wide)

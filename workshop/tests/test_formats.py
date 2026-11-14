@@ -11,7 +11,7 @@ from engine.paint import paint
 from engine.picture import as_copy
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
-from tests.support import example
+from tests.support import LOOK, example
 
 
 def shop():
@@ -22,7 +22,7 @@ class Drawio(unittest.TestCase):
     def setUp(self):
         self.drawing = shop()
         self.root = xml.fromstring(
-            to_drawio(self.drawing, compose(self.drawing), full_look({}))
+            to_drawio(self.drawing, compose(self.drawing), full_look(LOOK))
         ).find(".//root")
 
     def test_every_id_is_there_once(self):
@@ -54,7 +54,7 @@ class Drawio(unittest.TestCase):
         copy = as_copy(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"/>')
         icons = {"x": {"copy": copy}, "y": {"letters": "Yy"}}
         parts = {id_: {"name": id_, "icon": id_} for id_ in "xy"}
-        drawing = build({"parts": parts, "look": {"icons": icons}})
+        drawing = build({"parts": parts, "look": {**LOOK, "icons": icons}})
         text = to_drawio(drawing, compose(drawing), full_look(drawing.look))
         cells = {cell.get("id"): cell for cell in xml.fromstring(text).iter("mxCell")}
         self.assertEqual(cells["icon:x"].get("parent"), "part:x")
@@ -71,7 +71,7 @@ class Drawio(unittest.TestCase):
 class Roles(unittest.TestCase):
     def test_every_role_in_every_format(self):
         drawing = build({"parts": {role: {"name": role, "is": role} for role in MARKS}})
-        sheet, look = compose(drawing), full_look({})
+        sheet, look = compose(drawing), full_look(LOOK)
         marks = re.findall(r'class="mark"[^>]* d="([^"]+)"', paint(drawing, sheet, look))
         self.assertEqual(len(set(marks)), len(MARKS))
         xml.fromstring(to_drawio(drawing, sheet, look))
@@ -83,7 +83,7 @@ class Waiting(unittest.TestCase):
     def test_a_dashed_arrow_in_every_format(self):
         links = {"a > b": {"name": "event", "waits": False}, "b > a": "asks"}
         drawing = build({"parts": {"a": "A", "b": "B"}, "links": links})
-        sheet, look = compose(drawing), full_look({})
+        sheet, look = compose(drawing), full_look(LOOK)
         svg = paint(drawing, sheet, look)
         dashed = re.findall(r'class="line"[^>]*stroke-dasharray', svg)
         self.assertEqual(len(dashed), 1)
@@ -95,7 +95,7 @@ class Answers(unittest.TestCase):
     def test_the_way_back_is_in_every_format(self):
         links = {"a > b": {"name": "asks", "answer": "yes"}, "b > a": "tells"}
         drawing = build({"parts": {"a": "A", "b": "B"}, "links": links})
-        text = to_drawio(drawing, compose(drawing), full_look({}))
+        text = to_drawio(drawing, compose(drawing), full_look(LOOK))
         self.assertEqual((text.count("startArrow=block"), text.count("startArrow=none")), (1, 1))
         self.assertEqual(to_mermaid(drawing).count("<-->"), 1)
 

@@ -4,7 +4,7 @@
 
 from itertools import combinations, pairwise
 
-from .look import OWN, full_look, letters_of, looks_problems
+from .look import full_look, has_look, letters_of, looks_problems, with_moves
 from .measure import crossings
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
 from .runs import begins, numbers, open_questions, touches
@@ -18,7 +18,7 @@ def problems(drawing, sheet):
         *_boxes(drawing, sheet),
         *_lines(drawing, sheet),
         *_labels(drawing, sheet),
-        *looks_problems(drawing),
+        *(looks_problems(drawing) if has_look(drawing.look) else ()),
         *_same_letters(drawing),
     ]
 
@@ -93,10 +93,11 @@ def notes(drawing, sheet):
             f"{len(drawing.parts)} parts are a lot. "
             "One overview and a drawing for each group is easier to read."
         )
-    if not looks_problems(drawing):
+    if has_look(drawing.look) and not looks_problems(drawing):
         grey = drawing.audience["where"] == "print"
-        for look in (drawing.look, *drawing.looks.values()):
-            found += look_notes(full_look(look), grey) if OWN & set(look) else ()
+        more = (with_moves(look, drawing) for look in drawing.looks.values())
+        for look in (drawing.look, *more):
+            found += look_notes(full_look(look), grey)
     return found
 
 

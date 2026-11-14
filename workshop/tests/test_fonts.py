@@ -12,10 +12,12 @@ from engine.fonts import MOST, START, bring_fonts
 from engine.look import look_problems
 from formats.page import data_of
 from sketchif import main
+from tests.support import LOOK
 
 FONT = b"wOF2" + bytes(200)
 LICENCE = "SIL OPEN FONT LICENSE Version 1.1 " * 10
 HARBOUR = {
+    "day": LOOK["day"],
     "font": {"title": "'Harbour Sans', Arial, sans-serif"},
     "fonts": {
         "Harbour Sans": {
@@ -85,8 +87,8 @@ class Fonts(unittest.TestCase):
         ):
             one = {"file": "fonts/no.woff2", **bad}
             self.assertTrue(look_problems(self.look(files=[one])), bad)
-        self.assertTrue(look_problems({"fonts": {"a'}</style>": {"files": [{}]}}}))
-        self.assertTrue(look_problems({"fonts": ["x"]}))
+        self.assertTrue(look_problems({**LOOK, "fonts": {"a'}</style>": {"files": [{}]}}}))
+        self.assertTrue(look_problems({**LOOK, "fonts": ["x"]}))
 
     def test_a_missing_file_is_said(self):
         shutil.rmtree(self.folder / "fonts")

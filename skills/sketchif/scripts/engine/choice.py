@@ -9,7 +9,7 @@ import re
 from html import escape
 
 from .files import read_inside
-from .look import OWN, PLAIN, full_look, look_problems, with_moves
+from .look import complete, full_look, has_look, look_problems, with_moves
 from .model import DrawingError
 from .paint import paint
 from .rules import RULES
@@ -29,14 +29,14 @@ PLACES = {
 }
 EDGE, GAP, PAD, SWATCH = 80, 48, 16, 58
 FONT = "'Helvetica Neue', Arial, sans-serif"
-WALL, CARD, INK, QUIET, RIM, RED = "#ECEBE7", "#FFFFFF", "#141210", "#5A5248", "#CFCBC2", "#D0021B"
+WALL, CARD, INK, QUIET, RIM = "#EBEDEE", "#FFFFFF", "#23292D", "#566067", "#C6CCD0"
 ANSWERS = ("1", "colours of 2, icons of 1", "our blue, #1F55D6", "three more")
 
 
 def options(drawing):
     """The looks that people choose from, the first one in front: [(id, look)]."""
     icons = {"icons": drawing.look.get("icons") or {}}
-    own = [("look", drawing.look)] if OWN & set(drawing.look) else []
+    own = [("look", drawing.look)] if has_look(drawing.look) else []
     more = [(id_, {**with_moves(look, drawing), **icons}) for id_, look in drawing.looks.items()]
     return [*own, *more][:MOST]
 
@@ -100,11 +100,11 @@ def _small(svg, n):
 
 
 def _card(x, y, w, h, inside, best):
-    line = f'stroke="{RED}" stroke-width="5"' if best else f'stroke="{RIM}" stroke-width="1.5"'
+    line = f'stroke="{INK}" stroke-width="5"' if best else f'stroke="{RIM}" stroke-width="1.5"'
     mark = ""
     if best:
         mark = (
-            f'<rect x="{x + w - 250:g}" y="{y - 26:g}" width="226" height="50" rx="25" fill="{RED}"/>'
+            f'<rect x="{x + w - 250:g}" y="{y - 26:g}" width="226" height="50" rx="25" fill="{INK}"/>'
             + text(x + w - 137, y + 8, 25, 700, CARD, "Recommended", "middle")
         )
     return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="22" fill="{CARD}" {line}/>{inside}{mark}'
@@ -130,7 +130,7 @@ def _about(number, look, x, y, room):
         ("From: " + ", ".join(look["from"]), QUIET, 400),
         (f"Icons: {icon_words(look)}", QUIET, 400),
     ]
-    said += [("Why: " + look["why"], RED, 700)] if look["why"] else []
+    said += [("Why: " + look["why"], INK, 700)] if look["why"] else []
     for words, colour, weight in said:
         for line in wrap(words, 23, room):
             out.append(text(x, y, 23, weight, colour, line))
@@ -158,13 +158,14 @@ def mixed(drawing, look, colours=None, icons=None):
     for number, names in ((icons, ICONS), (colours, COLOURS)):
         if number and number != look:
             other = found[number - 1][1]
-            one |= {name: other.get(name, PLAIN[name]) for name in names}
+            whole = complete(other)
+            one |= {name: whole[name] for name in names}
             both = [part.get("name", "") for part in (one, other)]
             one["name"] = " and ".join(filter(None, both))[:80]
             one["from"] = [thing for part in (one, other) for thing in part.get("from", [])[:2]]
     if colours and colours != look:
         one["fills"] = as_seen(found[colours - 1][1], one)
-    if one.get("side", "solid") in RULES["strips"]:
+    if complete(one)["side"] in RULES["strips"]:
         one.pop("shape", None)  # only a plain box has room for a strip
     if wrong := look_problems(one):
         raise DrawingError([f"These two don't fit together. {line}" for line in wrong])
@@ -179,7 +180,7 @@ def a_theme(text_, drawing):
         look = {name: value for name, value in look.items() if name != "why"}
     except (ValueError, AttributeError) as error:
         raise DrawingError(["This file holds no theme. Export on the page saves one."]) from error
-    if not OWN & set(look):
+    if not has_look(look):
         raise DrawingError(["This file holds no theme. Export on the page saves one."])
     fonts = drawing.look.get("fonts") or {}
     used = {name: one for name, one in fonts.items() if name in str(look.get("font"))}
@@ -193,11 +194,10 @@ def a_theme(text_, drawing):
 def as_seen(before, after):
     """The box colours of one look for another one. With a dark strip, a store is dark as a whole.
     Without the strip it needs that colour in the list, or else people get what they never saw."""
-    fills = list(before.get("fills") or [])
-    dark = before.get("side", PLAIN["side"]) == "solid" != after.get("side", PLAIN["side"])
-    if not fills or not dark or before.get("colour", PLAIN["colour"]) != "role":
+    before, after = complete(before), complete(after)
+    fills, ink = list(before["fills"]), before["day"].get("ink")
+    if not fills or not before["side"] == "solid" != after["side"] or before["colour"] != "role":
         return fills
-    ink = {**PLAIN["day"], **(before.get("day") or {})}["ink"]
     return [
         ink if role == "store" else fills[n % len(fills)] for n, role in enumerate(RULES["roles"])
     ]
@@ -219,7 +219,7 @@ def to_keep(look):
 
 def remembered(drawing, folders):
     """A drawing without a look of its own takes the one that the project chose."""
-    text_ = None if OWN & set(drawing.look) else read_inside(KEPT, folders)
+    text_ = None if has_look(drawing.look) else read_inside(KEPT, folders)
     if text_ is None:
         return []
     try:

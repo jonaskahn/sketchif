@@ -25,6 +25,9 @@ const Rules =
   "ranges": { "corner": [0, 28], "line": [0, 4], "pace": [200, 1500], "bend": [0, 24], "head": [0.6, 1.2] },
   "font": { "size": [20, 60], "weight": [300, 900], "names": ["text", "title"] },
   "paper": { "size": [8, 200], "wide": [0.3, 8], "strong": [0.02, 0.2] },
+  "pen": [1, 4],
+  "dot": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z",
+  "noFont": "system-ui, 'Segoe UI', Arial, sans-serif",
   "grids": { "sign": 48, "rider": 24, "paper": 400, "icon": 24 },
   "longest": 1500,
   "longestIcon": 1200,
@@ -49,6 +52,10 @@ const Rules =
   },
   "clear": 20,
   "strong": { "page": 18, "poster": 40, "box": 30, "grey": 2.5 },
+  "bauhaus": {
+    "fonts": ["futura", "jost", "century gothic", "avant garde", "avantgarde", "kabel", "josefin sans", "bauhaus"],
+    "words": ["a font like Futura", "one pure red", "thick black lines"]
+  },
   "everywhere": [
     "inter", "roboto", "poppins", "montserrat", "space grotesk", "outfit", "sora", "manrope", "dm sans",
     "plus jakarta sans", "geist", "fraunces", "instrument serif", "playfair display"
@@ -62,6 +69,8 @@ const Rules =
     "line", "polyline", "polygon", "linearGradient", "radialGradient", "stop", "clipPath", "mask"
   ],
   "says": {
+    "l_none": "This drawing has no look yet. Make one from its own context, as references/look.md says: three real things from this business, and the colours, the font, the sign and the running icons that come from them. Ask the user only when the context says nothing at all.",
+    "l_few": "The look has no {x} by {t}. The other colours follow from page, ink and signal, but these three come from the context.",
     "l_colour": "{t} colour \"{x}\" must look like #1A2B3C.",
     "l_weak": "{t}: {a} on {b} has contrast {n}. It needs {m}.",
     "l_size": "The \"size\" of the title must be a number from {a} to {b}.",
@@ -74,8 +83,9 @@ const Rules =
     "l_choice": "\"{x}\" is {y}.",
     "l_side": "A \"shape\" needs \"side\": \"badge\", \"plain\" or \"none\".",
     "l_list": "Every colour in \"{x}\" must look like #1A2B3C.",
-    "l_sign": "\"sign\" needs one to {n} shapes, like [[\"ink\", \"M4 4h40v40H4z\"]].",
-    "l_sign_one": "Every shape of \"sign\" is [colour, path]. Colours: {x}.",
+    "l_sign": "\"sign\" has up to {n} shapes, like [[\"ink\", \"M4 4h40v40H4z\"]].",
+    "l_sign_one": "Every shape of \"sign\" is [colour, path], or [colour, path, 2] for a drawn line. Colours: {x}.",
+    "l_sign_pen": "The width of a line in \"sign\" must be a number from {a} to {b}.",
     "l_rider": "{x} is {\"name\": \"Boat\", \"path\": \"M...\", \"turn\": true or false}.",
     "l_riders": "\"riders\" is a list of up to {n} more running icons, each one like \"rider\".",
     "l_rider_copy": "The picture in {x} is no safe SVG and no PNG.",
@@ -85,12 +95,14 @@ const Rules =
     "l_path_long": "{x} is too detailed. Keep it under {n} characters.",
     "l_path_out": "{x} goes outside its {n} by {n} grid.",
     "a_from": "\"from\" names no real things from this context. Then it could be anybody's.",
+    "a_bare": "the look has no {x} of its own. Take it from its things.",
     "a_violet": "violet is the usual pick without an idea. What is violet in this business?",
     "a_cream": "cream paper, a serif and a clay colour: many AI pages look like this.",
     "a_neon": "nearly black with one neon colour: the usual \"tech\" look.",
     "a_font": "{x} is a font that is everywhere.",
     "a_teal": "teal on a quiet page is the next usual pick. What is teal in this business?",
     "a_poster": "thick lines and a hard edge: the usual poster look. One of the two is enough.",
+    "a_bauhaus": "{x}: together that is a Bauhaus poster, and it looks the same in every business. Take these from your things.",
     "a_under": "a line on one side only looks like a web card. Use a whole line, or none.",
     "a_grey": "everything is grey with one accent. Give the page a tint from this context.",
     "a_turns": "the running icon {x} turns with its arrow, but only {n}% is the same above and below its middle. Make both sides the same.",

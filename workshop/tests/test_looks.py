@@ -28,7 +28,7 @@ from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from sketchif import main
 
-from .support import ROOT, example, random_system
+from .support import LOOK, ROOT, example, random_system
 
 SAIL = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 24"><path d="M4 20L12 3l8 17z"/></svg>'
@@ -103,26 +103,28 @@ class Free(unittest.TestCase):
         drawing = build(example("shop"))
         sheet = compose(drawing)
         words = r'<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>Shop API<'
-        plain = re.search(words, paint(drawing, sheet, full_look({"side": "plain"})))
+        plain = re.search(words, paint(drawing, sheet, full_look({**LOOK, "side": "plain"})))
         for shape in CHOICES["shape"]:
-            look = full_look({"side": "plain", "shape": shape, "edge": "offset"})
+            look = full_look({**LOOK, "side": "plain", "shape": shape, "edge": "offset"})
             self.assertEqual(re.search(words, paint(drawing, sheet, look)).groups(), plain.groups())
 
     def test_a_pale_main_run_gets_a_dark_edge(self):
         drawing = build(example("shop"))
-        sheet, colours = compose(drawing), full_look({})["day"]
+        sheet, colours = compose(drawing), full_look(LOOK)["day"]
         for signal, edged in (("#FFE100", True), ("#0A3D91", False)):
             day = {
                 name: colours[name]
                 for name in ("page", "zone", "box", "ink", "quiet", "line", "rim")
             }
-            look = full_look({"day": {**day, "signal": signal}}, drawing.groups)
+            look = full_look({**LOOK, "day": {**day, "signal": signal}}, drawing.groups)
             self.assertEqual('class="case"' in paint(drawing, sheet, look), edged)
 
     def test_no_line_still_shows_arrows_and_what_is_not_ours(self):
         drawing = build(example("shop"))
         svg = paint(
-            drawing, compose(drawing), full_look({"line": 0, "edge": "none", "side": "badge"})
+            drawing,
+            compose(drawing),
+            full_look({**LOOK, "line": 0, "edge": "none", "side": "badge"}),
         )
         self.assertNotRegex(svg, r'class="line"[^>]*stroke-width="0"')
         self.assertRegex(svg, r'stroke-width="1" stroke-dasharray="6 4"')
@@ -135,7 +137,7 @@ class Free(unittest.TestCase):
             ({"sign": {"icon": "x"}}, "has a file"),
             ({"why": "x" * 200}, "short"),
         ):
-            self.assertIn(words, " ".join(look_problems(look)))
+            self.assertIn(words, " ".join(look_problems({**LOOK, **look})))
 
 
 class Choose(unittest.TestCase):
@@ -219,7 +221,8 @@ class Choose(unittest.TestCase):
 
     def test_wrong_numbers_and_one_look_are_refused(self):
         self.assertIn("There is no look 7", run("choose", self.file, 7)[1])
-        Path("one.json").write_text('{"format": 1, "parts": {"a": "A"}}', encoding="utf-8")
+        one = {"format": 1, "parts": {"a": "A"}, "look": LOOK}
+        Path("one.json").write_text(json.dumps(one), encoding="utf-8")
         self.assertEqual(run("looks", "one.json")[0], 1)
 
     def test_looks_that_are_too_close(self):
@@ -247,13 +250,13 @@ class Calm(unittest.TestCase):
     """Too much at the same time, and what nobody chose. All of it is only a warning."""
 
     def says(self, **changes):
-        look = {"from": ["index card", "drawer"], "day": {"page": "#ECEDF3", "zone": "#DFE1EB"}}
+        look = {**LOOK, "line": 1, "day": {**LOOK["day"], "page": "#ECEDF3", "zone": "#DFE1EB"}}
         look |= {name: value for name, value in changes.items() if name != "day"}
         look["day"] = {**look["day"], **changes.get("day", {})}
         return " ".join(look_notes(full_look(look)))
 
     def test_quiet_looks_get_no_warning(self):
-        self.assertEqual(look_notes(full_look({})), [])
+        self.assertEqual(look_notes(full_look(LOOK)), [])
         self.assertEqual(self.says(fills=["#FFFFFF", "#DDE3F4"]), "")
 
     def test_too_much_at_the_same_time(self):
@@ -326,7 +329,7 @@ class Native(unittest.TestCase):
         }
 
     def draw(self, **look):
-        self.data["look"] |= look
+        self.data["look"] = {**LOOK, **self.data["look"], **look}
         Path("boats.json").write_text(json.dumps(self.data))
         return run("make", "boats.json")
 

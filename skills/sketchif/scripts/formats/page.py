@@ -12,7 +12,7 @@ from html import escape
 from pathlib import Path
 
 from engine.lanes import paint_lanes
-from engine.look import PLAIN, full_look, look_for_page, with_moves
+from engine.look import full_look, look_for_page, with_moves
 from engine.nest import deeper
 from engine.paint import paint
 from engine.steps import paint_steps
@@ -22,6 +22,7 @@ from .mermaid import nodes, to_mermaid
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
+WORN = re.compile(r'<script type="application/json" id="looks">(.*?)</script>', re.S)
 SCRIPTS = (
     "rules",
     "words",
@@ -48,6 +49,18 @@ SCRIPTS = (
     "export",
     "page",
 )
+# The page draws on this first, and `wear.js` puts the look of the drawing on it before anybody sees
+# it. So nothing here is a choice: it's what `wear.js` counts from.
+BARE = {
+    "day": {"page": "#FFFFFF", "ink": "#000000", "signal": "#000000"},
+    "night": {"page": "#FFFFFF", "ink": "#000000", "signal": "#000000"},
+    "sign": [["ink", "M0 0h48v48h-48z"]],
+    "corner": 12,
+    "line": 2,
+    "side": "solid",
+    "head": 1,
+    "colour": "group",
+}
 PAINT = {"steps": paint_steps, "lanes": paint_lanes}
 PLACES = {
     "desk": "On their own screen",
@@ -68,7 +81,7 @@ def to_page(drawing, sheet, inside=()):
     """Write the page. `inside` has the sheets of the smaller drawings. The SVG uses the page's
     colours, and the page puts the rest of the look on it, because people can choose another one
     there."""
-    first = full_look({"icons": drawing.look.get("icons") or {}, "colour": "group"}, drawing.groups)
+    first = full_look({**BARE, "icons": drawing.look.get("icons") or {}}, drawing.groups)
     sheets, levels, small = _sheets(drawing, sheet, first), "", {}
     if drawing.inner:
         small = dict(
@@ -139,7 +152,7 @@ def _level(id_, small, look):
 
 
 def _looks(drawing):
-    """Every look that people can choose, the first one in front. The plain one is always there."""
+    """Every look that people can choose, the first one in front."""
     looks = [
         {"id": "#first", "look": look_for_page(drawing.look, drawing.groups)},
         *(
@@ -147,10 +160,9 @@ def _looks(drawing):
             for id_, look in drawing.looks.items()
         ),
     ]
-    if looks[0]["look"]["name"] != PLAIN["name"]:
-        looks.append({"id": "#plain", "look": look_for_page({}, drawing.groups)})
     file = re.sub(r"[^\w]+", "-", drawing.title.lower()).strip("-_") or "drawing"
-    return {"file": file, "audience": drawing.audience, "looks": looks}
+    # `alone`: no part of these looks comes from a default. Before 0.12 there was one.
+    return {"file": file, "audience": drawing.audience, "looks": looks, "alone": 1}
 
 
 def _drawio(drawing, sheet, small):
@@ -339,7 +351,31 @@ EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
 def data_of(page):
     """The JSON text inside a page, or None when this isn't one of our pages."""
     found = DATA.search(page)
-    return found and found[1]
+    if not found:
+        return None
+    try:
+        data = json.loads(found[1])
+        seen = json.loads(WORN.search(page)[1])
+        worn = {one["id"]: one["look"] for one in seen["looks"]}
+    except (ValueError, TypeError, KeyError):
+        return found[1]  # `parse` says what is wrong, and very old pages have no list of looks
+    if not isinstance(data, dict) or "alone" in seen:
+        return found[1]
+    data["look"] = _as_seen(data.get("look"), worn.get("#first"))
+    for id_, look in (data.get("looks") or {}).items():
+        data["looks"][id_] = _as_seen(look, worn.get(id_))
+    return json.dumps(data, ensure_ascii=False)
+
+
+def _as_seen(look, worn):
+    """A page from before 0.12 may leave parts of its look out, or all of it. What people saw there
+    stands in the list of looks, so nothing changes when the page is drawn again."""
+    if not isinstance(worn, dict):
+        return look
+    own = {name: look[name] for name in ("icons", "fonts") if (look or {}).get(name)}
+    first = {"side": "solid", "head": 1}  # what every look had in 0.6, before it could choose
+    seen = {name: value for name, value in worn.items() if value not in (None, "", [])}
+    return {**first, **seen, **own}
 
 
 def _json(value):
