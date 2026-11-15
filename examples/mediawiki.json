@@ -380,40 +380,14 @@
   "head": 0.85,
   "number": "square",
   "sign": [
-   [
-    "ink",
-    "M7 5h34v38h-34z"
-   ],
-   [
-    "page",
-    "M9 7h30v34h-30z"
-   ],
-   [
-    "ink",
-    "M12 11h24v4h-24z M12 19h11v2h-11z M12 24h11v2h-11z M12 29h11v2h-11z M12 34h11v2h-11z M26 19h10v2h-10z M26 34h10v2h-10z"
-   ],
-   [
-    "signal",
-    "M25 24.5h12v5h-12z"
-   ]
+   ["box", "M8 5h24l8 8v30h-32z"],
+   ["ink", "M8 5h24l8 8v30h-32zM32 5v8h8M14 19h12M14 25h7M14 31h12M14 37h20", 2],
+   ["signal", "M25 25.5q3.5-3 6 0t6 0M31 29.5l3 3 5-6", 2]
   ],
-  "rider": {
-   "name": "Proof sheet",
-   "why": "The page itself, on its way to the readers",
-   "path": "M4 2h16v20h-16zM7 5.85h10v1.9h-10zM7 16.25h10v1.9h-10zM7 9.8h10v4.4h-10z",
-   "turn": false
-  },
+  "rider": {"name": "Proof sheet", "why": "The page itself, on its way to the readers", "path": "M5 2h14a1 1 0 0 1 1 1v18a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1v-18a1 1 0 0 1 1 -1zM8 7.5L16 7.5M8 12L16 12M8 16.5L16 16.5", "line": true, "turn": false},
   "riders": [
-   {
-    "name": "Print mark",
-    "path": "M3.8 12a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0 -16.4 0zM6.4 12a5.6 5.6 0 1 0 11.2 0a5.6 5.6 0 1 0 -11.2 0zM20.2 11.05L23.4 11.05L23.4 12.95L20.2 12.95zM12.95 20.2L12.95 23.4L11.05 23.4L11.05 20.2zM3.8 12.95L0.6 12.95L0.6 11.05L3.8 11.05zM11.05 3.8L11.05 0.6L12.95 0.6L12.95 3.8zM12.95 11.05L17.6 11.05L17.6 12.95L12.95 12.95zM12.95 12.95L12.95 17.6L11.05 17.6L11.05 12.95zM11.05 12.95L6.4 12.95L6.4 11.05L11.05 11.05zM11.05 11.05L11.05 6.4L12.95 6.4L12.95 11.05zM11.05 11.05h1.9v1.9h-1.9z",
-    "turn": false
-   },
-   {
-    "name": "Ink roller",
-    "path": "M5 6.5h14a1 1 0 0 1 1 1v9a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1v-9a1 1 0 0 1 1 -1zM0.6 10.5h3.4v3h-3.4zM20 10.5h3.4v3h-3.4zM6 8.85h12v1.5h-12zM6 13.65h12v1.5h-12z",
-    "turn": false
-   }
+   {"name": "Print mark", "path": "M5.6 12a6.4 6.4 0 1 0 12.8 0a6.4 6.4 0 1 0 -12.8 0zM12 1.6L12 22.4M1.6 12L22.4 12", "line": true, "turn": false},
+   {"name": "Ink roller", "path": "M6.5 6.5h11a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2zM1.6 12L4.5 12M19.5 12L22.4 12M8.5 12L15.5 12", "line": true, "turn": false}
   ],
   "icons": {
    "newspaper": "M15 18h-5 M18 14h-8 M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2 M11 6h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z",

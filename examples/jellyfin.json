@@ -328,10 +328,10 @@
    "signal": "#F4A3B8"
   },
   "font": {
-   "title": "'Jost', Futura, sans-serif",
+   "title": "'Philosopher', 'Gill Sans', sans-serif",
    "text": "'Figtree', Arial, sans-serif",
    "size": 34,
-   "weight": 500
+   "weight": 700
   },
   "shape": "round",
   "corner": 20,
@@ -350,32 +350,14 @@
   "head": 0.85,
   "number": "round",
   "sign": [
-   [
-    "signal",
-    "M4 12h40v8a4 4 0 0 0 0 8v8h-40v-8a4 4 0 0 0 0-8z"
-   ],
-   [
-    "page",
-    "M20 17l11 7l-11 7z"
-   ]
+   ["zone", "M4 12h40v7.5a4.5 4.5 0 0 0 0 9v7.5h-40v-7.5a4.5 4.5 0 0 0 0-9z"],
+   ["ink", "M4 12h40v7.5a4.5 4.5 0 0 0 0 9v7.5h-40v-7.5a4.5 4.5 0 0 0 0-9zM33 16v2.5M33 22.75v2.5M33 29.5v2.5", 2],
+   ["signal", "M15 18.5v11l9.5-5.5z", 2]
   ],
-  "rider": {
-   "name": "Cinema ticket",
-   "why": "One film for one screen, and it's the same from every side",
-   "path": "M2 6h20v4a2 2 0 0 0 0 4v4h-20v-4a2 2 0 0 0 0-4zM11.3 7.4h1.4v2.4h-1.4zM11.3 10.8h1.4v2.4h-1.4zM11.3 14.2h1.4v2.4h-1.4z",
-   "turn": false
-  },
+  "rider": {"name": "Cinema ticket", "why": "One film for one screen, and it's the same from every side", "path": "M2 5h20v4.5a2.5 2.5 0 0 0 0 5v4.5h-20v-4.5a2.5 2.5 0 0 0 0-5zM12 8.4L12 8.9M12 11.75L12 12.25M12 15.1L12 15.6", "line": true, "turn": false},
   "riders": [
-   {
-    "name": "Projector lens",
-    "path": "M1.8 12a10.2 10.2 0 1 0 20.4 0a10.2 10.2 0 1 0 -20.4 0zM4.6 12a7.4 7.4 0 1 0 14.8 0a7.4 7.4 0 1 0 -14.8 0zM7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0zM10.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z",
-    "turn": false
-   },
-   {
-    "name": "Round seat",
-    "path": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0zM10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM16.1 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM13.3 16.85a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM7.7 16.85a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM4.9 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM7.7 7.15a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM13.3 7.15a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z",
-    "turn": false
-   }
+   {"name": "Projector lens", "path": "M1.8 12a10.2 10.2 0 1 0 20.4 0a10.2 10.2 0 1 0 -20.4 0zM6 12a6 6 0 1 0 12 0a6 6 0 1 0 -12 0zM10.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z", "line": true, "turn": false},
+   {"name": "Film strip", "path": "M3 3.5h18a1 1 0 0 1 1 1v15a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-15a1 1 0 0 1 1 -1zM2 7.8L22 7.8M2 16.2L22 16.2M7 3.5L7 7.8M7 16.2L7 20.5M12 3.5L12 7.8M12 16.2L12 20.5M17 3.5L17 7.8M17 16.2L17 20.5", "line": true, "turn": false}
   ],
   "icons": {
    "film": "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z M7 3v18 M3 7.5h4 M3 12h18 M3 16.5h4 M17 3v18 M17 7.5h4 M17 16.5h4",
