@@ -96,9 +96,11 @@ says where it stops: "in Scheduler at step 2, in Filter at step 5".
 draw how a new teammate starts, and let me choose the look
 ```
 
-You get three looks of your own drawing in one picture, and one of them is recommended, with the reason.
-They are calm: quiet paper, and one strong colour for the main run. Want it bright? Say so. The script warns
-when too much is strong at once, and when a look is like the one of another drawing beside it.
+You get three looks of your own drawing in one picture, and one of them is recommended, with the reason. No
+colour, font or sign comes with the skill: the agent takes them from the things of your business, or asks
+you when it knows too little about it. They are calm: quiet paper, and one strong colour for the main run.
+Want it bright? Say so. The script warns when too much is strong at once, and when a look is like the one of
+another drawing beside it.
 Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The
 project remembers your choice in `looks/chosen.json`.
 

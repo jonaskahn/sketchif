@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.12.0
+
+- **There is no default look any more.** The old one was a Bauhaus poster: black and red, with a font like Futura. Now
+  every drawing gets a look from its own subject. Without one, the script draws nothing and tells the agent to make
+  one.
+- **Three colours are enough for a look:** the page, the words and the main run. The others follow from these, and so
+  does the night.
+- **Signs and running icons can be thin lines.** Before, only flat shapes were possible, so every sign came out as
+  circles and squares.
+- **Two new warnings.** One says when a look slips back to the poster: a font like Futura, pure red and thick black
+  lines. The other says when a drawing has no sign or no font of its own.
+- All examples have new signs and running icons, drawn with lines.
+- Old pages open and look as before. When you draw one again, it keeps its own look, and only the extra theme "Red and
+  black" goes. A page from before 0.6.0 and a data file without a look need a look first. Showing, checking and "what
+  if this stops?" work without one.
+
 ## 0.11.0
 
 - **Running icons are even now.** The middle of the icon is always on the line. The script and the page measure if a

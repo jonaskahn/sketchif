@@ -7,7 +7,7 @@
 
 An agent skill that draws how a system works. Your team can press each part, run it, and switch a part off.
 
-[![version](https://img.shields.io/badge/version-0.11.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
+[![version](https://img.shields.io/badge/version-0.12.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
 [![format](https://img.shields.io/badge/format-agent_skill-2563FF?style=flat-square)](https://agentskills.io)
 [![license](https://img.shields.io/badge/license-GPL--3.0-2563FF?style=flat-square)](LICENSE)
 
@@ -33,7 +33,7 @@ You get one HTML page that works offline. Where nobody knows an answer, the page
 
 ## You choose the look
 
-There is no list of themes. The agent makes three calm looks from the things of your business and recommends one. You answer in your own words, like “2” or “our blue, #1F55D6”. [More about looks](docs/guide.md#choose-how-it-looks)
+There is no default look and no list of themes. The agent makes three calm looks from the things of your business: the colours, the font, the sign and the running icon. It recommends one. You answer in your own words, like “2” or “our blue, #1F55D6”. [More about looks](docs/guide.md#choose-how-it-looks)
 
 <p align="center">
   <img src="docs/diagrams/looks.svg" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended." width="820" />
