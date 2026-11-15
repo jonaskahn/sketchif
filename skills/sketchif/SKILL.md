@@ -19,17 +19,19 @@ or positions by hand, and never read a finished page back.
 ## Start
 
 1. No request yet: ask in one line what to draw. Read nothing more.
-2. A page or data file exists: this is an update. Go to **Update**.
-3. Someone asks "is this right?" or "what if this stops?": go to **Question**.
+2. A drawing exists, and someone asks "is this right?", "what changed?" or "what if this stops?": go to **Question**.
+3. A page or data file of the same thing exists: this is an update. Go to **Update**.
 4. Otherwise read `references/ask.md`, then go to **Draw**.
+
+Before you draw or check, see **Extras**.
 
 ## Draw
 
 1. Collect the parts, links and facts as `references/ask.md` says.
 2. Write the data as `references/data.md` says.
 3. Icons: read `references/icons.md`. The native one comes first.
-4. Look: read `references/look.md`, and make one from the user's context. There is no default look, so
-   `make` stops without one. That line is for you: make the look and run it again, and don't ask the user.
+4. Look: read `references/look.md`. It says how to make one, and when to ask the user. Without a look, `make`
+   stops: make one and run it again.
 5. `S make drawing.json -o drawing.html`
 6. A line starts with `Fix:`: change the data and run it again. "Look again" is a fact that
    its file doesn't say in these words: use the file's words, or name the right source.
@@ -70,7 +72,7 @@ than the first one.
 
 ## Extras
 
-`extras/index.md` exists beside this file: read it when you begin a drawing or check one. It adds
+`extras/index.md` exists beside this file? Read it when you begin a drawing or check one. It adds
 know-how and changes no rule here. It isn't there: this is the core edition, and everything here works.
 Someone asks for an extra then? Say in one line that it's in the full edition, and do your best without.
 

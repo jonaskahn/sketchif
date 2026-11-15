@@ -69,7 +69,7 @@ const Rules =
     "line", "polyline", "polygon", "linearGradient", "radialGradient", "stop", "clipPath", "mask"
   ],
   "says": {
-    "l_none": "This drawing has no look yet. Make one from its own context, as references/look.md says: three real things from this business, and the colours, the font, the sign and the running icons that come from them. Ask the user only when the context says nothing at all.",
+    "l_none": "This drawing has no look yet. Make one from its own context, as references/look.md says: three real things from this business, and the colours, the font, the sign and the running icons that come from them. It also says when to ask the user.",
     "l_few": "The look has no {x} by {t}. The other colours follow from page, ink and signal, but these three come from the context.",
     "l_colour": "{t} colour \"{x}\" must look like #1A2B3C.",
     "l_weak": "{t}: {a} on {b} has contrast {n}. It needs {m}.",
