@@ -199,6 +199,22 @@ class Choose(unittest.TestCase):
             before["looks"]["ribbon"]["day"]["page"], Path("next.html").read_text(encoding="utf-8")
         )
 
+    def test_a_running_icon_stays_with_its_drawing(self):
+        gear = {"name": "Gear", "path": "M4 4h16v16h-16z"}
+        data = self.data()
+        data["look"] |= {"rider": gear, "riders": [gear]}
+        self.file.write_text(json.dumps(data), encoding="utf-8")
+        run("choose", self.file, 1)
+        self.assertEqual(self.data()["look"]["rider"], gear)
+        kept = json.loads(Path(KEPT).read_text(encoding="utf-8"))
+        self.assertFalse({"rider", "riders"} & set(kept["look"]))
+        # An older file may still have one.
+        kept["look"]["rider"] = gear
+        Path(KEPT).write_text(json.dumps(kept), encoding="utf-8")
+        Path("next.json").write_text('{"parts": {"a": "A"}}', encoding="utf-8")
+        said = run("make", "next.json")[1]
+        self.assertIn("no running icon of its own", said)
+
     def test_the_colours_stay_as_people_saw_them(self):
         data = self.data()
         ribbon = data["looks"]["ribbon"]

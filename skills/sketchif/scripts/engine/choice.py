@@ -9,7 +9,7 @@ import re
 from html import escape
 
 from .files import read_inside
-from .look import complete, full_look, has_look, look_problems, with_moves
+from .look import MOVES, complete, full_look, has_look, look_problems, with_moves
 from .model import DrawingError
 from .paint import paint
 from .rules import RULES
@@ -204,11 +204,12 @@ def as_seen(before, after):
 
 
 def to_keep(look):
-    """What the project remembers: the look without the icons that only this drawing needs."""
+    """What the project remembers: the look without the icons that only this drawing needs, and
+    without what moves on its arrows."""
     icons, sign = look.get("icons") or {}, look.get("sign")
     own = sign.get("icon") if isinstance(sign, dict) else None
     icons = {own: {k: v for k, v in icons[own].items() if k != "copy"}} if own in icons else {}
-    kept = {name: value for name, value in look.items() if name != "icons"}
+    kept = {name: value for name, value in look.items() if name not in ("icons", *MOVES)}
     return (
         json.dumps(
             {"look": {**kept, **({"icons": icons} if icons else {})}}, indent=2, ensure_ascii=False
@@ -225,6 +226,8 @@ def remembered(drawing, folders):
     try:
         look = json.loads(text_)["look"]
         icons = {**(look.get("icons") or {}), **(drawing.look.get("icons") or {})}
+        # Until 0.12, this file held the running icons of the drawing before.
+        look = {name: value for name, value in look.items() if name not in MOVES}
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise DrawingError([f'{KEPT} must look like {{"look": {{...}}}}.']) from error
     drawing.look = drawing.source["look"] = {

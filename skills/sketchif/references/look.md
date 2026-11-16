@@ -9,8 +9,10 @@ makes it. The page's frame never changes, so people learn it once.
 Stop at the first one that answers:
 
 1. The user's own words, like "our blue" or "dark, for a big screen", or a picture that they show.
-2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so.
-3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts.
+2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so. Only the
+   running icons are missing there, because each drawing has its own.
+3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts. A style is a colour
+   with a font or a logo. Only a colour? Go on to 4, and give one of the three looks that colour.
 4. The context, as described below. Then let the user choose: see "Three looks to choose from".
    There is nearly always a context: the question, the words in it, the parts, the readers, the place
    where they see it. "A shop, a queue and a mail" already has a till roll, a receipt and a stamp.
@@ -34,7 +36,7 @@ it. So a look is calm, unless the user or the subject asks for bright, like a po
 fair.
 
 - **Page and groups:** a tint, light or dark. It comes from one of your three things, so it's a
-  different tint in each drawing, and never plain grey.
+  different tint in each project, and never plain grey.
 - **Boxes:** most have one paper colour. At most two have a tint of their own, and it means something,
   like "here is the data".
 - **One strong colour:** the signal, only for the main run. No box and no group is as strong.
@@ -45,7 +47,7 @@ fair.
 ## Nobody chose that
 
 A look that comes to mind at once is a habit, and other drawings have it too. Forbid it, and the next
-habit takes its place: after violet comes cream with clay, then black with neon, then grey with teal. The oldest one is
+habit takes its place: after violet comes cream with clay and a serif, then black with neon, then teal, then only grey. The oldest one is
 the Bauhaus poster: red, black, a font like Futura, thick lines, and signs made of flat circles and squares.
 It looks like good design, and that is why it comes back in every business. So:
 
@@ -92,8 +94,7 @@ jar, the hook over a container. Three flat blocks are a poster, not a jar.
 A new drawing with no style of its own gets three looks and one question.
 
 1. Make them clearly different, and all calm: two light ones from different things, and a dark one. Give
-   each its own page colour, title font and boxes. Does the project have a colour? Then it's the signal of
-   one of the three. A colourful one is only for people who ask for it.
+   each its own page colour, title font and boxes. The colour of the project is the signal of one of them. A colourful one is only for people who ask for it.
 2. Put the best one in `look` and the other two in `looks`. Only the best one gets a `why`: one short
    reason about this drawing, like how many parts it has and where people see it.
 3. `S looks drawing.json` checks all three and draws them side by side. Fix what it says.
@@ -105,7 +106,8 @@ A new drawing with no style of its own gets three looks and one question.
    - "our blue, #1F55D6": change the colour, run `looks` again, and choose.
    - "three more": make three new ones, and don't repeat a colour or a font.
 
-The project remembers the choice in `looks/chosen.json`, so the next drawing doesn't ask again.
+The project remembers the choice in `looks/chosen.json`, so the next drawing doesn't ask again. It needs only
+its own running icons: `"look": {"rider": {...}, "riders": [...]}`.
 
 Don't ask when the user already said what they want, when they say "just draw it", or when nobody is
 there to answer. Then make one look, take it, and say so in one line.
@@ -147,7 +149,7 @@ be the main run. Is anything louder, or hard to read? Make it quieter, and look 
 | `fonts` | The files of a font that travels inside the page: `references/fonts.md` |
 | `shape` | `round`, or `cut`, `leaf`, `scoop` like a plaque, and `pill`. The last four need `side` as `badge`, `plain` or `none` |
 | `corner`, `line` | How round (0 to 28) and how thick (0 to 4) |
-| `edge` | `line`, `double` like a certificate, `block` on a darker side, `shadow`, `corners` like a technical drawing, `hand` like a pencil, `offset` with the colour beside its line, `under` with only a line below, or `none` |
+| `edge` | `line`, `double` like a certificate, `block` on a darker side, `shadow`, `corners` like a technical drawing, `hand` like a pencil, `offset` with the colour beside its line, `none`, or `under` with only a line below. Take `under` only when somebody asks for it, because it looks like a web card |
 | `side` | Where the icon stands: in a `solid`, `soft` or `open` strip, in a small shape (`badge`), `plain` without anything, or `none` for only words |
 | `logos` | `real`, or `none` for line icons in one style |
 | `ground` | Groups and rows have a `fill`, a `line`, a `dash` or `none` |
@@ -168,9 +170,8 @@ does the whole night. Better write all of them, because only you know the things
 
 The script refuses weak contrast and says which pair is wrong. It also warns, and you decide: a
 main run that colour-blind people can't tell apart, a running icon that isn't even, too much that is strong at the
-same time, a look with no real things, the colours of another drawing in the folder, and what an AI picks by habit,
-like violet, a Bauhaus poster, cream with a serif and clay, black with one neon colour, teal on a quiet page, only grey, a
-line on one side, or a font that is everywhere. A flower shop may really be violet, and a fair may be
+same time, a look with no real things, the colours of another drawing in the folder, a font that is everywhere, and the
+habits from "Nobody chose that". A flower shop may really be violet, and a fair may be
 loud. Then say so and keep it.
 
 ## More than one look
