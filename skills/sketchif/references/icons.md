@@ -4,11 +4,14 @@
 
 For every part, offer the icon that already belongs to it. Stop at the first one:
 
-1. **The project's own:** its logo and its icon set. `S brand .` finds them.
-2. **The product:** the official icon of a framework, a database or a cloud service.
-3. **The business:** a sign that people of that trade really use, like a platform sign for a railway.
-4. **None of them is there, or its owner keeps it?** A product gets letters. A general idea, like a truck,
-   gets a line icon.
+1. **Known already:** `icons/icons.json` in the project.
+2. **The project's own:** its logo and its icon set, or an official set that the user downloaded. `S brand .`
+   finds them.
+3. **The product:** the official icon of a framework, a database or a cloud service. Take the SVG from the owner's
+   own site or repository, never from a copy somewhere else, and save it as it is.
+4. **The business:** a sign that people of that trade really use, like a platform sign for a railway.
+5. **None of them is there, or there is no web?** A product gets letters. A general idea, like a truck, gets a
+   line icon.
 
 Then add one or two others to `icons` on the part, so people can choose on the page:
 `"icon": "harbor-pay", "icons": ["card", "coin"]`. The system itself is a product with a logo? Then
@@ -39,23 +42,16 @@ In the drawing, write only `"icon": "harbor-pay"` on the part, and the product's
 but a `rule` tells the next reader why. Does the owner want a line with their name? Write it as
 `credit`: the page and every picture show it by themselves. `ask` means that the user has to say yes.
 
-## Where to look
+## What the owner allows
 
-Stop at the first answer:
-
-1. `icons/icons.json`.
-2. Other files of the project, or an official icon set that the user downloaded.
-3. The web. First read what the owner allows, on the owner's own page. Then take the SVG from the
-   owner's own site or repository, never from a copy somewhere else. Save it as it is.
-4. Nothing found, no rule found, or no web: letters.
-
-The icon has to be allowed in a diagram, beside the icons of others. "Only for partners" or
-"ask us first" means that the owner is strict. No rule at all counts as strict too. A rule against
-selling is one more to ask about: the user may use the drawing for work.
+Before you take an icon from the web, read the owner's rule on the owner's own page. The icon has to be
+allowed in a diagram, beside the icons of others. "Only for partners" or "ask us first" means that the owner
+is strict. No rule at all counts as strict too. A rule against selling is one more to ask about: the user may
+use the drawing for work.
 
 ## A strict owner: ask once in each project
 
-Collect all strict owners of this drawing and ask one question: "Their owners keep these logos:
+Their products get letters at first. Collect all strict owners of this drawing and ask one question: "Their owners keep these logos:
 A, B. Do you have the right to use them? If not, I show letters." Write the answer and the date
 in `asked`, and take `ask` away. A yes: save the file, with the user's words as the `rule`. A no, or no answer:
 letters. When `asked` is there, never ask again in this project. A new strict owner after a no

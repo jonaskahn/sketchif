@@ -1,7 +1,7 @@
-# A paper, a sign and a rider
+# A paper, a sign and a running icon
 
 Three small things say whose drawing it is, and none of them has to be loud. They come from the three real
-things of the look. How to write them is in `references/look.md`. This is how to make good ones.
+things of the look. The rules, and how to write them, are in `references/look.md`. This is how to get there.
 
 ## The paper
 
@@ -21,26 +21,20 @@ A line that repeats behind everything. People should feel it and not read it.
 
 ## The sign
 
-It stands beside the title, about as big as a thumbnail. It isn't the logo of the project, and it doesn't look
-like one of somebody else.
+It stands beside the title, about as big as a thumbnail. One that you draw must not look like anybody's logo.
 
 - One thing, seen from the side or from above. A buoy, a ticket, a key. Not a whole harbour.
-- Draw it like a pen drawing: lines of 1.8 to 2.2 in `ink`, and one small part of it in `signal`. A shape in `box`
-  or `zone` behind the lines gives it a body.
 - Two or three things that only this object has: the hook and the ribs of a container, the wavy jam in a jar, the
-  torn edge of a ticket. Flat circles and squares alone could be any logo of any company.
+  torn edge of a ticket. Lines of 1.8 to 2.2 leave room for them.
 - Half-close your eyes. Only a blob is left? Then take away details, and make the outline stranger.
 - Leave 2 to 4 units of air on every side of the 48.
 
-## The rider
+## The running icon
 
-The thing that travels on the arrows. It's 24 pixels big, and it moves, so its outline counts most.
-
-"The running icon" in `references/look.md` has the rules. This is how to get there.
+It's small and it moves, so its outline counts most.
 
 - Write down what really goes from hand to hand: a parcel, a ticket, a page, a token. Then turn it in your head until
-  both halves are the same. A tram from the side leans, and from above it doesn't. A letter from the front has one flap,
-  and from behind it has four and a seal.
+  both halves are the same: a tram leans from the side, and not from above.
 - Draw a quarter and mirror it twice, or a half and mirror it once. Numbers that add up to 24 on both sides are even.
 - Wheels, rings and discs are always even, but three drawings with a ring look like one. Give each one the details of
   its own thing: the teeth of a gear, the holes of a film reel, the square hole of a coin.

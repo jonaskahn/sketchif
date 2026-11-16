@@ -25,4 +25,4 @@ the reader's question.
 | --- | --- |
 | The facts come from a codebase with more than about 50 files that nobody has explained | extras/checks/big-project.md |
 | The drawing is finished and goes to many people, or somebody asks for a review | extras/checks/review.md |
-| A new look needs a paper, a sign or a rider of its own | extras/look/signs.md |
+| You draw the paper, the sign or the running icons of a new look | extras/look/signs.md |
