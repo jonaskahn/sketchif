@@ -21,8 +21,6 @@ Give each part a fact for its team. The lanes then follow the teams.
 2. **A no.** Who says it, who hears it, and can the person try again?
 3. **One that comes back** because something is missing. This is the one that people complain about.
 
-A run can't branch on a decision. Yes and no are two runs, and their first steps are the same.
-
 ## What if it stops?
 
 - **The decider is on holiday.** Is there a second one? If nobody knows, that's the most useful gap.

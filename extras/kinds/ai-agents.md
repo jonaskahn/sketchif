@@ -24,8 +24,8 @@ data) or "Sees" (which data goes there). Put the first one on every box with `sh
 2. **A request that needs a yes.** It stops at the gate, and a person decides.
 3. **A request that goes wrong:** the tool gives an error, or the model asks for a tool that isn't there.
 
-A run has no loops. Draw one round, and say in the step how many there can be: "It asks the model again, at
-most 8 times." Nobody knows the limit? That's a good question for the owner.
+Draw one round of the loop, and say how many there can be: "It asks the model again, at most 8 times." Nobody
+knows the limit? That's a good question for the owner.
 
 ```json
 { "on": "agent > model", "say": "The agent asks what to do next.", "takes": "2 s",

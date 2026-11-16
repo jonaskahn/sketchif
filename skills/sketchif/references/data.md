@@ -60,7 +60,8 @@ Ids use a-z, 0-9, `-` and `_`. Never change an id, because people save links to 
 ## Links
 
 The key is `"from > to"`. A second link between the same parts is `"from > to #2"`.
-Keep the name to one to three words.
+Keep the name to one to three words. The arrow goes from the one who asks or
+sends, also when data comes back. What comes back is the `answer`.
 
 | Field | Meaning |
 | --- | --- |
@@ -85,6 +86,9 @@ the answer wherever there is one.
 
 The first run is the main one. The map always shows it, as a thick line with the step
 numbers. So put the run that answers the question first.
+
+A run goes from start to end, without a loop, and it can't branch on a decision. Yes and no are two runs with the same first steps.
+For something that repeats, write one round, and say in the step how often: "at most 8 times".
 
 On the run itself: `seconds` for the whole run, `start` is `click` (default) or `auto`,
 and `repeat` is `true` or `false`.

@@ -37,8 +37,7 @@ The **map.** People keep it open, so put the names on it that they use in talks.
 
 - A box for each repository or each class. Readers need what runs, not what is written.
 - "Database" with no name. Which one, and what does it keep?
-- Arrows in the direction of the data in one place, and of the call in another. The arrow goes from the one
-  who asks. What comes back is the `answer`.
+- Arrows in the direction of the data in one place, and of the call in another.
 - Tools that watch everything, like logs and metrics, with an arrow from each box. Leave them out, or make
   them a drawing of their own.
 

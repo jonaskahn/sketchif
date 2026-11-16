@@ -40,6 +40,6 @@ access". Not "service A calls service B".
   three jobs of a build or two teams. Does the run wait for all of them, or is the first one enough?
   Steps that you don't know about stand one after the other.
 - **What happens when a part is off?** Only write what someone told you or what the code shows, like a
-  retry or a missing `catch`. An empty answer is useful, because the page shows it as an open
-  question for the owner.
+  retry or a missing `catch`. Nobody knows? Leave the part out of `without`. That's useful too, because
+  the page then shows an open question for the owner.
 - **Is something only planned?** Say it in the `kind`, like "Redis, planned".

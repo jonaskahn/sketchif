@@ -35,11 +35,11 @@ More than that is a page of its own.
 | `inside` | a part | Which one it holds. Two parts can hold the same one |
 | `run` | a step on that part | Which run inside this step is. Without it, the first one |
 | `enters`, `leaves` | a link | The door: the part inside where the arrow really ends or begins |
-| `inside` | on top | What a run does there: `"ask"` (the default), `"always"`, `"pass"`, or settings for single places, with `"*"` for the others: `{ "*": "always", "sched/filter": "pass" }`. Without `"*"`, the page asks once at each other box and remembers |
+| `inside` | on top | What a run does there: `"ask"` (the default), `"always"` or `"pass"`. Or `"go"` or `"pass"` for single places, with one of the first three as `"*"` for the others: `{ "*": "ask", "sched": "go", "sched/filter": "pass" }`. Without `"*"`, the page asks once at each other box and remembers |
 
 Every run that comes to such a part needs a step on the part itself, or else it never goes inside.
-Leave out `takes` there: the step takes as long as the steps inside. `look`, `times` and `audience`
-stand once, on top.
+Leave out `takes` there: the step takes as long as the steps inside. `look`, `looks`, `audience`, `times`,
+`speed`, `inside`, `inner` and `format` stand once, on top of the file. The script refuses them in a smaller drawing.
 
 A stop goes through all levels. When the run inside stops, the step around it stops too, but not when its
 own `without` says `go on`. Then that text counts.
