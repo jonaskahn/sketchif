@@ -29,8 +29,7 @@ Give each part a fact for its team. The lanes then follow the teams.
 
 ## View
 
-**Lanes,** with one lane for each team. Every arrow that changes the lane is a hand-over, so count them. For
-the question about time, make the waiting a step of its own with its real time.
+**Lanes,** with one lane for each team. Every arrow that changes the lane is a hand-over, so count them.
 
 ## Usual mistakes
 

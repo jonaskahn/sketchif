@@ -22,7 +22,7 @@ here, or `[]` when nobody does.
 2. **The way of somebody with a problem:** no account, no smartphone, another language, a wrong form.
 
 Write each sentence with "you", and say what they see or get. "You get an email" and not "The system sends a
-notification". `takes` is their time, with the waiting: "3 days".
+notification". Their waiting is a step too: "You wait for the answer", with 3 days.
 
 ## What if it stops?
 

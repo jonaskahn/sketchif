@@ -35,7 +35,8 @@ access". Not "service A calls service B".
 
 - Start with the person or event that begins it, and end with what they get.
 - **How long does each step really take?** Take it from logs, a plan or the user. Hours and days are
-  fine: an approval can take "2 days". Nobody knows? Leave it out.
+  fine: an approval can take "2 days". A long wait is a step of its own, on the part that waits. Nobody knows the
+  time? Leave it out.
 - **Do things really go at the same time?** Only when the code or a person says so, like `Promise.all`,
   three jobs of a build or two teams. Does the run wait for all of them, or is the first one enough?
   Steps that you don't know about stand one after the other.

@@ -19,8 +19,8 @@ with `show`.
 ## Runs
 
 1. **What really happened,** in the order of the clock. Begin before the first mistake, and write the
-   clock into the sentence: "23:30: the wrong folder is deleted." `takes` is the time until the next step, so
-   long waits stand out as the slowest step.
+   clock into the sentence: "23:30: the wrong folder is deleted." Time when nothing
+   happened is a step too, so a long wait stands out as the slowest one.
 2. **What should have happened** at the point where it went wrong, when somebody had planned that.
 
 A time is only what a log, a chat or the report says. "About" stays "about". `times` names that place.
@@ -28,7 +28,8 @@ A time is only what a log, a chat or the report says. "About" stays "about". `ti
 ## What if it stops?
 
 Here `without` tells what the safety nets are worth. For each one: what did people expect, and what does the
-proof say? An answer like "stop: the backup was empty" is a finding with a source.
+proof say? An answer like "stop: the backup was empty" is a finding. An answer has no place for a source, so put
+the proof into the facts of that part.
 
 ## View
 
@@ -44,4 +45,4 @@ of today too, and compare both.
 
 ## Done when
 
-Every net that didn't hold is on the drawing, with the reason and its source. And nobody's name is.
+Every net that didn't hold is on the drawing, with the reason, and the source in its facts. And nobody's name is.

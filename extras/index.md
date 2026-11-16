@@ -19,6 +19,9 @@ the reader's question.
 | The old way beside the new one | extras/kinds/before-after.md |
 | What one person goes through, from the first wish to the end | extras/kinds/journey.md |
 
+Each of these guides names the best view. A page always opens on the map. So when the view is steps or lanes, tell the
+user which button shows it, and take the same one for a picture: `S export FILE svg --view lanes`.
+
 ## Everything else
 
 | When | File |

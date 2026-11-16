@@ -42,5 +42,5 @@ that surprised you, the oldest one, and one from the main run. A word can be the
 ## What you give back
 
 At most five lines, the worst first: what is wrong, where, and the proof. Then what you couldn't check. No marks
-and no praise for the look. Nothing wrong? Say that, and what you tried. Change the drawing only when the
-user asks.
+and no praise for the look. Nothing wrong? Say that, and what you tried. You made this drawing just now?
+Then repair what you can prove, and tell the user the rest. An older one changes only when the user asks.
