@@ -130,8 +130,9 @@ In a change, `steps` is one list: send all of it, also the steps that stay the s
 A lane is a fact that parts share, like an owner, or else their group. The first part of `on`
 does the step.
 
-`"times"` on top says where the real times come from, like `"logs of last week"`, `"you said"` or
-`"made up"`. The page says it too, so a made-up time always needs these words.
+`"times"` on top says where the real times come from, like `"logs of last week"` or `"you said"`, and the page
+says it too. Never make a time up. Only an example that the user asks for may have such times, and then
+`"times"` is `"made up"`.
 
 Steps with their own `seconds` keep them. The others share the rest of the total, and a
 step that is slow in real life stays longer. At the speed `medium`, no automatic step is shorter than
