@@ -19,10 +19,10 @@ make package    # a ZIP of each edition, unpacked and tried in an empty place
 | `skills/sketchif/scripts/formats/` | The page, draw.io and Mermaid |
 | `skills/sketchif/assets/` | The page's own code and style |
 | `workshop/tests/` | Tests, with made-up systems in `support.py` |
-| `workshop/tests/small/` | Three small drawings with everything that a drawing can have |
+| `workshop/tests/small/` | Three small drawings with nearly everything that a drawing can have. For drawings inside, see `kubernetes.json` |
 | `workshop/tests/drawings/` | A shop and a bank, as big as real ones |
 | `extras/` | The guides of the full edition. An installer puts the folder into the skill |
-| `examples/` | Eleven real open-source projects, as data. The site shows ten of them. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
+| `examples/` | Eleven real open-source projects, as data. The first page of the site shows ten of them. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
 | `workshop/tools/` | `validate.py`, `package.py`, `verify_package.py` |
 

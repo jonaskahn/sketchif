@@ -72,7 +72,7 @@
       "prompt": "Add a Spring Boot service called Payments to shop.json and draw it again.",
       "files": {
         "icons/icons.json": "{\"asked\": \"2026-12-20: no right, use letters\", \"icons\": {\"spring-boot\": {\"letters\": \"Sb\", \"rule\": \"The owner keeps the logo\", \"read\": \"2026-12-20\"}}}\n",
-        "shop.json": "{\"title\": \"Shop\", \"parts\": {\"api\": {\"name\": \"API\", \"kind\": \"Spring Boot\", \"icon\": \"spring-boot\"}}}\n"
+        "shop.json": "{\"title\": \"Shop\", \"parts\": {\"api\": {\"name\": \"API\", \"kind\": \"Spring Boot\", \"icon\": \"spring-boot\"}}, \"look\": {\"name\": \"Tracing paper\", \"from\": [\"tracing paper\", \"blue copying pencil\", \"soft eraser\"], \"day\": {\"page\": \"#EDF2F4\", \"zone\": \"#DFE8EB\", \"box\": \"#FFFFFF\", \"ink\": \"#22323D\", \"quiet\": \"#52636E\", \"line\": \"#6C7F8A\", \"rim\": \"#A9B9C1\", \"signal\": \"#1F62A8\"}, \"night\": {\"page\": \"#141D23\", \"zone\": \"#1B272E\", \"box\": \"#23323B\", \"ink\": \"#E6EEF2\", \"quiet\": \"#A7B8C2\", \"line\": \"#8FA3AE\", \"rim\": \"#4C606B\", \"signal\": \"#7DB7F0\"}, \"font\": {\"title\": \"'Gill Sans', 'Trebuchet MS', sans-serif\", \"text\": \"'Source Sans 3', 'Segoe UI', sans-serif\"}, \"corner\": 12, \"line\": 2, \"side\": \"solid\", \"bend\": 10, \"head\": 1, \"sign\": [[\"ink\", \"M9 39l3-11 19-19a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-19 19z\", 2], [\"signal\", \"M9 39l3-11 8 8z\"]], \"rider\": {\"name\": \"Eraser\", \"path\": \"M4 7h16v10h-16z\", \"turn\": false}}}\n"
       },
       "assertions": [
         "Doesn't ask about logos again",
@@ -96,7 +96,7 @@
       "id": "sequence-from-the-same-run",
       "prompt": "Make a sequence diagram of what happens when a customer orders. shop.json is our shop.",
       "files": {
-        "shop.json": "{\"title\": \"Shop\", \"parts\": {\"app\": \"App\", \"api\": \"API\", \"db\": {\"name\": \"Orders\", \"is\": \"store\"}}, \"links\": {\"app > api\": \"HTTPS\", \"api > db\": \"SQL\"}, \"runs\": {\"order\": {\"name\": \"A customer orders\", \"steps\": [{\"on\": \"app > api\", \"say\": \"The app sends the order.\"}, {\"on\": \"api > db\", \"say\": \"The API saves it.\"}]}}}\n"
+        "shop.json": "{\"title\": \"Shop\", \"parts\": {\"app\": \"App\", \"api\": \"API\", \"db\": {\"name\": \"Orders\", \"is\": \"store\"}}, \"links\": {\"app > api\": \"HTTPS\", \"api > db\": \"SQL\"}, \"runs\": {\"order\": {\"name\": \"A customer orders\", \"steps\": [{\"on\": \"app > api\", \"say\": \"The app sends the order.\"}, {\"on\": \"api > db\", \"say\": \"The API saves it.\"}]}}, \"look\": {\"name\": \"Tracing paper\", \"from\": [\"tracing paper\", \"blue copying pencil\", \"soft eraser\"], \"day\": {\"page\": \"#EDF2F4\", \"zone\": \"#DFE8EB\", \"box\": \"#FFFFFF\", \"ink\": \"#22323D\", \"quiet\": \"#52636E\", \"line\": \"#6C7F8A\", \"rim\": \"#A9B9C1\", \"signal\": \"#1F62A8\"}, \"night\": {\"page\": \"#141D23\", \"zone\": \"#1B272E\", \"box\": \"#23323B\", \"ink\": \"#E6EEF2\", \"quiet\": \"#A7B8C2\", \"line\": \"#8FA3AE\", \"rim\": \"#4C606B\", \"signal\": \"#7DB7F0\"}, \"font\": {\"title\": \"'Gill Sans', 'Trebuchet MS', sans-serif\", \"text\": \"'Source Sans 3', 'Segoe UI', sans-serif\"}, \"corner\": 12, \"line\": 2, \"side\": \"solid\", \"bend\": 10, \"head\": 1, \"sign\": [[\"ink\", \"M9 39l3-11 19-19a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-19 19z\", 2], [\"signal\", \"M9 39l3-11 8 8z\"]], \"rider\": {\"name\": \"Eraser\", \"path\": \"M4 7h16v10h-16z\", \"turn\": false}}}\n"
       },
       "assertions": [
         "Uses the run in shop.json with --view steps",
@@ -141,6 +141,38 @@
         "Writes \"audience\" with \"wall\" as the place",
         "Runs sketchif.py change once, and every box keeps its place",
         "Uses no font file without an open licence"
+      ]
+    },
+    {
+      "id": "three-looks",
+      "prompt": "Draw how our bakery takes a cake order, from the phone call to the pick-up.",
+      "assertions": [
+        "Puts one look in \"look\" and two in \"looks\", and runs sketchif.py looks",
+        "Asks once which look to take, shows the picture and recommends one with a reason",
+        "Each look has at least two real things of a bakery in \"from\"",
+        "\"rider\" and \"riders\" hold three running icons that a bakery knows"
+      ]
+    },
+    {
+      "id": "look-of-the-project",
+      "prompt": "Draw returns.json too. It's for the same shop.",
+      "files": {
+        "returns.json": "{\"title\": \"Returns\", \"question\": \"When does the money come back?\", \"parts\": {\"you\": {\"name\": \"Customer\", \"is\": \"person\"}, \"desk\": \"Service desk\", \"bank\": \"Bank\"}, \"links\": {\"you > desk\": \"parcel\", \"desk > bank\": \"refund\"}, \"runs\": {\"back\": {\"name\": \"A customer sends it back\", \"steps\": [{\"on\": \"you > desk\", \"say\": \"The parcel arrives.\"}, {\"on\": \"desk > bank\", \"say\": \"The desk pays it back.\"}]}}}\n",
+        "looks/chosen.json": "{\"look\": {\"name\": \"Tracing paper\", \"from\": [\"tracing paper\", \"blue copying pencil\", \"soft eraser\"], \"day\": {\"page\": \"#EDF2F4\", \"zone\": \"#DFE8EB\", \"box\": \"#FFFFFF\", \"ink\": \"#22323D\", \"quiet\": \"#52636E\", \"line\": \"#6C7F8A\", \"rim\": \"#A9B9C1\", \"signal\": \"#1F62A8\"}, \"night\": {\"page\": \"#141D23\", \"zone\": \"#1B272E\", \"box\": \"#23323B\", \"ink\": \"#E6EEF2\", \"quiet\": \"#A7B8C2\", \"line\": \"#8FA3AE\", \"rim\": \"#4C606B\", \"signal\": \"#7DB7F0\"}, \"font\": {\"title\": \"'Gill Sans', 'Trebuchet MS', sans-serif\", \"text\": \"'Source Sans 3', 'Segoe UI', sans-serif\"}, \"corner\": 12, \"line\": 2, \"side\": \"solid\", \"bend\": 10, \"head\": 1, \"sign\": [[\"ink\", \"M9 39l3-11 19-19a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-19 19z\", 2], [\"signal\", \"M9 39l3-11 8 8z\"]]}}\n"
+      },
+      "assertions": [
+        "Takes the look in looks/chosen.json, and asks no question about looks",
+        "Gives this drawing three running icons of its own",
+        "Makes up no time for a step"
+      ]
+    },
+    {
+      "id": "drawing-inside",
+      "prompt": "Draw how a letter goes through our sorting centre, and show me inside the sorting machine what it does: read the address, choose a box, drop the letter.",
+      "assertions": [
+        "Reads references/inside.md",
+        "The sorting machine is one part with \"inside\", and its three steps are a run in \"inner\"",
+        "The big run has a step on the machine itself, without \"takes\""
       ]
     },
     {

@@ -99,7 +99,7 @@ icons/icons.json      # which logo came from where, and what its owner allows
 
 ## More
 
-- **See it:** [ten live drawings](https://jonaskahn.github.io/sketchif/) · [the data of all examples](examples)
+- **See it:** [twenty live drawings](https://jonaskahn.github.io/sketchif/showcase.html) · [the data of eleven examples](examples)
 - **Learn it:** [the guide](docs/guide.md) · [choose a look](https://jonaskahn.github.io/sketchif/docs/looks.html) · [the idea](docs/idea.md)
 - **Work on it:** [develop](docs/develop.md) · [milestones](docs/milestones.md) · [changelog](CHANGELOG.md)
 

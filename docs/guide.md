@@ -27,7 +27,8 @@ is this drawing still right?
 ```
 
 Every fact names its source, like `README.md:12`. The script looks there and says which words it can't
-find. Passwords and keys never get into a drawing: the script stops when it sees one.
+find. It also stops when it sees a password or a key. It can't find all of them, so look yourself before you send a
+drawing around.
 
 ## Follow it step by step
 
@@ -102,7 +103,7 @@ you when it knows too little about it. They are calm: quiet paper, and one stron
 Want it bright? Say so. The script warns when too much is strong at once, and when a look is like the one of
 another drawing beside it.
 Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The
-project remembers your choice in `looks/chosen.json`.
+project remembers your choice in `looks/chosen.json`, and the next drawing gets only new running icons.
 
 <p align="center">
   <img src="diagrams/looks.svg" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended." width="820" />
@@ -127,8 +128,8 @@ example is [a call with Jitsi Meet](https://jonaskahn.github.io/sketchif/live/ji
 let a gear run on the arrows
 ```
 
-Each drawing brings three running icons from its own subject, and one is recommended. All of them are even: the same
-left and right, above and below, so none of them leans on its line. Choose one under **Theme**, **Running icon**, or press
+Each drawing brings three running icons from its own subject, and one is recommended. Most are even: the same
+left and right, above and below. One with a front turns with its arrow. So none of them leans on its line. Choose one under **Theme**, **Running icon**, or press
 **Add an SVG** there and paste your own. The page puts its middle on the line and gives it the right size. A picture
 in one quiet colour takes the colour of the run, and a logo keeps its own colours, on a round plate.
 
