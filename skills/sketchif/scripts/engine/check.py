@@ -24,10 +24,11 @@ def problems(drawing, sheet):
 
 
 def _same_letters(drawing):
+    """Two products that people can't tell apart. One that shows its logo has no letters."""
     owner, found = {}, []
     icons = drawing.look.get("icons") or {}
     for name in dict.fromkeys(p.icon for p in drawing.parts.values()):
-        if isinstance(icons.get(name), dict):
+        if isinstance(icons.get(name), dict) and "copy" not in icons[name]:
             letters = letters_of(name, icons[name])
             if letters in owner:
                 found.append(f'"{owner[letters]}" and "{name}" both show {letters}. Change one.')
@@ -91,7 +92,7 @@ def notes(drawing, sheet):
     if len(drawing.parts) > 25:
         found.append(
             f"{len(drawing.parts)} parts are a lot. "
-            "One overview and a drawing for each group is easier to read."
+            "Put some of them inside another one, or make a drawing for each group."
         )
     if has_look(drawing.look) and not looks_problems(drawing):
         grey = drawing.audience["where"] == "print"

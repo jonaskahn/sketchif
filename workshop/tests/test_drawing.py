@@ -14,6 +14,7 @@ from engine.look import BASE, full_look, letters_of, look_problems, looks_proble
 from engine.measure import crossings
 from engine.model import build
 from engine.paint import paint
+from engine.picture import as_copy
 from engine.place import UNIT, Box
 from engine.runs import answers, main_run, numbers, touches, walk
 from engine.taste import habits, look_notes
@@ -295,6 +296,16 @@ class Letters(unittest.TestCase):
     def test_the_same_letters_for_two_products(self):
         found = self.drawn(redis={"letters": "Re"}, react={"letters": "Re"})[1]
         self.assertEqual(found, ['"redis" and "react" both show Re. Change one.'])
+
+    def test_a_logo_has_no_letters_to_mix_up(self):
+        logo = {
+            "copy": as_copy(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"/>'),
+            "from": "us",
+            "rule": "ours",
+        }
+        self.assertEqual(
+            self.drawn(redis={**logo, "letters": "Re"}, react={"letters": "Re"})[1], []
+        )
 
     def test_letters_are_only_letters(self):
         self.assertTrue(self.drawn(x={"letters": "<b>"})[1])
