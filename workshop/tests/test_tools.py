@@ -1,17 +1,31 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
+import io
 import shutil
 import tempfile
 import unittest
 import zipfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from package import pack
+from side_by_side import main, names
 from tests.support import ROOT
 from validate import EDITIONS, edition_of, files_of, problems, repo_problems, skill_problems
 from verify_package import package_problems
 
 SKILL = ROOT / "skills" / "sketchif"
+
+
+class SideBySide(unittest.TestCase):
+    def test_no_test_file_is_left_out(self):
+        there = {path.stem for path in (ROOT / "workshop" / "tests").glob("test_*.py")}
+        self.assertEqual({f"test_{name}" for name in names()}, there)
+
+    def test_a_wrong_name_is_no_quiet_success(self):
+        with redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(main(["nothing"]), 1)
+        self.assertIn("There are no tests for nothing", said.getvalue())
 
 
 class Validate(unittest.TestCase):

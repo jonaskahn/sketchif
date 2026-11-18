@@ -28,8 +28,8 @@ format: ## fix and format the Python code
 	$(RUFF) format $(CONFIG) .
 
 test: test.unit test.viewer ## all the normal tests
-test.unit: ## the Python tests
-	$(PYTHON) -m unittest discover -s workshop/tests -t workshop
+test.unit: ## the Python tests, side by side
+	$(PYTHON) workshop/tools/side_by_side.py
 test.viewer: ## the page's own code (needs Node)
 	node --test workshop/tests/*.test.js
 test.wide: ## 200 made-up systems, each with a random look, which takes minutes

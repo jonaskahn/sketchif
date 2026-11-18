@@ -13,7 +13,7 @@ target-version = "py310"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["engine", "formats", "sketchif", "tests", "package", "validate", "verify_package"]
+known-first-party = ["engine", "formats", "sketchif", "tests", "package", "validate", "verify_package", "side_by_side"]
 
 [tool.ruff.lint.per-file-ignores]
 # The command finds its own modules before it imports them.
