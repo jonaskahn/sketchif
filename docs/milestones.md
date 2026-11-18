@@ -14,17 +14,23 @@ examples are our own.
 | --- | --- | --- |
 | E1 | **Map and runs**: what connects to what, run it, switch parts off | 200 random systems pass, and every example opens |
 | E2 | **Come back from draw.io**: people move boxes there, and the page learns it | Ids, places and facts survive a real edit in draw.io |
-| E3 | **Lanes**: who does what, with the basic BPMN symbols. The lanes are there since 0.5.0, and ways that split since 0.8.0. The symbols are next | A process with five roles passes the same checks |
-| E4 | **Time**: what happens when, with sequences, incidents and plans. The sequence is there since 0.5.0 | A sequence and a two-year plan both read well |
+| E3 | **Lanes**: who does what, with the basic BPMN symbols | A process with five roles reads well, and a check measures its lanes as strictly as the map |
+| E4 | **Time**: what happens when, with sequences, incidents and plans | A sequence and a two-year plan both read well |
 | E5 | **Trees and counts**: causes, decisions, ownership, and how many are left at each step | Numbers that don't add up are found |
 | E6 | **Many languages**: the words of the page follow the reader | Vietnamese, German, Japanese and Arabic pages are read by a native speaker |
+| E7 | **What changed, and is it still right**: two versions in one picture, and every fact looked up | A change, a new stop and a wrong source are all found |
+| E8 | **Drawings inside a drawing**: a box holds a smaller one, and a run can go in | A stop two levels down stops the big run, and the script and the page agree |
+| E9 | **A look from the context**: no theme comes with the skill, and a script checks each look | 200 random looks are readable, and no list of themes travels with the skill |
 
-- [x] E1
-- [ ] E2
-- [ ] E3
-- [ ] E4
-- [ ] E5
-- [ ] E6
+- [x] E1: since 0.1.0
+- [ ] E2: not started
+- [ ] E3: lanes since 0.5.0, ways that split since 0.8.0. Missing: the BPMN symbols, a process with five roles, and the check
+- [ ] E4: the sequence since 0.5.0, a guide for incidents since 0.10.0. Missing: plans, and times in years
+- [ ] E5: not started
+- [ ] E6: not started
+- [x] E7: facts since 0.3.0, versions since 0.4.0
+- [x] E8: since 0.9.0
+- [x] E9: free looks since 0.7.0, no default one since 0.12.0
 
 ## What every industry milestone needs
 
@@ -38,8 +44,8 @@ An industry is done when all of these are true:
 5. No product list, no fixed icons and no special code. If a field needs new code, it
    becomes an engine milestone, so everybody gets it.
 
-**Explain only** means that the drawing may teach or start a talk. People must never
-follow it for work where a mistake can hurt someone.
+In every industry, a drawing may teach or start a talk. People must never follow it for
+work where a mistake can hurt someone.
 
 ## Industries
 
@@ -49,7 +55,8 @@ follow it for work where a mistake can hurt someone.
 | --- | --- | --- | --- | --- | --- |
 | K | Telecommunications, programming, consultancy, computing infrastructure | System map, network, data flow, AI agent flow, database tables, use cases | the payment company, the database, one region | C4, UML 2.5.1, BPMN 2.0.2 | E1, E3, E4 |
 
-- [ ] K
+- [ ] K: eleven examples. Missing: real times, an answer for every part that can stop, a check by someone from
+  the field, the named guides, and the limits
 
 ### Wave 2: IT's friends
 
