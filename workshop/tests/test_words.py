@@ -10,6 +10,7 @@ import unittest
 import sketchif
 from engine.model import build
 from engine.rules import RULES
+from engine.words import WORDS, say
 from tests.support import ROOT
 from validate import edition_of
 
@@ -113,6 +114,19 @@ class Names(unittest.TestCase):
                     build(data)
                     seen += 1
         self.assertGreaterEqual(seen, 2)
+
+
+class OneHome(unittest.TestCase):
+    def test_the_page_has_no_words_of_its_own(self):
+        page = (SKILL / "scripts" / "formats" / "page.py").read_text("utf-8")
+        for said in re.findall(r">([^<>{}\n]*[A-Za-z]{2}[^<>{}\n]*)</", page):
+            self.assertIn(said, ("PNG", "SVG", "draw.io", "Mermaid"))
+        for said in re.findall(r'(?:data-hint|aria-label|placeholder|alt)="([^"]*)', page):
+            self.assertRegex(said, r"^\{say\($", said)
+
+    def test_a_value_goes_into_its_place(self):
+        self.assertEqual(say("step_n", n=2, x="Pay."), "Step 2: Pay.")
+        self.assertEqual(set(RULES["says"]) & set(WORDS), set())
 
 
 class Maps(unittest.TestCase):

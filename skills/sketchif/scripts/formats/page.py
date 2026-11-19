@@ -13,9 +13,11 @@ from pathlib import Path
 
 from engine.lanes import paint_lanes
 from engine.look import full_look, look_for_page, with_moves
+from engine.model import AUDIENCE
 from engine.nest import deeper
 from engine.paint import paint
 from engine.steps import paint_steps
+from engine.words import say
 
 from .drawio import to_drawio
 from .mermaid import nodes, to_mermaid
@@ -62,19 +64,6 @@ BARE = {
     "colour": "group",
 }
 PAINT = {"steps": paint_steps, "lanes": paint_lanes}
-PLACES = {
-    "desk": "On their own screen",
-    "room": "Meeting room with a projector",
-    "call": "Shared in a video call",
-    "wall": "Big screen in a dark room",
-    "sun": "On a phone, outside",
-    "print": "On paper",
-}
-READERS = {
-    "makers": "People who build it",
-    "deciders": "People who decide",
-    "new": "People who are new to it",
-}
 
 
 def to_page(drawing, sheet, inside=()):
@@ -104,11 +93,11 @@ def to_page(drawing, sheet, inside=()):
 <body>
 {_head(drawing)}
 {_stage(sheets)}{levels}
-{RUN}
+{_bar()}
 <div id="tip" role="tooltip" hidden></div>
 {_card(drawing)}
-{EXPORT}
-<noscript>Turn on JavaScript to press the boxes.</noscript>
+{_exporter()}
+<noscript>{say("no_script")}</noscript>
 <script type="application/json" id="drawing">{_json(drawing.source)}</script>
 <script type="application/json" id="looks">{_json(_looks(drawing))}</script>
 <script type="application/json" id="as-drawio">{_json(_drawio(drawing, sheet, small))}</script>
@@ -191,158 +180,162 @@ def _head(drawing):
     views = ""
     if drawing.runs:
         views = "".join(
-            f'<button type="button" data-view="{view.lower()}" data-icon="{view.lower()}" '
-            f'aria-pressed="false">{view}</button>'
-            for view in ("Map", "Steps", "Lanes")
+            f'<button type="button" data-view="{view}" data-icon="{view}" '
+            f'aria-pressed="false">{say(f"view_{view}")}</button>'
+            for view in ("map", "steps", "lanes")
         )
-        views = f'<div id="views" role="group" aria-label="View">{views}</div>'
+        views = f'<div id="views" role="group" aria-label="{say("view")}">{views}</div>'
     question = f"<p data-clip>{escape(drawing.question)}</p>" if drawing.question else ""
     return f"""<header id="head">
 <svg id="sign" viewBox="0 0 48 48" aria-hidden="true"></svg>
 <div class="name"><h1 data-clip>{escape(drawing.title)}</h1>{question}</div>
 {views}
 <div class="tools">
-<div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Find a part" aria-label="Find a part"></div>
-<button type="button" id="light" data-icon="night">Night</button>
-{PRESENT if drawing.runs else ""}
-<button type="button" id="theme" data-icon="theme" aria-expanded="false" aria-controls="card">Theme</button>
-<button type="button" id="export" data-icon="export">Export</button>
+<div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="{say("find")}" aria-label="{say("find")}"></div>
+<button type="button" id="light" data-icon="night">{say("night")}</button>
+{_present() if drawing.runs else ""}
+<button type="button" id="theme" data-icon="theme" aria-expanded="false" aria-controls="card">{say("theme")}</button>
+<button type="button" id="export" data-icon="export">{say("export")}</button>
 </div>
 </header>"""
 
 
-PRESENT = """<button type="button" id="show" data-icon="show">Present</button>"""
+def _present():
+    return f'<button type="button" id="show" data-icon="show">{say("present")}</button>'
 
 
 def _stage(sheets):
     return f"""<main>
-<div id="stage" tabindex="0" aria-label="Drawing. Double-click a box to go close, and the empty paper to see everything. Plus, minus and 0 do it too.">{sheets}</div>
-<nav id="trail" aria-label="Where you are" hidden></nav>
-<aside id="panel" aria-live="polite" aria-label="Facts"></aside>
+<div id="stage" tabindex="0" aria-label="{say("stage")}">{sheets}</div>
+<nav id="trail" aria-label="{say("where_now")}" hidden></nav>
+<aside id="panel" aria-live="polite" aria-label="{say("facts")}"></aside>
 <svg id="small" aria-hidden="true"></svg>
-<details id="signs" open><summary data-icon="info">Signs</summary><ul></ul></details>
-<div id="zoom" role="group" aria-label="Zoom">
-<button type="button" id="out" aria-label="Zoom out" data-hint="Zoom out (−)" data-icon="less"></button>
-<output id="much" aria-label="Zoom">100%</output>
-<button type="button" id="in" aria-label="Zoom in" data-hint="Zoom in (+)" data-icon="more"></button>
-<button type="button" id="fit" data-hint="See everything (0)" data-icon="fit">Fit</button>
+<details id="signs" open><summary data-icon="info">{say("signs")}</summary><ul></ul></details>
+<div id="zoom" role="group" aria-label="{say("zoom")}">
+<button type="button" id="out" aria-label="{say("zoom_out")}" data-hint="{say("zoom_out_key")}" data-icon="less"></button>
+<output id="much" aria-label="{say("zoom")}">100%</output>
+<button type="button" id="in" aria-label="{say("zoom_in")}" data-hint="{say("zoom_in_key")}" data-icon="more"></button>
+<button type="button" id="fit" data-hint="{say("fit_key")}" data-icon="fit">{say("fit")}</button>
 </div>
-<button type="button" id="again-follow" data-icon="aim" hidden>Follow the run again</button>
+<button type="button" id="again-follow" data-icon="aim" hidden>{say("follow_again")}</button>
 <form id="pen" hidden><label for="new-time"></label>
-<div class="row"><input id="new-time" type="text" autocomplete="off" spellcheck="false" aria-describedby="pen-why"><button class="main" data-icon="save">Save</button></div>
+<div class="row"><input id="new-time" type="text" autocomplete="off" spellcheck="false" aria-describedby="pen-why"><button class="main" data-icon="save">{say("save")}</button></div>
 <p id="pen-why" aria-live="polite"></p></form>
 <div id="into" role="dialog" aria-labelledby="into-t" hidden></div>
 </main>"""
 
 
-RUN = """<section id="run" aria-label="Run" hidden>
+def _bar():
+    return f"""<section id="run" aria-label="{say("run")}" hidden>
 <div class="line-one">
-<button type="button" id="play" class="main" data-icon="play">Run</button>
-<button type="button" id="stop" data-hint="Stop the run and show everything" data-icon="stop" disabled>Stop</button>
-<button type="button" id="back" data-hint="Step back" data-icon="back">Back</button>
-<button type="button" id="next" data-hint="Next step" data-icon="next">Next</button>
+<button type="button" id="play" class="main" data-icon="play">{say("run")}</button>
+<button type="button" id="stop" data-hint="{say("stop_why")}" data-icon="stop" disabled>{say("stop")}</button>
+<button type="button" id="back" data-hint="{say("back_why")}" data-icon="back">{say("back")}</button>
+<button type="button" id="next" data-hint="{say("next_why")}" data-icon="next">{say("next")}</button>
 <span id="nth"></span>
 <div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
-<div id="turns" role="group" aria-label="Ways that go at the same time" hidden><button type="button" data-turns="together" data-icon="together" data-hint="Show them at the same time">At once</button><button type="button" data-turns="alone" data-icon="alone" data-hint="Show one way after the other">One by one</button></div>
+<div id="turns" role="group" aria-label="{say("turns")}" hidden><button type="button" data-turns="together" data-icon="together" data-hint="{say("at_once_why")}">{say("at_once")}</button><button type="button" data-turns="alone" data-icon="alone" data-hint="{say("by_one_why")}">{say("by_one")}</button></div>
 <select id="runs"></select>
-<select id="dive"><option value="ask">Ask me each time</option><option value="always">Always go inside</option><option value="pass">Always pass by</option><option value="manual" data-more="Asks once for each box and remembers">Manual</option><option value="reset" hidden>Reset every box</option></select>
-<details id="timing"><summary data-icon="clock">Timing</summary><div class="menu">
-<div id="kinds" role="group" aria-label="Timing"><button type="button" data-kind="real" data-icon="clock">Real time</button><button type="button" data-kind="motion" data-icon="motion">Motion time</button></div>
-<p><span id="kind-why"></span> Press a time to change it.</p>
-<div class="for-motion"><div id="speeds" role="group" aria-label="Speed"><button type="button" data-speed="slow" data-icon="slow">Slow</button><button type="button" data-speed="medium" data-icon="medium">Medium</button><button type="button" data-speed="fast" data-icon="fast">Fast</button><button type="button" data-speed="faster" data-icon="faster">Faster</button><button type="button" data-speed="fastest" data-icon="fastest">Fastest</button><button type="button" data-speed="manual" data-icon="pencil">Manual</button></div>
+<select id="dive"><option value="ask">{say("dive_ask")}</option><option value="always">{say("dive_always")}</option><option value="pass">{say("dive_pass")}</option><option value="manual" data-more="{say("dive_manual_why")}">{say("manual")}</option><option value="reset" hidden>{say("dive_all_back")}</option></select>
+<details id="timing"><summary data-icon="clock">{say("timing")}</summary><div class="menu">
+<div id="kinds" role="group" aria-label="{say("timing")}"><button type="button" data-kind="real" data-icon="clock">{say("real_time")}</button><button type="button" data-kind="motion" data-icon="motion">{say("motion_time")}</button></div>
+<p><span id="kind-why"></span> {say("press_time")}</p>
+<div class="for-motion"><div id="speeds" role="group" aria-label="{say("speed")}"><button type="button" data-speed="slow" data-icon="slow">{say("sp_slow")}</button><button type="button" data-speed="medium" data-icon="medium">{say("sp_medium")}</button><button type="button" data-speed="fast" data-icon="fast">{say("sp_fast")}</button><button type="button" data-speed="faster" data-icon="faster">{say("sp_faster")}</button><button type="button" data-speed="fastest" data-icon="fastest">{say("sp_fastest")}</button><button type="button" data-speed="manual" data-icon="pencil">{say("manual")}</button></div>
 <p id="speed-why" aria-live="polite"></p></div>
-<div class="for-motion for-manual"><label for="whole">Whole run, in seconds</label><input type="number" id="whole" min="1" max="3600" step="1"></div>
-<label class="tick"><input type="checkbox" id="again"> Repeat</label>
-<label class="tick"><input type="checkbox" id="follow" checked> The view follows the run</label>
+<div class="for-motion for-manual"><label for="whole">{say("whole")}</label><input type="number" id="whole" min="1" max="3600" step="1"></div>
+<label class="tick"><input type="checkbox" id="again"> {say("repeat")}</label>
+<label class="tick"><input type="checkbox" id="follow" checked> {say("follows")}</label>
 <span id="longer"></span>
-<button type="button" id="put-back" data-icon="undo" hidden>Put all times back</button></div></details>
-<button type="button" id="leave" data-icon="leave" hidden>Leave</button>
+<button type="button" id="put-back" data-icon="undo" hidden>{say("times_back")}</button></div></details>
+<button type="button" id="leave" data-icon="leave" hidden>{say("leave")}</button>
 </div>
 <p id="real" data-clip></p>
 </section>"""
 
 
 def _card(drawing):
-    def options(names, chosen):
+    def options(name):
         return "".join(
-            f'<option value="{value}"{" selected" if value == chosen else ""}>{name}</option>'
-            for value, name in names.items()
+            f'<option value="{value}"{" selected" if value == drawing.audience[name] else ""}>'
+            f"{say(f'{name}_{value}')}</option>"
+            for value in AUDIENCE[name]
         )
 
     return f"""<dialog id="card" class="side" aria-labelledby="card-t">
-<form method="dialog"><h2 id="card-t" tabindex="-1" autofocus>Theme</h2><button class="x" data-icon="close">Close</button></form>
+<form method="dialog"><h2 id="card-t" tabindex="-1" autofocus>{say("theme")}</h2><button class="x" data-icon="close">{say("close")}</button></form>
 <div class="pair">
-<div><label for="who">Who sees it?</label><select id="who">{options(READERS, drawing.audience["who"])}</select></div>
-<div><label for="where">Where do they see it?</label><select id="where">{options(PLACES, drawing.audience["where"])}</select></div>
+<div><label for="who">{say("who")}</label><select id="who">{options("who")}</select></div>
+<div><label for="where">{say("where")}</label><select id="where">{options("where")}</select></div>
 </div>
 <p id="place-why" class="soft"></p>
-<h3>Themes</h3>
-<div id="themes" role="group" aria-label="Theme"></div>
-<button type="button" id="own-back" data-icon="undo" hidden>Put this theme back</button>
-<fieldset><legend>Light</legend>
-<label class="tick"><input type="radio" name="light" value="day"> Day</label>
-<label class="tick"><input type="radio" name="light" value="night"> Night</label></fieldset>
-<h3>Colours</h3>
-<div class="pair"><div id="mix"><label for="palette">All colours of</label><select id="palette"></select></div></div>
-<div id="inks" role="group" aria-label="Colours"></div>
+<h3>{say("themes")}</h3>
+<div id="themes" role="group" aria-label="{say("theme")}"></div>
+<button type="button" id="own-back" data-icon="undo" hidden>{say("theme_back")}</button>
+<fieldset><legend>{say("light")}</legend>
+<label class="tick"><input type="radio" name="light" value="day"> {say("day")}</label>
+<label class="tick"><input type="radio" name="light" value="night"> {say("night")}</label></fieldset>
+<h3>{say("colours")}</h3>
+<div class="pair"><div id="mix"><label for="palette">{say("mix_of")}</label><select id="palette"></select></div></div>
+<div id="inks" role="group" aria-label="{say("colours")}"></div>
 <p id="inks-why" class="soft" role="status"></p>
-<h3>Icons</h3>
-<div class="pair"><div><label for="stand">Where they stand</label><select id="stand"></select></div></div>
-<fieldset id="logos" hidden><legend>Style</legend>
-<label class="tick"><input type="radio" name="logos" value="real"> Real ones</label>
-<label class="tick"><input type="radio" name="logos" value="none"> One style</label></fieldset>
-<h3>Running icon</h3>
-<p class="soft">It moves on the arrows during a run. The line goes through its middle.</p>
-<div id="riders" role="group" aria-label="Running icon"></div>
-<label class="tick" id="rider-turns" hidden><input type="checkbox"> It turns with the arrow</label>
+<h3>{say("icons")}</h3>
+<div class="pair"><div><label for="stand">{say("stand")}</label><select id="stand"></select></div></div>
+<fieldset id="logos" hidden><legend>{say("style")}</legend>
+<label class="tick"><input type="radio" name="logos" value="real"> {say("real_ones")}</label>
+<label class="tick"><input type="radio" name="logos" value="none"> {say("one_style")}</label></fieldset>
+<h3>{say("rider")}</h3>
+<p class="soft">{say("rider_why")}</p>
+<div id="riders" role="group" aria-label="{say("rider")}"></div>
+<label class="tick" id="rider-turns" hidden><input type="checkbox"> {say("rider_turns")}</label>
 <div id="rider-own"></div>
-<h3>Ask for a new one</h3>
-<label for="context" class="soft">What is it for? One sentence is enough. You get the words for your AI, and sketchif makes the theme.</label>
-<textarea id="context" rows="2" maxlength="400" placeholder="The help desk of a flower market. Sellers see it at 4 in the morning."></textarea>
-<div class="row"><button type="button" id="make" data-icon="pencil">Write the request</button></div>
+<h3>{say("ask_new")}</h3>
+<label for="context" class="soft">{say("ask_what")}</label>
+<textarea id="context" rows="2" maxlength="400" placeholder="{say("ask_like")}"></textarea>
+<div class="row"><button type="button" id="make" data-icon="pencil">{say("ask_write")}</button></div>
 <p id="made" role="status"></p>
-<div id="ask" hidden><p id="ask-text"></p><button type="button" id="ask-copy" class="main" data-icon="copy">Copy</button></div>
-<h3>What the page checks</h3>
+<div id="ask" hidden><p id="ask-text"></p><button type="button" id="ask-copy" class="main" data-icon="copy">{say("copy")}</button></div>
+<h3>{say("checks")}</h3>
 <ul id="checks"></ul>
-<button type="button" id="data-open" data-icon="data">See its data</button>
+<button type="button" id="data-open" data-icon="data">{say("data_see")}</button>
 </dialog>
 <dialog id="look-data" class="side" aria-labelledby="look-data-t">
-<form method="dialog"><h2 id="look-data-t">This is the whole theme</h2><button class="x" data-icon="close">Close</button></form>
-<label for="json" class="soft">Change something, for example corner or a colour, and watch the page. Export saves it.</label>
+<form method="dialog"><h2 id="look-data-t">{say("data_whole")}</h2><button class="x" data-icon="close">{say("close")}</button></form>
+<label for="json" class="soft">{say("data_try")}</label>
 <textarea id="json" spellcheck="false" rows="16"></textarea>
 <ul id="wrong" aria-live="polite"></ul>
-<div class="row"><button type="button" id="undo" data-icon="undo">Undo my changes</button></div>
+<div class="row"><button type="button" id="undo" data-icon="undo">{say("undo")}</button></div>
 </dialog>"""
 
 
-EXPORT = """<dialog id="exporter" aria-labelledby="exporter-t">
-<form method="dialog"><h2 id="exporter-t">Export the drawing</h2><button class="x" data-icon="close">Close</button></form>
+def _exporter():
+    return f"""<dialog id="exporter" aria-labelledby="exporter-t">
+<form method="dialog"><h2 id="exporter-t">{say("x_title")}</h2><button class="x" data-icon="close">{say("close")}</button></form>
 <div class="two">
-<figure><img id="look-first" alt="Preview of the picture"><canvas id="film-now" hidden></canvas><video id="film-done" muted loop playsinline hidden></video><div id="reel" hidden><i></i></div><figcaption id="look-size"></figcaption></figure>
+<figure><img id="look-first" alt="{say("x_preview")}"><canvas id="film-now" hidden></canvas><video id="film-done" muted loop playsinline hidden></video><div id="reel" hidden><i></i></div><figcaption id="look-size"></figcaption></figure>
 <div class="files">
-<fieldset><legend>What</legend>
-<label class="tick"><input type="radio" name="what" value="all" checked> The whole drawing</label>
-<label class="tick"><input type="radio" name="what" value="screen"> What I see now</label></fieldset>
-<fieldset><legend>Colours</legend><div class="ticks">
-<label class="tick"><input type="radio" name="when" value="day"> Day</label>
-<label class="tick"><input type="radio" name="when" value="night"> Night</label></div></fieldset>
-<section><h3>As a picture</h3>
+<fieldset><legend>{say("x_what")}</legend>
+<label class="tick"><input type="radio" name="what" value="all" checked> {say("x_all")}</label>
+<label class="tick"><input type="radio" name="what" value="screen"> {say("x_seen")}</label></fieldset>
+<fieldset><legend>{say("colours")}</legend><div class="ticks">
+<label class="tick"><input type="radio" name="when" value="day"> {say("day")}</label>
+<label class="tick"><input type="radio" name="when" value="night"> {say("night")}</label></div></fieldset>
+<section><h3>{say("x_picture")}</h3>
 <div class="row"><button type="button" class="main" data-save="png" data-icon="picture">PNG</button><button type="button" data-save="svg" data-icon="vector">SVG</button></div></section>
-<section id="as-video"><h3>As a video</h3>
-<div class="ticks" role="radiogroup" aria-label="Shape of the video">
-<label class="tick"><input type="radio" name="shape" value="wide" checked> Wide</label>
-<label class="tick"><input type="radio" name="shape" value="square"> Square</label>
-<label class="tick"><input type="radio" name="shape" value="tall"> Tall</label></div>
-<label class="tick"><input type="checkbox" id="film-follow" checked> The view follows the run</label>
+<section id="as-video"><h3>{say("x_video")}</h3>
+<div class="ticks" role="radiogroup" aria-label="{say("x_shape")}">
+<label class="tick"><input type="radio" name="shape" value="wide" checked> {say("x_wide")}</label>
+<label class="tick"><input type="radio" name="shape" value="square"> {say("x_square")}</label>
+<label class="tick"><input type="radio" name="shape" value="tall"> {say("x_tall")}</label></div>
+<label class="tick"><input type="checkbox" id="film-follow" checked> {say("follows")}</label>
 <p id="film-inside" hidden></p>
-<div class="row"><button type="button" id="film" data-icon="video">Make the video</button></div></section>
-<section><h3>For draw.io and Mermaid</h3>
-<p>Boxes and arrows that you can change there, in your colours and without icons.<span id="levels-too" hidden> The smaller drawings go along.</span></p>
+<div class="row"><button type="button" id="film" data-icon="video">{say("film")}</button></div></section>
+<section><h3>{say("x_other")}</h3>
+<p>{say("x_other_why")}<span id="levels-too" hidden> {say("x_levels")}</span></p>
 <div class="row"><button type="button" data-save="drawio" data-icon="chart">draw.io</button><button type="button" data-save="mmd" data-icon="route">Mermaid</button></div></section>
 </div>
-<section class="keep"><h3>Theme and data</h3>
-<p>To go on later. The theme is only the look. The data is the whole drawing, with your times, icons and settings.</p>
-<div class="row"><button type="button" data-save="look" data-icon="theme">The theme</button><button type="button" data-save="json" data-icon="data">The data</button></div></section>
+<section class="keep"><h3>{say("x_keep")}</h3>
+<p>{say("x_keep_why")}</p>
+<div class="row"><button type="button" data-save="look" data-icon="theme">{say("x_theme")}</button><button type="button" data-save="json" data-icon="data">{say("x_data")}</button></div></section>
 </div>
 <p id="saved" role="status"></p>
 </dialog>"""

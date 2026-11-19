@@ -24,12 +24,14 @@ test("a video needs no logo, and it waits for the one that is there", async () =
 });
 
 test("every word that the page asks for is there", () => {
-  const read = (name) => fs.readFileSync(path.join(ASSETS, name), "utf8"), words = read("words.js"), known = (key) => words.includes(`    ${key}: `) || key in Rules.says;
+  const read = (name) => fs.readFileSync(path.join(ASSETS, name), "utf8"), words = read("words.js"), known = (key) => words.includes(`\n  "${key}": `) || key in Rules.says;
   for (const name of files) {
     for (const [, key] of read(name).matchAll(/\bsay\("(\w+)"/g)) assert.ok(known(key), `${name}: ${key}`);
   }
-  const all = files.filter((name) => name !== "words.js").map(read).join("");
-  for (const [, key] of words.matchAll(/^    (\w+): "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dgnpw]|sp)_/.test(key), `nobody says ${key}`);
+  const script = ["engine", "formats"].flatMap((folder) => fs.readdirSync(path.join(ASSETS, "../scripts", folder)).filter((name) => name.endsWith(".py")).map((name) => read(`../scripts/${folder}/${name}`))).join("");
+  for (const [, key] of script.matchAll(/\bsay\("(\w+)"/g)) assert.ok(known(key), key);
+  const all = files.filter((name) => name !== "words.js").map(read).join("") + script;
+  for (const [, key] of words.matchAll(/^  "(\w+)": "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dgnpw]|sp|view|who|where)_/.test(key), `nobody says ${key}`);
   // The words that the script says too: `skin.js` or the script has to use each of them.
   const both = read("skin.js") + ["look", "taste", "rider"].map((name) => read(`../scripts/engine/${name}.py`)).join("");
   for (const key of Object.keys(Rules.says)) assert.ok(both.includes(`"${key}"`) || /^l_(size|weight)$/.test(key), `nobody says ${key}`);

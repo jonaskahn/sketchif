@@ -7,8 +7,15 @@ import re
 from pathlib import Path
 
 FILE = Path(__file__).parents[2] / "assets" / "rules.js"
-_text = FILE.read_text(encoding="utf-8")
-RULES = json.loads(_text[_text.index("\n{") : _text.index("\n};") + 2])
+
+
+def plain_json(path):
+    """The one object of a file that the page reads as code, and the script as JSON."""
+    text = path.read_text(encoding="utf-8")
+    return json.loads(text[text.index("\n{") : text.index("\n};") + 2])
+
+
+RULES = plain_json(FILE)
 
 
 def says(key, **values):

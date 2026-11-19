@@ -40,7 +40,7 @@ Around that, one file has one job:
 | File in `engine/` | What it does |
 | --- | --- |
 | `model.py` | Reads the data and says what is wrong in it |
-| `rules.py` | Reads `rules.js`: what the script and the page both have to know |
+| `rules.py`, `words.py` | Read `rules.js` and `words.js`: what the script and the page both have to know, and to say |
 | `place.py`, `text.py`, `fit.py` | How big a box is, how wide words are, and smaller words for a wide font |
 | `runs.py`, `nest.py` | Follow a run while a part is off, also through smaller drawings |
 | `change.py` | Changes a piece, and gives a piece |
@@ -77,7 +77,7 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `buttons.js` | The sign on each button |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
 | `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |
-| `words.js` | The words that change while people use the page |
+| `words.js` | Every word that people read on a page or in a drawing, apart from the data. The script reads it too |
 
 The page works without Python, so some code is there twice: `skin.js` checks a look like `look.py` and
 `taste.py`, `rider.js` measures like `rider.py`, and `shapes.js` draws the same shapes as `shapes.py` and `dress.py`.
