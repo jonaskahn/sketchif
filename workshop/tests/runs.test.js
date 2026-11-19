@@ -55,7 +55,7 @@ test("without a total, longer sentences get more time", () => {
 });
 
 test("times are read and written", () => {
-  for (const text of ["40 ms", "1.5 s", "3 min", "2 h", "2 days", "1 week"]) assert.equal(Runs.sayTime(Runs.timeOf(text)), text);
+  for (const text of ["40 ms", "1.5 s", "3 min", "2 h", "2 days", "1 week", "11 months", "2 years"]) assert.equal(Runs.sayTime(Runs.timeOf(text)), text);
   assert.equal(Runs.timeOf(undefined), null);
 });
 

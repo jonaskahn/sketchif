@@ -49,6 +49,7 @@ class Rows(unittest.TestCase):
         said = ["2 s", "time not known, at least 2 s so far"]
         self.assertEqual([r.so_far for r in rows(data, main_run(data))], said)
         self.assertEqual(say_time(86_400_000 * 2), "2 days")
+        self.assertEqual(say_time(86_400_000 * 365), "1 year")
 
 
 class Picture(unittest.TestCase):

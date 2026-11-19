@@ -36,7 +36,7 @@ drawing around.
 show what happens when a customer orders, in 20 seconds
 ```
 
-Each step shows how long it really takes, from milliseconds to months. Slow steps stay longer on the
+Each step shows how long it really takes, from milliseconds to years. Slow steps stay longer on the
 screen. The first run is also on the map itself, in the strong colour of the look, with step numbers.
 
 The buttons on top switch the view: **Map**, **Steps** and **Lanes**. Steps show who talks to whom.

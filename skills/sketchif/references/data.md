@@ -78,7 +78,7 @@ the answer wherever there is one.
 | --- | --- |
 | `on` | A link, `"a > b"`. Its answer, `"a < b"`. Or one part, `"b"`, when something happens inside it |
 | `say` | One short sentence |
-| `takes` | The real time: `40 ms`, `1.5 s`, `3 min`, `2 h`, `2 days`, `1 week`, `1 month` |
+| `takes` | The real time: `40 ms`, `1.5 s`, `3 min`, `2 h`, `2 days`, `1 week`, `1 month`, `2 years` |
 | `without` | For each part: `"stop"`, `"stop: why"` or `"go on: what is different"` |
 | `seconds` | How long this step stays on the screen |
 

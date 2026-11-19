@@ -12,7 +12,7 @@ const Runs = (() => {
 
   /** Milliseconds for "40 ms" or "2 days", or null when nobody knows. */
   function timeOf(text) {
-    const found = /^(\d+(?:\.\d+)?)\s*(ms|s|min|h|day|week|month)s?$/.exec(String(text ?? "").trim());
+    const found = /^(\d+(?:\.\d+)?)\s*(ms|s|min|h|day|week|month|year)s?$/.exec(String(text ?? "").trim());
     return found ? Number(found[1]) * TIMES[found[2]] : null;
   }
 

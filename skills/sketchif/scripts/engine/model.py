@@ -30,7 +30,7 @@ DEEPEST = 2
 SPEEDS = tuple(RULES["speeds"])
 INSIDE = ("ask", "always", "pass")
 SHARED = ("look", "looks", "audience", "times", "format", "speed", "inside", "inner")
-TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?)$")
+TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?|years?)$")
 TIME_MS = RULES["times"]
 
 

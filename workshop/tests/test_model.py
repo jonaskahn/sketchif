@@ -66,6 +66,7 @@ class ShortForms(unittest.TestCase):
         self.assertEqual(time_ms("1.5 s"), 1500)
         self.assertEqual(time_ms("2 days"), 172_800_000)
         self.assertEqual(time_ms("1 month"), 2_592_000_000)
+        self.assertEqual(time_ms("2 years"), 2 * 365 * 86_400_000)
         with self.assertRaises(ValueError):
             time_ms("soon")
 
