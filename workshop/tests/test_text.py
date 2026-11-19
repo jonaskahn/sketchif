@@ -31,6 +31,20 @@ class Text(unittest.TestCase):
             "Donaudampfschifffahrtsgesellschaft",
         )
 
+    def test_a_japanese_line_never_begins_or_ends_with_the_wrong_sign(self):
+        text = "お客様が「注文番号」を送信すると、サービス（本番）が受け取ります。"
+        for limit in range(60, 260, 7):
+            lines = wrap(text, 15, limit)
+            self.assertEqual("".join(lines), text)
+            for line in lines:
+                self.assertLessEqual(width(line, 15), limit)
+                self.assertNotIn(line[0], "、。」）ー")
+            for line in lines[:-1]:
+                self.assertNotIn(line[-1], "「（")
+
+    def test_words_with_spaces_stay_whole(self):
+        self.assertEqual(wrap("API v2 注文を保存する", 14, 120), ["API v2 注文を保", "存する"])
+
     def test_empty(self):
         self.assertEqual(wrap("", 14, 100), [""])
 

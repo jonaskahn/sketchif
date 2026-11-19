@@ -2,6 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """How wide a text will be. Python can't ask the browser, so this errs on the wide side."""
 
+import re
 import unicodedata
 
 WIDTHS = {
@@ -17,6 +18,13 @@ WIDTHS = {
     1.00: "M%",
     1.05: "@W",
 }
+# Chinese and Japanese have no spaces, so a line can end after nearly every sign. The exceptions are
+# the usual ones of Unicode's line breaking (UAX 14): what never begins a line, and never ends one.
+EAST = r"\u3000-\u30ff\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff9f"
+CLOSES = "、。，．・：；？！ー々ゝゞヽヾ〜～」』）】〉》〕］｝…‥”’,.!?:;)}%"
+CLOSES += "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ"
+OPENS = "「『（【〈《〔［｛“‘({"
+BREAK = re.compile(rf"(?<![{OPENS}])(?:(?<=[{EAST}])(?=.)|(?=[{EAST}]))(?![{CLOSES}])")
 WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
 
 
@@ -31,8 +39,8 @@ def width(text, size):
 def wrap(text, size, limit):
     """Cut a text into lines that fit the limit. A very long word is cut too."""
     lines, line = [], ""
-    for word in _words(text, size, limit):
-        longer = f"{line} {word}".strip()
+    for word, space in _words(text, size, limit):
+        longer = f"{line}{space}{word}".strip()
         if line and width(longer, size) > limit:
             lines.append(line)
             line = word
@@ -50,10 +58,15 @@ def _em(char):
 
 
 def _words(text, size, limit):
-    for word in text.split():
-        while width(word, size) > limit:
-            cut = next((n for n in range(len(word), 1, -1) if width(word[:n], size) <= limit), 1)
-            yield word[:cut]
-            word = word[cut:]
-        if word:
-            yield word
+    """Every piece that stays in one line, and what stands before it: a space or nothing."""
+    for whole in text.split():
+        space = " "
+        for word in filter(None, BREAK.split(whole)):
+            while width(word, size) > limit:
+                fits = (n for n in range(len(word), 1, -1) if width(word[:n], size) <= limit)
+                cut = next(fits, 1)
+                yield word[:cut], space
+                word, space = word[cut:], " "
+            if word:
+                yield word, space
+            space = ""
