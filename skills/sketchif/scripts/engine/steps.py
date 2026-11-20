@@ -11,13 +11,13 @@ from dataclasses import dataclass, field
 from .dress import edge
 from .fit import fitted
 from .legend import EDGE, WORDS, title
-from .model import WAYS
 from .paint import BIG, RAIL, SMALL, Ground, draw_part, icons_of, inside, open_svg, rule, said_again
 from .place import Box, part_size
 from .rules import RULES
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, ahead, clock, say_time, touches, walk
 from .shapes import WAIT, fate_mark, number_on, stamp, text
 from .text import width, wrap
+from .words import say
 
 STORY, ANSWER = 330, 250
 GAP, ROW, TEXT_LINE = 20, 72, 21
@@ -61,11 +61,11 @@ def rows(drawing, run):
         total, sure = ends_at[index]
         ends = touches(step, drawing)
         link = drawing.links.get(step.link)
-        so_far = "time not known" if step.takes is None else say_time(step.takes)
+        so_far = say("row_none") if step.takes is None else say_time(step.takes)
         if not known:  # one note below the drawing is enough
             so_far = ""
         if step.moment and total:
-            so_far += f", {'' if sure else 'at least '}{say_time(total)} so far"
+            so_far += f", {say('row_sure' if sure else 'row_least', x=say_time(total))}"
         end = walk(run, drawing, {ends[-1]})
         slowest = len(known) > 1 and not late[index] and step.takes == max(counts, default=0)
         slowest = slowest and step.takes > SLOW * ends_at[-1][0]
@@ -98,10 +98,10 @@ def _why(end):
     if end.say == NEVER:
         return ""
     if end.result == UNKNOWN:
-        return "not known"
+        return say("unknown")
     said = end.say or "; ".join(filter(None, end.skipped.values()))
-    return said or {CHANGED: "it goes on, but changes", WORKS: "it still works"}.get(
-        end.result, "the run stops"
+    return said or {CHANGED: say("draw_changes"), WORKS: say("draw_works")}.get(
+        end.result, say("draw_stops")
     )
 
 
@@ -117,9 +117,9 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     side = ANSWER if told else 0  # a column that only says "not known" helps nobody
     wide, tall = right + GAP + side, round(max(high for _, high in head.values()))
     top = tall + 20
-    out = [_words(left - 20, top - 30, 600, "What happens", ink, "end")]
+    out = [_words(left - 20, top - 30, 600, say("draw_what"), ink, "end")]
     if told:
-        out.append(_words(right + GAP, top - 30, 600, "Without the part it reaches", ink))
+        out.append(_words(right + GAP, top - 30, 600, say("draw_without"), ink))
     y, bands, body, joined = top, [], [], {}
     for n, row in enumerate(table):
         split = run.steps[n].split
@@ -161,10 +161,9 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
         for part, (w, _) in head.items()
     ]
     foot = [f'<path d="M0 {y + 28}H{wide:g}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
-    note = "A small head: the answer comes back. " if any(row.back for row in table) else ""
-    if any(not row.waits for row in table):
-        note += "A dashed arrow: it sends and doesn't wait. "
-    note = f"{note}The numbers are the steps on the map. {times_from(drawing)}".strip()
+    notes = [say("draw_small_head")] if any(row.back for row in table) else []
+    notes += [say("draw_dashed")] if any(not row.waits for row in table) else []
+    note = " ".join([*notes, say("draw_numbers"), times_from(drawing)]).strip()
     foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note, fit=("note", wide)))
     frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
     picture = "".join(
@@ -179,20 +178,22 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
             *foot,
         ]
     )
-    return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "step by step", seen)
+    return framed(
+        drawing, run, frame, look, ink, picture, id_, bool(colours), "draw_view_steps", seen
+    )
 
 
 def times_from(drawing):
     """One sentence about the origin of the times, or nothing when the data doesn't say it."""
     if drawing.times.strip().lower() == "made up":
-        return "The times are made up."
-    return f"The times come from: {drawing.times}." if drawing.times else ""
+        return say("draw_made_up")
+    return say("draw_times", x=drawing.times) if drawing.times else ""
 
 
 def framed(drawing, run, frame, look, ink, picture, id_, page, view, shown=()):
-    """The picture with its title. A page has its own title, so it hides this one. `shown` are the
-    parts that have a box here."""
-    name = f"{run.name}, {view}"
+    """The picture with its title. A page has its own title, so it hides this one. `view` is the key
+    of the words for it, and `shown` are the parts that have a box here."""
+    name = say("draw_view", x=run.name, y=say(view))
     head, above = title(drawing.title, name, frame.x, frame.y, frame.w, look, ink)
     said = " ".join(f"{step.number}. {step.say}" for step in run.steps)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
@@ -237,7 +238,7 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
         text(x, first + TEXT_LINE * n, SAY, 600, ink["ink"], line, "end", fit=("say", STORY - 14))
         for n, line in enumerate(row.lines)
     ]
-    slow = "slowest: " if row.slowest else ""
+    said = say("row_slow", x=row.so_far) if row.slowest else row.so_far
     colour = ink["alarm"] if row.slowest else ink["quiet"]
     last = first + TEXT_LINE * len(row.lines)
     if row.so_far:
@@ -246,9 +247,9 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
                 x,
                 last,
                 13,
-                600 if slow else 400,
+                600 if row.slowest else 400,
                 colour,
-                slow + row.so_far,
+                said,
                 "end",
                 fit=("time", STORY - 14),
             )
@@ -303,12 +304,11 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
 
 def _joined(split, top, bottom, wide, ink):
     """A bar beside the steps of a split, and one sentence about how they go."""
-    say = f"{WAYS[split.kind].capitalize()}. " + (
-        "The first one is enough." if split.wait == "first" else "It goes on when all are there."
-    )
+    kind = say("draw_together" if split.kind == "together" else "draw_in_turn")
+    said = f"{kind} {say('draw_first' if split.wait == 'first' else 'draw_all')}"
     return (
         f'<g class="split"><path d="M4 {top + 6}V{bottom - 6}" fill="none" stroke="{ink["signal"]}" stroke-width="4" stroke-linecap="round"/>'
-        + text(18, top + CAPTION / 2 + 6, 14, 700, ink["ink"], say, fit=("split", wide - 30))
+        + text(18, top + CAPTION / 2 + 6, 14, 700, ink["ink"], said, fit=("split", wide - 30))
         + "</g>"
     )
 

@@ -7,10 +7,11 @@ from .place import LABEL_SIZE
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
 from .shapes import DASH, WAIT, fate_mark, inside_mark, number_on, stamp, text
 from .text import width, wrap
+from .words import say
 
 EDGE, LINE = 36, 32
 TITLE, QUESTION, WORDS = 26, 15, 13
-FATES = {STOPS: "the run stops", CHANGED: "it goes on, but changes", UNKNOWN: "nobody has said"}
+FATES = {STOPS: "draw_stops", CHANGED: "draw_changes", UNKNOWN: "draw_nobody_said"}
 
 
 def title(name, question, x, y, wide, look, ink):
@@ -56,13 +57,15 @@ def legend(drawing, sheet, x, y, wide, look, ink):
     left, right, top = x + EDGE, x + wide - EDGE, y
     out = [f'<path d="M{left} {y}H{right}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
     x, y = left, y + LINE
-    for room, draw, say in signs:
-        long = room + width(say, WORDS)
+    for room, draw, told in signs:
+        long = room + width(told, WORDS)
         if x > left and x + long > right:
             x, y = left, y + LINE
         out.append(
             draw(x, y)
-            + text(x + room, y + 4.5, WORDS, 400, ink["quiet"], say, fit=("sign", long - room + 10))
+            + text(
+                x + room, y + 4.5, WORDS, 400, ink["quiet"], told, fit=("sign", long - room + 10)
+            )
         )
         x += round(long + 24)
     y += LINE if signs else 0
@@ -84,26 +87,26 @@ def _signs(drawing, sheet, look, ink):
     if run and numbers(drawing):
         yield 40, line(ink["signal"], thick * 1.75), run.name
     if run and any(split.kind == "together" for split in run.splits):
-        yield 54, lambda x, y: _pair(x, y, look, ink), "same number: at the same time"
+        yield 54, lambda x, y: _pair(x, y, look, ink), say("draw_same_number")
     if answers(drawing):
-        yield 43, _both(ink["line"], thick * 0.875), "asks, and an answer comes back"
+        yield 43, _both(ink["line"], thick * 0.875), say("draw_answer")
     if any(not link.waits for link in drawing.links.values()):
         dash = WAIT
-        yield 40, line(ink["line"], thick * 0.875, dash), "sends it and doesn't wait"
+        yield 40, line(ink["line"], thick * 0.875, dash), say("draw_sends")
     if any(part.inside for part in drawing.parts.values()):
-        yield 34, lambda x, y: inside_mark(x + 12, y, ink), "holds a smaller drawing"
+        yield 34, lambda x, y: inside_mark(x + 12, y, ink), say("draw_holds")
     if any(part.outside for part in drawing.parts.values()):
         box = (
             f'<rect x="{{}}" y="{{}}" width="28" height="18" rx="5" fill="none" stroke="{ink["ink"]}" '
             f'stroke-width="1.5"{DASH}/>'
         )
-        yield 38, lambda x, y: box.format(x, y - 9), "not ours"
+        yield 38, lambda x, y: box.format(x, y - 9), say("draw_not_ours")
     seen = set(fates(drawing).values()) & set(FATES)
-    first = "Without this part:"
-    for result, say in FATES.items():
+    first = say("draw_without_this")
+    for result, key in FATES.items():
         if result in seen:
             room = 32 + (width(first, WORDS) + 12 if first else 0)
-            yield room, _fate(first, room, result, ink), say
+            yield room, _fate(first, room, result, ink), say(key)
             first = ""
 
 
@@ -136,8 +139,8 @@ def _words(drawing, sheet, room):
     lines, steps = [], numbers(drawing)
     for key, letter in sheet.keys.items():
         link = drawing.links[key]
-        ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
-        lost = [] if key in sheet.labels else [f"step {n}" for n in steps.get(key, ())]
-        if say := ", ".join(filter(None, (link.name, *lost))):
-            lines += wrap(f"{letter or ends}: {say}", LABEL_SIZE, room)
+        ends = say("a_to_b", a=drawing.parts[link.start].name, b=drawing.parts[link.end].name)
+        lost = [] if key in sheet.labels else [say("draw_step", n=n) for n in steps.get(key, ())]
+        if said := ", ".join(filter(None, (link.name, *lost))):
+            lines += wrap(f"{letter or ends}: {said}", LABEL_SIZE, room)
     return lines

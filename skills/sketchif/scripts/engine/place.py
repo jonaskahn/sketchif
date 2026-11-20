@@ -13,6 +13,7 @@ from itertools import combinations
 
 from .runs import numbers
 from .text import width, wrap
+from .words import say
 
 UNIT = 12
 NAME_SIZE, KIND_SIZE, LABEL_SIZE, TITLE_SIZE = 15, 12.5, 12.5, 14
@@ -72,7 +73,7 @@ def part_fact(part, show):
     fact = next((f for f in part.facts if show and f.name == show), None)
     if not fact:
         return []
-    lines = wrap(fact.value or f"{fact.name} not known", FACT_SIZE, FACT_LIMIT)
+    lines = wrap(fact.value or say("draw_fact", x=fact.name), FACT_SIZE, FACT_LIMIT)
     if len(lines) > FACT_LINES:
         last = lines[FACT_LINES - 1]
         while width(f"{last}…", FACT_SIZE) > FACT_LIMIT:

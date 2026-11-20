@@ -23,7 +23,7 @@ AUDIENCE = {
     "who": ("makers", "deciders", "new"),
     "where": ("desk", "room", "call", "wall", "sun", "print"),
 }
-WAYS = {"together": "at the same time", "in turn": "one after the other"}
+WAYS = ("together", "in turn")
 WAITS = ("all", "first")
 MOST_WAYS = 8
 DEEPEST = 2

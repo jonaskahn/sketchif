@@ -10,11 +10,11 @@ from .place import LABEL_SIZE, Box
 from .shapes import frame, number_on, stamp, text
 from .steps import framed, rows, times_from
 from .text import wrap
+from .words import say
 
 LANE, BOX, PAD, BETWEEN, CLOSE = 232, 204, 14, 40, 7
 SAY, TEXT_LINE = 15, 18.5
 HEAD_LINE, HEAD_SIZE = 20, 16
-NOBODY = "Not known"
 SLOWEST = ' data-slow="1"'
 
 
@@ -24,13 +24,14 @@ def lane_of(drawing, run):
     drawing: an owner does that, and a sentence about each part doesn't. A part without the fact
     stands alone, and so does every part when nothing brings any together."""
     doers = dict.fromkeys(row.start for row in rows(drawing, run))
-    facts = {id_: {f.name: f.value or NOBODY for f in p.facts} for id_, p in drawing.parts.items()}
+    nobody = say("draw_nobody")
+    facts = {id_: {f.name: f.value or nobody for f in p.facts} for id_, p in drawing.parts.items()}
     names = dict.fromkeys([drawing.show, *(name for part in doers for name in facts[part])])
     ways = [(name, {id_: facts[id_].get(name) for id_ in facts}) for name in names]
     homes = {id_: drawing.groups.get(part.group) for id_, part in drawing.parts.items()}
     ways.append(("group", {id_: home and home.name for id_, home in homes.items()}))
     for name, lanes in ways:
-        known = [lane for lane in lanes.values() if lane and lane != NOBODY]
+        known = [lane for lane in lanes.values() if lane and lane != nobody]
         most = sum(bool(lanes[part]) for part in doers) > len(doers) / 2
         if len(set(known)) == len(known) or not most:
             continue
@@ -91,7 +92,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
                 26 + HEAD_LINE * i,
                 HEAD_SIZE,
                 700,
-                ink["alarm"] if name == NOBODY else word,
+                ink["alarm"] if name == say("draw_nobody") else word,
                 line,
                 fit=("head", LANE - 20),
             ).replace("<text", f'<text class="lane-name" data-lane="{n}"', 1)
@@ -109,8 +110,9 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
             else ""
         )
     )
-    beside = "Boxes side by side or close together go at the same time. " if _beside(run) else ""
-    note = f"One lane for each {what.lower()}. {beside}{times_from(drawing)}".strip()
+    what = say(f"draw_{what}") if what in ("group", "part") else what.lower()
+    beside = [say("draw_beside")] if _beside(run) else []
+    note = " ".join([say("draw_lane", x=what), *beside, times_from(drawing)]).strip()
     lines = wrap(note, WORDS, max(wide, 300))
     out += [
         text(
@@ -131,18 +133,18 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
         bottom + 24 + TEXT_LINE * len(lines) + 2 * EDGE,
     )
     picture = "".join([*out, *arrows, *boxes])
-    return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "who does what")
+    return framed(drawing, run, frame, look, ink, picture, id_, bool(colours), "draw_view_lanes")
 
 
 def _step(drawing, row, lane, x, y, look, ink):
     """One box: the number, the sentence, the part that does it, and the time."""
-    say = wrap(row.say, SAY, BOX - 2 * PAD - 26)
+    told = wrap(row.say, SAY, BOX - 2 * PAD - 26)
     doer, to = drawing.parts[row.start].name, drawing.parts[row.end].name
-    where = wrap(doer if row.start == row.end else f"{doer} to {to}", LABEL_SIZE, BOX - 2 * PAD)
-    time = [
-        t for t in wrap(("slowest: " if row.slowest else "") + row.so_far, 12, BOX - 2 * PAD) if t
-    ]
-    high = 2 * PAD + TEXT_LINE * (len(say) + len(where) + len(time)) + 6
+    way = doer if row.start == row.end else say("a_to_b", a=doer, b=to)
+    where = wrap(way, LABEL_SIZE, BOX - 2 * PAD)
+    so_far = say("row_slow", x=row.so_far) if row.slowest else row.so_far
+    time = [t for t in wrap(so_far, 12, BOX - 2 * PAD) if t]
+    high = 2 * PAD + TEXT_LINE * (len(told) + len(where) + len(time)) + 6
     edge = ink["alarm"] if row.slowest else ink["ink"]
     card = Box(x, y, BOX, high)
     base, over = frame(card, look["corner"], ink["box"], edge, look, kind="card")
@@ -168,9 +170,9 @@ def _step(drawing, row, lane, x, y, look, ink):
             line,
             fit=("say", BOX - PAD - 34),
         )
-        for n, line in enumerate(say)
+        for n, line in enumerate(told)
     ]
-    at += TEXT_LINE * len(say) + 6
+    at += TEXT_LINE * len(told) + 6
     out += [
         text(
             x + PAD,

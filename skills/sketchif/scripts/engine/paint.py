@@ -31,6 +31,7 @@ from .place import (
 from .rules import RULES
 from .runs import WORKS, answers, fates, numbers
 from .shapes import WAIT, body, fate_mark, filled, inside_mark, number_on, stamp, text
+from .words import say
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
@@ -114,10 +115,10 @@ def said_again(name, question, frame, page):
 
 
 def _credit(look, full, ink, icons):
-    say, page = credits(look, icons), ink["page"].startswith("var")
-    if not say and not page:  # in a page, another look can bring a logo
+    said, page = credits(look, icons), ink["page"].startswith("var")
+    if not said and not page:  # in a page, another look can bring a logo
         return ""
-    words = text(full.x + full.w - 14, full.y + full.h - 12, 10, 400, ink["quiet"], say, "end")
+    words = text(full.x + full.w - 14, full.y + full.h - 12, 10, 400, ink["quiet"], said, "end")
     return f'<g class="credit">{words}</g>'
 
 
@@ -125,12 +126,12 @@ def describe(drawing):
     """The drawing in words, for people who can't see it."""
     names = {id_: part.name for id_, part in drawing.parts.items()}
     links = [
-        f"{names[link.start]} to {names[link.end]}" + (f" ({link.name})" if link.name else "")
+        say("a_to_b", a=names[link.start], b=names[link.end])
+        + (f" ({link.name})" if link.name else "")
         for link in drawing.links.values()
     ]
-    return (
-        f"{len(names)} parts: {', '.join(names.values())}. {len(links)} links: {'; '.join(links)}."
-    )
+    parts = say("draw_parts", n=len(names), x=", ".join(names.values()))
+    return f"{parts} {say('draw_links', n=len(links), x='; '.join(links))}"
 
 
 class Ground:
