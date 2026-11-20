@@ -65,6 +65,7 @@ class Part:
     icons: list[str] = field(default_factory=list)
     inside: str | None = None
     facts: list[Fact] = field(default_factory=list)
+    more: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -81,6 +82,7 @@ class Link:
     leaves: str | None = None
     enters: str | None = None
     facts: list[Fact] = field(default_factory=list)
+    more: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -141,7 +143,7 @@ class Run:
 @dataclass
 class Drawing:
     """The full form of one drawing. `source` keeps the short form as it was written, and `inner`
-    holds the smaller drawings that its parts hold."""
+    holds the smaller drawings that its parts hold. `more` has the tables of `more.py`."""
 
     title: str
     question: str
@@ -161,6 +163,7 @@ class Drawing:
     speed: str = "medium"
     inside: str | dict[str, str] = "ask"
     inner: dict[str, "Drawing"] = field(default_factory=dict)
+    more: dict[str, dict] = field(default_factory=dict)
 
 
 def read(text):
@@ -193,6 +196,8 @@ def build(data):
 
 def plain(data):
     """One drawing as it is written. What its parts hold isn't looked at yet."""
+    from .more import tables  # it needs this module first
+
     if not isinstance(data, dict):
         raise DrawingError(["The drawing must be one JSON object."])
     problems = []
@@ -220,7 +225,7 @@ def plain(data):
     inner = _inner(data, parts, problems)
     if problems:
         raise DrawingError(problems)
-    return Drawing(
+    drawing = Drawing(
         title=str(data.get("title") or "Untitled"),
         question=str(data.get("question") or ""),
         parts=parts,
@@ -240,6 +245,10 @@ def plain(data):
         inside=data.get("inside", "ask"),
         inner=inner,
     )
+    drawing.more = tables(data, drawing, problems)
+    if problems:
+        raise DrawingError(problems)
+    return drawing
 
 
 def _inner(data, parts, problems):
@@ -383,6 +392,8 @@ def _groups(table, problems):
 
 
 def _parts(table, groups, problems):
+    from .more import PART, fields
+
     parts = {}
     for id_, value in table.items():
         if not PART_ID.match(id_):
@@ -406,6 +417,7 @@ def _parts(table, groups, problems):
             _names(entry, f'Part "{id_}"', problems),
             _word(entry, "inside"),
             _facts(entry, f'part "{id_}"', problems),
+            fields(entry, PART, f'Part "{id_}"', problems),
         )
     return parts
 
@@ -424,6 +436,8 @@ def _names(entry, where, problems):
 
 
 def _links(table, parts, problems):
+    from .more import LINK, fields
+
     links = {}
     for key, value in table.items():
         found = LINK_KEY.match(key)
@@ -452,6 +466,7 @@ def _links(table, parts, problems):
             _word(entry, "leaves"),
             _word(entry, "enters"),
             _facts(entry, f'link "{key}"', problems),
+            fields(entry, LINK, f'Link "{key}"', problems),
         )
     return links
 

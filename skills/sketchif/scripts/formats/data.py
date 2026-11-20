@@ -5,13 +5,14 @@
 import json
 
 from engine.model import split_of
+from engine.more import TABLES as MORE
 
 TABLES = ("groups", "parts", "links", "runs", "looks", "places", "checked")
 
 
 def to_text(data):
     """Write the JSON. Tables open up until their entries are parts, links, runs or steps."""
-    return _open(data, 0, TABLES) + "\n"
+    return _open(data, 0, (*TABLES, *MORE)) + "\n"
 
 
 def _open(table, depth, inside=()):
@@ -41,7 +42,7 @@ def _rows(table, depth, write):
 
 
 def _drawing(one, depth):
-    return _open(one, depth, TABLES) if isinstance(one, dict) else _line(one)
+    return _open(one, depth, (*TABLES, *MORE)) if isinstance(one, dict) else _line(one)
 
 
 def _run(run, depth):

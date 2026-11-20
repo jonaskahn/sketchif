@@ -6,6 +6,8 @@ from itertools import combinations, pairwise
 
 from .look import full_look, has_look, letters_of, looks_problems, with_moves
 from .measure import crossings
+from .more import notes as more_notes
+from .more import problems as more_problems
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
 from .runs import begins, numbers, open_questions, touches
 from .taste import look_notes
@@ -20,6 +22,7 @@ def problems(drawing, sheet):
         *_labels(drawing, sheet),
         *(looks_problems(drawing) if has_look(drawing.look) else ()),
         *_same_letters(drawing),
+        *more_problems(drawing),
     ]
 
 
@@ -89,6 +92,7 @@ def notes(drawing, sheet):
         found.append(f"Nobody said what happens: {_short(questions)}.")
     for run in drawing.runs.values():
         found += _jumps(run, drawing)
+    found += more_notes(drawing)
     if len(drawing.parts) > 25:
         found.append(
             f"{len(drawing.parts)} parts are a lot. "

@@ -8,6 +8,7 @@ A change is a piece of the drawing: null removes something.
 import copy
 
 from .model import LINK_KEY, STEP_ON, flat, split_of
+from .more import TABLES as MORE
 
 TABLES = ("parts", "links", "groups", "runs", "looks")
 
@@ -102,7 +103,7 @@ def _tidy(before, after, patch):
         was = _count(old.get("steps") or []) if isinstance(old, dict) else 0
         if was > _count(steps):
             said.append(f'run "{id_}": it had {was} steps, and now it has {_count(steps)}')
-    for table in TABLES:
+    for table in (*TABLES, *MORE):
         old, new = before.get(table) or {}, after.get(table) or {}
         said += [f"{table}: added {k}" for k in new if k not in old]
         said += [f"{table}: removed {k}" for k in old if k not in new]
@@ -140,6 +141,9 @@ def piece(data, id_=None):
     if id_ in (data.get("links") or {}):
         return {"links": {id_: data["links"][id_]}}
     if id_ not in (data.get("parts") or {}):
+        for table in MORE:
+            if id_ in (data.get(table) or {}):
+                return {table: {id_: data[table][id_]}}
         raise KeyError(whole)
     links = {
         k: v

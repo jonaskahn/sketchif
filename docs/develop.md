@@ -40,6 +40,7 @@ Around that, one file has one job:
 | File in `engine/` | What it does |
 | --- | --- |
 | `model.py` | Reads the data and says what is wrong in it |
+| `more.py` | The tables and fields that a kind of drawing adds. `change`, `show`, `compare` and `check` know them from here |
 | `rules.py`, `words.py` | Read `rules.js` and `words.js`: what the script and the page both have to know, and to say |
 | `place.py`, `text.py`, `fit.py` | How big a box is, how wide words are, and smaller words for a wide font |
 | `runs.py`, `nest.py` | Follow a run while a part is off, also through smaller drawings |

@@ -15,6 +15,7 @@ from .fit import fitted
 from .legend import EDGE, LINE, WORDS, title
 from .look import has_look
 from .model import build
+from .more import TABLES
 from .paint import (
     BIG,
     NORMAL,
@@ -68,7 +69,7 @@ def together(found, tall=False):
 def _flat(drawing):
     """The data of one drawing with its look, and without what its parts hold."""
     data = {**copy.deepcopy(drawing.source), "look": drawing.look}
-    for name in ("inner", "inside", "runs"):
+    for name in ("inner", "inside", "runs", *TABLES):
         data.pop(name, None)
     for table, names in (("parts", ("inside",)), ("links", ("leaves", "enters"))):
         for one in (data.get(table) or {}).values():

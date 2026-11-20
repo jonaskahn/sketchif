@@ -10,6 +10,7 @@ import copy
 from dataclasses import dataclass, field, replace
 
 from .model import LINK_KEY, STEP_ON, plain, split_of
+from .more import LINK, PART, TABLES, differs
 from .nest import deeper, needs, places, stop_at, sum_times, walk_nested
 from .runs import CHANGED as CHANGED_RUN
 from .runs import NEVER, STOPS, UNKNOWN, WORKS, open_questions, say_time
@@ -37,11 +38,13 @@ class Comparison:
     runs: dict[str, Change]
     groups: list[str]
     inner: list[tuple[str, "Comparison"]] = field(default_factory=list)
+    more: dict[str, dict[str, Change]] = field(default_factory=dict)
 
     @property
     def same(self):
         """True when no difference was found."""
-        return not (self.parts or self.links or self.runs or self.groups)
+        tables = (self.parts, self.links, self.runs, self.groups, *self.more.values())
+        return not any(tables)
 
 
 def compare(before, after):
@@ -92,6 +95,17 @@ def _compare(before, after):
         ]
         + [f'group "{old[id_]}" is gone' for id_ in old if id_ not in new]
         + [f'group "{new[id_]}" is new' for id_ in new if id_ not in old],
+        more={
+            name: _differences(
+                before.more[name],
+                after.more[name],
+                lambda d, one: one.name,
+                lambda a, b, *_, table=table: table.differs(a, b),
+                before,
+                after,
+            )
+            for name, table in TABLES.items()
+        },
     )
 
 
@@ -100,7 +114,7 @@ def say(found):
     if found.same:
         return [] if found.inner or stops(found) else ["Nothing changed."]
     out = []
-    for table in (found.parts, found.links, found.runs):
+    for table in (found.parts, found.links, found.runs, *found.more.values()):
         for kind, word in ((NEW, "New"), (GONE, "Gone"), (CHANGED, "Changed")):
             names = [one for one in table.values() if one.kind == kind]
             if kind == CHANGED:
@@ -211,7 +225,7 @@ def _part(old, new, before, after):
     if old.outside != new.outside:
         out.append("is not ours now" if new.outside else "is ours now")
     out += _word("the drawing inside", old.inside, new.inside)
-    return out + _facts(old, new)
+    return out + differs(old.more, new.more, PART) + _facts(old, new)
 
 
 def _link(old, new, before, after):
@@ -220,7 +234,7 @@ def _link(old, new, before, after):
         out.append("now waits for an answer" if new.waits else "no longer waits for an answer")
     out += _word("answer", old.answer, new.answer)
     out += _word("the door in", old.enters, new.enters) + _word("out", old.leaves, new.leaves)
-    return out + _facts(old, new)
+    return out + differs(old.more, new.more, LINK) + _facts(old, new)
 
 
 def _run(old, new, before, after):
