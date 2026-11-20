@@ -78,5 +78,5 @@ def random_nested(seed):
         start, end = key.split(" > ")
         if box in (start, end):
             door = "leaves" if start == box else "enters"
-            data["links"][key] = {"label": words, door: pick.choice(list(small["parts"]))}
+            data["links"][key] = {"name": words, door: pick.choice(list(small["parts"]))}
     return data

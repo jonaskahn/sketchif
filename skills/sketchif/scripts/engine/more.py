@@ -3,11 +3,13 @@
 """What else a drawing can have: tables beside `runs`, and fields of parts and links.
 
 A new kind of drawing adds one line here and reads its data in a file of its own. `change`, `show`,
-`compare` and `check` then know it too.
+`compare` and `check` then know it too. This also finds the fields that nothing reads.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
+
+from .model import split_of
 
 
 def _nothing(*_):
@@ -38,6 +40,20 @@ class Field:
 TABLES: dict[str, Table] = {}
 PART: dict[str, Field] = {}
 LINK: dict[str, Field] = {}
+
+KNOWN = {
+    "top": {
+        *("format", "title", "question", "show", "times", "shape", "speed", "audience"),
+        *("groups", "parts", "links", "runs", "inside", "inner"),
+        *("look", "looks", "places", "sizes", "checked"),
+    },
+    "groups": {"name", "in"},
+    "parts": {"name", "kind", "is", "outside", "in", "icon", "icons", "facts", "inside"},
+    "links": {"name", "answer", "waits", "leaves", "enters", "facts"},
+    "runs": {"name", "steps", "seconds", "start", "repeat"},
+    "step": {"on", "say", "takes", "seconds", "without", "run"},
+    "split": {"wait"},
+}
 
 
 def tables(data, drawing, problems):
@@ -81,3 +97,32 @@ def differs(old, new, known):
         if a != b:
             out.append(f"{name} was {a}, now {b}")
     return out
+
+
+def unknown(data):
+    """The fields that nothing reads, like "parts.api.colour". Without a word, a typing mistake
+    would look like an answer."""
+    known = {
+        **KNOWN,
+        "top": KNOWN["top"] | set(TABLES),
+        "parts": KNOWN["parts"] | set(PART),
+        "links": KNOWN["links"] | set(LINK),
+    }
+    found = [name for name in data if name not in known["top"]]
+    for table in ("groups", "parts", "links", "runs"):
+        for id_, entry in (data.get(table) or {}).items():
+            if isinstance(entry, dict):
+                found += [f"{table}.{id_}.{name}" for name in entry if name not in known[table]]
+    for id_, run in (data.get("runs") or {}).items():
+        for n, step in enumerate(run.get("steps") or [] if isinstance(run, dict) else [], 1):
+            found += [f"runs.{id_}, entry {n}: {name}" for name in _strange(step, known)]
+    return found
+
+
+def _strange(step, known):
+    kind = split_of(step)
+    if not kind:
+        return [name for name in step if name not in known["step"]]
+    ways = [way if isinstance(way, list) else [way] for way in step[kind]]
+    own = [name for name in step if name not in known["split"] | {kind}]
+    return own + [name for way in ways for one in way for name in _strange(one, known)]

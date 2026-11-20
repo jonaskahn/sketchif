@@ -8,6 +8,7 @@ from .look import full_look, has_look, letters_of, looks_problems, with_moves
 from .measure import crossings
 from .more import notes as more_notes
 from .more import problems as more_problems
+from .more import unknown as unread
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
 from .runs import begins, numbers, open_questions, touches
 from .taste import look_notes
@@ -42,6 +43,8 @@ def _same_letters(drawing):
 def notes(drawing, sheet):
     """What the drawing doesn't know yet, and what is hard to read. Nothing here is an error."""
     found = []
+    if fields := unread(drawing.source):
+        found.append(f"The script doesn't know these fields, so they do nothing: {_short(fields)}.")
     if crossed := len(crossings(sheet.lines)):
         found.append(
             "One arrow crosses another." if crossed == 1 else f"Arrows cross in {crossed} places."

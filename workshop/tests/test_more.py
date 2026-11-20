@@ -11,7 +11,7 @@ from engine.check import notes, problems
 from engine.compare import compare, say
 from engine.compose import compose
 from engine.model import DrawingError, build
-from engine.more import LINK, PART, TABLES, Field, Table
+from engine.more import LINK, PART, TABLES, Field, Table, unknown
 from engine.redline import together
 from formats.data import to_text
 from tests.support import example
@@ -96,6 +96,25 @@ class OwnTable(unittest.TestCase):
         with self.assertRaises(DrawingError):
             build(data)
         self.assertEqual(LINK, {})
+
+
+class Unknown(unittest.TestCase):
+    def test_a_field_that_nothing_reads_is_named(self):
+        step = {"on": "a > db", "say": "x", "tkaes": "1 s"}
+        runs = {"r": {"steps": [step, {"together": [{**step}, [{**step}]], "wiat": "all"}]}}
+        data = small(plan={}, runs=runs)
+        data["parts"]["db"]["colour"] = "red"
+        want = ["plan", "parts.db.colour", "runs.r, entry 1: tkaes"]
+        self.assertEqual(unknown(data)[:3], want)
+        self.assertEqual(len(unknown(data)), 6)
+        drawing = build(data)
+        self.assertTrue(
+            any("doesn't know these fields" in n for n in notes(drawing, compose(drawing)))
+        )
+
+    def test_nothing_strange_in_our_own_drawings(self):
+        for name in ("shop", "search", "new-teammate"):
+            self.assertEqual(unknown(example(name)), [])
 
 
 if __name__ == "__main__":
