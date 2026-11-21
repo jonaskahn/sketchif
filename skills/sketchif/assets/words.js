@@ -145,6 +145,7 @@ const Words =
   "run": "Run",
   "pause": "Pause",
   "back": "Back",
+  "what_item": "What to show",
   "what_run": "What to run",
   "d_real": "How long each step takes in real life.",
   "d_motion": "How long each step moves on this screen.",

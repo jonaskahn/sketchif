@@ -88,26 +88,13 @@
   app.light = (time) => { app.state.time = time; app.wear(); };
   on("light", "click", () => app.light(app.state.time === "night" ? "day" : "night"));
 
-  /* ---------- heads that stay in sight in the steps and the lanes ---------- */
+  /* ---------- heads that stay in sight ---------- */
   function stickAll() {
     for (const svg of [...levels.values()].flatMap((one) => one.svgs)) {
-      const kind = svg.parentNode.dataset.view;
-      if (kind === "map") continue;
-      const heads = Wear.make("g", { class: "heads" }), row = Math.min(...[...svg.querySelectorAll(".row .press")].map((r) => frame(r).y));
-      const home = frame(svg.querySelector("rect.page")), above = (node) => Number(node.getAttribute("y")) < row;
-      if (kind === "steps") {
-        const parts = [...svg.querySelectorAll(".part")], at = frame(parts[0].querySelector(".box"));
-        const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title, .part, .split") && above(t));
-        heads.append(Wear.make("rect", { class: "stuck", x: home.x, y: at.y - 14, width: home.w, height: at.h + 28, fill: "var(--page)", opacity: 0 }), ...words, svg.querySelector(".heads-at"));
-        heads.dataset.top = at.y - 14; heads.dataset.high = at.h + 28;
-      } else {
-        const high = row - 20, lanes = [...svg.querySelectorAll("rect.lane")];
-        const words = [...svg.querySelectorAll("text")].filter((t) => !t.closest(".row, .title") && Number(t.getAttribute("y")) < high && Number(t.getAttribute("y")) > 0);
-        heads.append(Wear.make("rect", { class: "stuck", x: 0, y: -14, width: lanes.reduce((sum, r) => sum + frame(r).w, 0), height: 14, fill: "var(--page)", opacity: 0 }));
-        for (const lane of lanes) { const copy = lane.cloneNode(); copy.setAttribute("height", high); copy.setAttribute("class", "stuck copy"); heads.append(copy); }
-        heads.append(...words);
-        heads.dataset.top = 0; heads.dataset.high = high;
-      }
+      const own = Views.of(svg.parentNode.dataset.view).heads?.(svg);
+      if (!own) continue;
+      const heads = Wear.make("g", { class: "heads" });
+      heads.append(...own.nodes); heads.dataset.top = own.top; heads.dataset.high = own.high;
       svg.append(heads);
     }
   }
@@ -172,7 +159,7 @@
       if (now.k > 1.55 && inside(box) && !camera.moving) return out();
       app.drawing.choose(part.dataset.part);
       if (app.drawing.about().view === "map") return near(box, 2.2);
-      const down = /,?\s*([\d.]+)\)/.exec(app.view.querySelector(".heads").getAttribute("transform") || "")?.[1];
+      const down = /,?\s*([\d.]+)\)/.exec(app.view.querySelector(".heads")?.getAttribute("transform") || "")?.[1];
       return near({ ...box, y: box.y + (Number(down) || 0) }, 1.6);
     }
     if (link) {
@@ -195,7 +182,15 @@
     timing: () => null,
     changed: () => false,
     timed() {},
-    views(name) { for (const button of document.querySelectorAll("#views button")) button.setAttribute("aria-pressed", String(button.dataset.view === name)); },
+    /** The view that people see, the ones that this drawing has, and what the view can show. */
+    views(name, there, items, item) {
+      if (!$("views")) return;
+      for (const button of $("views").children) { button.hidden = !there.has(button.dataset.view); button.setAttribute("aria-pressed", String(button.dataset.view === name)); }
+      $("views").hidden = there.size < 2;
+      if (!which) return;
+      $("items").replaceChildren(...items.map((one) => new Option(one.name, one.id, false, one.id === item)));
+      which.sync(); $("items").nextElementSibling.hidden = items.length < 2;
+    },
     picked() { runs.sync(); if (app.view) { signs(); openSigns(); } },
     stopped() { app.byHand?.(); app.running = false; app.following = true; $("again-follow").hidden = true; camera.fit(); },
     seen(svg, name) {
@@ -203,7 +198,7 @@
       const [, y, , h] = svg.dataset.full.split(" ").map(Number), lines = [...svg.querySelectorAll(".links .line, .label rect:first-child")].map((node) => { const b = node.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }).filter((b) => b.w || b.h);  // a hidden label has no size
       const all = join([...[...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press, .door rect")].map(frame), ...lines]);
       // The page has the title and the signs already, so the view leaves them out.
-      const bottom = name === "map" ? all.y + all.h + 20 : y + h - 20, top = name === "lanes" ? -14 : all.y - 20;
+      const bottom = name === "map" ? all.y + all.h + 20 : y + h - 20, top = Views.of(name).top?.(all) ?? all.y - 20;
       const home = { x: all.x - 28, y: top, w: all.w + 56, h: bottom - top };
       $("signs").hidden = name !== "map" || !$("signs").querySelector("li");
       openSigns();
@@ -224,9 +219,9 @@
       app.goal = () => {
         const press = join(rows.map((row) => frame(row.querySelector(".press")))), heads = app.view.querySelector(".heads");
         // The answer can go further back than the arrow of this row, so the view holds the whole way.
-        const ends = name === "steps" ? legs.flatMap((leg) => [leg.from, leg.to]).map((id) => app.view.querySelector(`[data-part="${id}"] .box`)).filter(Boolean).map(frame).map((b) => b.x + b.w / 2) : [];
+        const ends = Views.of(name).columns ? legs.flatMap((leg) => [leg.from, leg.to]).map((id) => app.view.querySelector(`[data-part="${id}"] .box`)).filter(Boolean).map(frame).map((b) => b.x + b.w / 2) : [];
         const box = ends.length ? { x: Math.min(...ends) - 60, w: Math.max(...ends) - Math.min(...ends) + 120, y: press.y, h: press.h } : press;
-        return { box, how: { least: 0.72, most: 1.15, air: 30, sticky: Number(heads.dataset.high) } };
+        return { box, how: { least: 0.72, most: 1.15, air: 30, sticky: Number(heads?.dataset.high || 0) } };
       };
       if (mayFollow()) go();
     },
@@ -339,6 +334,9 @@
   document.querySelectorAll("#views button").forEach((button) => button.addEventListener("click", () => app.drawing.see(button.dataset.view)));
   document.querySelectorAll("#turns button").forEach((button) => button.addEventListener("click", () => app.drawing.single(button.dataset.turns === "alone")));
   const runs = Controls.select($("runs"), say("what_run"), "route");
+  // Only a drawing with several plans or processes has this one.
+  const which = $("items") && Controls.select($("items"), say("what_item"), "map");
+  if (which) on("items", "change", () => app.drawing.item($("items").value));
   Controls.search($("find"), {
     label: say("parts"), none: () => say("no_part"), all: () => [...app.places.values()].flatMap((place) => [...place.parts.values()].map((one) => ({ value: Nest.under(place.path, one.id), name: one.name, more: [one.kind, place.path && say("in_there", { x: place.name })].filter(Boolean).join(", ") }))),
     async choose(path) {

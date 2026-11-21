@@ -71,8 +71,8 @@ const Wear = (() => {
     grounds(all);
     for (const g of svg.querySelectorAll(".link")) link(g, all);
     for (const g of svg.querySelectorAll(".bridge")) bridge(g, look);
-    if (view === "steps") for (const row of svg.querySelectorAll(".row")) step(row, look);
-    if (view === "lanes") for (const row of svg.querySelectorAll(".row")) card(row, all);
+    const own = Views.of(view);
+    if (own.row) for (const row of svg.querySelectorAll(".row")) own.row(row, all);
     fit(all);
     for (const g of svg.querySelectorAll(".part")) part(g, all);
     stamps(svg, look);
@@ -150,11 +150,15 @@ const Wear = (() => {
       set(square, { rx: Math.min(5.5, look.corner / 4), fill: tone });
       set(g.querySelector("text"), { fill: tone, "font-family": look.font.title });
     }
-    if (view === "steps") {
-      svg.querySelectorAll(".band").forEach((band) => band.setAttribute("fill", flat ? "none" : "var(--zone)"));
-      if (lined) for (const press of svg.querySelectorAll(".row > .press")) { const b = frame(press); press.closest(".row").before(rule(`M0 ${b.y + b.h}H${b.w}`)); }
-    }
-    if (view !== "lanes") return;
+    Views.of(view).ground?.({ svg, look, flat, lined, zones, rule });
+  }
+  /** The rows of the steps: every second one on a colour, or a line between them. */
+  function bands({ svg, flat, lined, rule }) {
+    svg.querySelectorAll(".band").forEach((band) => band.setAttribute("fill", flat ? "none" : "var(--zone)"));
+    if (lined) for (const press of svg.querySelectorAll(".row > .press")) { const b = frame(press); press.closest(".row").before(rule(`M0 ${b.y + b.h}H${b.w}`)); }
+  }
+  /** The lanes with their heads, and the arrows from step to step. */
+  function lanes({ svg, look, flat, lined, zones, rule }) {
     svg.querySelectorAll("rect.lane").forEach((lane, n) => {
       const b = frame(lane), own = first(lane, "fill");
       lane.setAttribute("fill", flat ? "var(--page)" : zones ? `var(--lane${n % 6})` : own);
@@ -214,7 +218,7 @@ const Wear = (() => {
     around(line, line.getAttribute("d"), thick, look, main && look.run === "rail", "");
   }
   /** The arrow of one step below the parts. */
-  function step(row, look) {
+  function step(row, { look }) {
     const line = row.querySelector("path.line"), head = row.querySelector("path.head");
     if (!line) return;
     const [a, y, end] = /^M([-\d.]+) ([-\d.]+)H([-\d.]+)$/.exec(first(line, "d")).slice(1).map(Number), tip = Number(/^M([-\d.]+)/.exec(first(head, "d"))[1]);
@@ -228,7 +232,7 @@ const Wear = (() => {
   /** The number of a step stands in a circle or in a square. */
   function stamps(svg, look) {
     // On a card of its own colour, the number needs no dark edge.
-    const own = look.fills.length && svg.parentNode.dataset.view === "lanes", ink = { signal: "var(--signal)", case: own ? "" : "var(--case)" };
+    const own = look.fills.length && Views.of(svg.parentNode.dataset.view).coloured, ink = { signal: "var(--signal)", case: own ? "" : "var(--case)" };
     for (const g of svg.querySelectorAll(".num, .row")) {
       const words = [...g.querySelectorAll(":scope > text")].find((t) => t.getAttribute("fill") === "var(--on)");
       if (!words) continue;
@@ -353,6 +357,9 @@ const Wear = (() => {
     const said = Object.keys(icons).filter((name) => names.has(name)).map((name) => icons[name].credit).filter(Boolean);
     return [...new Set(said)].join(" | ").replaceAll(/\.? \| /g, ". ");
   }
+
+  Views.add("steps", { ground: bands, row: step });
+  Views.add("lanes", { ground: lanes, row: card });
 
   return { wear, whole, use, make, nodes, turned, frame, outline, sign, stamps, logoOf, logoWidth, credits };
 })();

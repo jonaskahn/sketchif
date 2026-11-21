@@ -20,7 +20,6 @@ from engine.compare import compare, say, stops, unsaid
 from engine.compose import compose
 from engine.fonts import bring_fonts
 from engine.icons import bring_icons
-from engine.lanes import paint_lanes
 from engine.look import MOVES, full_look, has_look, look_problems, looks_problems
 from engine.model import DrawingError, build, parse
 from engine.nest import (
@@ -41,17 +40,15 @@ from engine.place import SIZES
 from engine.redline import redline, together
 from engine.rider import riders
 from engine.rules import says
-from engine.runs import main_run
 from engine.secrets import secrets
 from engine.sources import look_up, report, seen
-from engine.steps import paint_steps
 from engine.taste import like_another, look_notes, too_close
+from engine.views import VIEWS, things
 from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
 from formats.page import data_of, to_page
 
-VIEWS = {"steps": paint_steps, "lanes": paint_lanes}
 # What `--help` says: how to write each command, and what it does.
 COMMANDS = {
     "make": (
@@ -88,7 +85,7 @@ COMMANDS = {
     ),
     "export": (
         "FILE svg|drawio|mermaid|json|riders [-o OUT] [--inside PLACE] [--tall] "
-        "[--view steps|lanes [--run ID]]",
+        f"[--view {'|'.join(VIEWS)} [--run ID]]",
         "write a file. --view draws one run, --tall makes the map narrow, and `riders` is a "
         "picture of the running icons, to check them",
     ),
@@ -475,15 +472,16 @@ def _no_effect(asked):
     if asked.tall and (asked.view or asked.format in ("json", "riders")):
         yield "--tall is for the map. Nothing else has a wide or tall form."
     if asked.run and not asked.view:
-        yield "--run needs --view steps or --view lanes."
+        yield f"--run needs --view {' or --view '.join(VIEWS)}."
 
 
 def _export_run(drawing, look, asked, out):
-    run = drawing.runs.get(asked.run) if asked.run else main_run(drawing)
-    if not run or asked.format != "svg":
-        known = ", ".join(drawing.runs) or "none yet"
-        return _fail([f"A view is an SVG of one run. The runs are: {known}."])
-    _save(out, VIEWS[asked.view](drawing, run, look))
+    view, all_ = VIEWS[asked.view], things(drawing, asked.view)
+    one = all_.get(asked.run) if asked.run else next(iter(all_.values()), None)
+    if not one or asked.format != "svg":
+        what, known = "run" if view.table == "runs" else "entry", ", ".join(all_) or "none yet"
+        return _fail([f"A view is an SVG of one {what}. The {view.table} are: {known}."])
+    _save(out, view.paint(drawing, one, look))
     print(f"Saved {out}")
 
 

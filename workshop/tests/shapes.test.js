@@ -7,6 +7,7 @@ const { test } = require("node:test");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 global.Rules = require("../../skills/sketchif/assets/rules.js");
+global.Views = require("../../skills/sketchif/assets/views.js");
 const Shapes = global.Shapes = require("../../skills/sketchif/assets/shapes.js");
 const Wear = require("../../skills/sketchif/assets/wear.js"), { choices: CHOICES } = Rules;
 

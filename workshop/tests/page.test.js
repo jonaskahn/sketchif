@@ -11,6 +11,7 @@ const ASSETS = path.join(__dirname, "../../skills/sketchif/assets");
 const load = (name) => require(path.join(ASSETS, `${name}.js`));
 global.Rules = load("rules");
 global.Runs = load("runs");
+global.Views = load("views");
 const say = load("words"), Camera = load("camera"), Film = load("film"), Timing = load("timing");
 const files = fs.readdirSync(ASSETS).filter((name) => name.endsWith(".js"));
 

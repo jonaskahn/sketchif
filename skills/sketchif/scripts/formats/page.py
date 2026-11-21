@@ -11,12 +11,11 @@ import re
 from html import escape
 from pathlib import Path
 
-from engine.lanes import paint_lanes
 from engine.look import full_look, look_for_page, with_moves
 from engine.model import AUDIENCE
 from engine.nest import deeper
 from engine.paint import paint
-from engine.steps import paint_steps
+from engine.views import VIEWS, several, things, views_of
 from engine.words import say
 
 from .drawio import to_drawio
@@ -33,6 +32,7 @@ SCRIPTS = (
     "shapes",
     "rider",
     "skin",
+    "views",
     "wear",
     "camera",
     "tips",
@@ -63,7 +63,6 @@ BARE = {
     "head": 1,
     "colour": "group",
 }
-PAINT = {"steps": paint_steps, "lanes": paint_lanes}
 
 
 def to_page(drawing, sheet, inside=()):
@@ -115,12 +114,18 @@ def _sheets(drawing, sheet, look):
     names = {name: f"var(--{name})" for name in look["day"]}
     sheets = [f'<div data-view="map">{paint(drawing, sheet, look, names)}</div>']
     sheets += [
-        f'<div data-view="{view}" data-run="{run.id}" hidden>'
-        f"{draw(drawing, run, look, names, f'{view}-{run.id}')}</div>"
-        for view, draw in PAINT.items()
-        for run in drawing.runs.values()
+        f'<div data-view="{view}" {_which(own, id_, one)} hidden>'
+        f"{own.paint(drawing, one, look, names, f'{view}-{id_}')}</div>"
+        for view, own in VIEWS.items()
+        for id_, one in things(drawing, view).items()
     ]
     return "".join(sheets)
+
+
+def _which(view, id_, one):
+    if view.table == "runs":
+        return f'data-run="{id_}"'
+    return f'data-item="{id_}" data-name="{escape(one.name)}"'
 
 
 def _level(id_, small, look):
@@ -178,13 +183,14 @@ def _mermaid(drawing, inner):
 
 def _head(drawing):
     views = ""
-    if drawing.runs:
+    if there := views_of(drawing):
         views = "".join(
             f'<button type="button" data-view="{view}" data-icon="{view}" '
             f'aria-pressed="false">{say(f"view_{view}")}</button>'
-            for view in ("map", "steps", "lanes")
+            for view in ("map", *there)
         )
         views = f'<div id="views" role="group" aria-label="{say("view")}">{views}</div>'
+        views += '<select id="items"></select>' if several(drawing) else ""
     question = f"<p data-clip>{escape(drawing.question)}</p>" if drawing.question else ""
     return f"""<header id="head">
 <svg id="sign" viewBox="0 0 48 48" aria-hidden="true"></svg>

@@ -40,6 +40,7 @@ Around that, one file has one job:
 | File in `engine/` | What it does |
 | --- | --- |
 | `model.py` | Reads the data and says what is wrong in it |
+| `views.py` | The views beside the map: how to draw each one, and where its data stands |
 | `more.py` | The tables and fields that a kind of drawing adds. `change`, `show`, `compare` and `check` know them from here |
 | `rules.py`, `words.py` | Read `rules.js` and `words.js`: what the script and the page both have to know, and to say |
 | `place.py`, `text.py`, `fit.py` | How big a box is, how wide words are, and smaller words for a wide font |
@@ -64,6 +65,7 @@ A box with a saved place is never moved, so none of this happens in an update.
 | --- | --- |
 | `page.js`, `viewer.css` | The frame, and the style of everything. It joins the files below |
 | `rules.js` | What the script and the page both have to know: allowed values, limits, and the words about them |
+| `views.js` | What the page has to know about each view, so that no other file asks for its name |
 | `viewer.js` | The drawing: facts, "what if this stops?", the run on the screen, and the times on the lines |
 | `runs.js`, `motion.js` | What a run is, without a picture, and where its points move |
 | `nest.js`, `inside.js` | Smaller drawings: which part holds which one, and the way in and out |
@@ -94,6 +96,18 @@ the answers letter by letter.
 - A rule stands in one file, and other files name that file. `test_words.py` checks that every command, option,
   section and field in a text is really there.
 - Every guide is on a way that begins at `SKILL.md`. `make lint` finds the ones that aren't.
+
+## A new kind of drawing
+
+Each kind has its own files, and one line in each of these places:
+
+1. `more.py`: its table beside `runs`, or its field of a part or a link. `change`, `show`, `compare` and `check` then
+   know it.
+2. `views.py`: how to draw it, when it's a view of its own. `export --view` and the page then have it.
+3. `views.js`: what the page has to know about it. Its own code calls `Views.add`, and its file goes into `SCRIPTS` in
+   `page.py`.
+4. `words.js` and `buttons.js`: its words, its name as `view_...`, and its sign.
+5. `data.md`: one row that names its guide in `references/`.
 
 ## Core and extras
 

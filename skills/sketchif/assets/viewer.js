@@ -29,6 +29,7 @@
     let held = null;
     const id0 = runs.keys().next().value;
     let view = first;
+    const items = new Map();  // which entry people see, in each view that shows entries of its own table
     let trip = [], turns = [], turnOfStep = [], moves = {}, flowing = "", saying = [], alone = false, turnOf = 0, timing = hooks.timing();
     let chosen = null, run = null, passed = 0, index = -1, playing = false, last = 0, seconds = [], walked = null, gear = null;
 
@@ -248,11 +249,16 @@
 
     /** The map, or the chosen run in another view. The Play button works in all of them. */
     function see(name) {
-      view = name;
+      const there = new Set(sheets.map((sheet) => sheet.dataset.view));
+      view = there.has(name) ? name : "map";  // a smaller drawing may have nothing for this view
       for (const sheet of sheets) {
         sheet.hidden = sheet.dataset.view !== view || Boolean(sheet.dataset.run) && sheet.dataset.run !== run?.id;
       }
-      hooks.views(view);
+      const own = sheets.filter((sheet) => sheet.dataset.view === view && sheet.dataset.item), now = own.find((sheet) => sheet.dataset.item === items.get(view)) || own[0];
+      for (const sheet of own) sheet.hidden = sheet !== now;
+      if (now) items.set(view, now.dataset.item);
+      $("run").hidden = !run || Views.of(view).runs === false;
+      hooks.views(view, there, own.map(({ dataset }) => ({ id: dataset.item, name: dataset.name })), now?.dataset.item);
       clear();
       times();
       hooks.seen(shown(), view);
@@ -491,7 +497,7 @@
         // The heads of the steps are a little bigger than on the map.
         return b && (Number(b.getAttribute("x")) + b.getAttribute("width") / 2) * Number(b.closest("[data-scale]")?.dataset.scale || 1);
       };
-      const level = (step) => { const row = view === "steps" && here.querySelector(`[data-step="${step}"]`), way = (row?.querySelector?.(".line") || row?.querySelector?.(".press"))?.getBBox(); return way ? way.y + way.height / 2 : null; };
+      const level = (step) => { const row = here.querySelector(`[data-step="${step}"]`), way = (row?.querySelector?.(".line") || row?.querySelector?.(".press"))?.getBBox(); return way ? way.y + way.height / 2 : null; };
       const spot = (id, step) => { const x = column(id), y = level(step); return y === null || !x ? null : { x, y }; };
       return {
         share: long,
@@ -513,7 +519,7 @@
      *  a change of the view. */
     function motion(m, from = view) {
       const key = `${run.id} ${from} ${alone}`;
-      if (moves.key !== key) moves = { key, plan: from === "lanes" ? null : Motion.plan(trip, sight(from)) };
+      if (moves.key !== key) moves = { key, plan: Views.of(from).moves ? Motion.plan(trip, sight(from)) : null };
       return moves.plan?.[m] || { tracks: [], need: 0 };
     }
 
@@ -646,15 +652,9 @@
           if (!middle) return;
           const long = path?.getTotalLength(), along = path ? [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map((t) => path.getPointAtLength(long * t)) : [];
           at = [middle, ...along].flatMap((p) => [[0, 0], [0, -14], [0, 14], [0, -27], [0, 27], [-40, 0], [40, 0], [-60, 0], [60, 0], [-50, 14], [50, 14], [-50, -14], [50, -14]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy, off: Math.hypot(p.x - middle.x, p.y - middle.y) + Math.abs(dx) * 4 + Math.abs(dy) * 1.5 })));
-        } else if (view === "lanes") {
-          const texts = [...here.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
-          if (!texts.length) return;
-          texts.forEach((text) => text.classList.add("row-words"));
-          at = [{ x: +texts[0].getAttribute("x") - 3, y: +texts[0].getAttribute("y") - 1, off: 0, left: true }];
         } else {
-          const row = here.querySelector(`[data-step="${i}"]`), line = row?.querySelector(".line")?.getBBox();
-          for (const text of row?.querySelectorAll(".patch + text") || []) { text.classList.add("row-words"); text.previousElementSibling.classList.add("row-words"); }
-          if (line) at = [{ x: line.x + line.width / 2, y: line.y + line.height / 2, off: 0 }];
+          const row = here.querySelector(`[data-step="${i}"]`);
+          at = row && Views.of(view).time?.(row);
         }
         if (!at) return;
         const g = add(layer, "g", { class: "time", "data-time": i, role: "button", tabindex: 0, "aria-label": `${say("edit_time", { n: step.number })}: ${timeWords(i)}` });
@@ -718,16 +718,16 @@
           const text = (slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms)) + (sum && !(step.number === "1" || step.split === 0 && !step.at && run.steps[0].split === 0) ? `, ${say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })}` : "");
           const nodes = [...sheet.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
           if (!nodes.length) return;
-          const lanes = sheet.dataset.view === "lanes", parts = [""];
+          const { narrow } = Views.of(sheet.dataset.view), parts = [""];
           for (const node of nodes) { node.setAttribute("fill", slowest ? "var(--alarm)" : "var(--quiet)"); node.setAttribute("font-weight", slowest ? 600 : 400); }
           for (const word of text.split(" ")) {
             const next = parts.at(-1) ? `${parts.at(-1)} ${word}` : word;
             nodes[0].textContent = next;
-            if (lanes && widthOf(nodes[0]) > 178 && parts.length < nodes.length) parts.push(word); else parts[parts.length - 1] = next;
+            if (narrow && widthOf(nodes[0]) > narrow && parts.length < nodes.length) parts.push(word); else parts[parts.length - 1] = next;
           }
           nodes.forEach((node, n) => {
             node.textContent = parts[n] || ""; node.removeAttribute("textLength");
-            if (lanes && widthOf(node) > 180) { node.setAttribute("textLength", 180); node.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+            if (narrow && widthOf(node) > narrow + 2) { node.setAttribute("textLength", narrow + 2); node.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
           });
         });
       }
@@ -929,7 +929,7 @@
       if (event.key === "Escape" && !hooks.escape?.(chosen)) choose(null);
       if (event.target.closest?.("input, select, textarea, button, summary, dialog")) return;
       if (event.key === "/") { event.preventDefault(); $("find").focus(); }
-      if (event.key === " " && run) { event.preventDefault(); playing ? halt() : play(); }
+      if (event.key === " " && run && !$("run").hidden) { event.preventDefault(); playing ? halt() : play(); }
       if (page.body.classList.contains("present") && event.key === "ArrowRight") step(1);
       if (page.body.classList.contains("present") && event.key === "ArrowLeft") step(-1);
     });
@@ -962,8 +962,8 @@
       if (run?.start === "auto" && !calm.matches) play();
     }
     if (run && hooks.changed()) { rowTimes(); }
-    return { shown, times, about: () => ({ view, run: run?.id, index, chosen, off: [...off] }), see, goOn, more, plain, panel, repace, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
-      back({ run: id, index: i, chosen: one, off: gone = [] }) { gone.forEach((part) => off.add(part)); if (gone.length || off.size || offs().length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
+    return { shown, times, about: () => ({ view, items: [...items], run: run?.id, index, chosen, off: [...off] }), see, item(id) { items.set(view, id); see(view); }, goOn, more, plain, panel, repace, mark: () => mark(chosen || ""), momentOf: (i) => turnOfStep[i], get playing() { return playing; }, get walked() { return walked; }, end() { closePen(); playing = false; life.abort(); clear(); },
+      back({ run: id, index: i, chosen: one, off: gone = [], items: seen = [] }) { for (const [name, id] of seen) items.set(name, id); if (items.has(view)) see(view); gone.forEach((part) => off.add(part)); if (gone.length || off.size || offs().length) refresh(); if (id && runs.has(id)) { pick(id); if (i >= 0) jump(i); } if (one) choose(one, true); }, pick, play, halt, choose, source, walk: () => run && show(index), trip: () => trip, go(i) { halt(); jump(i); glimpse(i); },
       /** For the film: `pose` puts the drawing in the state of one leg of a step. */
       get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,
 pose(m, state = new Map()) { if (m !== index) show(m); if (state === null) rest(m); else if (trip[m]) flow(m, state); },

@@ -39,13 +39,12 @@ const Inside = (() => {
         return;
       }
       const run = place.runs.get(svg.parentNode.dataset.run);
+      if (!run) return;
       for (const row of svg.querySelectorAll(".row[data-step]")) {
         const step = run.steps[row.dataset.step];
         if (!step.small) continue;
-        const b = Wear.frame(row.querySelector(".press"));
-        if (view === "lanes") { put(row, b.x + b.w - 6, b.y + b.h - 6, step.part); continue; }
-        const head = Wear.frame(svg.querySelector(`.part[data-part="${step.part}"] .box`));   // beside the number, under its part
-        put(row, head.x + head.w / 2 + 30, b.y + b.h / 2, step.part);
+        const at = Views.of(view).holds?.(row, step.part, svg);
+        if (at) put(row, at.x, at.y, step.part);
       }
     };
   }
