@@ -302,29 +302,29 @@
  "look": {
   "name": "Container yard",
   "from": [
-   "painted steel container",
-   "sandy quay",
+   "oxide red container",
+   "harbour water at the quay",
    "stencilled container number"
   ],
   "day": {
-   "page": "#F6EDE5",
-   "zone": "#EDDFD3",
-   "box": "#FFFDFB",
-   "ink": "#33241C",
-   "quiet": "#6E574A",
-   "line": "#8D7566",
-   "rim": "#D2BDAE",
-   "signal": "#AD440C"
+   "page": "#E0EDEE",
+   "zone": "#D0E1E3",
+   "box": "#FBFEFE",
+   "ink": "#14292E",
+   "quiet": "#45606A",
+   "line": "#66828A",
+   "rim": "#A9C2C6",
+   "signal": "#96271B"
   },
   "night": {
-   "page": "#211915",
-   "zone": "#2D231D",
-   "box": "#3A2E27",
-   "ink": "#F6ECE4",
-   "quiet": "#CDB9AB",
-   "line": "#9C8475",
-   "rim": "#5C4A3F",
-   "signal": "#FF9F66"
+   "page": "#0F1D21",
+   "zone": "#17292E",
+   "box": "#21363C",
+   "ink": "#E6F1F2",
+   "quiet": "#A6BDC2",
+   "line": "#7A969D",
+   "rim": "#3E575E",
+   "signal": "#FF9C8A"
   },
   "font": {
    "title": "'Barlow Condensed', 'Arial Narrow', sans-serif",
@@ -339,10 +339,10 @@
   "side": "plain",
   "colour": "role",
   "fills": [
-   "#FFFDFB",
-   "#FFFDFB",
-   "#FFFDFB",
-   "#F3E2D0"
+   "#FBFEFE",
+   "#FBFEFE",
+   "#FBFEFE",
+   "#DDEBEC"
   ],
   "ground": "fill",
   "bend": 4,
