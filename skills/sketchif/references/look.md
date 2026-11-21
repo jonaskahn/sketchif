@@ -47,7 +47,7 @@ fair.
 ## Nobody chose that
 
 A look that comes to mind at once is a habit, and other drawings have it too. Forbid it, and the next
-habit takes its place: after violet comes cream with clay and a serif, then black with neon, then teal, then only grey. The oldest one is
+habit takes its place: after violet comes cream with clay, then black with neon, then teal, then only grey. The oldest one is
 the Bauhaus poster: red, black, a font like Futura, thick lines, and signs made of flat circles and squares.
 It looks like good design, and that is why it comes back in every business. So:
 

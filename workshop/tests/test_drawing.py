@@ -356,12 +356,10 @@ class Look(unittest.TestCase):
         self.assertEqual(list(habits(full_look(LOOK))), [])
         self.assertIn("no real things", said(font="Georgia", **{"from": ["sea"]}))
         self.assertIn("violet", said(day={"signal": "#6D28D9"}))
-        self.assertIn(
-            "cream", said(day={"page": "#F6F0E4", "signal": "#B5532F"}, font="Georgia, serif")
-        )
-        self.assertNotIn(
-            "cream", said(day={"page": "#F6F0E4", "signal": "#B5532F"}, font="Arial, sans-serif")
-        )
+        clay = {"page": "#F6F0E4", "signal": "#B5532F"}
+        self.assertIn("cream", said(day=clay, font="Georgia, serif"))
+        self.assertIn("cream", said(day=clay, font="Arial, sans-serif"))
+        self.assertNotIn("cream", said(day={**clay, "signal": "#1F55A0"}))
         self.assertIn("neon", said(day=page))
         self.assertIn("Poppins is", said(font="'Poppins', sans-serif"))
 

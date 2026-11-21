@@ -97,7 +97,7 @@ const Rules =
     "a_from": "\"from\" names no real things from this context. Then it could be anybody's.",
     "a_bare": "the look has no {x} of its own. Take it from its things.",
     "a_violet": "violet is the usual pick without an idea. What is violet in this business?",
-    "a_cream": "cream paper, a serif and a clay colour: many AI pages look like this.",
+    "a_cream": "cream paper and a clay colour: many AI pages look like this.",
     "a_neon": "nearly black with one neon colour: the usual \"tech\" look.",
     "a_font": "{x} is a font that is everywhere.",
     "a_teal": "teal on a quiet page is the next usual pick. What is teal in this business?",

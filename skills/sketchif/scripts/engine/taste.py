@@ -2,7 +2,6 @@
 # Copyright (C) 2026 jonaskahn
 """What the script says about a look that is allowed. It warns, and it never stops anybody."""
 
-import re
 from colorsys import rgb_to_hsv
 
 from .colour import CLEAR, apart, brightness, strength
@@ -81,7 +80,7 @@ def habits(look):
         yield says("a_violet")
     clay = 8 < signal["hue"] < 30
     cream = page["bright"] > 0.75 and 25 < page["hue"] < 65 and page["full"] > 0.03
-    if cream and clay and re.search(r"(?<!sans-)serif\s*$", title):
+    if cream and clay:
         yield says("a_cream")
     if (
         len(look["fills"]) + len(look["zones"]) < 3

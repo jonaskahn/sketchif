@@ -254,8 +254,6 @@ const Skin = (() => {
     const h = !d ? 0 : top === r ? ((g - b) / d + 6) % 6 : top === g ? (b - r) / d + 2 : (r - g) / d + 4;
     return { h: h * 60, s: top ? d / top : 0, l: bright(hex) };
   };
-  // Older Safari versions stop at a "not before" in a pattern, so these are two questions.
-  const serif = (font) => /serif\s*$/i.test(font) && !/sans-serif\s*$/i.test(font);
   /** What makes a drawing noisy, and what looks as if nobody chose it: keys of words and their
    *  values, the same as in `taste.py`. An empty list is good. */
   const habits = (look) => [...loud(look), ...usual(look)];
@@ -277,7 +275,7 @@ const Skin = (() => {
     const bare = [["title font", look.font.title !== Rules.noFont], ["sign", look.sign.icon || look.sign.length], ["running icon", look.rider.path !== Rules.dot]].filter(([, there]) => !there);
     if (bare.length) add("a_bare", { x: bare.map(([name]) => name).join(" and no ") });
     if (signal.h > 240 && signal.h < 292 && signal.s > 0.35) add("a_violet");
-    if (page.l > 0.75 && page.h > 25 && page.h < 65 && page.s > 0.03 && signal.h > 8 && signal.h < 30 && serif(look.font.title)) add("a_cream");
+    if (page.l > 0.75 && page.h > 25 && page.h < 65 && page.s > 0.03 && signal.h > 8 && signal.h < 30) add("a_cream");
     if (look.fills.length + look.zones.length < 3 && page.l < 0.03 && signal.s > 0.75 && signal.l > 0.3) add("a_neon");
     if (Rules.everywhere.includes(first.toLowerCase())) add("a_font", { x: first });
     // Who may not use one habit takes the next one. These are the next ones.
