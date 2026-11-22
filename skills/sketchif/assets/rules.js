@@ -108,6 +108,7 @@ const Rules =
     "a_poster": "thick lines and a hard edge: the usual poster look. One of the two is enough.",
     "a_bauhaus": "{x}: together that is a Bauhaus poster, and it looks the same in every business. Take these from your things.",
     "a_under": "a line on one side only looks like a web card. Use a whole line, or none.",
+    "a_badge": "every box has its icon in a small dark shape, and many AI drawings look like this. The icon can stand alone, with \"side\": \"plain\".",
     "a_grey": "everything is grey with one accent. Give the page a tint from this context.",
     "a_turns": "the running icon {x} turns with its arrow, but only {n}% is the same above and below its middle. Make both sides the same.",
     "a_stays": "the running icon {x} doesn't turn, and only {n}% is the same from all four sides. Take an even shape, or let one that points to the right turn.",

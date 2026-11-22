@@ -287,6 +287,10 @@ class Calm(unittest.TestCase):
         self.assertIn("teal", self.says(day={"signal": "#06756E"}))
         self.assertIn("hard edge", self.says(edge="block", line=2.5))
         self.assertIn("one side", self.says(edge="under"))
+        logo = {"icons": {"db": {"letters": "Db"}}}
+        self.assertIn("small dark shape", self.says(side="badge"))
+        self.assertIn("small dark shape", self.says(side="badge", logos="none", **logo))
+        self.assertNotIn("small dark shape", self.says(side="badge", **logo))
         grey = {"page": "#F5F5F5", "zone": "#E8E8E8", "box": "#FFFFFF"}
         self.assertIn("grey", self.says(day=grey))
         self.assertNotIn("grey", self.says(day=grey, fills=["#FFFFFF", "#DDE3F4"]))

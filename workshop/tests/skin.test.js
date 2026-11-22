@@ -38,7 +38,7 @@ print(json.dumps({k: [{t: full_look(v, 'abc')[t] for t in ('day', 'night')}, min
 
 test("the page and the script warn about the same things in the same words", () => {
   const quiet = { ...LOOK.day, page: "#F4F1EA", zone: "#ECE7DC", signal: "#0F8A80" }, own = (look) => ({ ...LOOK, ...look, day: { ...LOOK.day, ...look.day }, night: { ...LOOK.night, ...look.night } }), warn = {
-    ...LOOKS, teal: { from: ["pool", "tile"], day: quiet }, poster: own({ line: 3, edge: "block" }), under: own({ edge: "under" }),
+    ...LOOKS, teal: { from: ["pool", "tile"], day: quiet }, poster: own({ line: 3, edge: "block" }), under: own({ edge: "under" }), badge: own({ side: "badge" }),
     bauhaus: own({ day: { ink: "#111111", signal: "#D0021B" }, font: "Futura, sans-serif", side: "solid" }), red: own({ day: { signal: "#D0021B" } }),
     grey: own({ day: { page: "#F4F4F4", zone: "#EAEAEA", box: "#FFFFFF" } }),
     loud: own({ day: { page: "#FFD400" }, night: { page: "#3B0764", signal: "#FF9A5C" }, fills: ["#E11D48", "#2563EB", "#16A34A"], zones: ["#F97316", "#7C3AED"] }),

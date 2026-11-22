@@ -287,6 +287,7 @@ const Skin = (() => {
     ];
     if (seen.filter(Boolean).length > 1) add("a_bauhaus", { x: three.filter((_, n) => seen[n]).join(", ") });
     if (look.edge === "under") add("a_under");
+    if (look.side === "badge" && (look.logos === "none" || !Object.values(look.icons || {}).some((one) => typeof one === "object"))) add("a_badge");
     if ([...["page", "zone", "box"].map((name) => look.day[name]), ...look.fills, ...look.zones].every((one) => strength(one) < Rules.strong.grey)) add("a_grey");
     [look.rider, ...(look.riders || [])].forEach((rider, n) => { const wrong = Rider.uneven(rider); if (wrong) add(wrong[0], { n: wrong[1], x: `"${rider.name || n + 1}"` }); });
     return found;

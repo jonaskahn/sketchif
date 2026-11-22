@@ -100,6 +100,9 @@ def habits(look):
         yield says("a_bauhaus", x=", ".join(seen))
     if look["edge"] == "under":
         yield says("a_under")
+    logos = look["logos"] != "none" and any(isinstance(one, dict) for one in look["icons"].values())
+    if look["side"] == "badge" and not logos:
+        yield says("a_badge")
     calm = [look["day"][name] for name in ("page", "zone", "box")]
     if all(strength(one) < GREY for one in (*calm, *look["fills"], *look["zones"])):
         yield says("a_grey")

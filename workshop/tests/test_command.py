@@ -332,7 +332,7 @@ class Command(unittest.TestCase):
 
     def test_the_examples_are_right(self):
         """All of them can be drawn, and their looks only have the remarks that we know."""
-        known = ("most people don't have",)
+        known = ("most people don't have", "in a small dark shape")
         names = sorted((ROOT / "examples").glob("*.json"))
         self.assertEqual(len(names), 11)
         for path in names:
