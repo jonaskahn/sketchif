@@ -134,7 +134,6 @@ const Shapes = (() => {
       glyph = ink.ink; top = BAR;
       out.push(bar(x, y, w, round, tile));
       if (!solid) out.push(level(x, x + w, y + BAR, ink.rim, 1));
-      for (let i = 0; i < 3; i += 1) out.push(`<circle cx="${g(x + 14 + i * 9)}" cy="${g(y + 6.5)}" r="2.4" fill="${i ? (solid ? ink.page : ink.rim) : ink.signal}"/>`);
     } else {
       out.push(side(x, y, h, round, tile));
       if (look.side === "open") out.push(upright(x + TILE, y + 12, y + h - 12, ink.rim, 1));

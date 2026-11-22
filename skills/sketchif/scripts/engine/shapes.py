@@ -113,10 +113,6 @@ def body(part, part_group, box, look, ink, ground):
         out.append(_bar(x, y, w, round_, tile))
         if not solid:
             out.append(_level(x, x + w, y + SCREEN_BAR, ink["rim"], 1))
-        out += [
-            f'<circle cx="{x + 14 + i * 9:g}" cy="{y + 6.5:g}" r="2.4" fill="{ink["signal" if i == 0 else "page" if solid else "rim"]}"/>'
-            for i in range(3)
-        ]
     else:
         out.append(_side(x, y, h, round_, tile))
         if look["side"] == "open":
