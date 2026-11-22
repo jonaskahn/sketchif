@@ -331,7 +331,8 @@ class Command(unittest.TestCase):
         self.assertEqual(self.data()["title"], "</script><script>alert(1)</script>")
 
     def test_the_examples_are_right(self):
-        """All of them can be drawn, and nobody has to be warned about their looks."""
+        """All of them can be drawn, and their looks only have the remarks that we know."""
+        known = ("most people don't have",)
         names = sorted((ROOT / "examples").glob("*.json"))
         self.assertEqual(len(names), 11)
         for path in names:
@@ -339,7 +340,8 @@ class Command(unittest.TestCase):
             looks = [looks["look"], *looks.get("looks", {}).values()]
             said = self.run_(0, "make", str(path), "-o", str(self.folder / "one.html"))
             for look in looks:
-                self.assertNotIn(f"{look['name']}: ", said, path.name)
+                own = [line for line in said.splitlines() if line.startswith(f"{look['name']}: ")]
+                self.assertEqual([x for x in own if not any(k in x for k in known)], [], path.name)
 
     def test_sources_are_looked_up(self):
         (self.folder / "README.md").write_text("Owners\n\nShop API: Shop team\n")

@@ -170,8 +170,8 @@ does the whole night. Better write all of them, because only you know the things
 
 The script refuses weak contrast and says which pair is wrong. It also warns, and you decide: a
 main run that colour-blind people can't tell apart, a running icon that isn't even, too much that is strong at the
-same time, a look with no real things, the colours of another drawing in the folder, a font that is everywhere, and the
-habits from "Nobody chose that". A flower shop may really be violet, and a fair may be
+same time, a look with no real things, the colours of another drawing in the folder, a font that is everywhere, a font that most
+people don't have, a main run that has every arrow, and the habits from "Nobody chose that". A flower shop may really be violet, and a fair may be
 loud. Then say so and keep it.
 
 ## More than one look

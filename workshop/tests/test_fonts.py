@@ -51,7 +51,7 @@ class Fonts(unittest.TestCase):
         return bring_fonts({**HARBOUR, "fonts": {"Harbour Sans": font}}, [self.folder])[0]
 
     def test_a_font_travels_with_its_licence(self):
-        self.run_(0, "make", str(self.data))
+        self.assertNotIn("don't have", self.run_(0, "make", str(self.data)))
         page = self.folder / "a.html"
         text = page.read_text(encoding="utf-8")
         font = json.loads(data_of(text))["look"]["fonts"]["Harbour Sans"]

@@ -10,9 +10,12 @@ from .more import notes as more_notes
 from .more import problems as more_problems
 from .more import unknown as unread
 from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
-from .runs import begins, numbers, open_questions, touches
+from .rules import RULES
+from .runs import begins, main_run, numbers, open_questions, touches
 from .taste import look_notes
 from .text import width
+
+MANY = 5  # with fewer arrows, all of them may be the way
 
 
 def problems(drawing, sheet):
@@ -101,12 +104,33 @@ def notes(drawing, sheet):
             f"{len(drawing.parts)} parts are a lot. "
             "Put some of them inside another one, or make a drawing for each group."
         )
+    if len(drawing.links) > MANY and set(numbers(drawing)) == set(drawing.links):
+        found.append(
+            f'Every arrow belongs to "{main_run(drawing).name}", so none of them stands out. '
+            "A shorter first run shows the way better."
+        )
     if has_look(drawing.look) and not looks_problems(drawing):
         grey = drawing.audience["where"] == "print"
         more = (with_moves(look, drawing) for look in drawing.looks.values())
         for look in (drawing.look, *more):
-            found += look_notes(full_look(look), grey)
+            look = full_look(look)
+            found += [*look_notes(look, grey), *_far_fonts(look)]
     return found
+
+
+def _far_fonts(look):
+    """The fonts that somebody chose and that most people don't have."""
+    first = [look["font"][name].split(",")[0].strip("'\" ") for name in ("title", "text")]
+    far = [
+        name
+        for name in dict.fromkeys(first)
+        if name.lower() not in RULES["common"] and name not in look["fonts"]
+    ]
+    if far:
+        yield (
+            f"{look['name']}: most people don't have {' and '.join(far)}, "
+            "so they see the next font. references/fonts.md says how a font travels in the page."
+        )
 
 
 def _short(items):

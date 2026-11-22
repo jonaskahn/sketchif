@@ -126,6 +126,33 @@ class OneFact(unittest.TestCase):
         self.assertIn("no part has that fact", " ".join(self.drawn({"Owner": "x"}, "Cost")[1]))
 
 
+class Loud(unittest.TestCase):
+    def said(self, count, steps, **look):
+        links = {f"a > p{n}": "asks" for n in range(count)}
+        data = {
+            "parts": {"a": "A", **{f"p{n}": f"P{n}" for n in range(count)}},
+            "links": links,
+            "runs": {
+                "day": {
+                    "name": "A day",
+                    "steps": [{"on": k, "say": "It asks."} for k in [*links][:steps]],
+                }
+            },
+            "look": {**LOOK, **look},
+        }
+        drawing = build(data)
+        return " ".join(notes(drawing, compose(drawing)))
+
+    def test_when_every_arrow_is_the_main_run(self):
+        self.assertIn('Every arrow belongs to "A day"', self.said(6, 6))
+        self.assertNotIn("Every arrow", self.said(6, 5))
+        self.assertNotIn("Every arrow", self.said(5, 5))
+
+    def test_a_font_that_most_people_do_not_have(self):
+        self.assertIn("don't have Source Sans 3, so", self.said(1, 1))
+        self.assertNotIn("don't have", self.said(1, 1, font="Georgia, serif"))
+
+
 class Tall(unittest.TestCase):
     def test_a_tall_drawing_is_narrower(self):
         for seed in (3, 11, 14):

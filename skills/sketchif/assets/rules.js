@@ -60,6 +60,10 @@ const Rules =
     "inter", "roboto", "poppins", "montserrat", "space grotesk", "outfit", "sora", "manrope", "dm sans",
     "plus jakarta sans", "geist", "fraunces", "instrument serif", "playfair display"
   ],
+  "common": [
+    "arial", "helvetica", "helvetica neue", "georgia", "times new roman", "times", "verdana", "tahoma", "trebuchet ms",
+    "courier new", "courier", "segoe ui", "system-ui", "gill sans", "sans-serif", "serif", "monospace", "cursive"
+  ],
   "times": { "ms": 1, "s": 1000, "min": 60000, "h": 3600000, "day": 86400000, "week": 604800000, "month": 2592000000, "year": 31536000000 },
   "slow": 0.4,
   "speeds": { "slow": 0.6, "medium": 1, "fast": 1.5, "faster": 2.2, "fastest": 3.5 },
