@@ -69,6 +69,24 @@ test("the page and the script draw the same shapes, letter by letter", () => {
   });
 });
 
+test("the legend names the shapes that a look draws, the same in the page and in a file", () => {
+  const list = cases.slice(0, 200).map((one, n) => ({ look: one.look, parts: cases.slice(n, n + 3).map((next) => next.part) }));
+  const theirs = python(`from types import SimpleNamespace as Any
+from engine.look import full_look
+from engine.shapes import small, told
+out = []
+for one in value["list"]:
+    look = full_look({**value["look"], **one["look"], "icons": value["icons"]}, ["one", "two"])
+    ink = {name: f"[{name}]" for name in look["day"]}
+    now = told([Any(**part) for part in one["parts"]], look)
+    out.append([now, [small(role, how, 5, 9.5, look, ink) for role, how in now.items()]])
+print(json.dumps(out))`, { list, icons: ICONS, look: LOOK });
+  list.forEach((one, n) => {
+    const look = { ...LOOK, ...one.look, icons: ICONS }, ink = new Proxy({}, { get: (_, name) => `[${name}]` }), now = Shapes.told(one.parts, look);
+    assert.deepEqual([now, Object.entries(now).map(([role, how]) => Shapes.small(role, how, 5, 9.5, look, ink))], theirs[n], JSON.stringify(one));
+  });
+});
+
 test("an arrow head from below stays in sight, in the page and in a file", () => {
   assert.deepEqual(["line", "double", "block"].map((edge) => Shapes.hidden(edge, false, 96, 96, 109)), [0, 0, python("from engine.dress import SIDE\nprint(SIDE)", 0)]);
   assert.equal(Shapes.hidden("block", true, 96, 96, 109), 0);

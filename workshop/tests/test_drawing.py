@@ -270,7 +270,24 @@ class Explained(unittest.TestCase):
     def legend(self, data):
         drawing = build(data)
         svg = paint(drawing, compose(drawing), full_look(LOOK))
-        return re.findall(r">([^<]+)</text>", re.search(r'class="legend">(.*?)</g><g', svg)[1])
+        return re.findall(
+            r">([^<]+)</text>", re.search(r'class="legend">(.*?)</g><g class="groups"', svg)[1]
+        )
+
+    def test_the_shapes_of_the_roles_are_named(self):
+        def said(**look):
+            drawing = build({"parts": parts, "look": {**LOOK, "icons": {"box": "M4 4h16"}, **look}})
+            svg = paint(drawing, compose(drawing), full_look(drawing.look))
+            return " / ".join(re.findall(r'<g class="role">.*?>([^<]+)</text></g>', svg))
+
+        parts = {
+            "a": {"name": "A", "is": "store", "icon": "box"},
+            "b": {"name": "B", "is": "queue"},
+            "c": {"name": "C", "is": "door", "icon": "box"},
+        }
+        self.assertEqual(said(), "passes things on / keeps things")
+        self.assertEqual(said(side="badge"), "passes things on")
+        self.assertEqual(said(side="none"), "")
 
     def test_a_simple_drawing_needs_no_legend(self):
         self.assertEqual(self.legend({"parts": {"a": "A", "b": "B"}, "links": {"a > b": "x"}}), [])

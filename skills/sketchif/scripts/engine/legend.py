@@ -3,9 +3,11 @@
 """The title above the drawing and the legend below it, so that a saved picture explains itself."""
 
 from .dress import edge, sign, sign_width
+from .look import full_look
 from .place import LABEL_SIZE
+from .rules import RULES
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
-from .shapes import DASH, WAIT, fate_mark, inside_mark, number_on, stamp, text
+from .shapes import DASH, WAIT, fate_mark, inside_mark, number_on, small, stamp, text, told
 from .text import width, wrap
 from .words import say
 
@@ -51,29 +53,26 @@ def title(name, question, x, y, wide, look, ink):
 def legend(drawing, sheet, x, y, wide, look, ink):
     """Only the signs that this drawing uses, and the words that had no room: (svg, height)."""
     signs = [*_signs(drawing, sheet, look, ink)]
-    words = _words(drawing, sheet, wide - 2 * EDGE)
-    if not signs and not words:
+    names = _words(drawing, sheet, wide - 2 * EDGE)
+    if not signs and not names:
         return "", 0
     left, right, top = x + EDGE, x + wide - EDGE, y
     out = [f'<path d="M{left} {y}H{right}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
     x, y = left, y + LINE
-    for room, draw, told in signs:
-        long = room + width(told, WORDS)
+    for room, draw, words in signs:
+        long = room + width(words, WORDS)
         if x > left and x + long > right:
             x, y = left, y + LINE
-        out.append(
-            draw(x, y)
-            + text(
-                x + room, y + 4.5, WORDS, 400, ink["quiet"], told, fit=("sign", long - room + 10)
-            )
-        )
+        fit = ("sign", long - room + 10)
+        own = draw(x, y) + text(x + room, y + 4.5, WORDS, 400, ink["quiet"], words, fit=fit)
+        out.append(draw.around(x, y, own) if isinstance(draw, _Role) else own)
         x += round(long + 24)
     y += LINE if signs else 0
     out += [
         text(left, y + 4.5 + 20 * i, LABEL_SIZE, 400, ink["ink"], t, fit=("key", wide - 2 * EDGE))
-        for i, t in enumerate(words)
+        for i, t in enumerate(names)
     ]
-    return "".join(out), y + 20 * len(words) + 4 - top
+    return "".join(out), y + 20 * len(names) + 4 - top
 
 
 def _signs(drawing, sheet, look, ink):
@@ -101,6 +100,9 @@ def _signs(drawing, sheet, look, ink):
             f'stroke-width="1.5"{DASH}/>'
         )
         yield 38, lambda x, y: box.format(x, y - 9), say("draw_not_ours")
+    now = told(drawing.parts.values(), look)
+    for role, how in now.items():
+        yield 38, _Role(role, how, look, ink), say(f"draw_is_{role}")
     seen = set(fates(drawing).values()) & set(FATES)
     first = say("draw_without_this")
     for result, key in FATES.items():
@@ -108,6 +110,32 @@ def _signs(drawing, sheet, look, ink):
             room = 32 + (width(first, WORDS) + 12 if first else 0)
             yield room, _fate(first, room, result, ink), say(key)
             first = ""
+    if _page(ink):
+        looks = [full_look(one, drawing.groups) for one in drawing.looks.values()]
+        later = {role for one in looks for role in told(drawing.parts.values(), one)}
+        for role in RULES["told"]:
+            if role in later - set(now):
+                yield 38, _Role(role, "", look, ink), say(f"draw_is_{role}")
+
+
+class _Role:
+    """The shape of a role. A page draws it again for each look, or hides it."""
+
+    def __init__(self, role, how, look, ink):
+        self.role, self.how, self.look, self.ink = role, how, look, ink
+
+    def __call__(self, x, y):
+        return small(self.role, self.how, x, y, self.look, self.ink) if self.how else ""
+
+    def around(self, x, y, own):
+        page = f' data-role="{self.role}" data-at="{x:g} {y:g}"' if _page(self.ink) else ""
+        hidden = "" if self.how else ' display="none"'
+        return f'<g class="role"{page}{hidden}>{own}</g>'
+
+
+def _page(ink):
+    """True for a page, which can put on another look, with other shapes."""
+    return ink["page"].startswith("var")
 
 
 def _pair(x, y, look, ink):

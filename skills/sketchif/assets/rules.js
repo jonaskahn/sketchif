@@ -34,6 +34,7 @@ const Rules =
   "mostShapes": 6,
   "mostRiders": 8,
   "balanced": 0.9,
+  "told": ["person", "screen", "door", "queue", "store"],
   "roles": ["work", "screen", "door", "store", "queue", "person"],
   "glyphs": {
     "work": "M12 5.8a6.2 6.2 0 1 0 0 12.4a6.2 6.2 0 1 0 0-12.4z M12 9.6a2.4 2.4 0 1 0 0 4.8a2.4 2.4 0 1 0 0-4.8z M12 5.8V3.4 M12 18.2v2.4 M5.8 12H3.4 M18.2 12h2.4 M7.6 7.6L5.9 5.9 M16.4 16.4l1.7 1.7 M7.6 16.4l-1.7 1.7 M16.4 7.6l1.7-1.7",

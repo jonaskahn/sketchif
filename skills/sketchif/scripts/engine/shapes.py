@@ -228,6 +228,65 @@ def inside_mark(x, y, ink):
     )
 
 
+def told(parts, look):
+    """Which roles need a word in the legend: {role: "shape" or "sign"}. A shape is what this look
+    draws for a role, and a sign is its small picture. Another icon speaks for itself."""
+    out = {}
+    for role in RULES["told"]:
+        own = [part for part in parts if part.mark == role]
+        if any(_shaped(part, look) for part in own):
+            out[role] = "shape"
+        elif look["side"] != "none" and any(_signed(part, look) for part in own):
+            out[role] = "sign"
+    return out
+
+
+def _tint(role, look):
+    """The place of the colour that all parts of this role have, or None."""
+    if not look["fills"] or look["colour"] != "role":
+        return None
+    return RULES["roles"].index(role) % len(look["fills"])
+
+
+def _shaped(part, look):
+    strip, n = look["side"] in RULES["strips"], _tint(part.mark, look)
+    if part.mark == "person":
+        round_ = strip or (look["side"] == "badge" and look["shape"] == "round" and look["corner"])
+        if round_ and look["corner"] < 24:
+            return True
+    elif strip and part.mark != "door" and not part.outside:
+        return True
+    return bool(n) and not part.outside and look["fills"][n] != look["fills"][0]
+
+
+def _signed(part, look):
+    icon = chosen(part, look)
+    return not isinstance(icon, str) and not (isinstance(icon, dict) and "copy" in icon)
+
+
+def small(role, how, x, y, look, ink):
+    """A small picture of a role for the legend, 28 wide, with its middle at `y`."""
+    if how == "sign":
+        return _line_icon(GLYPHS[role], x + 14, y, ink["ink"], 0.8)
+    solid, strip, n = look["side"] == "solid", look["side"] in RULES["strips"], _tint(role, look)
+    line, dark = ink["ink"], solid and role == "store"
+    fill = line if dark else ink["box"] if n is None else ink[f"fill{n}"]
+    round_ = 9 if role == "person" else min(5, look["corner"] / 3)
+    out = (
+        f'<rect x="{x:g}" y="{y - 9:g}" width="28" height="18" rx="{round_:g}" fill="{fill}" '
+        f'stroke="{line}" stroke-width="1.5"/>'
+    )
+    if dark:
+        out += _upright(x + 9, y - 5, y + 5, ink["pale"], 1.25)
+    elif strip and role == "store":
+        out += "".join(_level(x + 5, x + 23, y + at, line, 1.25) for at in (-5.5, 5.5))
+    elif strip and role == "queue":
+        out += "".join(_upright(x + 24 - 4 * i, y - 8, y + 8, line, 1.5) for i in range(3))
+    elif strip and role == "screen":
+        out += _level(x, x + 28, y - 7, line, 4) if solid else _level(x, x + 28, y - 5, line, 1.25)
+    return out
+
+
 def _upright(x, top, bottom, colour, wide, dash=""):
     return f'<path d="M{x:g} {top:g}V{bottom:g}" stroke="{colour}" stroke-width="{wide}"{dash}/>'
 

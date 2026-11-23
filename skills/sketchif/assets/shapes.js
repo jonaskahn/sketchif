@@ -161,6 +161,36 @@ const Shapes = (() => {
     return under + base + disc + lineIcon(icon || GLYPHS[part.mark], x, y, away ? ground : ink.box, 0.8) + over;
   }
 
+  /* ---------- the legend ---------- */
+  /** The place of the colour that all parts of this role have, or -1. */
+  const tint = (role, look) => (look.fills.length && look.colour === "role" ? Rules.roles.indexOf(role) % look.fills.length : -1);
+  function shaped({ mark: role, outside }, look) {
+    const strip = Rules.strips.includes(look.side), n = tint(role, look);
+    if (role === "person") { if ((strip || (look.side === "badge" && look.shape === "round" && look.corner)) && look.corner < 24) return true; }
+    else if (strip && role !== "door" && !outside) return true;
+    return n > 0 && !outside && look.fills[n] !== look.fills[0];
+  }
+  const signed = (part, look) => { const icon = chosen(part, look); return typeof icon !== "string" && !icon?.copy; };
+  /** Which roles need a word in the legend: their shape in this look, or their small picture. */
+  function told(parts, look) {
+    return Object.fromEntries(Rules.told.flatMap((role) => {
+      const own = parts.filter((part) => part.mark === role);
+      return own.some((part) => shaped(part, look)) ? [[role, "shape"]] : look.side !== "none" && own.some((part) => signed(part, look)) ? [[role, "sign"]] : [];
+    }));
+  }
+  /** A small picture of a role, 28 wide, with its middle at `y`. */
+  function small(role, how, x, y, look, ink) {
+    if (how === "sign") return lineIcon(GLYPHS[role], x + 14, y, ink.ink, 0.8);
+    const solid = look.side === "solid", strip = Rules.strips.includes(look.side), n = tint(role, look), line = ink.ink, dark = solid && role === "store";
+    const round = role === "person" ? 9 : Math.min(5, look.corner / 3);
+    let out = `<rect x="${g(x)}" y="${g(y - 9)}" width="28" height="18" rx="${g(round)}" fill="${dark ? line : n < 0 ? ink.box : ink[`fill${n}`]}" stroke="${line}" stroke-width="1.5"/>`;
+    if (dark) out += upright(x + 9, y - 5, y + 5, ink.pale, 1.25);
+    else if (strip && role === "store") out += [-5.5, 5.5].map((at) => level(x + 5, x + 23, y + at, line, 1.25)).join("");
+    else if (strip && role === "queue") out += [0, 1, 2].map((i) => upright(x + 24 - 4 * i, y - 8, y + 8, line, 1.5)).join("");
+    else if (strip && role === "screen") out += solid ? level(x, x + 28, y - 7, line, 4) : level(x, x + 28, y - 5, line, 1.25);
+    return out;
+  }
+
   /** The colours of one part, when the look has a colour for each role, group or part. */
   function dressed(part, look, ink, order) {
     if (!look.fills.length || part.outside) return ink;
@@ -219,6 +249,6 @@ const Shapes = (() => {
   /** The line of an area that has a line and no colour: a group, a row or a lane. */
   const rule = (look) => (look.ground === "fill" || look.ground === "none" ? "" : ` stroke="var(--rim)" stroke-width="1.25"${look.ground === "dash" ? ' stroke-dasharray="3 5" stroke-linecap="round"' : ""}`);
 
-  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, frame, second, stamp, mark, body, bent, holds, dressed, filled, arrow, hidden, rule };
+  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, frame, second, told, small, stamp, mark, body, bent, holds, dressed, filled, arrow, hidden, rule };
 })();
 if (typeof module === "object") module.exports = Shapes;

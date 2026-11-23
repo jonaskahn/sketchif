@@ -68,6 +68,7 @@ const Wear = (() => {
     title(svg, look);
     svg.querySelector(".credit text").textContent = credits(look, source, [...svg.querySelectorAll(".part")].map((g) => g.dataset.part));
     paper(svg, look);
+    roles(svg, all);
     grounds(all);
     for (const g of svg.querySelectorAll(".link")) link(g, all);
     for (const g of svg.querySelectorAll(".bridge")) bridge(g, look);
@@ -132,6 +133,17 @@ const Wear = (() => {
     defs.append(pattern);
     page.before(defs);
     page.after(make("rect", { class: "extra paper", x, y, width: w, height: h, fill: `url(#${id})`, "pointer-events": "none" }));
+  }
+
+  /** The legend names the shapes that this look draws, and hides the others. */
+  function roles(svg, { look, source, ink }) {
+    const now = Shapes.told(Object.keys(source.parts).map((id) => whole(source, id)), look);
+    for (const g of svg.querySelectorAll(".legend .role")) {
+      const { role } = g.dataset, [x, y] = g.dataset.at.split(" ").map(Number), words = g.querySelector("text");
+      set(g, { display: now[role] ? null : "none" });
+      while (words.previousSibling) words.previousSibling.remove();
+      if (now[role]) words.before(...nodes(Shapes.small(role, now[role], x, y, look, ink)));
+    }
   }
 
   /** Groups, rows and lanes: a colour, a line or nothing. */
