@@ -19,11 +19,15 @@ SLOWEST = ' data-slow="1"'
 
 
 def lane_of(drawing, run):
-    """What makes a lane, and the lane of each part. The fact that every box shows is the best
+    """What makes a lane of this run, and the lane of each part that does something in it."""
+    return lanes_for(drawing, dict.fromkeys(row.start for row in rows(drawing, run)))
+
+
+def lanes_for(drawing, doers):
+    """What makes a lane, and the lane of each of these parts. The fact that every box shows is the best
     one, then another fact, then the group. It has to bring parts together somewhere in the
     drawing: an owner does that, and a sentence about each part doesn't. A part without the fact
     stands alone, and so does every part when nothing brings any together."""
-    doers = dict.fromkeys(row.start for row in rows(drawing, run))
     nobody = say("draw_nobody")
     facts = {id_: {f.name: f.value or nobody for f in p.facts} for id_, p in drawing.parts.items()}
     names = dict.fromkeys([drawing.show, *(name for part in doers for name in facts[part])])
