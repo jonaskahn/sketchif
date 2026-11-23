@@ -5,6 +5,7 @@ import re
 import unittest
 import xml.etree.ElementTree as xml
 from itertools import pairwise
+from unittest import mock
 
 from engine.check import notes, problems
 from engine.colour import apart, contrast
@@ -250,6 +251,21 @@ class Fates(unittest.TestCase):
                 self.assertIsNone(mark, "It's clear that nothing begins without it.")
             else:
                 self.assertEqual(mark[1] if mark else "works", result, id_)
+
+
+class Marks(unittest.TestCase):
+    def test_no_mark_stands_on_the_name_of_a_group(self):
+        data = example("shop")
+        data["groups"] = {"all": "Everything that belongs to the shop and to nobody else at all"}
+        data["parts"] = {
+            k: {**(p if isinstance(p, dict) else {"name": p}), "in": "all"}
+            for k, p in data["parts"].items()
+        }
+        drawing = build(data)
+        sheet = compose(drawing)
+        self.assertEqual(problems(drawing, sheet), [])
+        with mock.patch("engine.place.TITLE_TOP", 20):
+            self.assertIn("covers the name of", " ".join(problems(drawing, sheet)))
 
 
 class Explained(unittest.TestCase):

@@ -8,9 +8,9 @@ from html import escape
 
 from .dress import SHIFT, block, corners, hand, outline, second_line, shadow
 from .look import letters_of
-from .place import SCREEN_BAR, TILE
+from .place import SCREEN_BAR, TILE, Box
 from .rules import RULES
-from .runs import STOPS, UNKNOWN
+from .runs import STOPS, UNKNOWN, WORKS
 
 GLYPHS = RULES["glyphs"]
 DASH, WAIT = (f' stroke-dasharray="{RULES["dash"][name]}"' for name in ("outside", "wait"))
@@ -195,6 +195,14 @@ def _line_icon(path, x, y, colour, size):
         f'<path class="mark" transform="translate({x - 12 * size:g} {y - 12 * size:g}) scale({size})" d="{path}" '
         f'fill="none" stroke="{colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
     )
+
+
+def mark_boxes(part, box, fate):
+    """Where the marks of a part are: what happens without it, and that it holds a drawing."""
+    if fate and fate != WORKS:
+        yield Box(box.right - 17.5, box.y - 9.5, 27, 27)
+    if part.inside:
+        yield Box(box.right - 17.5, box.bottom - 16.5, 25, 25)
 
 
 def fate_mark(x, y, result, ink):

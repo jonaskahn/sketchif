@@ -9,9 +9,10 @@ from .measure import crossings
 from .more import notes as more_notes
 from .more import problems as more_problems
 from .more import unknown as unread
-from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text
+from .place import FACT_SIZE, KIND_SIZE, MARK_ROOM, NAME_SIZE, PAD, part_fact, part_text, title_box
 from .rules import RULES
-from .runs import begins, main_run, numbers, open_questions, touches
+from .runs import begins, fates, main_run, numbers, open_questions, touches
+from .shapes import mark_boxes
 from .taste import look_notes
 from .text import width
 
@@ -24,6 +25,7 @@ def problems(drawing, sheet):
         *_boxes(drawing, sheet),
         *_lines(drawing, sheet),
         *_labels(drawing, sheet),
+        *_titles(drawing, sheet),
         *(looks_problems(drawing) if has_look(drawing.look) else ()),
         *_same_letters(drawing),
         *more_problems(drawing),
@@ -227,6 +229,19 @@ def _labels(drawing, sheet):
         if one.hits(two)
     ]
     return found
+
+
+def _titles(drawing, sheet):
+    """A mark that stands on the name of a group. People can read neither of them."""
+    ends = fates(drawing)
+    names = {id_: title_box(box, drawing.groups[id_].name) for id_, box in sheet.borders.items()}
+    return [
+        f"A mark of {drawing.parts[id_].name} covers the name of {drawing.groups[group].name}."
+        for id_, box in sheet.boxes.items()
+        for mark in mark_boxes(drawing.parts[id_], box, ends.get(id_))
+        for group, name in names.items()
+        if mark.hits(name)
+    ]
 
 
 def _on_edge(box, point):

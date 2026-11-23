@@ -24,6 +24,7 @@ FACT_SIZE, FACT_LINE, FACT_GAP, FACT_LINES = 12, 16, 6, 2
 TEXT_LIMIT, FACT_LIMIT = 150, 175
 SIZES = 2  # goes up when boxes get bigger, so that an old page can make room for them once
 GROUP_PAD, GROUP_TITLE, NUMBER = 24, 36, 22
+TITLE_TOP, TITLE_HIGH = 9, 15  # above the marks of the parts below it
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,12 @@ def label_width(name, steps=0):
 def title_width(name):
     """The room that a group's name needs, with the little square before it."""
     return 19 + width(name, TITLE_SIZE)
+
+
+def title_box(border, name):
+    """Where the name of a group stands. A long one gets smaller, so it never leaves the group."""
+    x = border.x + GROUP_PAD
+    return Box(x, border.y + TITLE_TOP, min(title_width(name), border.right - 5 - x), TITLE_HIGH)
 
 
 def group_boxes(drawing, boxes):

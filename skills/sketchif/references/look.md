@@ -88,6 +88,7 @@ It's the first thing that people see, and it's one of your three things, drawn s
 Draw it with a pen: `["ink", "M...", 2]` is a line of that width. One small part may be in the signal colour, and a
 filled shape in `box` or `zone` behind the lines gives it a body. Show how the thing is made: the lid and the label of a
 jar, the hook over a container. Three flat blocks are a poster, not a jar.
+Nobody can name the sign at once? Then leave it out.
 
 ## Three looks to choose from
 

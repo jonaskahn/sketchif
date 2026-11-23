@@ -24,6 +24,7 @@ from .place import (
     NUMBER,
     SCREEN_BAR,
     TITLE_SIZE,
+    TITLE_TOP,
     Box,
     part_fact,
     part_text,
@@ -195,7 +196,7 @@ def rule(look, ink):
 
 def draw_group(group, box, look, ink, ground):
     word = words_on(ground.fill[group.id], ink) if look["zones"] else ink["ink"]
-    x, y = box.x + GROUP_PAD, box.y + 13
+    x, y = box.x + GROUP_PAD, box.y + TITLE_TOP
     return (
         f'<g class="group" data-group="{group.id}">{_rect(box, ground.fill[group.id], round(look["corner"] * 1.4), rule(look, ink))}'
         f'<rect x="{x}" y="{y}" width="11" height="11" rx="{min(5.5, look["corner"] / 4):g}" fill="{word}"/>'
