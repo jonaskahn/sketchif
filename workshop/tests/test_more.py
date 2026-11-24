@@ -51,7 +51,7 @@ def small(**more):
 class OwnTable(unittest.TestCase):
     def setUp(self):
         for table, one in ((TABLES, {"plans": PLANS}), (PART, {"count": Field(number)})):
-            there = patch.dict(table, one)
+            there = patch.dict(table, one, clear=True)
             there.start()
             self.addCleanup(there.stop)
         self.data = small(plans={"move": {"name": "The move", "of": "a"}})
