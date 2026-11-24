@@ -4,7 +4,8 @@
 there is a question.
 
 A run itself never splits on a decision, so "what if this stops?" stays simple for each of them.
-This module only lays them on top of each other.
+This module only lays them on top of each other. `flow_place.py` finds the places, and `signs.py`
+draws the symbols of BPMN 2.0.2.
 """
 
 import re

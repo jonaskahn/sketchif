@@ -10,6 +10,7 @@ from copy import deepcopy
 from engine.check import notes
 from engine.compose import compose
 from engine.flow import ALL, ASK, END, START, STEP, flow_of
+from engine.flow_place import sheet_of
 from engine.model import DrawingError, build
 from tests.support import LOOK
 
@@ -283,6 +284,16 @@ class Reading(unittest.TestCase):
         ):
             with self.subTest(wrong), self.assertRaises(DrawingError):
                 build(order(**wrong))
+
+
+class Placing(unittest.TestCase):
+    def test_the_main_way_stays_straight_in_its_lane(self):
+        runs = {"a": words("x", "y", "z", "end"), "b": words("x", "n"), "c": words("x", "m", "o")}
+        drawing = small(runs, runs)
+        sheet = sheet_of(drawing.more["processes"]["one"], drawing)
+        for n, arrow in enumerate(sheet.flow.arrows):
+            if arrow.main:
+                self.assertEqual(len(sheet.lines[n]), 2)
 
 
 if __name__ == "__main__":
