@@ -7,11 +7,15 @@ import random
 import unittest
 from copy import deepcopy
 
-from engine.check import notes
+from engine.change import change
+from engine.check import notes, problems
+from engine.compare import compare, say
 from engine.compose import compose
 from engine.flow import ALL, ASK, END, START, STEP, flow_of
+from engine.flow_check import sheet_problems
 from engine.flow_place import sheet_of
 from engine.model import DrawingError, build
+from engine.place import Box
 from tests.support import LOOK
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
@@ -250,6 +254,15 @@ class Merging(unittest.TestCase):
         one = flow(small({"a": [both, *words("y")], "b": [both, *words("n")]}, ("a", "b")))
         self.assertEqual((kinds(one).count(ALL), kinds(one).count(ASK)), (2, 1))
 
+    def test_the_first_one_is_enough_has_no_second_plus(self):
+        race = {"together": [step("p", "one."), step("q", "two.")], "wait": "first"}
+        for after in ((), words("z")):
+            drawing = small({"a": [*words("x"), race, *after]})
+            one = flow(drawing)
+            self.assertEqual(kinds(one).count(ALL), 1)
+            self.assertIn("The first one is enough.", [n.say for n in one.nodes.values()])
+            self.assertTrue(any("have none for ways" in line for line in notes_of(drawing)))
+
     def test_two_questions_at_one_part(self):
         runs = {
             "a": words("x", "y", "z"),
@@ -285,8 +298,46 @@ class Reading(unittest.TestCase):
             with self.subTest(wrong), self.assertRaises(DrawingError):
                 build(order(**wrong))
 
+    def test_a_question_that_nobody_wrote_is_a_note(self):
+        said = " ".join(notes_of(build(order(asks={"buyer": "Really?"}))))
+        self.assertIn("nobody said what is asked at Credit clerk", said)
+        self.assertIn('a question for "buyer", but the runs don\'t part there', said)
+
+    def test_a_message_needs_a_step_at_each_end(self):
+        runs = {"a": words("x", "y"), "b": words("x", "n")}
+        data = small(runs, runs).source
+        data["parts"]["q"] = {"name": "Q", "outside": True}
+        data["runs"]["a"]["steps"][1]["on"] = data["runs"]["b"]["steps"][1]["on"] = "q"
+        said = " ".join(notes_of(build(data)))
+        self.assertIn("without a step at each end", said)
+
+    def test_a_change_and_what_it_says(self):
+        old = order()
+        new, said = change(old, {"processes": {"order": {"runs": ["paid", "back"]}}})
+        self.assertEqual(said, ["processes: changed order"])
+        new["processes"]["order"]["asks"]["clerk"] = "Can they pay?"
+        found = say(compare(build(old), build(new)))
+        self.assertEqual(
+            found,
+            [
+                "Changed: From order to money: runs were paid, refused, back, now paid, back; the "
+                'question at clerk was "Is the credit fine?", now "Can they pay?".'
+            ],
+        )
+
 
 class Placing(unittest.TestCase):
+    def test_a_process_with_five_roles_a_no_and_a_way_back(self):
+        drawing = build(order())
+        sheet = sheet_of(drawing.more["processes"]["order"], drawing)
+        self.assertEqual(sheet_problems(sheet, drawing), [])
+        self.assertEqual(
+            {lane.name for lane in sheet.lanes},
+            {"Customer", "Sales", "Finance", "Warehouse", "Delivery"},
+        )
+        self.assertEqual(len(sheet.pools), 2, "Somebody else has a frame of their own.")
+        self.assertEqual(problems(drawing, compose(drawing)), [])
+
     def test_the_main_way_stays_straight_in_its_lane(self):
         runs = {"a": words("x", "y", "z", "end"), "b": words("x", "n"), "c": words("x", "m", "o")}
         drawing = small(runs, runs)
@@ -294,6 +345,52 @@ class Placing(unittest.TestCase):
         for n, arrow in enumerate(sheet.flow.arrows):
             if arrow.main:
                 self.assertEqual(len(sheet.lines[n]), 2)
+
+    def test_random_processes_pass_every_check(self):
+        for seed in range(FIRST, LAST):
+            with self.subTest(seed=seed):
+                drawing = build(random_process(seed))
+                sheet = sheet_of(drawing.more["processes"]["p"], drawing)
+                self.assertEqual(sheet_problems(sheet, drawing), [])
+
+
+class Check(unittest.TestCase):
+    """The check finds what the placing never does."""
+
+    def setUp(self):
+        self.drawing = build(order())
+        self.sheet = sheet_of(self.drawing.more["processes"]["order"], self.drawing)
+        steps = [id_ for id_, node in self.sheet.flow.nodes.items() if node.kind == STEP]
+        self.one, self.two = (self.sheet.spots[id_] for id_ in steps[:2])
+
+    def found(self):
+        return " ".join(sheet_problems(self.sheet, self.drawing))
+
+    def test_a_box_on_another_one(self):
+        self.two.box = Box(self.one.box.x + 20, self.one.box.y, self.two.box.w, self.two.box.h)
+        self.assertIn("covers", self.found())
+
+    def test_an_arrow_through_a_box_and_one_on_another_arrow(self):
+        x, y = self.two.middle
+        self.sheet.lines[0] = [(x - 300, y), (x + 300, y)]
+        self.sheet.lines[1] = [(x - 200, y), (x + 200, y)]
+        said = self.found()
+        for words_ in ("goes through", "share a piece of line", "doesn't touch"):
+            self.assertIn(words_, said)
+
+    def test_a_missing_arrow_a_missing_step_and_words_that_are_cut(self):
+        del self.sheet.lines[0]
+        next(n for n in self.sheet.flow.nodes.values() if n.kind == STEP).at = {}
+        self.one.lines = ["This line is much longer than the box that it stands in, and it goes on"]
+        said = self.found()
+        for words_ in ("no way found", "not every step", "bigger than its box"):
+            self.assertIn(words_, said)
+
+    def test_too_many_ways_at_one_question(self):
+        runs = {f"r{n}": words("x", f"way {n}") for n in range(7)}
+        drawing = small(runs, runs)
+        said = problems(drawing, compose(drawing))
+        self.assertTrue(any("7 ways begin" in line for line in said), said)
 
 
 if __name__ == "__main__":

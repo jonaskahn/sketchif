@@ -49,6 +49,7 @@ Around that, one file has one job:
 | `sources.py`, `secrets.py` | Look facts up in their files, and stop at passwords |
 | `icons.py`, `picture.py`, `files.py` | Icons from the project, which files are safe, and only from inside a folder |
 | `flow.py`, `flow_place.py` | Lay some runs on top of each other as one process, and find its places and ways |
+| `flow_check.py` | Measures a process again |
 
 `steps.py` and `lanes.py` draw one run. They need no search, because every step has its own row.
 `compare.py` finds the differences between two versions, and `redline.py` draws them.

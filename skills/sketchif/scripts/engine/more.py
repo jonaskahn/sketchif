@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .flow import read_process
+from .flow_check import flow_differs, flow_notes, flow_problems
 from .model import split_of
 
 
@@ -39,7 +40,7 @@ class Field:
 
 
 TABLES: dict[str, Table] = {
-    "processes": Table(read_process),
+    "processes": Table(read_process, flow_problems, flow_notes, flow_differs),
 }
 PART: dict[str, Field] = {}
 LINK: dict[str, Field] = {}
