@@ -199,7 +199,8 @@ const Inside = (() => {
       if (flying || !app.at) return;
       flying = true; close();
       const place = here(), ghost = app.view, from = camera.now, seen = camera.part(from), home = camera.home, old = { ...saved.get(place.up), off: [] }, { view } = app.drawing.about();
-      if (old.view !== view) { old.view = view; old.camera = null; }   // the view stays, and an old place in another view says nothing
+      const had = app.levels.get(place.id).divs.some((sheet) => sheet.dataset.view === old.view);
+      if (old.view !== view && had) { old.view = view; old.camera = null; }   // the view stays, and an old place in another view says nothing
       keep(); ghost.querySelector("#dots")?.remove();
       await move(place.up, ghost, old);
       const goal = old.camera && !old.all ? old.camera : camera.now, pair = lens(spotOf(place.part), home);
