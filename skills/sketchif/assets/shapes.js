@@ -249,6 +249,6 @@ const Shapes = (() => {
   /** The line of an area that has a line and no colour: a group, a row or a lane. */
   const rule = (look) => (look.ground === "fill" || look.ground === "none" ? "" : ` stroke="var(--rim)" stroke-width="1.25"${look.ground === "dash" ? ' stroke-dasharray="3 5" stroke-linecap="round"' : ""}`);
 
-  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, frame, second, told, small, stamp, mark, body, bent, holds, dressed, filled, arrow, hidden, rule };
+  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, shadow, frame, second, told, small, stamp, mark, body, bent, holds, dressed, filled, arrow, hidden, rule };
 })();
 if (typeof module === "object") module.exports = Shapes;

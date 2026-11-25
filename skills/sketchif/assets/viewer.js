@@ -266,6 +266,7 @@
     }
 
     function trace(scroll) {
+      if (run) Views.of(view).trace?.({ svg: shown(), run, runs, index, moment: (i) => turnOfStep[i], off: offs().length > 0, walk: follow1 });
       for (const row of rows()) {
         const n = Number(row.dataset.step), m = turnOfStep[n], dead = m > lastStep();
         row.classList.toggle("now", m === index);

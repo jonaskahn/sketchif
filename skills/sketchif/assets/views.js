@@ -7,7 +7,8 @@
  *   clear      how small the view may be when it opens, so that people can read it. Without it, the
  *              view opens as a whole, like the map
  *   top        the top of the view, given the frame of everything in it
- *   heads      heads that stay in sight: (svg) => { nodes, top, high }. The first node is the ground
+ *   heads      heads that stay in sight: (svg) => { nodes, top, high }. The first node is the ground.
+ *              With `left`, they also stay when people move to the side
  *   ground     put the look on what lies behind: ({ svg, look, source, ink }) => {}
  *   row        put the look on one step: (row, the same) => {}
  *   coloured   true when a step stands on a colour of its own
@@ -17,6 +18,9 @@
  *   time       where the time of a step stands: (row) => [{ x, y, off, left }], or nothing
  *   narrow     how wide the time of a step may get before it needs a second line
  *   runs       false when the view shows no run. Then the bar below goes away
+ *   whole      more boxes that people see when they see everything: (svg) => [{ x, y, w, h }]
+ *   trace      its steps belong to several runs, so it says itself which ones it shows now:
+ *              ({ svg, run, runs, index, moment, off, walk }) => {}. After it, `data-step` counts
  *
  * A view with a table of its own has one sheet for each entry, with `data-item` in place of `data-run`,
  * and the page lets people choose between them. */
@@ -69,7 +73,8 @@ const Views = (() => {
     },
   });
 
-  add("process", { clear: 0.75, coloured: true });
+  // What a process shows is in `flow.js`.
+  add("process", { clear: 0.75, coloured: true, whole: (svg) => [...svg.querySelectorAll("rect.pool")].map(frame) });
 
   return { add, of };
 })();

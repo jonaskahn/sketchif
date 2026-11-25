@@ -39,6 +39,7 @@ SCRIPTS = (
     "save",
     "film",
     "runs",
+    "flow",
     "nest",
     "doors",
     "motion",

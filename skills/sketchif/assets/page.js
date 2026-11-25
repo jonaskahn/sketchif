@@ -95,15 +95,16 @@
       if (!own) continue;
       const heads = Wear.make("g", { class: "heads" });
       heads.append(...own.nodes); heads.dataset.top = own.top; heads.dataset.high = own.high;
+      if (own.left !== undefined) heads.dataset.left = own.left;
       svg.append(heads);
     }
   }
   function stick() {
     const heads = app.view.querySelector(".heads");
     if (!heads) return;
-    const down = Math.max(0, app.seen.y - Number(heads.dataset.top));
-    heads.setAttribute("transform", `translate(0 ${down})`);
-    heads.querySelector(".stuck").setAttribute("opacity", down ? 1 : 0);
+    const down = Math.max(0, app.seen.y - Number(heads.dataset.top)), aside = heads.dataset.left ? Math.max(0, app.seen.x - Number(heads.dataset.left)) : 0;
+    heads.setAttribute("transform", `translate(${aside} ${down})`);
+    for (const ground of [...heads.querySelectorAll(".stuck")].slice(0, heads.dataset.left ? undefined : 1)) ground.setAttribute("opacity", down || aside ? 1 : 0);
   }
 
   /* ---------- the camera ---------- */
@@ -153,7 +154,7 @@
     // Outside of everything: first the whole drawing, and then the drawing around it.
     const out = () => { if (app.at && app.whole() && !part) return app.leave(); camera.byHand(); camera.fit(); };
     const now = camera.now, inside = (b) => now.x > b.x && now.x < b.x + b.w && now.y > b.y && now.y < b.y + b.h;
-    if (part && app.drawing.about().view === "map" && app.places.has(Nest.under(app.at, part.dataset.part))) return app.enter(Nest.under(app.at, part.dataset.part));
+    if (part && (app.drawing.about().view === "map" || part.querySelector(".holds[data-into]")) && app.places.has(Nest.under(app.at, part.dataset.part))) return app.enter(Nest.under(app.at, part.dataset.part));
     if (part) {
       const box = frame(part.querySelector(".box"));
       if (now.k > 1.55 && inside(box) && !camera.moving) return out();
@@ -196,7 +197,7 @@
     seen(svg, name) {
       app.view = svg;
       const [, y, , h] = svg.dataset.full.split(" ").map(Number), lines = [...svg.querySelectorAll(".links .line, .label rect:first-child")].map((node) => { const b = node.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }).filter((b) => b.w || b.h);  // a hidden label has no size
-      const all = join([...[...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press, .door rect")].map(frame), ...lines]);
+      const all = join([...[...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press, .door rect")].map(frame), ...lines, ...(Views.of(name).whole?.(svg) || [])]);
       // The page has the title and the signs already, so the view leaves them out.
       const bottom = name === "map" ? all.y + all.h + 20 : y + h - 20, top = Views.of(name).top?.(all) ?? all.y - 20;
       const home = { x: all.x - 28, y: top, w: all.w + 56, h: bottom - top };
