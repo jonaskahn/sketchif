@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .lanes import paint_lanes
+from .signs import paint_process
 from .steps import paint_steps
 
 
@@ -19,7 +20,11 @@ class View:
     table: str = "runs"
 
 
-VIEWS = {"steps": View(paint_steps), "lanes": View(paint_lanes)}
+VIEWS = {
+    "steps": View(paint_steps),
+    "lanes": View(paint_lanes),
+    "process": View(paint_process, "processes"),
+}
 
 
 def things(drawing, view):

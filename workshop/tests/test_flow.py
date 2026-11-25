@@ -4,7 +4,9 @@
 
 import os
 import random
+import re
 import unittest
+import xml.etree.ElementTree as xml
 from copy import deepcopy
 
 from engine.change import change
@@ -14,9 +16,13 @@ from engine.compose import compose
 from engine.flow import ALL, ASK, END, START, STEP, flow_of
 from engine.flow_check import sheet_problems
 from engine.flow_place import sheet_of
+from engine.look import full_look
 from engine.model import DrawingError, build
 from engine.place import Box
-from tests.support import LOOK
+from engine.signs import paint_process
+from engine.views import views_of
+from formats.page import to_page
+from tests.support import LOOK, example
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
 
@@ -391,6 +397,43 @@ class Check(unittest.TestCase):
         drawing = small(runs, runs)
         said = problems(drawing, compose(drawing))
         self.assertTrue(any("7 ways begin" in line for line in said), said)
+
+
+class Picture(unittest.TestCase):
+    def test_every_step_and_symbol_is_there_once(self):
+        drawing = build(order())
+        process = drawing.more["processes"]["order"]
+        svg = paint_process(drawing, process, full_look(LOOK))
+        xml.fromstring(svg)
+        nodes = flow_of(process, drawing).nodes.values()
+        self.assertEqual(svg.count('<g class="row"'), sum(n.kind == STEP for n in nodes))
+        self.assertEqual(svg.count('<g class="knot"'), sum(n.kind != STEP for n in nodes))
+        said = " ".join(re.findall(r">([^<]+)</text>", svg))
+        for part in ("Is the credit fine?", "yes", "Order book", "Finance", "BPMN 2.0.2"):
+            self.assertIn(part, said)
+
+    def test_a_look_gives_colours_and_never_another_shape(self):
+        drawing = build(order())
+        process = drawing.more["processes"]["order"]
+
+        def shapes(**more):
+            svg = paint_process(drawing, process, full_look({**LOOK, **more}))
+            return re.findall(r'<(\w+) (?:class="box" )?x="([\d.]+)" y="([\d.]+)"', svg)
+
+        plain = shapes(edge="line")
+        for more in ({"shape": "cut"}, {"edge": "double"}, {"fills": ["#FFD84D", "#A9DDF3"]}):
+            self.assertEqual(shapes(**more, side="plain"), plain)
+
+    def test_a_drawing_without_a_process_stays_as_it_is(self):
+        drawing = build(example("shop"))
+        self.assertEqual(views_of(drawing), ["steps", "lanes"])
+        self.assertNotIn('data-view="process"', to_page(drawing, compose(drawing)))
+
+    def test_the_page_has_the_process_and_its_steps_say_which_runs_they_are(self):
+        drawing = build(order())
+        page = to_page(drawing, compose(drawing))
+        self.assertIn('data-view="process" data-item="order"', page)
+        self.assertIn('data-at="paid:2 refused:2 back:2,7"', page)
 
 
 if __name__ == "__main__":

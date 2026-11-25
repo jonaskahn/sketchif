@@ -69,6 +69,8 @@ const Views = (() => {
     },
   });
 
+  add("process", { clear: 0.75, coloured: true });
+
   return { add, of };
 })();
 if (typeof module === "object") module.exports = Views;

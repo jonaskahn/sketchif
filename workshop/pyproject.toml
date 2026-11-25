@@ -27,4 +27,5 @@ known-first-party = ["engine", "formats", "sketchif", "tests", "package", "valid
 "skills/sketchif/scripts/engine/lanes.py" = ["E501"]
 "skills/sketchif/scripts/engine/paint.py" = ["E501"]
 "skills/sketchif/scripts/engine/shapes.py" = ["E501"]
+"skills/sketchif/scripts/engine/signs.py" = ["E501"]
 "skills/sketchif/scripts/formats/page.py" = ["E501"]
