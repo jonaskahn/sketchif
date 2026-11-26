@@ -25,6 +25,8 @@ def _open(table, depth, inside=()):
             rows.append(name + _rows(value, depth + 1, _run))
         elif key == "inner" and inside and isinstance(value, dict):
             rows.append(name + _rows(value, depth + 1, _drawing))
+        elif key in inside and key in MORE and isinstance(value, dict):
+            rows.append(name + _rows(value, depth + 1, _entry))
         elif key in inside and isinstance(value, dict):
             rows.append(name + _open(value, depth + 1))
         else:
@@ -43,6 +45,16 @@ def _rows(table, depth, write):
 
 def _drawing(one, depth):
     return _open(one, depth, (*TABLES, *MORE)) if isinstance(one, dict) else _line(one)
+
+
+def _entry(one, depth):
+    """An entry of an own table. When it holds a table itself, that one gets a line for each row."""
+    held = [k for k, v in one.items() if _is_table(v)] if isinstance(one, dict) else []
+    return _open(one, depth, held) if held else _line(one)
+
+
+def _is_table(value):
+    return isinstance(value, dict) and any(isinstance(one, dict) for one in value.values())
 
 
 def _run(run, depth):

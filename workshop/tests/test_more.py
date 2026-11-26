@@ -77,6 +77,10 @@ class OwnTable(unittest.TestCase):
         self.assertEqual(piece(after, "move"), {"plans": {"move": after["plans"]["move"]}})
         self.assertIn('  "plans": {\n    "move": {"name"', to_text(after))
 
+    def test_a_table_in_an_entry_gets_a_line_for_each_row(self):
+        text = to_text(small(plans={"move": {"name": "M", "of": "a", "rows": {"x": {"b": 1}}}}))
+        self.assertIn('"of": "a",\n      "rows": {\n        "x": {"b": 1}\n      }\n    }', text)
+
     def test_compare_says_what_changed(self):
         after = small(
             plans={"move": {"name": "The move", "of": "db"}, "b": {"name": "B", "of": "a"}}
