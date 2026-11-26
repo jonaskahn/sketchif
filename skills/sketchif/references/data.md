@@ -90,6 +90,9 @@ numbers. So put the run that answers the question first.
 A run goes from start to end, without a loop, and it can't branch on a decision. Yes and no are two runs with the same first steps.
 For something that repeats, write one round, and say in the step how often: "at most 8 times".
 
+Several runs of one process, with yes, no and a way back? `processes` lays them on top of each other, and the view
+Process shows them in lanes with the symbols of BPMN: `references/flow.md`.
+
 On the run itself: `seconds` for the whole run, `start` is `click` (default) or `auto`,
 and `repeat` is `true` or `false`.
 
