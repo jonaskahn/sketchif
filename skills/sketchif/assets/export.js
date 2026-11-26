@@ -143,7 +143,7 @@ const Export = (() => {
     /* ---------- the card ---------- */
     $("export").addEventListener("click", () => {
       app.drawing.halt(); app.byHand?.(); reel(null);
-      $("as-video").hidden = !app.drawing.run;
+      $("as-video").hidden = !app.drawing.run || Views.of(app.drawing.about().view).runs === false;
       $("levels-too").hidden = ![...app.places.values()].some((place) => place.up === app.at && place.path);
       inside();
       card.querySelector(`input[name="when"][value="${state.time}"]`).checked = true;

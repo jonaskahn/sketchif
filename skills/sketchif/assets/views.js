@@ -21,6 +21,8 @@
  *   whole      more boxes that people see when they see everything: (svg) => [{ x, y, w, h }]
  *   trace      its steps belong to several runs, so it says itself which ones it shows now:
  *              ({ svg, run, runs, index, moment, off, walk }) => {}. After it, `data-step` counts
+ *   open       what people can do here: (svg, app) => {}. It runs when they come to this sheet, and
+ *              what it gives back runs when they leave it
  *
  * A view with a table of its own has one sheet for each entry, with `data-item` in place of `data-run`,
  * and the page lets people choose between them. */

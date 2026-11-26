@@ -16,7 +16,7 @@ const Saver = (() => {
       copy.setAttribute("viewBox", copy.dataset.full);
       copy.setAttribute("width", wide); copy.setAttribute("height", high);
       copy.querySelector(".title")?.removeAttribute("display");
-      copy.querySelectorAll(".far-words, .near-words, .plates, .badge, #dots, .stuck").forEach((node) => node.remove());
+      copy.querySelectorAll(".far-words, .near-words, .plates, .badge, #dots, .stuck, .page-only").forEach((node) => node.remove());
       // Only the run needs a dark edge, and only a running arrow shows what is under its heads.
       copy.querySelectorAll(".link:not(.main) .case, .stub").forEach((node) => node.remove());
       copy.querySelectorAll(".heads").forEach((node) => node.removeAttribute("transform"));

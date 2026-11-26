@@ -179,6 +179,7 @@
   app.goal = null;
   const go = app.showStep = (more) => { if (!app.goal) return; const { box, how } = app.goal(narrow.matches); camera.see(box, { ...how, ...more }); };
   const mayFollow = () => app.running && app.following && $("follow").checked;
+  let left = null;  // what the open view does when people leave it
   const hooks = app.hooks = {
     timing: () => null,
     changed: () => false,
@@ -195,6 +196,8 @@
     picked() { runs.sync(); if (app.view) { signs(); openSigns(); } },
     stopped() { app.byHand?.(); app.running = false; app.following = true; $("again-follow").hidden = true; camera.fit(); },
     seen(svg, name) {
+      const other = svg !== app.view || !left;
+      if (other) left?.();
       app.view = svg;
       const [, y, , h] = svg.dataset.full.split(" ").map(Number), lines = [...svg.querySelectorAll(".links .line, .label rect:first-child")].map((node) => { const b = node.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; }).filter((b) => b.w || b.h);  // a hidden label has no size
       const all = join([...[...svg.querySelectorAll(".part .box, .group rect:first-child, .row .press, .door rect")].map(frame), ...lines, ...(Views.of(name).whole?.(svg) || [])]);
@@ -207,6 +210,7 @@
       map(home);
       camera.draw();
       if (app.running) go();
+      if (other) left = Views.of(name).open?.(svg, app) || (() => {});
     },
     pressed({ parts, link }) {
       camera.see(join([boxOf(parts), ...wayOf(link)]), { least: 0.85, most: 1.25, air: narrow.matches ? 24 : 90 });
@@ -354,6 +358,7 @@
     if (yes) {
       app.closeCard();
       $("timing").open = false;
+      if (Views.of(app.drawing.about().view).runs === false) app.drawing.see("map");  // a run needs a view that shows it
       try { await root.requestFullscreen?.(); } catch { /* the frame around may refuse */ }
       app.drawing.play();
     } else {

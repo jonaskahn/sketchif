@@ -147,7 +147,7 @@ const Wear = (() => {
   }
 
   /** Groups, rows and lanes: a colour, a line or nothing. */
-  function grounds({ svg, look, view }) {
+  function grounds({ svg, look, source, view, ink }) {
     const flat = look.ground !== "fill", lined = ["line", "dash"].includes(look.ground), zones = look.zones.length > 0;
     const rule = (d) => nodes(`<path class="extra" fill="none"${Shapes.rule(look)} d="${d}"/>`)[0];
     // A patch that hides a line looks like the ground under it.
@@ -162,7 +162,7 @@ const Wear = (() => {
       set(square, { rx: Math.min(5.5, look.corner / 4), fill: tone });
       set(g.querySelector("text"), { fill: tone, "font-family": look.font.title });
     }
-    Views.of(view).ground?.({ svg, look, flat, lined, zones, rule });
+    Views.of(view).ground?.({ svg, look, source, ink, flat, lined, zones, rule });
   }
   /** The rows of the steps: every second one on a colour, or a line between them. */
   function bands({ svg, flat, lined, rule }) {
