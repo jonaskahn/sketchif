@@ -10,6 +10,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from .more import facts as more_facts
 from .nest import levels
 
 FOUND, ELSEWHERE, NOT_THERE, NO_FILE = "found", "in another line", "not in these words", "no file"
@@ -68,6 +69,7 @@ def look_up(drawing, folder):
         for link in one.links.values():
             ends = f"{one.parts[link.start].name} to {one.parts[link.end].name}"
             holders.append((ends, link.facts))
+        holders += more_facts(one)
     return [
         _proof(where, fact, files)
         for where, facts in holders

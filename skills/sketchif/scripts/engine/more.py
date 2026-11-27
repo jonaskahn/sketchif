@@ -22,12 +22,14 @@ def _nothing(*_):
 class Table:
     """One table on top of the data. `read(id, entry, drawing, problems)` gives an object with a
     `name`. `problems` and `notes` take (drawing, the objects by id), and `differs` takes (old, new)
-    and says what isn't the same. All three give short lines."""
+    and says what isn't the same. All three give short lines. `facts` takes the objects by id and
+    gives (whose, facts) for each one that has facts, so that their sources can be looked up."""
 
     read: Callable
     problems: Callable = _nothing
     notes: Callable = _nothing
     differs: Callable = _nothing
+    facts: Callable = _nothing
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,11 @@ def problems(drawing):
 def notes(drawing):
     """What the own tables don't know yet."""
     return [line for n, t in TABLES.items() for line in t.notes(drawing, drawing.more[n])]
+
+
+def facts(drawing):
+    """The facts in the own tables: (whose, facts)."""
+    return [one for n, t in TABLES.items() for one in t.facts(drawing.more[n])]
 
 
 def differs(old, new, known):
