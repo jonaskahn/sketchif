@@ -37,6 +37,7 @@ from engine.nest import (
 )
 from engine.paint import paint
 from engine.place import SIZES
+from engine.plan import find_row, late_words, length, placed
 from engine.redline import redline, together
 from engine.rider import riders
 from engine.rules import says
@@ -75,6 +76,10 @@ COMMANDS = {
         "it change together. --dry only says it",
     ),
     "without": ("FILE ID [ID ...]", "say which runs still work without these parts"),
+    "late": (
+        "FILE ROW TIME",
+        'say what moves in a plan when this row ends so much later, like "1 month"',
+    ),
     "check": (
         "FILE [--sources FOLDER]",
         "check the drawing, list what isn't known, and look the facts up in the files there",
@@ -125,6 +130,8 @@ def arguments():
         "--sources", type=Path, metavar="FOLDER", help="look every fact up in the files here"
     )
     commands.choices["without"].add_argument("ids", nargs="+")
+    commands.choices["late"].add_argument("row")
+    commands.choices["late"].add_argument("time")
     commands.choices["export"].add_argument(
         "--view", choices=VIEWS, help="draw one run instead of the map (only svg)"
     )
@@ -401,6 +408,17 @@ def _without(asked):
             )
     if not drawing.runs:
         print("There are no runs in this drawing yet.")
+
+
+def _late(asked):
+    plan, id_, several = find_row(_read(asked.file)[0], asked.row)
+    takes = length(asked.time)
+    if not takes or not takes[0]:
+        return _fail([f'"{asked.time}" isn\'t a time of a plan. Write it like "2 weeks".'])
+    place = placed(plan).get(id_)
+    if not place or place.open:
+        return _fail([f"Nobody knows yet when {plan.rows[id_].name} ends, so nothing can move."])
+    print("\n".join(late_words(plan, id_, takes, several)))
 
 
 def _check(asked):

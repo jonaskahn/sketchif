@@ -11,7 +11,9 @@ from calendar import monthrange
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from .model import PART_ID, TIME, Fact
+from .model import PART_ID, TIME, DrawingError, Fact
+from .nest import places as all_places
+from .nest import under
 from .words import say
 
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -332,6 +334,50 @@ def length_words(takes):
     return f"{takes[0]} {takes[1]}{'' if takes[0] == 1 else 's'}"
 
 
+def late_words(plan, id_, takes, several=False):
+    """What happens when one row is late, in short lines."""
+    before, after, row = placed(plan), placed(plan, (id_, takes)), plan.rows[id_]
+    old, new = before[id_], after[id_]
+    out = [
+        say(
+            "late_point" if row.point else "late_ends",
+            x=row.name,
+            a=day_words(new.last),
+            b=day_words(old.last),
+        )
+    ]
+    for one in sorted(after, key=lambda one: after[one].start):
+        if one != id_ and after[one] != before[one]:
+            words = [span_words(plan.rows[one], where[one]) for where in (after, before)]
+            out.append(say("late_moves", x=plan.rows[one].name, a=words[0], b=words[1]))
+    met = missed(plan, before)
+    out += [
+        say("late_missed", x=one.name, a=day_words(one.fixed))
+        for one in missed(plan, after)
+        if one not in met and one is not row
+    ]
+    return [*out, end_words(plan, id_, before, after, several)]
+
+
+def end_words(plan, id_, before, after, several=False):
+    """If the end moves, and how late the row can be before it does."""
+    old, new = finish(before), finish(after)
+    what = say("late_plan", x=plan.name) if several else say("late_end")
+    if old != new:
+        said = say("late_end_moves", x=what, a=day_words(new), b=day_words(old))
+    else:
+        said = say("late_end_stays", x=what, a=day_words(old))
+    return f"{said} {room_words(plan, id_)}" if room(plan, id_) else said
+
+
+def room_words(plan, id_):
+    """How late a row can be before the end moves."""
+    days = room(plan, id_)
+    if not days:
+        return say("late_no_room", x=plan.rows[id_].name)
+    return say("late_room", x=plan.rows[id_].name, t=length_words((days, "day")))
+
+
 # ---------- what a check says ----------
 
 
@@ -411,3 +457,26 @@ def facts(plans):
         for row in plan.rows.values()
         if row.fact
     ]
+
+
+# ---------- the command ----------
+
+
+def find_row(drawing, asked):
+    """The plan and the row that somebody names: "build", "move/build", or "shop/move/build" for a
+    plan in a smaller drawing. The third answer says if there are several plans."""
+    found, every = {}, 0
+    for path, place in all_places(drawing).items():
+        for plan in place.drawing.more.get("plans", {}).values():
+            every += 1
+            for id_ in plan.rows:
+                found[under(path, f"{plan.id}/{id_}")] = plan, id_
+    fits = [name for name in found if name == asked or name.endswith(f"/{asked}")]
+    if len({id(found[name][0]) for name in fits}) > 1 and asked not in found:
+        raise DrawingError(
+            [f'"{asked}" is in several plans. Write one of these: {", ".join(fits)}.']
+        )
+    if not fits:
+        rows = ", ".join(name.rpartition("/")[2] for name in found) or "none yet"
+        raise DrawingError([f'There is no row "{asked}" in a plan. The rows are: {rows}.'])
+    return *found[asked if asked in found else fits[0]], every > 1

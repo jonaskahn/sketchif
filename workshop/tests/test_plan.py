@@ -2,23 +2,27 @@
 # Copyright (C) 2026 jonaskahn
 """A plan has real dates, says what can't be true, and stays easy to read whatever is in it."""
 
+import io
 import os
 import random
 import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as xml
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
 
+import sketchif
 from engine import paint_plan as painted
 from engine.check import notes, problems
 from engine.compare import compare, say
 from engine.compose import compose
 from engine.look import full_look
 from engine.model import DrawingError, build
-from engine.plan import chain, later, placed, room
+from engine.nest import standing_alone
+from engine.plan import chain, late_words, later, placed, room
 from engine.sources import look_up
 from engine.text import width
 from formats.data import to_text
@@ -225,6 +229,67 @@ class Findings(unittest.TestCase):
         full = build(drawing("library"))
         self.assertEqual(problems(full, compose(full)), [])
         self.assertFalse([line for line in notes(full, compose(full)) if line.startswith("Move")])
+
+
+class Late(unittest.TestCase):
+    def test_what_moves_and_what_stays(self):
+        plan = build(drawing("library")).more["plans"]["move"]
+        said = late_words(plan, "build", (1, "month"))
+        self.assertEqual(
+            said[:2],
+            [
+                "Build and adapt the system ends on 14 Feb 2028, not on 14 Jan 2028.",
+                "Trial import of loans and readers: 15 Feb to 27 Mar 2028. "
+                "It was 15 Jan to 25 Feb 2028.",
+            ],
+        )
+        self.assertEqual(len(said), 6)
+        days = room(plan, "build")
+        self.assertIn(
+            f"stays on 31 Dec 2028. Build and adapt the system can be {days} days", said[-1]
+        )
+        self.assertIn("The end stays", late_words(plan, "build", (days, "day"))[-1])
+        self.assertIn("The end moves", late_words(plan, "build", (days + 1, "day"))[-1])
+        far = late_words(plan, "build", (5, "month"))
+        self.assertIn("All branches switch over can't be on 7 Aug 2028 any more.", far)
+        self.assertIn('The end of "Move', late_words(plan, "build", (5, "month"), True)[-1])
+
+    def run_command(self, data, *words):
+        out, wrong = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "d.json"
+            path.write_text(to_text(data), encoding="utf-8")
+            with redirect_stdout(out), redirect_stderr(wrong):
+                answer = sketchif.main(["late", str(path), *words])
+        return answer, out.getvalue(), wrong.getvalue()
+
+    def test_the_command(self):
+        data = drawing("library")
+        answer, out, _ = self.run_command(data, "train", "2 weeks")
+        self.assertEqual((answer, out.count("\n")), (0, 2))
+        for row, time, words in (
+            ("nope", "1 week", "The rows are: needs"),
+            ("train", "soon", "isn't a time of a plan"),
+            ("train", "0 days", "isn't a time of a plan"),
+        ):
+            answer, _, wrong = self.run_command(data, row, time)
+            self.assertEqual(answer, 1)
+            self.assertIn(words, wrong)
+        data["plans"]["two"] = data["plans"]["move"]
+        self.assertIn("move/train, two/train", self.run_command(data, "train", "1 day")[2])
+        self.assertIn('The end of "Move', self.run_command(data, "two/train", "1 day")[1])
+        data["plans"]["two"] = {"rows": {"x": {"from": "2027-01-01"}}}
+        self.assertIn("Nobody knows yet", self.run_command(data, "x", "1 day")[2])
+
+    def test_a_plan_in_a_smaller_drawing(self):
+        inner = {"parts": {"x": "X"}, "plans": drawing("library")["plans"]}
+        for row in inner["plans"]["move"]["rows"].values():
+            row.pop("by", None), row.pop("part", None)
+        parts = {"a": {"name": "A", "inside": "small"}, "b": {"name": "B", "inside": "small"}}
+        data = {"title": "T", "parts": parts, "inner": {"small": inner}, "look": LOOK}
+        for row in ("train", "a/move/train"):
+            self.assertEqual(self.run_command(data, row, "1 day")[0], 0)
+        self.assertIn("move", standing_alone(build(data), "a").more["plans"])
 
 
 class Picture(unittest.TestCase):
