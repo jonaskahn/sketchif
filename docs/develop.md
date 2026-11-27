@@ -20,7 +20,7 @@ make package    # a ZIP of each edition, unpacked and tried in an empty place
 | `skills/sketchif/assets/` | The page's own code and style |
 | `workshop/tests/` | Tests, with made-up systems in `support.py` |
 | `workshop/tests/small/` | Three small drawings with nearly everything that a drawing can have. For drawings inside, see `kubernetes.json` |
-| `workshop/tests/drawings/` | A shop and a bank, as big as real ones |
+| `workshop/tests/drawings/` | A shop, a bank and a library that moves, as big as real ones |
 | `extras/` | The guides of the full edition. An installer puts the folder into the skill |
 | `examples/` | Eleven real open-source projects, as data. The first page of the site shows ten of them. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
@@ -45,6 +45,7 @@ Around that, one file has one job:
 | `rules.py`, `words.py` | Read `rules.js` and `words.js`: what the script and the page both have to know, and to say |
 | `place.py`, `text.py`, `fit.py` | How big a box is, how wide words are, and smaller words for a wide font |
 | `runs.py`, `nest.py` | Follow a run while a part is off, also through smaller drawings |
+| `plan.py` | A plan over time: its dates, its longest chain, and what moves when a task is late |
 | `change.py` | Changes a piece, and gives a piece |
 | `sources.py`, `secrets.py` | Look facts up in their files, and stop at passwords |
 | `icons.py`, `picture.py`, `files.py` | Icons from the project, which files are safe, and only from inside a folder |

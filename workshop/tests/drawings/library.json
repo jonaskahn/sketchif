@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "title": "The county library changes its lending system",
+  "question": "Can the new system open before the old contract ends?",
+  "times": "the project plan of March",
+  "groups": {
+    "lib": "The library"
+  },
+  "parts": {
+    "it": {"name": "IT team", "is": "person", "in": "lib"},
+    "desk": {"name": "Desk staff", "is": "person", "in": "lib"},
+    "vendor": {"name": "Software maker", "is": "person", "outside": true},
+    "old": {"name": "Old lending system", "is": "store", "in": "lib"},
+    "new": {"name": "New lending system", "in": "lib"}
+  },
+  "links": {
+    "vendor > new": "builds",
+    "it > new": "runs",
+    "old > new": "loans, readers",
+    "desk > new": "lends books"
+  },
+  "plans": {
+    "move": {
+      "name": "Move to the new lending system",
+      "rows": {
+        "needs": {"name": "Collect what each branch needs", "by": "desk", "from": ["2027-01-04", "plan.md:12"], "takes": "10 weeks"},
+        "tender": {"name": "Choose the software maker", "by": "it", "after": ["needs"], "takes": "4 months"},
+        "contract": {"name": "Contract is signed", "by": "it", "after": ["tender"], "takes": "0 days"},
+        "build": {"name": "Build and adapt the system", "by": "vendor", "part": "new", "after": ["contract"], "takes": "6 months"},
+        "clean": {"name": "Clean the reader records", "by": "desk", "part": "old", "after": ["needs"], "takes": "8 months"},
+        "network": {"name": "New network in all nine branches", "by": "it", "from": ["2027-06-01", "plan.md:20"], "takes": "5 months"},
+        "import": {"name": "Trial import of loans and readers", "by": "it", "after": ["build", "clean"], "takes": "6 weeks"},
+        "pilot": {"name": "Two branches try it", "by": "desk", "after": ["import", "network"], "takes": "8 weeks"},
+        "train": {"name": "Train the desk staff", "by": "desk", "after": ["import"], "takes": "3 months"},
+        "fix": {"name": "Repair what the trial found", "by": "vendor", "after": ["pilot"], "takes": "6 weeks"},
+        "live": {"name": "All branches switch over", "by": "it", "part": "new", "after": ["fix", "train"], "on": ["2028-08-07", "plan.md:31"]},
+        "off": {"name": "Switch the old system off", "by": "it", "part": "old", "after": ["live"], "takes": "3 months"},
+        "end": {"name": "Old contract ends", "on": ["2028-12-31", "contract.pdf"], "after": ["off"]}
+      }
+    }
+  },
+  "look": {"name": "Tracing paper", "from": ["tracing paper", "blue copying pencil", "soft eraser"], "day": {"page": "#EDF2F4", "zone": "#DFE8EB", "box": "#FFFFFF", "ink": "#22323D", "quiet": "#52636E", "line": "#6C7F8A", "rim": "#A9B9C1", "signal": "#1F62A8"}, "night": {"page": "#141D23", "zone": "#1B272E", "box": "#23323B", "ink": "#E6EEF2", "quiet": "#A7B8C2", "line": "#8FA3AE", "rim": "#4C606B", "signal": "#7DB7F0"}, "font": {"title": "'Gill Sans', 'Trebuchet MS', sans-serif", "text": "'Source Sans 3', 'Segoe UI', sans-serif"}, "corner": 12, "line": 2, "side": "solid", "bend": 10, "head": 1, "sign": [["ink", "M9 39l3-11 19-19a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-19 19z", 2], ["signal", "M9 39l3-11 8 8z"]], "rider": {"name": "Eraser", "path": "M4 7h16v10h-16z", "turn": false}}
+}
