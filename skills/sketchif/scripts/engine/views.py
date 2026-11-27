@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .lanes import paint_lanes
+from .paint_plan import paint_plan
 from .signs import paint_process
 from .steps import paint_steps
 
@@ -24,6 +25,7 @@ VIEWS = {
     "steps": View(paint_steps),
     "lanes": View(paint_lanes),
     "process": View(paint_process, "processes"),
+    "plan": View(paint_plan, "plans"),
 }
 
 

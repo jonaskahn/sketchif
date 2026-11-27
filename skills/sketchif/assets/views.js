@@ -78,6 +78,8 @@ const Views = (() => {
   // What a process shows is in `flow.js`.
   add("process", { clear: 0.75, coloured: true, whole: (svg) => [...svg.querySelectorAll("rect.pool")].map(frame) });
 
+  add("plan", { clear: 0.62, runs: false, top: () => -14 });
+
   return { add, of };
 })();
 if (typeof module === "object") module.exports = Views;

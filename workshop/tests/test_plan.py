@@ -2,19 +2,39 @@
 # Copyright (C) 2026 jonaskahn
 """A plan has real dates, says what can't be true, and stays easy to read whatever is in it."""
 
+import os
+import random
+import re
 import tempfile
 import unittest
-from datetime import date
+import xml.etree.ElementTree as xml
+from datetime import date, timedelta
+from itertools import pairwise
 from pathlib import Path
 
+from engine import paint_plan as painted
 from engine.check import notes, problems
 from engine.compare import compare, say
 from engine.compose import compose
+from engine.look import full_look
 from engine.model import DrawingError, build
 from engine.plan import chain, later, placed, room
 from engine.sources import look_up
+from engine.text import width
 from formats.data import to_text
+from formats.page import to_page
 from tests.support import LOOK, drawing, example
+
+FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
+UNITS = ("days", "weeks", "months")
+NAMES = (
+    "Ask",
+    "Choose the place",
+    "Write down what every branch needs before anybody buys something",
+    "Donaudampfschifffahrtsgesellschaftskapitänsmütze",
+    "お客様が新しいシステムを使い始める前に確認する",
+    "Build",
+)
 
 
 def with_rows(rows, **more):
@@ -28,6 +48,30 @@ def plan_of(rows):
 
 def dates(plan, *late):
     return {id_: (str(one.start), str(one.last)) for id_, one in placed(plan, *late).items()}
+
+
+def random_plan(seed):
+    """Up to 30 rows with random links, lengths, dates of their own and gaps in what is known."""
+    pick, rows = random.Random(seed), {}
+    begin = date(2027, 1, 1) + timedelta(days=pick.randrange(700))
+    unit = pick.choice(UNITS)
+    for n in range(pick.randint(2, 30)):
+        row = {"name": f"{pick.choice(NAMES)} {n}"}
+        before = pick.sample(range(max(0, n - 6), n), min(n, pick.choice((0, 1, 1, 1, 2, 3))))
+        if before:
+            row["after"] = [f"r{one}" for one in before]
+        day = str(begin + timedelta(days=pick.randrange(200)))
+        kind = pick.random()
+        if kind < 0.12:
+            row["on"] = day
+        elif kind > 0.03 or not n:
+            row["takes"] = f"{pick.choice((0, 1, 2, 3, 5, 9))} {unit}"
+        if not before or (kind > 0.8 and "on" not in row):
+            row.setdefault("on" if "on" in row else "from", day)
+        if pick.random() < 0.7:
+            row["by"] = pick.choice("ab")
+        rows[f"r{n}"] = row
+    return rows
 
 
 class Calendar(unittest.TestCase):
@@ -183,10 +227,94 @@ class Findings(unittest.TestCase):
         self.assertFalse([line for line in notes(full, compose(full)) if line.startswith("Move")])
 
 
+class Picture(unittest.TestCase):
+    def test_no_bar_and_no_word_is_in_the_way(self):
+        for seed in range(FIRST, LAST):
+            with self.subTest(seed=seed):
+                self.calm(with_rows(random_plan(seed), times="you said"))
+
+    def calm(self, full):
+        plan, look = full.more["plans"]["p"], full_look(LOOK)
+        svg = painted.paint_plan(full, plan, look)
+        xml.fromstring(svg)
+        words = painted._words(full, plan, False)
+        self.assertEqual(list(sorted(words["order"])), sorted(plan.rows))
+        for id_, row in plan.rows.items():
+            lines, who = words["rows"][id_]
+            self.assertEqual("".join(lines).replace(" ", ""), row.name.replace(" ", ""))
+            for line, size in (
+                *((one, painted.NAME) for one in lines),
+                *((w, painted.WHO) for w in who),
+            ):
+                self.assertLessEqual(width(line, size), painted.NAMES - painted.PAD)
+        for late in (None, (words["order"][0], (3, "week"))):
+            self.free(plan, words, late)
+
+    def free(self, plan, words, late):
+        old, where = placed(plan), placed(plan, late)
+        if late and late[0] not in where:
+            return
+        first, _, scale = painted._axis(old)
+        y, tops, spots = 60, {}, {}
+        for id_ in words["order"]:
+            tops[id_] = y, 60
+            if id_ in where:
+                spots[id_] = painted.spot(plan.rows[id_], where[id_], first, scale, y + 30)
+            y += 60
+        rows = [id_ for id_ in words["order"] if id_ in spots]
+        ways = painted.arrows(rows, tops, spots, plan)
+        known = [(a, id_) for id_ in rows for a in plan.rows[id_].after]
+        self.assertEqual(set(ways), set(known))
+        for ends, way in ways.items():
+            self.assertGreater(min(x for x, _ in way), painted.ENDS + 8, "Never near the words.")
+            for (x1, y1), (x2, y2) in pairwise(way):
+                self.assertTrue(x1 == x2 or y1 == y2)
+                for id_, one in spots.items():
+                    if id_ in ends:
+                        continue
+                    aside = max(x1, x2) <= one["left"] or min(x1, x2) >= one["right"]
+                    above = max(y1, y2) <= one["y"] - painted.BAR
+                    below = min(y1, y2) >= one["y"] + painted.BAR
+                    self.assertTrue(aside or above or below, f"{ends} goes through {id_}")
+
+    def test_the_axis_fits_the_length(self):
+        for takes, marks, big in (
+            ("18 days", 18, "Jan 2027"),
+            ("10 weeks", 10, "Mar 2027"),
+            ("8 months", 9, "2027"),
+            ("2 years", 9, "2028"),
+            ("9 years", 10, None),
+            ("60 years", 7, None),
+        ):
+            full = with_rows({"a": {"from": "2027-01-04", "takes": takes}})
+            svg = painted.paint_plan(full, full.more["plans"]["p"], full_look(LOOK))
+            heads = re.search(r'<g class="heads".*?(?:<g class="closer"|</g>)', svg)[0]
+            labels = re.findall(r'font-weight="400"[^>]*>([^<]+)<', heads)[2:]
+            self.assertEqual(len(labels), marks, (takes, labels))
+            self.assertEqual(big is None or f">{big}<" in heads, True, takes)
+
+    def test_every_part_of_the_picture_is_in_its_frame(self):
+        full = build(drawing("library"))
+        svg = painted.paint_plan(full, full.more["plans"]["move"], full_look(LOOK))
+        x, y, w, h = map(float, re.search(r'viewBox="([^"]+)"', svg)[1].split())
+        for left, top in re.findall(r'<text x="([-\d.]+)" y="([-\d.]+)"', svg):
+            self.assertTrue(x < float(left) < x + w and y < float(top) < y + h)
+        self.assertIn("The times come from: the project plan of March.", svg)
+
+
 class Everywhere(unittest.TestCase):
+    def test_the_page_has_a_sheet_for_each_plan(self):
+        data = {**drawing("library"), "look": LOOK}
+        data["plans"]["two"] = {"name": "<Two>", "rows": {"x": {"on": "2027-01-01"}}}
+        full = build(data)
+        page = to_page(full, compose(full))
+        self.assertIn('data-view="plan" data-item="two" data-name="&lt;Two&gt;" hidden>', page)
+        self.assertIn('<select id="items">', page)
+
     def test_old_drawings_have_no_plan(self):
         full = build(example("shop"))
         self.assertEqual(full.more["plans"], {})
+        self.assertNotIn('data-view="plan"', to_page(full, compose(full)))
 
     def test_compare_names_the_days(self):
         old, new = drawing("library"), drawing("library")
