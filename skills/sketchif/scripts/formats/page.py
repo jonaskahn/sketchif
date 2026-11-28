@@ -34,6 +34,7 @@ SCRIPTS = (
     "skin",
     "views",
     "wear",
+    "plan",
     "camera",
     "tips",
     "save",

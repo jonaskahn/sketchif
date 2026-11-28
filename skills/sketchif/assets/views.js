@@ -78,7 +78,7 @@ const Views = (() => {
   // What a process shows is in `flow.js`.
   add("process", { clear: 0.75, coloured: true, whole: (svg) => [...svg.querySelectorAll("rect.pool")].map(frame) });
 
-  add("plan", { clear: 0.62, runs: false, top: () => -14 });
+  add("plan", { clear: 0.62, runs: false, top: () => -14 });  // the rest is in `plan.js`
 
   return { add, of };
 })();

@@ -3,7 +3,8 @@
 """A plan over time: when each task runs, what it waits for, and what moves when one is late.
 
 A plan is a table of rows. A row is a task with a length, or a point in time. Its place comes from
-its own date or from the rows that it waits for.
+its own date or from the rows that it waits for. `plan.js` has the same rules for the page, and
+`plan.test.js` compares both.
 """
 
 import re

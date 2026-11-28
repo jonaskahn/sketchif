@@ -3,8 +3,9 @@
 """A plan as a picture: a row for each task, real dates above, and the longest chain as the strong
 line.
 
-The words stand in columns on the left, so no bar and no arrow ever comes near them. The page can't
-cut lines by itself, so it gets them from here.
+The words stand in columns on the left, so no bar and no arrow ever comes near them. `plan.js` draws
+the same picture again on the page, with the look that people chose and with what is late. A test
+compares both letter by letter. The page can't cut lines by itself, so it gets them from here.
 """
 
 import json
@@ -98,7 +99,7 @@ def _words(drawing, plan, page):
     }
 
 
-# ---------- the picture ----------
+# ---------- the picture, the same as in plan.js ----------
 
 
 def chart(plan, words, look, ink, late=None):
