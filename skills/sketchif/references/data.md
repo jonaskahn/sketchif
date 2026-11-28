@@ -145,6 +145,12 @@ two seconds.
 automatic steps, and people can change it on the page under Timing. With `seconds` in the data, the page
 opens with those.
 
+## Other kinds of drawing
+
+| Table on top | What it shows | Its guide |
+| --- | --- | --- |
+| `plans` | What happens when, over weeks or years, and what moves when a task is late | `references/plan.md` |
+
 ## Who sees it, and where
 
 ```json

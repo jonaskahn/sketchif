@@ -3,6 +3,7 @@
 """A plan has real dates, says what can't be true, and stays easy to read whatever is in it."""
 
 import io
+import json
 import os
 import random
 import re
@@ -22,12 +23,12 @@ from engine.compose import compose
 from engine.look import full_look
 from engine.model import DrawingError, build
 from engine.nest import standing_alone
-from engine.plan import chain, late_words, later, placed, room
+from engine.plan import FIELDS, chain, late_words, later, placed, room
 from engine.sources import look_up
 from engine.text import width
 from formats.data import to_text
 from formats.page import to_page
-from tests.support import LOOK, drawing, example
+from tests.support import LOOK, ROOT, drawing, example
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
 UNITS = ("days", "weeks", "months")
@@ -404,6 +405,15 @@ class Everywhere(unittest.TestCase):
             rows = {"a": {"name": "Go", "from": ["2027-01-04", "plan.md:1"], "takes": "1 day"}}
             [proof] = look_up(with_rows(rows), Path(folder))
         self.assertEqual((proof.where, proof.fact, proof.line), ("P, Go", "from", 1))
+
+    def test_the_guide_has_a_plan_that_works_and_names_every_field(self):
+        text = (ROOT / "skills/sketchif/references/plan.md").read_text("utf-8")
+        plans = json.loads(f"{{{re.search(r'```json(.*?)```', text, re.S)[1]}}}")["plans"]
+        parts = {"team": "Team", "maker": "Maker", "shop": "Shop"}
+        full = build({"title": "T", "parts": parts, "plans": plans, "look": LOOK})
+        self.assertEqual(problems(full, compose(full)), [])
+        for name in FIELDS:
+            self.assertIn(f"\n| `{name}` |", text)
 
     def test_each_row_has_a_line_in_the_file(self):
         self.assertIn(
