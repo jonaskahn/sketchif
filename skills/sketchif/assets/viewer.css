@@ -131,6 +131,9 @@ main { position: relative; min-width: 0; overflow: hidden; margin: 8px 12px 0; b
 #panel .words { border-color: transparent; background: none; color: var(--quiet); text-decoration: underline; padding-inline: 6px; }
 #panel .row { margin: 16px 0 8px; }
 #panel section > .main, .outage > button { width: 100%; margin-top: 4px; }
+.late { display: grid; grid-template-columns: 128px 1fr; gap: 8px; align-items: center; }
+.late .number { margin: 0; }
+#panel .late + p { margin-top: 12px; color: var(--ink); }
 .close { position: absolute; right: 12px; top: 12px; }
 .outage ul { margin: 12px 0; }
 .outage li { display: block !important; }
@@ -391,6 +394,11 @@ svg .row.now .press { fill: var(--signal); fill-opacity: .14; }
 svg .row.dead { opacity: .22; }
 svg .row.skipped .line { stroke: var(--line); }
 svg .row.skipped .head, svg .row.skipped .stamp { opacity: .4; }
+/* A plan: the row that people opened, and the finer dates that come when they go close. */
+svg .row.picked .press { fill: var(--ink); fill-opacity: .07; }
+svg .row[data-row]:focus-visible { outline: none; }
+svg .row[data-row]:focus-visible .press { stroke: var(--tip); stroke-width: 2.5; }
+svg .closer { opacity: clamp(0, calc((var(--k, 0) - 1.15) * 5), 1); }
 svg .holds { cursor: pointer; }
 svg .holds:hover > rect:first-child { stroke: var(--rim); }
 svg.far .holds, svg.far .doors { display: none; }

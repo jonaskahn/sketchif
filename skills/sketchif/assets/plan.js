@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 jonaskahn
  *
- * A plan over time on the page. It has the same rules as `plan.py` and draws the same
+ * A plan over time on the page. The first half has the same rules as `plan.py` and draws the same
  * picture as `paint_plan.py`, because the page draws it again for every look and for a task that
- * is late. `plan.test.js` compares both. Days are whole numbers here, counted from 1 January 1970. */
+ * is late. `plan.test.js` compares both. Days are whole numbers here, counted from 1 January 1970.
+ * The second half is what people can press. */
 const Plan = (() => {
   "use strict";
   const DAYS = { day: 1, week: 7 }, MONTHS = { month: 1, quarter: 3, year: 12, ten: 120 };
@@ -307,6 +308,8 @@ const Plan = (() => {
 
   /* ---------- on the page ---------- */
   const seen = new WeakMap();  // for each sheet: its lines, the row that is open, and how late it is
+  const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.flat().filter(Boolean)); return node; };
+  const press = (words, icon, action, props = {}) => Buttons.set(make("button", { type: "button", onclick: action, ...props }), words, icon);
 
   /** Draw the plan again in the look of the page, with what is late now. */
   function ground({ svg, look, source, ink }) {
@@ -325,7 +328,97 @@ const Plan = (() => {
     for (const page of svg.querySelectorAll(":scope > :is(.page, .paper)")) for (const [name, value] of Object.entries(full)) page.setAttribute(name, value);
   }
 
-  Views.add("plan", { ground });
+  /** What people can do in a plan: open a row, and ask what moves when it's late. */
+  function open(svg, app) {
+    const now = seen.get(svg), life = new AbortController(), { $, camera } = app, calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const on = (node, name, action, more) => node.addEventListener(name, action, { signal: life.signal, ...more });
+    const where = placed(now.plan), long = finish(where) - Math.min(...[...where.values()].map((one) => one.start));
+    let many = "", unit = long < 60 ? "day" : long < 400 ? "week" : "month";
+
+    function draw() {
+      const before = now.spots, focus = document.activeElement?.dataset?.row, full = svg.dataset.full, all = app.whole(), at = camera.now, { taken } = camera;
+      Wear.wear(svg, app.look, app.source, { unknown: say("unknown") });
+      if (focus) svg.querySelector(`[data-row="${focus}"]`)?.focus({ preventScroll: true });
+      if (svg.dataset.full !== full) { app.hooks.seen(svg, "plan"); if (!all) { camera.go(at, true); if (taken) camera.byHand(); } }
+      camera.draw();
+      if (calm.matches) return;
+      const how = { duration: 380, easing: "cubic-bezier(.3, 0, .2, 1)" };
+      for (const [id, spot] of now.spots) {
+        const far = before.get(id).left - spot.left;
+        if (far) svg.querySelector(`[data-row="${id}"] > :is(.bar, .point)`).animate?.([{ transform: `translateX(${far}px)` }, { transform: "none" }], how);
+      }
+      svg.querySelectorAll(".tie").forEach((node) => node.animate?.([{ opacity: 0 }, { opacity: 1 }], how));
+    }
+    const late = (takes) => { const old = JSON.stringify(now.late); now.late = takes; if (JSON.stringify(takes) !== old) draw(); };
+
+    function choose(id) {
+      if (now.chosen === id) return close();
+      if (now.chosen === null) app.drawing.choose(null, true);
+      now.chosen = id; many = "";
+      late(null); show();
+    }
+    function close() {
+      if (now.chosen === null) return;
+      now.chosen = null;
+      late(null); pick();
+      app.keeping(() => app.drawing.panel());
+    }
+    const pick = () => svg.querySelectorAll(".row").forEach((row) => row.classList.toggle("picked", row.dataset.row === now.chosen));
+
+    /** A date with the place where it comes from. */
+    function dated(row, words) {
+      const from = Array.isArray(row.given) && row.given[1], line = from && app.source.checked?.[`${from}\n${row.given[0]}`];
+      return make("dd", { textContent: words }, from && make("small", { textContent: line ? say("found_in", { x: from.replace(/:\d+(-\d+)?$/, ""), n: line }) : say("from", { x: from }) }));
+    }
+    function show() {
+      pick();
+      const { plan, chosen } = now, row = plan.rows.get(chosen), place = placed(plan).get(chosen), nameOf = (id) => { const one = app.source.parts[id] ?? app.source.groups?.[id]; return one?.name || (typeof one === "string" ? one : id); };
+      const term = (key, ...rest) => [make("dt", { textContent: say(key) }), ...rest], known = (day) => (day === undefined ? say("plan_open") : dayWords(day));
+      const first = known(place?.start), after = [...plan.rows.values()].filter((one) => one.after.includes(chosen));
+      const list = (key, ids) => ids.length > 0 && [make("h3", { textContent: say(key) }), make("ul", {}, ids.map((id) => make("li", {}, press(plan.rows.get(id).name, key === "plan_next" ? "to" : "from", () => choose(id)))))];
+      $("panel").replaceChildren(press(say("close"), "close", close, { className: "close" }), make("section", {},
+        make("h2", { textContent: row.name }), row.by && make("p", { className: "kind", textContent: nameOf(row.by) }),
+        make("dl", {}, row.point ? term("plan_on", dated(row, first)) : [...term("plan_starts", dated(row, first)), ...term("plan_ends", make("dd", { textContent: known(place && !place.open ? place.last : undefined) })), ...term("plan_takes", make("dd", { textContent: row.takes ? lengthWords(row.takes) : say("plan_open") }))]),
+        place && !place.open && ask(row),
+        list("plan_waits", row.after), list("plan_next", after.map((one) => one.id)),
+        row.part && press(say("plan_map", { x: nameOf(row.part) }), "map", () => { app.drawing.see("map"); app.drawing.choose(row.part); }, { className: "main" })));
+      if (!document.body.classList.contains("open")) app.keeping(() => document.body.classList.add("open"));
+    }
+
+    /** "What if this is late?": a number, a unit, and the answer. The bars move with it. */
+    function ask(row) {
+      const answer = make("p"), back = press(say("late_back"), "undo", () => { field.value = many = ""; tell(); }), units = [["day", "late_day", "days"], ["week", "late_week", "weeks"], ["month", "late_month", "months"]];
+      const field = make("input", { type: "number", min: 0, max: 99, step: 1, placeholder: "0", value: many, ariaLabel: say("late_how") });
+      const buttons = units.map(([one, words, icon]) => press(say(words), icon, () => { unit = one; tell(); }));
+      const tell = () => {
+        const number = Math.min(99, Math.max(0, Math.floor(Number(field.value) || 0)));
+        many = number ? String(number) : "";
+        buttons.forEach((button, n) => button.setAttribute("aria-pressed", String(units[n][0] === unit)));
+        late(number ? [row.id, [number, unit]] : null);
+        const { own, broken, end } = outcome(now.plan, row.id, now.late?.[1]);
+        answer.textContent = [own, ...broken, end].filter(Boolean).join(" ");
+        back.hidden = !number;
+      };
+      field.addEventListener("change", tell); field.addEventListener("input", tell);
+      const box = make("div", { className: "late" }, field, make("div", { className: "choose", role: "group", ariaLabel: say("late_how") }, buttons));
+      Controls.number(field).call(say("less"), say("more"), say("late_how"));
+      tell();
+      return [make("h3", { textContent: say("late") }), box, answer, back];
+    }
+
+    on(svg, "click", (event) => { const row = event.target.closest(".row"); if (row) choose(row.dataset.row); else close(); });
+    on(svg, "keydown", (event) => { const row = event.target.closest?.(".row"); if (row && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); event.stopPropagation(); choose(row.dataset.row); } });
+    on(window, "keydown", (event) => { if (event.key === "Escape" && now.chosen !== null) { event.stopPropagation(); close(); } }, { capture: true });
+    return () => {
+      life.abort();
+      if (now.chosen === null) return;
+      now.chosen = now.late = null;
+      Wear.wear(svg, app.look, app.source, { unknown: say("unknown") });
+      document.body.classList.remove("open");
+    };
+  }
+
+  Views.add("plan", { ground, open });
 
   return { read, placed, later, finish, chain, room, chart, lateWords, dayFrom };
 })();

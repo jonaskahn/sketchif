@@ -73,7 +73,7 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `runs.js`, `motion.js` | What a run is, without a picture, and where its points move |
 | `flow.js` | A process: the look on its symbols, and which of its runs stop |
 | `nest.js`, `inside.js` | Smaller drawings: which part holds which one, and the way in and out |
-| `plan.js` | The same as `plan.py` and `paint_plan.py`, because a look and a late task draw a plan again |
+| `plan.js` | The same as `plan.py` and `paint_plan.py`, because a look and a late task draw a plan again. And the panel of a row |
 | `doors.js` | Where the tags stand that say where the big drawing comes in and goes out |
 | `camera.js` | Zoom, move, and fly to a part |
 | `skin.js` | The colours of a look, its checks, and how it fits a place |
