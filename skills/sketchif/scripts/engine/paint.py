@@ -4,6 +4,7 @@
 
 from html import escape
 
+from . import counts
 from .dress import credits, edge, in_sight, paper
 from .fit import fitted
 from .fonts import faces, font_notes
@@ -28,6 +29,7 @@ from .place import (
     Box,
     part_fact,
     part_text,
+    words_high,
 )
 from .rules import RULES
 from .runs import WORKS, answers, fates, numbers
@@ -37,6 +39,8 @@ from .words import say
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
 SMALL = 0.6  # the head of an answer, next to the one of a question
+EDGE_TAIL = 22  # the lines at the end of a box that passes things on
+BARE = 20  # where words begin in a box without a sign
 
 
 def paint(drawing, sheet, look, colours=None):
@@ -125,7 +129,10 @@ def _credit(look, full, ink, icons):
 
 def describe(drawing):
     """The drawing in words, for people who can't see it."""
-    names = {id_: part.name for id_, part in drawing.parts.items()}
+    names = {
+        id_: f"{part.name} ({part.tally})" if part.tally else part.name
+        for id_, part in drawing.parts.items()
+    }
     links = [
         say("a_to_b", a=names[link.start], b=names[link.end])
         + (f" ({link.words})" if link.words else "")
@@ -370,14 +377,19 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
         if part.mark == "screen" and not part.outside and look["side"] in RULES["strips"]
         else 0
     )
-    x, y = box.x + MARK_ROOM, box.y + bar + (box.h - bar - tall) / 2
+    right, below = counts.room(part)  # its number stands beside its words, and its reasons below
+    below = below and box.h - words_high(part, drawing.show)
+    x, y = box.x + MARK_ROOM, box.y + bar + (box.h - below - bar - tall) / 2
     anchor, face = "start", look["font"]["title"] if look["font"].get("names") == "title" else ""
     tail = part.mark == "queue" and not part.outside and look["side"] in RULES["strips"]
-    room = box.w - MARK_ROOM - (36 if tail else 14)
+    room = box.w - right - MARK_ROOM - (36 if tail else 14)
     if look["side"] == "none":  # only words, so they stand in the middle
         x, anchor, room = box.x + box.w / 2, "middle", box.w - 28
+        if right:  # or in one line with the reasons, when a number stands beside them
+            x, anchor, room = box.x + BARE, "start", box.w - right - BARE - 14
+    taken = f' data-taken="{right:g} {below:g}"' if right or below else ""
     out = [
-        f'<g class="part" data-part="{part.id}">',
+        f'<g class="part" data-part="{part.id}"{taken}>',
         body(part, number, box, look, ink, ground.at(*box.middle)),
     ]
     out += [
@@ -405,11 +417,45 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
         )
         for i, line in enumerate(fact)
     ]
+    if part.tally:
+        middle = box.y + bar + (box.h - below - bar) / 2
+        out.append(_tally(part, box.right - (EDGE_TAIL if tail else 0), middle, bold, gap))
+    if below:
+        out.append(_reasons(part, box, below, look, bold, quiet, gap, ink))
     if fate and fate != WORKS:
         out.append(fate_mark(box.right - 4, box.y + 4, fate, plain))
     if part.inside:
         out.append(inside_mark(box.right - 5, box.bottom - 4, plain))
     return "".join(out) + "</g>"
+
+
+def _tally(part, right, middle, colour, gap):
+    """How many come to this box. All these numbers end at the right edge, so people can compare
+    them from box to box."""
+    size, known = counts.size(part), part.tally.number is not None
+    weight, fill = (700, colour) if known else (600, gap)
+    x, y = right - counts.EDGE, middle + size * 0.36
+    words = text(x, y, size, weight, fill, part.tally, "end")
+    return f'<g class="tally">{words}</g>'
+
+
+def _reasons(part, box, below, look, colour, quiet, gap, ink):
+    """Why people left here: a thin line, and the numbers in front of their reasons."""
+    move = BARE - MARK_ROOM if look["side"] == "none" else 0
+    x, y = box.x + MARK_ROOM, box.bottom - below
+    first = x + counts.column(part)
+    right = box.right - 14
+    out = [f'<path d="M{x:g} {y - 1:g}H{right - move:g}" stroke="{ink["rim"]}" stroke-width="1"/>']
+    y += counts.GAP / 2
+    for n, (number, words) in enumerate(counts.rows(part)):
+        low = y + n * counts.REASON_LINE + 8
+        if number:
+            out.append(text(first, low, counts.REASON_SIZE, 700, colour, number, "end"))
+        start = first + counts.BETWEEN * (first > x)
+        fill, fit = (quiet, ("reason", right - start)) if part.reasons else (gap, None)
+        out.append(text(start, low, counts.REASON_SIZE, 400, fill, words, fit=fit))
+    moved = f' transform="translate({move} 0)"' if move else ""
+    return f'<g class="reasons"{moved}>{"".join(out)}</g>'
 
 
 def _toward(here, there, far):

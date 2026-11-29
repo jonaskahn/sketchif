@@ -55,6 +55,8 @@ const Wear = (() => {
     const own = source.parts[id], about = typeof own === "string" ? { name: own } : own || {};
     return { id, name: about.name || id, kind: about.kind, facts: about.facts, mark: about.is || "work", outside: Boolean(about.outside), group: about.in ?? null, icon: about.icon, icons: about.icons };
   };
+  /** What a number at the right and the reasons at the bottom take from the box: [wide, high]. */
+  const taken = (g) => (g.dataset.taken || "0 0").split(" ").map(Number);
   const tailed = (about, look) => about.mark === "queue" && !about.outside && SIDED.includes(look.side);
   const barred = (about, look) => about.mark === "screen" && !about.outside && SIDED.includes(look.side);
   const nameFont = (look) => (look.font.names === "title" ? look.font.title : look.font.text);
@@ -275,8 +277,8 @@ const Wear = (() => {
   function fit({ svg, look, source }) {
     const all = [...svg.querySelectorAll("text[data-fit]")].filter((t) => !t.closest(".title, .extra")), least = new Map();
     for (const t of all) {
-      const [kind, own] = t.dataset.fit.split(" "), g = t.closest(".part");
-      const room = g ? near(g.querySelector(".box")).w - (look.side === "none" ? 28 : 60 + (tailed(whole(source, g.dataset.part), look) ? 36 : 14)) : Number(own);
+      const [kind, own] = t.dataset.fit.split(" "), g = t.parentNode.matches(".part") && t.parentNode;
+      const room = g ? near(g.querySelector(".box")).w - taken(g)[0] - (look.side === "none" ? (taken(g)[0] ? 34 : 28) : 60 + (tailed(whole(source, g.dataset.part), look) ? 36 : 14)) : Number(own);
       const font = kind === "name" ? nameFont(look) : t.getAttribute("font-family") || look.font.text;
       least.set(kind, Math.min(least.get(kind) ?? 1, room / Math.max(1, wide(t.textContent, base(t), t.getAttribute("font-weight"), font))));
     }
@@ -288,28 +290,37 @@ const Wear = (() => {
     const b = near(g.querySelector(".box")), about = whole(source, g.dataset.part), n = order.groups.indexOf(about.group), own = Shapes.dressed(about, look, ink, order);
     const behind = view === "map" && n >= 0 ? svg.querySelector(`.group[data-group="${about.group}"] > rect`).getAttribute("fill") : "var(--page)";
     const words = [...g.querySelectorAll(":scope > text")];
-    for (const node of [...g.children]) if (!node.matches("text, .fate, .badge")) node.remove();
+    for (const node of [...g.children]) if (!node.matches("text, .fate, .badge, .tally, .reasons")) node.remove();
     words[0].before(...nodes(Shapes.body(about, n < 0 ? null : n, b, look, own, behind)));
     // Who asks a box where it is gets the same answer, whatever its shape is.
     const now = g.querySelector(".box");
     now.dataset.at = JSON.stringify(b);
     if (now.localName === "path") set(now, { x: b.x, y: b.y, width: b.w, height: b.h });
-    const dark = Shapes.filled(about, look), tone = { strong: dark ? "var(--page)" : own.ink, quiet: dark ? "var(--pale)" : own.quiet }, bare = look.side === "none";
-    const up = about.mark === "screen" && !about.outside && !barred(about, look) ? Shapes.BAR / 2 : 0;
+    const dark = Shapes.filled(about, look), tone = { strong: dark ? "var(--page)" : own.ink, quiet: dark ? "var(--pale)" : own.quiet };
+    const up = about.mark === "screen" && !about.outside && !barred(about, look) ? Shapes.BAR / 2 : 0, [aside, below] = taken(g), area = { ...b, w: b.w - aside, h: b.h - below };
+    // Without a sign the words stand in the middle, or on the left when a number stands beside them.
+    const bare = look.side === "none" && !aside, left = b.x + (look.side === "none" ? 20 : 60);
     for (const t of words) {
       const open = first(t, "fill") === "var(--alarm)" && !dark, quiet = t.getAttribute("font-weight") === "400";
-      set(t, { x: bare ? b.x + b.w / 2 : b.x + 60, y: Number(first(t, "y")) - up, "text-anchor": bare ? "middle" : null, fill: quiet ? tone.quiet : open ? own.alarm : tone.strong });
+      set(t, { x: bare ? b.x + b.w / 2 : left, y: Number(first(t, "y")) - up, "text-anchor": bare ? "middle" : null, fill: quiet ? tone.quiet : open ? own.alarm : tone.strong });
       if (base(t) === 15) set(t, { "font-family": look.font.names === "title" ? look.font.title : null });
     }
-    if (view === "map") distances(g, b, { look, about, say, ...tone, bare });
+    for (const t of g.querySelectorAll(".tally text, .reasons text")) {
+      const own1 = first(t, "fill"), open = own1 === "var(--alarm)" && !dark;
+      t.setAttribute("fill", open ? own.alarm : t.getAttribute("font-weight") === "400" && own1 !== "var(--alarm)" ? tone.quiet : tone.strong);
+    }
+    const number = g.querySelector(".tally text"), why = g.querySelector(".reasons");
+    if (number) set(number, { x: b.x + b.w - 16 - (tailed(about, look) ? 22 : 0), y: Number(first(number, "y")) - up });
+    if (why) set(why, { transform: look.side === "none" ? "translate(-40 0)" : null });
+    if (view === "map") distances(g, area, { look, about, say, ...tone, bare, left });
   }
 
   /** From further away only the name stays, as big as the box allows. Close up, all facts are there. */
-  function distances(g, b, { look, about, say, strong, quiet, bare }) {
+  function distances(g, b, { look, about, say, strong, quiet, bare, left }) {
     const own = [...g.querySelectorAll(":scope > text")], font = nameFont(look);
     own.forEach((t) => t.classList.add("plain-words"));
-    const room = bare ? b.w - 28 : b.w - 60 - (look.edge === "double" ? 18 : 15) - (tailed(about, look) ? 28 : 0), top = barred(about, look) ? Shapes.BAR : 0, middle = b.y + top + (b.h - top) / 2;
-    const x = bare ? b.x + b.w / 2 : b.x + 60, side = bare ? { "text-anchor": "middle" } : {};
+    const room = bare ? b.w - 28 : b.w - (left - b.x) - (look.edge === "double" ? 18 : 15) - (tailed(about, look) ? 28 : 0), top = barred(about, look) ? Shapes.BAR : 0, middle = b.y + top + (b.h - top) / 2;
+    const x = bare ? b.x + b.w / 2 : left, side = bare ? { "text-anchor": "middle" } : {};
 
     const text = own.filter((t) => base(t) === 15).map((t) => t.textContent).join(" ");
     const lines = wrap(text, 24, room, font), big = Math.min(24, ...lines.map((line) => (24 * room) / wide(line, 24, 700, font))), far = make("g", { class: "extra far-words" });

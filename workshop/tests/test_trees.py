@@ -2,6 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """Trees and counts: numbers that add up, causes, questions, and who owns what."""
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +10,9 @@ from pathlib import Path
 from engine.check import notes, problems
 from engine.compare import compare, say
 from engine.compose import compose
+from engine.look import full_look
 from engine.model import DrawingError, build
+from engine.paint import paint
 from engine.sources import FOUND, look_up
 from tests.support import LOOK
 
@@ -139,6 +142,25 @@ class Counts(unittest.TestCase):
             say(compare(before, after)),
             ["Changed: A to B: count was 9, now 1,200; why was No 9, now not known."],
         )
+
+
+class OnTheBox(unittest.TestCase):
+    def drawn(self, **look):
+        drawing = made(**REVIEW)
+        sheet = compose(drawing)
+        return sheet, paint(drawing, sheet, full_look({**LOOK, **look}))
+
+    def test_the_numbers_end_in_one_line_and_the_reasons_stand_below(self):
+        sheet, svg = self.drawn()
+        ends = set(re.findall(r'<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*>([\d,]+)<', svg))
+        self.assertIn((f"{sheet.boxes['found'].right - 16}", "6,444"), ends)
+        self.assertIn(">Wrong kind of study<", svg)
+        self.assertIn(">Reasons not known<", svg)
+        self.assertNotIn(">6,444<", re.sub(r'<g class="parts">.*', "", svg))
+
+    def test_a_look_without_icons_has_room_too(self):
+        svg = self.drawn(side="none")[1]
+        self.assertIn('class="reasons" transform="translate(-40 0)"', svg)
 
 
 class Shares(unittest.TestCase):

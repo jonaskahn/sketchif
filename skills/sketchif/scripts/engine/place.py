@@ -11,6 +11,7 @@ import math
 from dataclasses import dataclass
 from itertools import combinations
 
+from . import counts
 from .runs import numbers
 from .text import width, wrap
 from .words import say
@@ -83,6 +84,16 @@ def part_fact(part, show):
     return lines
 
 
+def words_high(part, show=""):
+    """How high the words of a part are, with the free space around them. Reasons stand below."""
+    names, kinds = part_text(part)
+    fact = part_fact(part, show)
+    tall = 2 * PAD + len(names) * NAME_LINE + len(kinds) * KIND_LINE
+    tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
+    tall += SCREEN_BAR if part.mark == "screen" else 0
+    return up(max(72, tall), 24)
+
+
 def part_size(part, show=""):
     """The size that a part needs for its text."""
     names, kinds = part_text(part)
@@ -92,11 +103,10 @@ def part_size(part, show=""):
         + [width(line, KIND_SIZE) for line in kinds]
         + [width(line, FACT_SIZE) for line in fact]
     )
-    tall = 2 * PAD + len(names) * NAME_LINE + len(kinds) * KIND_LINE
-    tall += FACT_GAP + len(fact) * FACT_LINE if fact else 0
-    tall += SCREEN_BAR if part.mark == "screen" else 0
-    wide = MARK_ROOM + text + PAD + MORE_ROOM.get(part.mark, 0)
-    return up(max(168, wide), 24), up(max(72, tall), 24)
+    right, below = counts.room(part)
+    wide = MARK_ROOM + max(text + right, counts.reasons_width(part)) + PAD
+    wide += MORE_ROOM.get(part.mark, 0)
+    return up(max(168, wide), 24), up(words_high(part, show) + below, 24)
 
 
 def label_width(name, steps=0):

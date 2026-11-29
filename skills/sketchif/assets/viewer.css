@@ -348,7 +348,7 @@ svg.mid .group text { font-size: 19px; }
 svg.mid .label .nums { transform: translate(var(--aside), var(--down, 0)) scale(1.4); transform-box: fill-box; transform-origin: center; }
 svg.far .label .nums { display: none; }
 svg.far .group text, svg.far .group rect + rect { display: none; }
-svg.far .fate, svg.far .part > text { display: none; }
+svg.far .fate, svg.far .part > text, svg.far .tally, svg:is(.mid, .far) .reasons { display: none; }
 svg .plates text { font-size: min(calc(var(--big) * var(--large, 1) * 1px / var(--k)), var(--room)); stroke: var(--halo); stroke-width: calc(5px / var(--k)); paint-order: stroke; stroke-linejoin: round; }
 svg.far .part { opacity: .55; }
 svg.far .part.now { opacity: 1; }
