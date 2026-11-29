@@ -41,6 +41,7 @@ Around that, one file has one job:
 | --- | --- |
 | `model.py` | Reads the data and says what is wrong in it |
 | `views.py` | The views beside the map: how to draw each one, and where its data stands |
+| `counts.py` | How many are left at each step, why the others left, and who owns how much |
 | `more.py` | The tables and fields that a kind of drawing adds. `change`, `show`, `compare` and `check` know them from here |
 | `rules.py`, `words.py` | Read `rules.js` and `words.js`: what the script and the page both have to know, and to say |
 | `place.py`, `text.py`, `fit.py` | How big a box is, how wide words are, and smaller words for a wide font |

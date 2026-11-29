@@ -53,7 +53,9 @@ class Fact:
 
 @dataclass
 class Part:
-    """A box in the drawing: something that works, lets in, passes on or keeps, or a person."""
+    """A box in the drawing: something that works, lets in, passes on or keeps, or a person.
+
+    `tally` is the number on the box, and `reasons` are the lines below its words: `counts.py`."""
 
     id: str
     name: str
@@ -66,6 +68,8 @@ class Part:
     inside: str | None = None
     facts: list[Fact] = field(default_factory=list)
     more: dict = field(default_factory=dict)
+    tally: object = None
+    reasons: dict | None = None
 
 
 @dataclass
@@ -202,7 +206,7 @@ def build(data):
 
 def plain(data):
     """One drawing as it is written. What its parts hold isn't looked at yet."""
-    from .more import tables  # it needs this module first
+    from .more import settle, tables  # they need this module first
 
     if not isinstance(data, dict):
         raise DrawingError(["The drawing must be one JSON object."])
@@ -254,6 +258,7 @@ def plain(data):
     drawing.more = tables(data, drawing, problems)
     if problems:
         raise DrawingError(problems)
+    settle(drawing)
     return drawing
 
 

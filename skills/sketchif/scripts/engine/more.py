@@ -9,7 +9,7 @@ A new kind of drawing adds one line here and reads its data in a file of its own
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import plan
+from . import counts, plan
 from .flow import read_process
 from .flow_check import flow_differs, flow_notes, flow_problems
 from .model import split_of
@@ -36,18 +36,40 @@ class Table:
 @dataclass(frozen=True)
 class Field:
     """One field of a part or a link. `read(value, where, problems)` gives what the drawing keeps,
-    and `words` says it in a comparison."""
+    and `words` says it in a comparison. `facts` gives the values that need a source, and the check
+    then asks for them like for any other fact."""
 
     read: Callable
     words: Callable = str
+    facts: Callable = _nothing
+
+
+@dataclass(frozen=True)
+class Kind:
+    """A kind of drawing that lives on the map, and what its fields mean together.
+    `settle(drawing)` runs once, when everything is read. `problems` and `notes` take the drawing
+    and give short lines."""
+
+    settle: Callable = _nothing
+    problems: Callable = _nothing
+    notes: Callable = _nothing
 
 
 TABLES: dict[str, Table] = {
     "processes": Table(read_process, flow_problems, flow_notes, flow_differs),
     "plans": Table(plan.read_plan, plan.problems, plan.notes, plan.differs, plan.facts),
 }
-PART: dict[str, Field] = {}
-LINK: dict[str, Field] = {}
+PART: dict[str, Field] = {
+    "count": Field(counts.read_count, facts=counts.count_facts),
+}
+LINK: dict[str, Field] = {
+    "count": Field(counts.read_count, facts=counts.count_facts),
+    "why": Field(counts.read_why, counts.say_why, counts.why_facts),
+    "share": Field(counts.read_share, lambda one: counts.percent(one.number), counts.share_facts),
+}
+KINDS: list[Kind] = [
+    Kind(counts.settle, counts.problems, counts.notes),
+]
 
 KNOWN = {
     "top": {
@@ -87,17 +109,32 @@ def fields(entry, known, where, problems):
     }
 
 
+def settle(drawing):
+    """Let the own fields say what they mean together."""
+    for kind in KINDS:
+        kind.settle(drawing)
+
+
+def facts(owner):
+    """The facts of a part or a link, and the values of its own fields that need a source."""
+    known = {**PART, **LINK}
+    own = (known[name].facts(value) for name, value in owner.more.items() if name in known)
+    return [*owner.facts, *(fact for some in own for fact in some)]
+
+
 def problems(drawing):
-    """What the own tables say must be fixed."""
-    return [line for n, t in TABLES.items() for line in t.problems(drawing, drawing.more[n])]
+    """What the own tables and fields say must be fixed."""
+    found = [line for n, t in TABLES.items() for line in t.problems(drawing, drawing.more[n])]
+    return found + [line for kind in KINDS for line in kind.problems(drawing)]
 
 
 def notes(drawing):
-    """What the own tables don't know yet."""
-    return [line for n, t in TABLES.items() for line in t.notes(drawing, drawing.more[n])]
+    """What the own tables and fields don't know yet."""
+    found = [line for n, t in TABLES.items() for line in t.notes(drawing, drawing.more[n])]
+    return found + [line for kind in KINDS for line in kind.notes(drawing)]
 
 
-def facts(drawing):
+def table_facts(drawing):
     """The facts in the own tables: (whose, facts)."""
     return [one for n, t in TABLES.items() for one in t.facts(drawing.more[n])]
 

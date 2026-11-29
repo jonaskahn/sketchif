@@ -6,6 +6,7 @@ from itertools import combinations, pairwise
 
 from .look import full_look, has_look, letters_of, looks_problems, with_moves
 from .measure import crossings
+from .more import facts
 from .more import notes as more_notes
 from .more import problems as more_problems
 from .more import unknown as unread
@@ -78,14 +79,14 @@ def notes(drawing, sheet):
     ]
     if letters:
         found.append(f"Letters in place of a logo: {_short(letters)}.")
-    facts = [
+    all_ = [
         (owner, f)
         for owner in (*drawing.parts.values(), *drawing.links.values())
-        for f in owner.facts
+        for f in facts(owner)
     ]
-    unknown = [f"{getattr(o, 'name', '') or o.key}: {f.name}" for o, f in facts if f.value is None]
+    unknown = [f"{getattr(o, 'name', '') or o.key}: {f.name}" for o, f in all_ if f.value is None]
     unsourced = [
-        f"{getattr(o, 'name', '') or o.key}: {f.name}" for o, f in facts if f.value and not f.source
+        f"{getattr(o, 'name', '') or o.key}: {f.name}" for o, f in all_ if f.value and not f.source
     ]
     if not drawing.times and any(s.takes for run in drawing.runs.values() for s in run.steps):
         unsourced.append("the times")

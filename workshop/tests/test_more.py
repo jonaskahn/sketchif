@@ -31,7 +31,7 @@ def read(id_, entry, drawing, problems_):
 
 def number(value, where, problems_):
     if not isinstance(value, int):
-        problems_.append(f'{where}: "count" must be a number.')
+        problems_.append(f'{where}: "height" must be a number.')
     return value
 
 
@@ -50,7 +50,7 @@ def small(**more):
 
 class OwnTable(unittest.TestCase):
     def setUp(self):
-        for table, one in ((TABLES, {"plans": PLANS}), (PART, {"count": Field(number)})):
+        for table, one in ((TABLES, {"plans": PLANS}), (PART, {"height": Field(number)})):
             there = patch.dict(table, one, clear=True)
             there.start()
             self.addCleanup(there.stop)
@@ -91,15 +91,15 @@ class OwnTable(unittest.TestCase):
 
     def test_a_field_of_a_part(self):
         data = small()
-        data["parts"]["db"]["count"] = 3
-        self.assertEqual(build(data).parts["db"].more, {"count": 3})
+        data["parts"]["db"]["height"] = 3
+        self.assertEqual(build(data).parts["db"].more, {"height": 3})
         self.assertEqual(
-            say(compare(build(small()), build(data))), ["Changed: DB: count was not known, now 3."]
+            say(compare(build(small()), build(data))), ["Changed: DB: height was not known, now 3."]
         )
-        data["parts"]["db"]["count"] = "many"
+        data["parts"]["db"]["height"] = "many"
         with self.assertRaises(DrawingError):
             build(data)
-        self.assertEqual(LINK, {})
+        self.assertNotIn("height", LINK)
 
 
 class Unknown(unittest.TestCase):

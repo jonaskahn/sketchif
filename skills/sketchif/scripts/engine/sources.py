@@ -10,7 +10,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from .more import facts as more_facts
+from .more import facts, table_facts
 from .nest import levels
 
 FOUND, ELSEWHERE, NOT_THERE, NO_FILE = "found", "in another line", "not in these words", "no file"
@@ -65,15 +65,15 @@ def look_up(drawing, folder):
     files, holders = Files(folder), []
     for one in levels(drawing):
         for part in one.parts.values():
-            holders.append((part.name, part.facts))
+            holders.append((part.name, facts(part)))
         for link in one.links.values():
             ends = f"{one.parts[link.start].name} to {one.parts[link.end].name}"
-            holders.append((ends, link.facts))
-        holders += more_facts(one)
+            holders.append((ends, facts(link)))
+        holders += table_facts(one)
     return [
         _proof(where, fact, files)
-        for where, facts in holders
-        for fact in facts
+        for where, own in holders
+        for fact in own
         if fact.value is not None and fact.source
     ]
 
@@ -103,8 +103,12 @@ def _proof(where, fact, files):
 
 
 def _hits(value, lines):
-    """The numbers of the lines that hold the value as whole words, whatever is around it."""
-    words = re.compile(rf"(?<!\w){re.escape(_plain(value))}(?!\w)")
+    """The numbers of the lines that hold the value as whole words, whatever is around it. A file
+    may write 6444 as 6,444."""
+    said = re.escape(_plain(value))
+    if value.isdecimal():
+        said = "[,.\u00a0\u202f]?".join(f"{int(value):,}".split(","))
+    words = re.compile(rf"(?<!\w){said}(?!\w)")
     return [number for number, line in enumerate(lines, 1) if words.search(_plain(line))]
 
 
