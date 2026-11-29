@@ -54,7 +54,7 @@ class _Board:
         steps, self.words = numbers(drawing), {}
         self.marked = fates(drawing).keys()
         for key, link in drawing.links.items():
-            wide = label_width(link.name, len(steps.get(key, ())))
+            wide = label_width(link.words, len(steps.get(key, ())))
             self.words[key] = 1 + math.ceil((wide / 2 + 3) / UNIT) if wide else 0
         every = self.sides.values()
         edges = [box.grow(AROUND * UNIT) for box in boxes.values()]

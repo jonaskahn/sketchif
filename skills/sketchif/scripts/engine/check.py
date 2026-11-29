@@ -55,7 +55,7 @@ def notes(drawing, sheet):
             "One arrow crosses another." if crossed == 1 else f"Arrows cross in {crossed} places."
         )
     if sheet.keys:
-        moved = [drawing.links[key].name or key for key in sheet.keys]
+        moved = [drawing.links[key].words or key for key in sheet.keys]
         found.append(f"Too long for their arrow, so they stand below: {_short(moved)}.")
     if drawing.show and not any(part_fact(p, drawing.show) for p in drawing.parts.values()):
         found.append(f'Every box should show "{drawing.show}", but no part has that fact.')
@@ -209,7 +209,7 @@ def _labels(drawing, sheet):
     found = [
         f'The words on "{key}" are nowhere.'
         for key, link in drawing.links.items()
-        if (link.name or key in numbers(drawing))
+        if (link.words or key in numbers(drawing))
         and key in sheet.lines
         and key not in sheet.labels
         and key not in sheet.keys

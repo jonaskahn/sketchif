@@ -71,7 +71,7 @@ class Part:
 @dataclass
 class Link:
     """An arrow from one part to another. `leaves` and `enters` are the doors: the parts inside its
-    two ends where it really begins and ends."""
+    two ends where it really begins and ends. `tags` are short values that stand after its name."""
 
     key: str
     start: str
@@ -83,6 +83,12 @@ class Link:
     enters: str | None = None
     facts: list[Fact] = field(default_factory=list)
     more: dict = field(default_factory=dict)
+    tags: list[str] = field(default_factory=list)
+
+    @property
+    def words(self):
+        """What stands on the arrow, like "by phone, 240"."""
+        return ", ".join(filter(None, (self.name, *self.tags)))
 
 
 @dataclass

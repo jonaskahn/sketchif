@@ -169,6 +169,6 @@ def _words(drawing, sheet, room):
         link = drawing.links[key]
         ends = say("a_to_b", a=drawing.parts[link.start].name, b=drawing.parts[link.end].name)
         lost = [] if key in sheet.labels else [say("draw_step", n=n) for n in steps.get(key, ())]
-        if said := ", ".join(filter(None, (link.name, *lost))):
+        if said := ", ".join(filter(None, (link.words, *lost))):
             lines += wrap(f"{letter or ends}: {said}", LABEL_SIZE, room)
     return lines

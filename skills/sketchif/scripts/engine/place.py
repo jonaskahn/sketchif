@@ -214,7 +214,7 @@ def _free_spot(drawing, id_, size, boxes):
     steps = numbers(drawing)
     words = max(
         (
-            label_width(link.name, len(steps.get(link.key, ())))
+            label_width(link.words, len(steps.get(link.key, ())))
             for link in drawing.links.values()
             if id_ in (link.start, link.end)
         ),

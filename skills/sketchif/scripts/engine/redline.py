@@ -287,7 +287,7 @@ def _legend(found, drawing, sheet, look, ink):
         x, same = x + 38, "the same as before"
     out.append(text(x, y + 4.5, WORDS, 400, ink["quiet"], same))
     y, room = y + LINE, frame.w - 2 * EDGE
-    letters = [f"{k}: {drawing.links[key].name}" for key, k in sheet.keys.items() if k]
+    letters = [f"{k}: {drawing.links[key].words}" for key, k in sheet.keys.items() if k]
     many = max(1, min(3, int(room // COLUMN)))
     before = _before(found)
     for bold, lines, columns in (

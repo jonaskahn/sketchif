@@ -89,7 +89,7 @@ class _Plan:
         steps, self.words = numbers(drawing), {}
         for link in drawing.links.values():
             ends = frozenset((link.start, link.end))
-            words = label_width(link.name, len(steps.get(link.key, ())))
+            words = label_width(link.words, len(steps.get(link.key, ())))
             self.words[ends] = max(self.words.get(ends, 0), words)
         self.parent = {g.id: g.group for g in drawing.groups.values()}
         self.scopes = []
@@ -106,7 +106,7 @@ class _Plan:
             (
                 chain(link.start),
                 chain(link.end),
-                label_width(link.name, len(steps.get(link.key, ()))),
+                label_width(link.words, len(steps.get(link.key, ()))),
             )
             for link in drawing.links.values()
         ]

@@ -128,7 +128,7 @@ def describe(drawing):
     names = {id_: part.name for id_, part in drawing.parts.items()}
     links = [
         say("a_to_b", a=names[link.start], b=names[link.end])
-        + (f" ({link.name})" if link.name else "")
+        + (f" ({link.words})" if link.words else "")
         for link in drawing.links.values()
     ]
     parts = say("draw_parts", n=len(names), x=", ".join(names.values()))
@@ -312,7 +312,7 @@ def draw_label(link, box, ink, ground, letter, steps, look):
     """The words on an arrow, after the numbers of its steps in the main run."""
     left, y = box.x + 10, box.y + box.h / 2
     out = [f'<g class="label" data-link="{escape(link.key)}">{ground.under(box)}']
-    left += 0 if letter or link.name else 2
+    left += 0 if letter or link.words else 2
     for n in steps:
         out.append(
             f'<g class="num">{stamp(left + 9, y, 10, look, ink)}'
@@ -326,7 +326,7 @@ def draw_label(link, box, ink, ground, letter, steps, look):
             f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{ink["page"]}" stroke="{ink["line"]}" stroke-width="1.5"/>'
         )
     bold = 700 if letter else 600 if steps else 400
-    if letter or link.name:
+    if letter or link.words:
         out.append(
             text(
                 x,
@@ -334,7 +334,7 @@ def draw_label(link, box, ink, ground, letter, steps, look):
                 LABEL_SIZE,
                 bold,
                 ink["ink"],
-                letter or link.name,
+                letter or link.words,
                 "middle",
                 fit=None if letter else ("label", box.right - 9 - left),
             )

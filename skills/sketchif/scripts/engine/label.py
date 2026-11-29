@@ -31,7 +31,7 @@ def put_labels(drawing, boxes, borders, lines, short=()):
     for key, line in lines.items():
         count = len(steps.get(key, ()))
         letter = LETTER + (NUMBER * count + 14 if count else 0)
-        wide = letter if key in short else label_width(drawing.links[key].name, count)
+        wide = letter if key in short else label_width(drawing.links[key].words, count)
         if wide:
             others = [strip for owner in pieces if owner != key for strip in pieces[owner]]
             small = [_tip(line[::-1])] if key in back else []

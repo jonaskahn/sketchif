@@ -105,7 +105,7 @@ def _silent(drawing, sheet):
     return [
         key
         for key in sheet.lines
-        if (drawing.links[key].name or key in steps) and key not in sheet.labels
+        if (drawing.links[key].words or key in steps) and key not in sheet.labels
     ]
 
 
@@ -115,7 +115,7 @@ def _with_letters(drawing, sheet):
     while more := [key for key in _silent(drawing, sheet) if key not in short]:
         short += more
         sheet.labels = put_labels(drawing, sheet.boxes, sheet.borders, sheet.lines, short)
-    seen = [key for key in short if key in sheet.labels and drawing.links[key].name]
+    seen = [key for key in short if key in sheet.labels and drawing.links[key].words]
     sheet.keys = {key: "" for key in short} | {
         key: ascii_uppercase[i % 26] * (i // 26 + 1) for i, key in enumerate(seen)
     }
