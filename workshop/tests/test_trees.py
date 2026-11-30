@@ -18,6 +18,8 @@ from engine.model import DrawingError, build
 from engine.paint import paint
 from engine.sources import FOUND, look_up
 from engine.tree import Tree
+from formats.drawio import to_drawio
+from formats.mermaid import to_mermaid
 from tests.support import KINDS, LOOK, NAMES
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
@@ -260,6 +262,52 @@ class OnTheBox(unittest.TestCase):
     def test_a_look_without_icons_has_room_too(self):
         svg = self.drawn(side="none")[1]
         self.assertIn('class="reasons" transform="translate(-40 0)"', svg)
+
+
+class Questions(unittest.TestCase):
+    PARTS = {
+        "on": {"name": "Does it switch on?", "is": "question"},
+        "wet": {"name": "Was it wet?", "is": "question"},
+        "dry": "Dry it",
+        "sell": "Sell it",
+    }
+    LINKS = {"on > sell": "yes", "on > wet": "no", "wet > dry": "yes", "wet > sell": "no"}
+
+    def test_every_answer_leads_to_an_end(self):
+        drawing = made(self.PARTS, self.LINKS, shape="tree")
+        self.assertEqual(wrong(drawing), [])
+        svg = paint(drawing, compose(drawing), full_look(LOOK))
+        self.assertIn(">a question<", svg)
+        self.assertIn('{"Was it wet?"}', to_mermaid(drawing))
+        to_drawio(drawing, compose(drawing), full_look(LOOK))
+
+    def test_what_is_missing_is_found(self):
+        def without(*keys, **more):
+            links = {key: name for key, name in self.LINKS.items() if key not in keys}
+            return wrong(made(self.PARTS, {**links, **more.get("links", {})}))
+
+        self.assertEqual(without("wet > sell"), ["Was it wet? is a question with only one answer."])
+        self.assertEqual(
+            without("wet > sell", "wet > dry"),
+            ["Was it wet? is a question, but no answer leads on from it."],
+        )
+        self.assertEqual(
+            without(links={"wet > sell": "yes", "on > wet": {}}),
+            [
+                "Which answer leads from Does it switch on? to Was it wet?? "
+                "Write it as the name of the link.",
+                'Was it wet? has the answer "yes" more than once.',
+            ],
+        )
+
+    def test_a_way_that_never_ends_is_found(self):
+        links = {"on > wet": "no", "on > dry": "yes", "wet > on": "yes", "wet > dry": "no"}
+        parts = {id_: self.PARTS[id_] for id_ in ("on", "wet", "dry")}
+        self.assertEqual(wrong(made(parts, links)), [])
+        self.assertEqual(
+            wrong(made(parts, {**links, "dry > wet": "again"})),
+            ["No answer ever comes to an end from here: Does it switch on?; Was it wet?."],
+        )
 
 
 class Shares(unittest.TestCase):

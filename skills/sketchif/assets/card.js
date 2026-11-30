@@ -55,7 +55,7 @@ const Card = (() => {
     }
     /** With a dark strip, a store is dark as a whole. Without it, the store needs that colour in the list. */
     const asSeen = ({ fills, side, colour, day }, next) => (!fills.length || side !== "solid" || next.side === "solid" || colour !== "role" ? fills
-      : Rules.roles.map((role, n) => (role === "store" ? day.ink : fills[n % fills.length])));
+      : Rules.roles.slice(0, Rules.mostFills).map((role, n) => (role === "store" ? day.ink : fills[n % fills.length])));
     const palette = Controls.select($("palette"), say("mix_of"), "drop"), stand = Controls.select($("stand"), say("stand"), "part");
     const MIXED = ["day", "night", "fills", "zones", "groups", "colour"];
     $("palette").addEventListener("change", () => {

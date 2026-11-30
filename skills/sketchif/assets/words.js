@@ -49,6 +49,7 @@ const Words =
   "draw_is_door": "lets things in",
   "draw_is_queue": "passes things on",
   "draw_is_store": "keeps things",
+  "draw_is_question": "a question",
   "draw_without_this": "Without this part:",
   "draw_nobody_said": "nobody has said",
   "draw_step": "step {n}",

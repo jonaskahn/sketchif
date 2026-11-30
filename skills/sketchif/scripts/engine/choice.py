@@ -198,9 +198,8 @@ def as_seen(before, after):
     fills, ink = list(before["fills"]), before["day"].get("ink")
     if not fills or not before["side"] == "solid" != after["side"] or before["colour"] != "role":
         return fills
-    return [
-        ink if role == "store" else fills[n % len(fills)] for n, role in enumerate(RULES["roles"])
-    ]
+    roles = RULES["roles"][: RULES["mostFills"]]
+    return [ink if role == "store" else fills[n % len(fills)] for n, role in enumerate(roles)]
 
 
 def to_keep(look):

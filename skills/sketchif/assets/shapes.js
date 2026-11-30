@@ -167,7 +167,7 @@ const Shapes = (() => {
   function shaped({ mark: role, outside }, look) {
     const strip = Rules.strips.includes(look.side), n = tint(role, look);
     if (role === "person") { if ((strip || (look.side === "badge" && look.shape === "round" && look.corner)) && look.corner < 24) return true; }
-    else if (strip && role !== "door" && !outside) return true;
+    else if (strip && !["door", "question"].includes(role) && !outside) return true;
     return n > 0 && !outside && look.fills[n] !== look.fills[0];
   }
   const signed = (part, look) => { const icon = chosen(part, look); return typeof icon !== "string" && !icon?.copy; };

@@ -262,7 +262,7 @@ def _shaped(part, look):
         round_ = strip or (look["side"] == "badge" and look["shape"] == "round" and look["corner"])
         if round_ and look["corner"] < 24:
             return True
-    elif strip and part.mark != "door" and not part.outside:
+    elif strip and part.mark not in ("door", "question") and not part.outside:
         return True
     return bool(n) and not part.outside and look["fills"][n] != look["fills"][0]
 
