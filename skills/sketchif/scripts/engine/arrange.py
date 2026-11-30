@@ -124,10 +124,10 @@ class _Plan:
                     if a != b:
                         ties.append((a, b, words))
             rank, ties = _ranks(items, ties)
-            rows, near = _rows(items, ties, rank)
+            rows, near = rows_of(items, ties, rank)
             title = title_width(drawing.groups[id_].name) + 2 * GROUP_PAD if id_ else 0
             self.scopes.append(
-                _Scope(id_, parts, inner, ties, rank, near, _untangle(rows, near), title)
+                _Scope(id_, parts, inner, ties, rank, near, untangle(rows, near), title)
             )
             return True
 
@@ -453,7 +453,9 @@ def _ranks(items, ties):
     return rank, forward
 
 
-def _rows(items, forward, rank):
+def rows_of(items, forward, rank):
+    """The things of each row, and their neighbours in the rows beside it. An arrow over several
+    rows has a place in each of them."""
     rows = [[] for _ in range(max(rank.values()) + 1)]
     for n in items:
         rows[rank[n]].append(n)
@@ -472,7 +474,9 @@ def _rows(items, forward, rank):
     return rows, near
 
 
-def _untangle(rows, near):
+def untangle(rows, near):
+    """The order in each row with the fewest crossings."""
+
     def tangles(order):
         seat = {n: i for row in order for i, n in enumerate(row)}
         total = 0

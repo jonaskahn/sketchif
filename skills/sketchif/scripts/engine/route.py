@@ -22,21 +22,27 @@ WAYS = {"right": 0, "left": 1, "down": 2, "up": 3}
 FAR = 1 << 40
 
 
-def draw_lines(drawing, boxes, borders, first=(), draft=False):
+def draw_lines(drawing, boxes, borders, first=(), draft=False, fixed=None):
     """Find a line for every link: {link key: [(x, y), ...]}. The last point is the arrow's tip.
 
-    The links in `first` choose their way before the others, so they get the clearest one.
+    The links in `first` choose their way before the others, so they get the clearest one. The lines
+    in `fixed` are there already, and the others go around them.
     """
+    fixed = fixed or {}
+    if len(fixed) == len(drawing.links):
+        return fixed
     board = _Board(drawing, boxes, borders)
+    board.there = [[board.cell(x // UNIT, y // UNIT) for x, y in li] for li in fixed.values()]
     links = sorted(
-        drawing.links.values(),
+        (link for link in drawing.links.values() if link.key not in fixed),
         key=lambda link: (link.key not in first, _distance(boxes[link.start], boxes[link.end])),
     )
     chosen = _route_all(board, links, {})
     if not draft:
         final = _route_all(board, links, _spread(chosen, links, boxes))
         chosen = final if len(final) >= len(chosen) else chosen
-    return {key: [(x * UNIT, y * UNIT) for x, y in line] for key, line in chosen.items()}
+    found = {key: [(x * UNIT, y * UNIT) for x, y in line] for key, line in chosen.items()}
+    return {**fixed, **found}
 
 
 class _Board:
@@ -67,6 +73,7 @@ class _Board:
         size = self.wide * self.high
         self.price = [STEP] * size, [STEP] * size
         self.room = [WORDS_REACH + 1] * size
+        self.there = []
         self._walls(range(self.wide), (0, self.high - 1), exact=True)
         self._walls((0, self.wide - 1), range(self.high), exact=True)
         for left, top, right, bottom in every:
@@ -139,6 +146,8 @@ class _Taken:
         self.room = board.room[:]
         self.used = bytearray(len(self.room))
         self.beside = bytearray(len(self.room)), bytearray(len(self.room))
+        for line in dict.fromkeys(pair for one in board.there for pair in pairwise(one)):
+            self.add(line)
 
     def add(self, line):
         """Take the cells of one line. `line` has the cells where it starts, turns and ends."""

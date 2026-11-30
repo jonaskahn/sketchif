@@ -15,10 +15,11 @@ TALL, TIP, CORNER = 20, 16, 8
 LETTER = 24
 
 
-def put_labels(drawing, boxes, borders, lines, short=()):
+def put_labels(drawing, boxes, borders, lines, short=(), wish=None):
     """Find a free spot for every label: {link key: Box}. No free spot: the label is left out.
 
-    A link in `short` shows only one letter. Numbers of the main run stand before the words.
+    A link in `short` shows only one letter. Numbers of the main run stand before the words. With
+    `wish`, {link key: middle}, a label tries that place first.
     """
     solid = [box.grow(3) for box in boxes.values()]
     for id_, border in borders.items():
@@ -36,6 +37,11 @@ def put_labels(drawing, boxes, borders, lines, short=()):
             others = [strip for owner in pieces if owner != key for strip in pieces[owner]]
             small = [_tip(line[::-1])] if key in back else []
             free[key] = _free(line, wide, solid + others, rims, small)
+            if wish and key in wish:
+                x, y = wish[key]
+                spot = Box(int(x - wide / 2), int(y - TALL / 2), wide, TALL)
+                if not any(spot.hits(box) for box in solid + others):
+                    free[key].insert(0, spot)
     order, best = sorted(free, key=lambda key: len(free[key])), {}
     for _ in range(6):
         spots = {}
