@@ -201,6 +201,8 @@ def _lines(drawing, sheet):
             if any(_enters(box, a, b) for a, b in pieces[key]):
                 found.append(f'The arrow "{key}" goes through {drawing.parts[id_].name}.')
     for one, two in combinations(pieces, 2):
+        if any({one, two} <= bundle for bundle in sheet.bundles):
+            continue  # they run as one line on purpose
         if any(_share(a, b) for a in pieces[one] for b in pieces[two]):
             found.append(f'The arrows "{one}" and "{two}" share a piece of line.')
     return found

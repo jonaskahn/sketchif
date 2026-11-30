@@ -6,7 +6,7 @@ Nobody can see from the boxes alone how the arrows will look. So a few arrangeme
 drawn, and the calmest one stays. Saved places are never moved to win room.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from string import ascii_uppercase
 
@@ -16,9 +16,11 @@ from .measure import unrest
 from .place import GROUP_TITLE, UNIT, Box, borders_ok, group_boxes
 from .route import draw_lines
 from .runs import numbers, touches
+from .tree import Tree
 
 MARGIN = 36
 ROOMS, TRIES, DRAFTS, FINALS = 2, 3, 6, 3
+ROOMS_OF_A_TREE = 3
 LONGEST_GAP = 4
 LOST = 1000
 TURNED = 4
@@ -28,7 +30,8 @@ TURNED = 4
 class Sheet:
     """A finished drawing: every shape has its place.
 
-    Words that fit nowhere on their arrow have a letter in `keys`, or none, and stand below.
+    Words that fit nowhere on their arrow have a letter in `keys`, or none, and stand below. The
+    links in one of the `bundles` run as one line for a while. `wish` has the best place for words.
     """
 
     boxes: dict[str, Box]
@@ -36,6 +39,8 @@ class Sheet:
     lines: dict[str, list]
     labels: dict[str, Box] = field(default_factory=dict)
     keys: dict[str, str] = field(default_factory=dict)
+    bundles: list[frozenset] = field(default_factory=list)
+    wish: dict[str, tuple] = field(default_factory=dict)
 
     @property
     def frame(self):
@@ -53,6 +58,10 @@ class Sheet:
 
 def compose(drawing):
     """The calmest drawing that shows every arrow."""
+    if drawing.shape == "tree":
+        if sheet := _as_tree(drawing):
+            return sheet
+        drawing = replace(drawing, shape="wide")
     if drawing.places:
         [boxes] = arrangements(drawing)
         return _with_letters(drawing, _fill(drawing, boxes, TRIES)[1])
@@ -65,6 +74,26 @@ def compose(drawing):
         if not best[0]:
             break
     return _with_letters(drawing, _facing(drawing, *best))
+
+
+def _as_tree(drawing):
+    """The drawing from the top to the bottom, or None when its groups cut through the tree."""
+    tree, best = Tree(drawing), None
+    for room in range(1 if drawing.places else ROOMS_OF_A_TREE):
+        boxes = tree.boxes(room)
+        if not boxes:
+            return None
+        borders = tree.borders(group_boxes(drawing, boxes))
+        ways, bundles = tree.ways(boxes, borders)
+        lines = draw_lines(drawing, boxes, borders, fixed=ways)
+        sheet = Sheet(boxes, borders, lines, bundles=bundles, wish=tree.spots(ways))
+        sheet.labels = put_labels(drawing, boxes, borders, lines, wish=sheet.wish)
+        missing = 10 * (len(drawing.links) - len(lines)) + len(_silent(drawing, sheet))
+        if best is None or missing < best[0]:
+            best = missing, sheet
+        if not missing:
+            break
+    return _with_letters(drawing, best[1])
 
 
 def _promising(drawing, room):
@@ -114,7 +143,9 @@ def _with_letters(drawing, sheet):
     short = []
     while more := [key for key in _silent(drawing, sheet) if key not in short]:
         short += more
-        sheet.labels = put_labels(drawing, sheet.boxes, sheet.borders, sheet.lines, short)
+        sheet.labels = put_labels(
+            drawing, sheet.boxes, sheet.borders, sheet.lines, short, sheet.wish
+        )
     seen = [key for key in short if key in sheet.labels and drawing.links[key].words]
     sheet.keys = {key: "" for key in short} | {
         key: ascii_uppercase[i % 26] * (i // 26 + 1) for i, key in enumerate(seen)

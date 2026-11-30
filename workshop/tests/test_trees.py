@@ -2,6 +2,8 @@
 # Copyright (C) 2026 jonaskahn
 """Trees and counts: numbers that add up, causes, questions, and who owns what."""
 
+import os
+import random
 import re
 import tempfile
 import unittest
@@ -11,10 +13,15 @@ from engine.check import notes, problems
 from engine.compare import compare, say
 from engine.compose import compose
 from engine.look import full_look
+from engine.measure import crossings
 from engine.model import DrawingError, build
 from engine.paint import paint
 from engine.sources import FOUND, look_up
-from tests.support import LOOK
+from engine.tree import Tree
+from tests.support import KINDS, LOOK, NAMES
+
+FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
+ANSWERS = ("", "yes", "no", "only on Mondays", "40 %")
 
 
 def made(parts, links, **more):
@@ -28,6 +35,24 @@ def wrong(drawing):
 
 def said(drawing):
     return "\n".join(notes(drawing, compose(drawing)))
+
+
+def random_tree(seed, more=0):
+    """The data of a tree with 3 to 28 parts. With `more`, some hang below several others."""
+    pick = random.Random(seed)
+    size, tops, near = pick.randint(3, 28), pick.choice((1, 1, 1, 2)), pick.choice((2, 5, 9))
+    parts = {
+        f"p{i}": {"name": f"{pick.choice(NAMES)} {i}", "kind": pick.choice(KINDS)}
+        for i in range(size)
+    }
+    links = {
+        f"p{pick.randrange(max(0, i - near), i)} > p{i}": pick.choice(ANSWERS)
+        for i in range(tops, size)
+    }
+    for _ in range(more):
+        a, b = pick.sample(range(size), 2)
+        links.setdefault(f"p{a} > p{b}", pick.choice(ANSWERS))
+    return {"title": f"Tree {seed}", "shape": "tree", "parts": parts, "links": links}
 
 
 # The numbers of a published PRISMA 2020 drawing: ILCOR, CoSTR, "Figure 1 PRISMA diagram",
@@ -142,6 +167,80 @@ class Counts(unittest.TestCase):
             say(compare(before, after)),
             ["Changed: A to B: count was 9, now 1,200; why was No 9, now not known."],
         )
+
+
+class Placing(unittest.TestCase):
+    def test_a_real_tree_has_no_crossing(self):
+        for seed in range(FIRST, LAST):
+            drawing = build(random_tree(seed))
+            sheet, tree = compose(drawing), Tree(drawing)
+            self.assertEqual(problems(drawing, sheet), [], f"tree {seed}")
+            self.assertEqual(crossings(sheet.lines), [], f"tree {seed}")
+            self.assertEqual(sheet.keys, {}, f"tree {seed}")
+            middle = {id_: box.middle[0] for id_, box in sheet.boxes.items()}
+            for id_, below in tree.below.items():
+                if below:
+                    ends = [middle[other] for other in below]
+                    self.assertEqual(middle[id_], (ends[0] + ends[-1]) / 2, f"tree {seed}")
+                    self.assertEqual(ends, sorted(ends), f"tree {seed}")
+
+    def test_several_boxes_above_one_work_too(self):
+        for seed in range(FIRST, LAST):
+            drawing = build(random_tree(seed, 1 + seed % 4))
+            self.assertEqual(problems(drawing, compose(drawing)), [], f"tree {seed}")
+
+    def test_saved_places_give_the_same_drawing(self):
+        for seed in range(FIRST, min(LAST, FIRST + 12)):
+            data = random_tree(seed, seed % 3)
+            before = compose(build(data))
+            data["places"] = {id_: [box.x, box.y] for id_, box in before.boxes.items()}
+            after = compose(build(data))
+            self.assertEqual(after.boxes, before.boxes)
+            self.assertEqual((after.lines, after.labels), (before.lines, before.labels))
+
+    def test_a_new_part_moves_nothing(self):
+        for seed in range(FIRST, min(LAST, FIRST + 12)):
+            data = random_tree(seed)
+            before = compose(build(data)).boxes
+            data["places"] = {id_: [box.x, box.y] for id_, box in before.items()}
+            data["parts"]["new"] = {"name": "Something with a very long name", "kind": "store"}
+            data["links"]["p1 > new"] = "perhaps"
+            drawing = build(data)
+            sheet = compose(drawing)
+            now = {id_: (sheet.boxes[id_].x, sheet.boxes[id_].y) for id_ in before}
+            self.assertEqual(now, {id_: (box.x, box.y) for id_, box in before.items()})
+            self.assertEqual(problems(drawing, sheet), [], f"tree {seed}")
+
+    def test_who_left_stands_beside_the_step(self):
+        drawing = made(**REVIEW, shape="tree")
+        boxes = compose(drawing).boxes
+        for step, left in (("found", "twins"), ("screened", "off"), ("read", "out")):
+            self.assertEqual(boxes[left].y, boxes[step].y)
+            self.assertGreater(boxes[left].x, boxes[step].right)
+        way = [boxes[id_].middle[0] for id_ in ("found", "screened", "sought", "read", "in")]
+        self.assertEqual(len(set(way)), 1)
+
+    def test_groups_are_rows_or_branches(self):
+        def grouped(**groups):
+            data = random_tree(0)
+            data["parts"] = {id_: {"name": id_, **groups.get(id_, {})} for id_ in "abcdef"}
+            data["links"] = {f"{a} > {b}": "" for a, b in ("ab", "ac", "bd", "be", "cf")}
+            data["groups"] = {"one": "One", "two": "Two"}
+            drawing = build(data)
+            return drawing, compose(drawing)
+
+        one, two = {"in": "one"}, {"in": "two"}
+        for groups in (
+            {"b": one, "c": one, "d": two, "e": two, "f": two},
+            {"b": one, "d": one, "e": one, "c": two, "f": two},
+        ):
+            drawing, sheet = grouped(**groups)
+            self.assertTrue(sheet.bundles)
+            self.assertEqual(problems(drawing, sheet), [])
+        drawing, sheet = grouped(a=one, b=two, d=one, f=two)
+        self.assertFalse(sheet.bundles)
+        self.assertEqual(problems(drawing, sheet), [])
+        self.assertIn("The groups cut through the tree", " ".join(notes(drawing, sheet)))
 
 
 class OnTheBox(unittest.TestCase):

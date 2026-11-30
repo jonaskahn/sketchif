@@ -18,7 +18,7 @@ LINK_KEY = re.compile(r"^(\S+) > (\S+?)(?: #(\S+))?$")
 STEP_ON = re.compile(r"^(\S+) ([<>]) (\S+?)(?: #(\S+))?$")
 WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
 MARKS = RULES["roles"]
-SHAPES = ("wide", "tall")
+SHAPES = ("wide", "tall", "tree")
 AUDIENCE = {
     "who": ("makers", "deciders", "new"),
     "where": ("desk", "room", "call", "wall", "sun", "print"),
