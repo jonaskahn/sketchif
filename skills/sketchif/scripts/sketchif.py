@@ -13,6 +13,7 @@ from textwrap import fill, indent
 sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.brand import brand
+from engine.causes import causes_of, outcome, tell, tops
 from engine.change import change, light, piece
 from engine.check import notes, problems
 from engine.choice import KEPT, a_theme, board, mixed, options, remembered, to_keep
@@ -75,7 +76,14 @@ COMMANDS = {
         "change a piece, draw again, say what changed. The page and the data file beside "
         "it change together. --dry only says it",
     ),
-    "without": ("FILE ID [ID ...]", "say which runs still work without these parts"),
+    "without": (
+        "FILE ID [ID ...]",
+        "say which runs still work without these parts, and what these causes lead to",
+    ),
+    "causes": (
+        "FILE [PART]",
+        "list the smallest groups of causes that are enough for this fault, the shortest first",
+    ),
     "late": (
         "FILE ROW TIME",
         'say what moves in a plan when this row ends so much later, like "1 month"',
@@ -132,6 +140,7 @@ def arguments():
     commands.choices["without"].add_argument("ids", nargs="+")
     commands.choices["late"].add_argument("row")
     commands.choices["late"].add_argument("time")
+    commands.choices["causes"].add_argument("part", nargs="?")
     commands.choices["export"].add_argument(
         "--view", choices=VIEWS, help="draw one run instead of the map (only svg)"
     )
@@ -387,26 +396,26 @@ def _change(asked):
 def _without(asked):
     drawing = _read(asked.file)[0]
     all_ = places(drawing)
-    known = {under(path, id_) for path, place in all_.items() for id_ in place.drawing.parts}
-    if wrong := [id_ for id_ in asked.ids if id_ not in known]:
-        parts = f"The parts are: {', '.join(drawing.parts)}."
-        if len(all_) > 1:
-            parts += f" Some hold more parts: {', '.join(path for path in all_ if path)}."
-        return _fail([*(f'There is no part "{id_}".' for id_ in wrong), parts])
-    off = set(asked.ids)
+    if wrong := _no_parts(drawing, all_, asked.ids):
+        return _fail(wrong)
+    off, said = set(asked.ids), 0
     # The big drawing first, then the smaller ones on the way down to what doesn't work.
     around = {place.path for id_ in off for place in trail(all_, id_.rpartition("/")[0])}
     for path, place in all_.items():
         if path and path not in around:
             continue
         before = f"Inside {name_of(all_, place)}, " if path else ""
+        here = {id_ for id_ in place.drawing.parts if under(path, id_) in off}
+        for line in outcome(place.drawing, here):
+            said += 1
+            print(f"{before}{line}")
         for run in place.drawing.runs.values():
             end = walk_nested(all_, path, run, off)
             because = "; ".join(why(end))
             print(
                 f"{before}{run.name}: {end.result}{stop_at(run, end)}{because and f' ({because})'}"
             )
-    if not drawing.runs:
+    if not drawing.runs and not said:
         print("There are no runs in this drawing yet.")
 
 
@@ -419,6 +428,33 @@ def _late(asked):
     if not place or place.open:
         return _fail([f"Nobody knows yet when {plan.rows[id_].name} ends, so nothing can move."])
     print("\n".join(late_words(plan, id_, takes, several)))
+
+
+def _no_parts(drawing, all_, ids):
+    """What to say about ids that no part has, here or in a smaller drawing."""
+    known = {under(path, id_) for path, place in all_.items() for id_ in place.drawing.parts}
+    if not (wrong := [id_ for id_ in ids if id_ not in known]):
+        return []
+    parts = f"The parts are: {', '.join(drawing.parts)}."
+    if len(all_) > 1:
+        parts += f" Some hold more parts: {', '.join(path for path in all_ if path)}."
+    return [*(f'There is no part "{id_}".' for id_ in wrong), parts]
+
+
+def _causes(asked):
+    drawing = _read(asked.file)[0]
+    all_ = places(drawing)
+    ids = [asked.part] if asked.part else tops(drawing)
+    if wrong := _no_parts(drawing, all_, ids):
+        return _fail(wrong)
+    if not ids:
+        return _fail(['No part says what it "needs", so there are no causes to look at.'])
+    for whole in ids:
+        path, _, id_ = whole.rpartition("/")
+        one = all_[path].drawing
+        if not causes_of(one).get(id_):
+            return _fail([f'{one.parts[id_].name} has no causes here, or nobody said its "needs".'])
+        print("\n".join(tell(one, id_)))
 
 
 def _check(asked):

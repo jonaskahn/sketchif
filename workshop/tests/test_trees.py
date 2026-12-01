@@ -2,13 +2,17 @@
 # Copyright (C) 2026 jonaskahn
 """Trees and counts: numbers that add up, causes, questions, and who owns what."""
 
+import io
+import json
 import os
 import random
 import re
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
+import sketchif
 from engine.causes import NO, OPEN, YES, causes_of, follow, smallest, tell
 from engine.check import notes, problems
 from engine.compare import compare, say
@@ -438,6 +442,55 @@ class Causes(unittest.TestCase):
         self.assertEqual(drawn(2).count(">2/3<"), 2)
         self.assertNotIn("of 3 causes", drawn("any"))
         self.assertIn(">all causes together<", drawn("any"))
+
+
+class Commands(unittest.TestCase):
+    def ask(self, *words, data=None):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "d.json")
+            path.write_text(json.dumps(data or {"title": "T", **SHUTDOWN}), "utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(out):
+                code = sketchif.main([words[0], str(path), *words[1:]])
+        return code, out.getvalue().splitlines()
+
+    def test_the_smallest_groups(self):
+        code, lines = self.ask("causes", "top")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(lines), 6)
+        self.assertEqual(lines[-1], "2: Valve 1 stays open + Valve 2 stays open")
+        self.assertEqual(self.ask("causes")[1], lines)
+        self.assertEqual(len(self.ask("causes", "blind")[1]), 4)
+
+    def test_a_part_that_has_no_causes(self):
+        self.assertEqual(self.ask("causes", "logic")[0], 1)
+        self.assertEqual(self.ask("causes", "nobody")[0], 1)
+        self.assertEqual(self.ask("causes", data={"parts": {"a": "A"}})[0], 1)
+
+    def test_what_happens_at_the_top(self):
+        for off, line in (
+            (("pt1",), "Pressure gets too high: it doesn't happen"),
+            (("pt1", "pt3"), "Pressure gets too high: it happens (No signal)"),
+            (("logic",), "Pressure gets too high: it happens"),
+        ):
+            self.assertEqual(self.ask("without", *off), (0, [line]))
+
+    def test_a_tree_in_a_smaller_drawing(self):
+        data = {
+            "parts": {"plant": {"name": "Plant", "inside": "off"}},
+            "inner": {"off": {key: SHUTDOWN[key] for key in ("parts", "links")}},
+        }
+        self.assertEqual(
+            self.ask("without", "plant/logic", data=data)[1],
+            ["Inside Plant, Pressure gets too high: it happens"],
+        )
+        self.assertEqual(len(self.ask("causes", "plant/top", data=data)[1]), 6)
+
+    def test_what_the_other_commands_do_with_it(self):
+        change = '{"parts": {"blind": {"needs": "any"}}}'
+        code, lines = self.ask("change", change, "--dry")
+        self.assertEqual((code, lines), (0, ["parts: changed blind"]))
+        self.assertIn('"needs":2', self.ask("show", "blind")[1][0])
 
 
 class Shares(unittest.TestCase):
