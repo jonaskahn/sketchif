@@ -2,12 +2,13 @@
 # Copyright (C) 2026 jonaskahn
 """The title above the drawing and the legend below it, so that a saved picture explains itself."""
 
+from .causes import legend as needed
 from .dress import edge, sign, sign_width
 from .look import full_look
 from .place import LABEL_SIZE
 from .rules import RULES
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
-from .shapes import DASH, WAIT, fate_mark, inside_mark, number_on, small, stamp, text, told
+from .shapes import DASH, WAIT, fate_mark, gate, inside_mark, number_on, small, stamp, text, told
 from .text import width, wrap
 from .words import say
 
@@ -100,6 +101,8 @@ def _signs(drawing, sheet, look, ink):
             f'stroke-width="1.5"{DASH}/>'
         )
         yield 38, lambda x, y: box.format(x, y - 9), say("draw_not_ours")
+    for kind, short, words in needed(drawing):
+        yield 44, _gate(kind, short, look, ink), words
     now = told(drawing.parts.values(), look)
     for role, how in now.items():
         yield 38, _Role(role, how, look, ink), say(f"draw_is_{role}")
@@ -153,6 +156,10 @@ def _both(colour, thick):
         f'<path d="M{x + 33} {y}l-13 -7.4v14.8Z" fill="{colour}"/>'
         f'<path d="M{x} {y}l7.8 -4.4v8.8Z" fill="{colour}"/>'
     )
+
+
+def _gate(kind, words, look, ink):
+    return lambda x, y: gate(kind, words, x + 17, y - 15, look, ink)
 
 
 def _fate(first, room, result, ink):

@@ -5,6 +5,7 @@
 from html import escape
 
 from . import counts
+from .causes import sign_of
 from .dress import credits, edge, in_sight, paper
 from .fit import fitted
 from .fonts import faces, font_notes
@@ -33,7 +34,7 @@ from .place import (
 )
 from .rules import RULES
 from .runs import WORKS, answers, fates, numbers
-from .shapes import WAIT, body, fate_mark, filled, inside_mark, number_on, stamp, text
+from .shapes import WAIT, body, fate_mark, filled, gate, inside_mark, number_on, stamp, text
 from .words import say
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
@@ -424,6 +425,8 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
         out.append(_reasons(part, box, below, look, bold, quiet, gap, ink))
     if fate and fate != WORKS:
         out.append(fate_mark(box.right - 4, box.y + 4, fate, plain))
+    if sign := sign_of(drawing, part.id):
+        out.append(gate(*sign, box.middle[0], box.bottom, look, plain))
     if part.inside:
         out.append(inside_mark(box.right - 5, box.bottom - 4, plain))
     return "".join(out) + "</g>"

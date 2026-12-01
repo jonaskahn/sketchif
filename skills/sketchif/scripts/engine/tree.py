@@ -13,6 +13,7 @@ from collections import defaultdict
 from itertools import combinations, pairwise
 
 from .arrange import rows_of, untangle
+from .causes import causes_of, sign_box
 from .place import (
     GROUP_PAD,
     GROUP_TITLE,
@@ -28,10 +29,11 @@ from .place import (
 )
 from .runs import numbers
 
-SIBLING, COUSIN, BESIDE, STACK = 36, 48, 48, 24
+SIBLING, COUSIN, BESIDE, STACK = 48, 72, 48, 24
 TRUNK, STUB, WORDS = 24, 36, 60  # the line below a box, above a box, and one with words on it
 TRACK, APART = 12, 24  # between two flat lines, and between two groups
 HEAD = 38  # from the middle of the words to the end of their arrow
+SIGN = 36  # the room for the sign of a box that needs causes
 PORTS = 48
 TURNS = 24
 
@@ -47,7 +49,12 @@ class Tree:
             key: label_width(link.words, len(steps.get(key, ())))
             for key, link in drawing.links.items()
         }
-        self.ends = {key: (link.start, link.end) for key, link in drawing.links.items()}
+        causes = causes_of(drawing)  # these stand below what they lead to
+        self.ends = {
+            key: (link.end, link.start) if link.end in causes else (link.start, link.end)
+            for key, link in drawing.links.items()
+        }
+        self.signs = any("needs" in part.more for part in drawing.parts.values())
         into, out = defaultdict(list), defaultdict(list)
         for upper, lower in dict.fromkeys(self.ends.values()):
             out[upper].append(lower)
@@ -134,7 +141,8 @@ class Tree:
         rows = defaultdict(list)
         for id_ in self.ids:
             rows[self.level[id_]].append(id_)
-        gap = TRUNK + max(self._need(rows[n], middle) for n in rows) + room * 2 * UNIT
+        gap = TRUNK + SIGN * self.signs + 2 * UNIT * room
+        gap += max(self._need(rows[n], middle) for n in rows)
         found, y = {}, 0
         for n in sorted(rows):
             if n and any(self._new_group(id_) for id_ in rows[n]):
@@ -449,7 +457,8 @@ class Tree:
         """From a box down to a flat line at `low`, and from there to one of the boxes below."""
         one, two = boxes[upper], boxes[lower]
         start, end = int(one.middle[0]), self._port(boxes, upper, lower)
-        if low < one.bottom + UNIT or two.y <= low:
+        sign = SIGN if sign_box(self.drawing.parts[upper], one) else 0
+        if low < one.bottom + UNIT + sign or two.y <= low:
             return None
         if start == end:
             return [(start, one.bottom), (end, two.y)]

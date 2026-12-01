@@ -244,11 +244,18 @@ const Shapes = (() => {
     + `<rect x="${x - 6.5}" y="${y - 6.5}" width="13" height="13" rx="2" fill="none" stroke="${ink.page}" stroke-width="1.6"/>`
     + `<rect x="${x - 2.6}" y="${y - 2.6}" width="5.2" height="5.2" rx="1" fill="${ink.page}"/></g>`;
 
+  /** The sign of a box that needs causes, hanging at (x, y): all together, one is enough, or a number. */
+  function gate(kind, words, x, y, look, ink) {
+    const way = kind === "all" ? `M${g(x - 17)} ${g(y + 28)}V${g(y + 16)}A17 16 0 0 1 ${g(x + 17)} ${g(y + 16)}V${g(y + 28)}Z`
+      : `M${g(x)} ${g(y)}C${g(x + 10)} ${g(y + 4)} ${g(x + 17)} ${g(y + 13)} ${g(x + 17)} ${g(y + 28)}Q${g(x)} ${g(y + 21)} ${g(x - 17)} ${g(y + 28)}C${g(x - 17)} ${g(y + 13)} ${g(x - 10)} ${g(y + 4)} ${g(x)} ${g(y)}Z`;
+    return `<g class="gate"><path d="${way}" fill="${ink.box}" stroke="${ink.ink}" stroke-width="${g(Math.max(1.25, Math.min(2, look.line)))}" stroke-linejoin="round"/>${words ? text(x, y + 20, 11, 700, ink.ink, words, "middle") : ""}</g>`;
+  }
+
   /** How far the darker side of a box hides an arrow that comes from below. */
   const hidden = (edge, away, bottom, tip, before) => (edge === "block" && !away && tip === bottom && before > tip ? SIDE : 0);
   /** The line of an area that has a line and no colour: a group, a row or a lane. */
   const rule = (look) => (look.ground === "fill" || look.ground === "none" ? "" : ` stroke="var(--rim)" stroke-width="1.25"${look.ground === "dash" ? ' stroke-dasharray="3 5" stroke-linecap="round"' : ""}`);
 
-  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, shadow, frame, second, told, small, stamp, mark, body, bent, holds, dressed, filled, arrow, hidden, rule };
+  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, shadow, frame, second, told, small, stamp, mark, body, bent, holds, gate, dressed, filled, arrow, hidden, rule };
 })();
 if (typeof module === "object") module.exports = Shapes;

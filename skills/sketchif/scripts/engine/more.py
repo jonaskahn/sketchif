@@ -9,7 +9,7 @@ A new kind of drawing adds one line here and reads its data in a file of its own
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import counts, plan, questions, tree
+from . import causes, counts, plan, questions, tree
 from .flow import read_process
 from .flow_check import flow_differs, flow_notes, flow_problems
 from .model import split_of
@@ -60,6 +60,7 @@ TABLES: dict[str, Table] = {
     "plans": Table(plan.read_plan, plan.problems, plan.notes, plan.differs, plan.facts),
 }
 PART: dict[str, Field] = {
+    "needs": Field(causes.read_needs),
     "count": Field(counts.read_count, facts=counts.count_facts),
 }
 LINK: dict[str, Field] = {
@@ -71,6 +72,7 @@ KINDS: list[Kind] = [
     Kind(counts.settle, counts.problems, counts.notes),
     Kind(notes=tree.notes),
     Kind(problems=questions.problems),
+    Kind(problems=causes.problems, notes=causes.notes),
 ]
 
 KNOWN = {

@@ -42,6 +42,7 @@ Around that, one file has one job:
 | `model.py` | Reads the data and says what is wrong in it |
 | `views.py` | The views beside the map: how to draw each one, and where its data stands |
 | `tree.py` | Places from the top to the bottom, for `"shape": "tree"`, and arrows that part below a box |
+| `causes.py` | Causes of a fault: if the top happens, and which smallest groups of causes are enough |
 | `questions.py` | Decisions: a part that `is` a question, and its answers |
 | `counts.py` | How many are left at each step, why the others left, and who owns how much |
 | `more.py` | The tables and fields that a kind of drawing adds. `change`, `show`, `compare` and `check` know them from here |

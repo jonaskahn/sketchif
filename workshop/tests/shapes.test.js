@@ -108,3 +108,9 @@ test("the arrows between the steps in the lanes bend like the look says", () => 
 test("the sign on a box that holds a drawing is the same", () => {
   assert.equal(Shapes.holds(20, 31, { ink: "[ink]", page: "[page]" }), python("from engine.shapes import inside_mark\nprint(json.dumps(inside_mark(20, 31, {'ink': '[ink]', 'page': '[page]'})))", 0));
 });
+
+test("the sign of a box that needs causes is the same", () => {
+  const looks = [0, 1, 1.5, 4], signs = [["all", ""], ["any", ""], ["some", "2/3"]];
+  const theirs = python("from engine.shapes import gate\nprint(json.dumps([gate(kind, words, 30.5, 96, {'line': line}, {'ink': '[ink]', 'box': '[box]'}) for line in value[0] for kind, words in value[1]]))", [looks, signs]);
+  assert.deepEqual(looks.flatMap((line) => signs.map(([kind, words]) => Shapes.gate(kind, words, 30.5, 96, { line }, { ink: "[ink]", box: "[box]" }))), theirs);
+});

@@ -6,6 +6,7 @@ import math
 from dataclasses import replace
 from html import escape
 
+from .causes import sign_box
 from .dress import SHIFT, block, corners, hand, outline, second_line, shadow
 from .look import letters_of
 from .place import SCREEN_BAR, TILE, Box
@@ -203,6 +204,8 @@ def mark_boxes(part, box, fate):
         yield Box(box.right - 17.5, box.y - 9.5, 27, 27)
     if part.inside:
         yield Box(box.right - 17.5, box.bottom - 16.5, 25, 25)
+    if sign := sign_box(part, box):
+        yield sign
 
 
 def fate_mark(x, y, result, ink):
@@ -234,6 +237,25 @@ def inside_mark(x, y, ink):
         f'stroke="{page}" stroke-width="1.6"/>'
         f'<rect x="{x - 2.6}" y="{y - 2.6}" width="5.2" height="5.2" rx="1" fill="{page}"/></g>'
     )
+
+
+def gate(kind, words, x, y, look, ink):
+    """The sign of a box that needs causes, hanging at (x, y): the usual shapes of a fault tree.
+    All together is a flat one with a round top, and one is enough has a point. `words` is for a
+    number of causes, like "2/3"."""
+    way = f"M{x - 17:g} {y + 28:g}V{y + 16:g}A17 16 0 0 1 {x + 17:g} {y + 16:g}V{y + 28:g}Z"
+    if kind != "all":
+        way = (
+            f"M{x:g} {y:g}C{x + 10:g} {y + 4:g} {x + 17:g} {y + 13:g} {x + 17:g} {y + 28:g}"
+            f"Q{x:g} {y + 21:g} {x - 17:g} {y + 28:g}C{x - 17:g} {y + 13:g} {x - 10:g} {y + 4:g} {x:g} {y:g}Z"
+        )
+    wide = max(1.25, min(2, look["line"]))
+    out = (
+        f'<path d="{way}" fill="{ink["box"]}" stroke="{ink["ink"]}" stroke-width="{wide:g}" '
+        'stroke-linejoin="round"/>'
+    )
+    out += text(x, y + 20, 11, 700, ink["ink"], words, "middle") if words else ""
+    return f'<g class="gate">{out}</g>'
 
 
 def told(parts, look):

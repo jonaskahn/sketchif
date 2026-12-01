@@ -11,6 +11,7 @@ import math
 from heapq import heappop, heappush
 from itertools import pairwise
 
+from .causes import sign_box
 from .place import GROUP_PAD, UNIT, label_width, title_width
 from .runs import fates, numbers
 
@@ -80,6 +81,12 @@ class _Board:
             self._walls(range(left - 1, right + 2), range(top - 1, bottom + 2))
             for y in range(top, bottom + 1):
                 self.leave_room(self.room, left, right, y)
+        self.signs = {
+            id_: sign for id_, b in boxes.items() if (sign := sign_box(drawing.parts[id_], b))
+        }
+        for sign in self.signs.values():
+            left, low = sign.x // UNIT, math.ceil(sign.bottom / UNIT)
+            self._walls(range(left, left + sign.w // UNIT + 1), range(sign.y // UNIT, low + 1))
         for id_, border in borders.items():
             self._border(border, title_width(drawing.groups[id_].name))
 
@@ -109,6 +116,10 @@ class _Board:
         if id_ in self.marked:
             # The mark of the main run sits on the upper right corner.
             sides["right"], sides["up"] = sides["right"][1:], sides["up"][:-1]
+        if id_ in self.signs:
+            # Its sign hangs in the middle of the lower side.
+            middle = (left + right) / 2
+            sides["down"] = [spot for spot in sides["down"] if abs(spot[0] - middle) > 2]
         for side, spots in sides.items():
             middle = (len(spots) - 1) / 2
             best = wanted[1] if wanted and wanted[0] == side else middle

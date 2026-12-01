@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from engine.causes import NO, OPEN, YES, causes_of, follow, smallest, tell
 from engine.check import notes, problems
 from engine.compare import compare, say
 from engine.compose import compose
@@ -308,6 +309,135 @@ class Questions(unittest.TestCase):
             wrong(made(parts, {**links, "dry > wet": "again"})),
             ["No answer ever comes to an end from here: Does it switch on?; Was it wet?."],
         )
+
+
+# The fault tree of a shutdown system, retold from Marvin Rausand, "Reliability of Safety-Critical
+# Systems", chapter 5, NTNU, https://ntnu.edu/documents/624876/1277046207/, read on 31 December
+# 2026.
+# Its smallest groups of causes stand there too.
+SHUTDOWN = {
+    "parts": {
+        "top": {"name": "Pressure gets too high", "needs": "any"},
+        "blind": {"name": "No signal", "needs": 2},
+        "pt1": "Sensor 1 fails",
+        "pt2": "Sensor 2 fails",
+        "pt3": "Sensor 3 fails",
+        "logic": "Controller fails",
+        "open": {"name": "Pipe stays open", "needs": "all"},
+        "v1": "Valve 1 stays open",
+        "v2": "Valve 2 stays open",
+    },
+    "links": {
+        **{f"{one} > top": "" for one in ("blind", "logic", "open")},
+        **{f"pt{n} > blind": "" for n in (1, 2, 3)},
+        **{f"v{n} > open": "" for n in (1, 2)},
+    },
+}
+
+
+def random_causes(seed):
+    """A tree of causes where some causes stand below several boxes, and some gates aren't known."""
+    pick = random.Random(seed)
+    size, bottom = pick.randint(2, 7), pick.randint(3, 8)
+    parts = {f"g{n}": {"name": f"Fault {n}"} for n in range(size)}
+    parts |= {f"c{n}": {"name": f"Cause {n}"} for n in range(bottom)}
+    links = {}
+    for n in range(size):
+        lower = [*(f"g{m}" for m in range(n + 1, size)), *(f"c{m}" for m in range(bottom))]
+        some = pick.sample(lower, pick.randint(2, min(4, len(lower))))
+        links |= {f"{one} > g{n}": "" for one in some}
+        if n == 0 or pick.random() < 0.9:
+            parts[f"g{n}"]["needs"] = pick.choice(["all", "any", pick.randint(1, len(some))])
+    return {"title": f"Causes {seed}", "shape": "tree", "parts": parts, "links": links}
+
+
+class Causes(unittest.TestCase):
+    def test_a_published_tree_has_its_smallest_groups(self):
+        drawing = made(**SHUTDOWN, shape="tree")
+        self.assertEqual(wrong(drawing), [])
+        groups, size = smallest(drawing, "top")
+        self.assertIsNone(size)
+        self.assertEqual(
+            [sorted(one) for one in groups],
+            [["logic"], ["pt1", "pt2"], ["pt1", "pt3"], ["pt2", "pt3"], ["v1", "v2"]],
+        )
+        lines = tell(drawing, "top")
+        self.assertEqual(lines[1:3], ["1: Controller fails", "2: Sensor 1 fails + Sensor 2 fails"])
+
+    def test_the_groups_are_what_happens_at_the_top(self):
+        for seed in range(FIRST, LAST):
+            drawing = build(random_causes(seed))
+            causes = causes_of(drawing)
+            bottom = [id_ for id_, some in causes.items() if not some]
+            groups, _ = smallest(drawing, "g0")
+            sure = all("needs" in drawing.parts[id_].more for id_ in causes if causes[id_])
+            for n in range(1 << len(bottom)) if sure else ():
+                off = {id_ for i, id_ in enumerate(bottom) if n >> i & 1}
+                happens = follow(drawing, off)["g0"] == YES
+                self.assertEqual(happens, any(one <= off for one in groups), f"causes {seed}")
+
+    def test_random_trees_of_causes_can_be_drawn(self):
+        for seed in range(FIRST, LAST):
+            for shape in ("tree", "wide"):
+                drawing = build({**random_causes(seed), "shape": shape})
+                self.assertEqual(problems(drawing, compose(drawing)), [], f"{shape} {seed}")
+
+    def test_what_nobody_said_is_never_guessed(self):
+        parts = {**SHUTDOWN["parts"], "blind": "No signal"}
+        links = {**SHUTDOWN["links"]}
+        drawing = made(parts, links)
+        self.assertEqual(follow(drawing, {"pt1"})["top"], OPEN)
+        self.assertEqual(follow(drawing, {"v1"})["top"], NO)
+        self.assertEqual(follow(drawing, {"pt1", "logic"})["top"], YES)
+        self.assertIn("if one is enough: No signal.", said(drawing))
+        self.assertIn("so each counts as one: No signal.", tell(drawing, "top")[-1])
+
+    def test_what_cannot_be_true_is_found(self):
+        def after(parts=(), links=()):
+            parts = {**SHUTDOWN["parts"], **dict(parts)}
+            return wrong(made(parts, {**SHUTDOWN["links"], **dict(links)}))
+
+        four = {"blind": {"name": "No signal", "needs": 4}}
+        self.assertEqual(after(four), ["No signal needs 4 causes, but it has only 3."])
+        alone = after({"x": "Lightning"}, {"x > logic": ""})
+        self.assertTrue(alone[0].startswith("Controller fails has only one cause."))
+        self.assertEqual(
+            after({"logic": {"name": "Controller fails", "needs": "any"}}),
+            ['Controller fails has "needs", but no arrow leads into it.'],
+        )
+        self.assertIn(
+            "These cause each other in a circle: "
+            "Pressure gets too high > No signal > Pressure gets too high.",
+            after(links={"top > blind": ""}),
+        )
+        for needs in ("some", 0, True, 1.5):
+            with self.assertRaises(DrawingError):
+                after({"open": {"name": "x", "needs": needs}})
+
+    def test_a_cause_that_nobody_explained(self):
+        text = said(made(**SHUTDOWN))
+        self.assertIn("Causes that nobody explained: Controller fails; ", text)
+        self.assertIn("; and 1 more.", text)
+
+    def test_the_list_has_an_end(self):
+        def of(needs, count):
+            parts = {"top": {"name": "Top", "needs": needs}}
+            parts |= {f"c{n}": f"C{n}" for n in range(count)}
+            return tell(made(parts, {f"c{n} > top": "" for n in range(count)}), "top")
+
+        self.assertRegex(of(6, 24)[-1], "^There are more with over . causes each, too many to work")
+        self.assertEqual(of(2, 9)[-1], "And 16 more, none of them shorter.")
+
+    def test_the_legend_names_only_the_signs_that_are_there(self):
+        def drawn(needs):
+            parts = {**SHUTDOWN["parts"], "blind": {"name": "No signal", "needs": needs}}
+            drawing = made(parts, SHUTDOWN["links"], shape="tree")
+            return paint(drawing, compose(drawing), full_look(LOOK))
+
+        self.assertIn(">2 of 3 causes are enough<", drawn(2))
+        self.assertEqual(drawn(2).count(">2/3<"), 2)
+        self.assertNotIn("of 3 causes", drawn("any"))
+        self.assertIn(">all causes together<", drawn("any"))
 
 
 class Shares(unittest.TestCase):

@@ -7,6 +7,7 @@ A label sits on its own line, so nobody has to guess whose it is.
 
 from itertools import pairwise
 
+from .causes import sign_box
 from .measure import length
 from .place import GROUP_PAD, NUMBER, UNIT, Box, label_width, title_width
 from .runs import answers, numbers
@@ -26,6 +27,7 @@ def put_labels(drawing, boxes, borders, lines, short=(), wish=None):
         title = int(title_width(drawing.groups[id_].name)) + 12
         solid.append(Box(border.x + GROUP_PAD - 6, border.y + 8, title, 22))
     solid += [_tip(line) for line in lines.values()]
+    solid += filter(None, (sign_box(drawing.parts[id_], box) for id_, box in boxes.items()))
     pieces = {key: [_strip(a, b) for a, b in pairwise(line)] for key, line in lines.items()}
     rims = [strip for b in borders.values() for strip in _rim(b)]
     free, steps, back = {}, numbers(drawing), answers(drawing)
