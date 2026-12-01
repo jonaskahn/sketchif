@@ -79,6 +79,7 @@ A box with a saved place is never moved, so none of this happens in an update.
 | `nest.js`, `inside.js` | Smaller drawings: which part holds which one, and the way in and out |
 | `plan.js` | The same as `plan.py` and `paint_plan.py`, because a look and a late task draw a plan again. And the panel of a row |
 | `doors.js` | Where the tags stand that say where the big drawing comes in and goes out |
+| `causes.js` | What the causes that people switch on lead to, and the numbers and shares of a part. The twin of `causes.py` |
 | `camera.js` | Zoom, move, and fly to a part |
 | `skin.js` | The colours of a look, its checks, and how it fits a place |
 | `shapes.js`, `wear.js` | Draw every shape of a look, and put it on a finished drawing. No box ever moves |

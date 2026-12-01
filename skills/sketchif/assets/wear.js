@@ -310,8 +310,14 @@ const Wear = (() => {
       t.setAttribute("fill", open ? own.alarm : t.getAttribute("font-weight") === "400" && own1 !== "var(--alarm)" ? tone.quiet : tone.strong);
     }
     const number = g.querySelector(".tally text"), why = g.querySelector(".reasons");
+    const sign = view === "map" && Causes.sign(Causes.open(source), about.id);
+    if (sign) g.append(...nodes(Shapes.gate(...sign, b.x + b.w / 2, b.y + b.h, look, ink)));
     if (number) set(number, { x: b.x + b.w - 16 - (tailed(about, look) ? 22 : 0), y: Number(first(number, "y")) - up });
-    if (why) set(why, { transform: look.side === "none" ? "translate(-40 0)" : null });
+    if (why) {
+      const line = why.querySelector("path"), wider = look.side === "none" ? 40 : 0;
+      set(why, { transform: wider ? "translate(-40 0)" : null });
+      set(line, { d: first(line, "d").replace(/[\d.]+$/, (end) => Number(end) + wider) });
+    }
     if (view === "map") distances(g, area, { look, about, say, ...tone, bare, left });
   }
 

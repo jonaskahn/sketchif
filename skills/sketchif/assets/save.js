@@ -20,7 +20,7 @@ const Saver = (() => {
       // Only the run needs a dark edge, and only a running arrow shows what is under its heads.
       copy.querySelectorAll(".link:not(.main) .case, .stub").forEach((node) => node.remove());
       copy.querySelectorAll(".heads").forEach((node) => node.removeAttribute("transform"));
-      copy.querySelectorAll(".row, .part, .link, .label, .bridge").forEach((node) => node.classList.remove("now", "been", "lit", "dead", "skipped", "broken", "off", "back", "in"));
+      copy.querySelectorAll(".row, .part, .link, .label, .bridge").forEach((node) => node.classList.remove("now", "been", "lit", "dead", "skipped", "broken", "off", "happens", "back", "in"));
       copy.querySelectorAll(".page, .paper").forEach((node) => { for (const [name, value] of Object.entries({ x, y, width: wide, height: high })) node.setAttribute(name, value); });
     } else {
       copy.setAttribute("width", stage.w); copy.setAttribute("height", stage.h);
@@ -49,7 +49,7 @@ const Saver = (() => {
     if (all && svg.classList.contains("timed")) copy.querySelectorAll(".label, .row-words").forEach((node) => node.remove());
     if (still) copy.querySelectorAll(".legend, .credit").forEach((node) => node.remove());
     copy.removeAttribute("data-full"); page.removeAttribute("data-full");
-    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-fit", "data-tip", "data-group", "data-at", "data-own-fill", "data-own-y", "data-own-d", "data-own-dasharray", "data-way", "data-scale", "data-lane", "data-slow", "data-id"].forEach((a) => node.removeAttribute(a)));
+    copy.querySelectorAll("*").forEach((node) => ["tabindex", "role", "aria-label", "data-size", "data-fit", "data-taken", "data-tip", "data-group", "data-at", "data-own-fill", "data-own-y", "data-own-d", "data-own-dasharray", "data-way", "data-scale", "data-lane", "data-slow", "data-id"].forEach((a) => node.removeAttribute(a)));
     const words = copy.outerHTML;
     for (const [name, files] of Object.entries(fonts)) {
       if (!words.includes(name)) continue;

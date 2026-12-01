@@ -138,7 +138,7 @@ main { position: relative; min-width: 0; overflow: hidden; margin: 8px 12px 0; b
 .outage ul { margin: 12px 0; }
 .outage li { display: block !important; }
 .outage li > span { display: block; margin: 4px 0 8px; }
-.outage li:is(.stops, .not-known) > span { color: var(--alarm); font-weight: 600; }
+.outage li:is(.stops, .not-known, .yes, .open) > span { color: var(--alarm); font-weight: 600; }
 
 main:has(+ #run[hidden]) { margin-bottom: 12px; }
 /* ---------- run ---------- */
@@ -375,6 +375,10 @@ svg.other .main:not(.been, .now) .tail { fill: var(--line); stroke: var(--line);
 svg .part.now :is(.edge, .box:not(:has(~ .edge))) { stroke: var(--tip); stroke-width: 2; }
 svg .off .box { stroke: var(--tip); stroke-width: 3.5; stroke-dasharray: 3 5; }
 svg .off > *:not(.badge, .box, .edge) { opacity: .4; }
+svg .happens .box { stroke: var(--tip); stroke-width: 3; }
+svg .happens .edge { stroke: var(--tip); }
+svg .happens .gate path { fill: var(--signal); stroke: var(--tip); }
+svg .happens .gate text { fill: var(--on); }
 svg.quiet .bridge:not(.lit) { opacity: 0; }
 svg.quiet .legend { opacity: .5; }
 /* Timing: the words on the lines make room for the times, which keep a size that people can read. */

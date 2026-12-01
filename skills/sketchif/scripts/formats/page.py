@@ -33,6 +33,7 @@ SCRIPTS = (
     "rider",
     "skin",
     "views",
+    "causes",
     "wear",
     "plan",
     "camera",

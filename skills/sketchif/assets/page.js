@@ -291,6 +291,7 @@
       [marked("stops"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 10.5, fill: "var(--signal)" }), Wear.make("rect", { x: 11, y: 7, width: 8, height: 8, fill: "var(--on)" })], say("s_stop")],
       [marked("works-differently"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }), solid("M12 6.5l8 4.5-8 4.5z")], say("s_go")],
       [marked("not-known"), () => [Wear.make("circle", { cx: 15, cy: 11, r: 9.5, fill: "none", stroke: "var(--signal)", "stroke-width": 2 }), Wear.make("text", { x: 15, y: 15.8, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "var(--signal)" }, "?")], say("s_ask")],
+      ...Causes.signs(Causes.open(own), say).map(([kind, short, words]) => [true, () => { const g = Wear.make("g", { transform: "translate(15 0.5) scale(.72)" }); g.append(...Wear.nodes(Shapes.gate(kind, short, 0, 0, app.look, { ink: "var(--ink)", box: "var(--box)" }))); return [g]; }, words]),
     ];
     $("signs").querySelector("ul").replaceChildren(...list.filter(([there]) => there).map(([, draw, words, wide = 30]) => {
       const li = document.createElement("li"), svg = Wear.make("svg", { viewBox: `0 0 ${wide} 22`, "aria-hidden": "true" });

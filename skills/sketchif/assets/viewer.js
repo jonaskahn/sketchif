@@ -24,6 +24,7 @@
     const words = new Map(all(".label").map((g) => [g.dataset.link, g]));
     const bridges = all(".bridge");
     const calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+    const tree = Causes.open(source);  // what leads to what, when the drawing says what a part needs
     const off = new Set(hooks.off?.() || []), offs = () => hooks.offs?.() || [...off].map((id) => parts.get(id).name);
     const follow1 = (one) => hooks.walk?.(one, off) || walk(one, off);
     let held = null;
@@ -66,12 +67,12 @@
       const rows = Object.entries(table || {});
       if (!rows.length) return null;
       return make("dl", {}, ...rows.flatMap(([name, value]) => {
-        const [text, from] = Array.isArray(value) ? value : [value];
+        const [text, from, written = text] = Array.isArray(value) ? value : [value];
         const known = text !== null && text !== undefined && text !== "";
         return [
           make("dt", { textContent: name }),
           make("dd", { className: known ? "" : "unknown" }, known ? String(text) : say("unknown"),
-            known && from ? make("small", { textContent: origin(String(from), String(text)) }) : null),
+            known && from ? make("small", { textContent: origin(String(from), String(written)) }) : null),
         ];
       }));
     }
@@ -139,14 +140,14 @@
         box.append(make("section", {}, ...[
           make("h2", { textContent: part.name }),
           part.kind || part.outside ? make("p", { className: "kind", textContent: [part.kind, part.outside && say("outside")].filter(Boolean).join(", ") }) : null,
-          facts(part.facts),
+          facts({ ...Causes.ofPart(source, part.id, say), ...part.facts }),
           hooks.holds?.(part.id),
           hooks.icons?.(part.id),
           iconNote(part),
           ...touching(part.id),
           make("div", { className: "row" },
             press(say("fwd"), "to", () => follow("out")), press(say("bwd"), "from", () => follow("in"))),
-          runs.size ? press(say(isOff ? "on_again" : "what_if"), "power", () => toggle(part.id), { className: "main" }) : null,
+          runs.size || tree.causes.has(part.id) ? press(whatIf(part.id, isOff), "power", () => toggle(part.id), { className: "main" }) : null,
         ].filter(Boolean)));
       } else if (link) {
         box.append(make("section", {}, ...[
@@ -155,7 +156,7 @@
           comes(link) ? make("dl", { className: "both" }, sign("in"), make("dt", { textContent: say("asks") }), make("dd", { textContent: link.name || say("unknown") }),
             sign("out"), make("dt", { textContent: say("answers") }), make("dd", { textContent: link.answer || say("answers_open") })) : null,
           link.waits === false ? make("p", { textContent: say("no_wait") }) : null,
-          facts(link.facts),
+          facts({ ...Causes.ofLink(source, link.key, say), ...link.facts }),
           make("div", { className: "row" }, press(parts.get(link.start).name, "from", () => choose(link.start)),
             press(parts.get(link.end).name, "to", () => choose(link.end))),
         ].filter(Boolean)));
@@ -188,16 +189,32 @@
     const changes = (outcome) => [...outcome.skipped.values(), ...(outcome.changed || []).flatMap(changes)].filter(Boolean);
     const why = (outcome) => (outcome.say === null ? `: ${say("nobody")}` : outcome.say ? `: ${outcome.say}` : "");
 
+    /** A part in a tree of causes doesn't stop. It happens. */
+    const caused = (id) => tree.causes.has(id), whatIf = (id, isOff) => say(caused(id) ? (isOff ? "take_back" : "what_happens") : isOff ? "on_again" : "what_if");
+    /** What the causes that people switched on lead to, at each top that has to do with them. */
+    function led() {
+      const now = Causes.follow(tree, off), name1 = (id) => parts.get(id).name;
+      return Causes.tops(tree).flatMap((top) => {
+        const all = [...Causes.below(tree, top)], here = all.filter((id) => off.has(id)), state = now.get(top);
+        if (!here.length) return [];
+        const by = all.filter((id) => id !== top && now.get(id) === state && tree.causes.get(id).length && !off.has(id)).map(name1);
+        const asks = all.filter((id) => now.get(id) === Causes.OPEN && !(id in tree.needs)).map(name1);
+        const words = state === Causes.YES ? (by.length ? say("happens_by", { x: by.join(say("and")) }) : say("happens")) : state === Causes.NO ? say("happens_not") : say("happens_open", { x: asks.join(say("and")) });
+        return [make("li", { className: state }, press(name1(top), "map", () => choose(top)), make("span", { textContent: words }))];
+      });
+    }
+
     function outage() {
-      const names = offs().join(say("and"));
+      const names = offs().join(say("and")), only = off.size > 0 && [...off].every(caused);
       const line = (one, outcome, all, action, icon = "play") => make("li", { className: outcome.result.replaceAll(" ", "-") }, press(one.name, icon, action), make("span", { textContent: sentence(one, outcome, all) }));
-      return make("section", { className: "outage" }, make("h2", { textContent: say("without", { x: names }) }),
+      return make("section", { className: "outage" }, make("h2", { textContent: say(only ? "when_happens" : "without", { x: names }) }),
         hooks.sleeps?.() || null,
+        tree.causes.size ? make("ul", {}, ...led()) : null,
         make("ul", {}, ...[...runs.values()].map((one) => line(one, follow1(one), parts, () => { pick(one.id); play(); }))),
         // The drawings around this one feel it too.
         ...(hooks.around?.() || []).flatMap(({ name: place, parts: all, runs: list, open: go }) => [
           make("h3", { textContent: say("up_there", { x: place }) }), make("ul", {}, ...list.map(([one, outcome]) => line(one, outcome, all, go, "leave")))]),
-        press(say("all_on"), "power", all_on));
+        press(say(only ? "none_happens" : "all_on"), "power", all_on));
     }
 
     function all_on() { off.clear(); hooks.allOn?.(); refresh(); }
@@ -209,10 +226,12 @@
     }
 
     function refresh() {
+      const now = Causes.follow(tree, off);
       for (const [id, g] of shapes) {
-        g.classList.toggle("off", off.has(id));
+        g.classList.toggle("off", off.has(id) && !caused(id));
+        g.classList.toggle("happens", now.get(id) === Causes.YES);
         g.querySelector(".badge")?.remove();
-        if (off.has(id)) g.append(badge(g.querySelector(".box")));
+        if (off.has(id)) g.append(badge(g.querySelector(".box"), say(caused(id) ? "yes" : "off")));
         else if (hooks.within?.(id)) g.append(badge(g.querySelector(".box"), say("inside_off", { n: hooks.within(id) })));
         name(id, g);
       }
@@ -239,7 +258,7 @@
 
     function name(id, g) {
       const part = parts.get(id);
-      g.setAttribute("aria-label", [part.name, part.kind, part.inside && say("holds"), off.has(id) && say("is_off")].filter(Boolean).join(", "));
+      g.setAttribute("aria-label", [part.name, part.kind, part.inside && say("holds"), off.has(id) && say(caused(id) ? "is_happening" : "is_off")].filter(Boolean).join(", "));
     }
 
     /* ---------- views ---------- */

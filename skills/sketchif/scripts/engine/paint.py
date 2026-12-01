@@ -85,7 +85,7 @@ def paint(drawing, sheet, look, colours=None):
         ),
         '</g><g class="parts">',
         *(
-            draw_part(drawing, drawing.parts[id_], box, look, ink, ground, ends.get(id_))
+            draw_part(drawing, drawing.parts[id_], box, look, ink, ground, ends.get(id_), True)
             for id_, box in sheet.boxes.items()
         ),
         "</g></svg>",
@@ -365,7 +365,9 @@ def dressed(drawing, part, look, ink):
     return {**ink, "edge": ink["ink"], "box": box, "ink": word, "quiet": hush, "alarm": word}
 
 
-def draw_part(drawing, part, box, look, ink, ground, fate):
+def draw_part(drawing, part, box, look, ink, ground, fate, below=False):
+    """The box of a part with its words. `below`: there is room under it for the sign of what it
+    needs."""
     plain, ink = ink, dressed(drawing, part, look, ink)
     names, kinds = part_text(part)
     fact = part_fact(part, drawing.show)
@@ -378,9 +380,9 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
         if part.mark == "screen" and not part.outside and look["side"] in RULES["strips"]
         else 0
     )
-    right, below = counts.room(part)  # its number stands beside its words, and its reasons below
-    below = below and box.h - words_high(part, drawing.show)
-    x, y = box.x + MARK_ROOM, box.y + bar + (box.h - below - bar - tall) / 2
+    right, low = counts.room(part)  # its number stands beside its words, and its reasons below
+    low = low and box.h - words_high(part, drawing.show)
+    x, y = box.x + MARK_ROOM, box.y + bar + (box.h - low - bar - tall) / 2
     anchor, face = "start", look["font"]["title"] if look["font"].get("names") == "title" else ""
     tail = part.mark == "queue" and not part.outside and look["side"] in RULES["strips"]
     room = box.w - right - MARK_ROOM - (36 if tail else 14)
@@ -388,7 +390,7 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
         x, anchor, room = box.x + box.w / 2, "middle", box.w - 28
         if right:  # or in one line with the reasons, when a number stands beside them
             x, anchor, room = box.x + BARE, "start", box.w - right - BARE - 14
-    taken = f' data-taken="{right:g} {below:g}"' if right or below else ""
+    taken = f' data-taken="{right:g} {low:g}"' if right or low else ""
     out = [
         f'<g class="part" data-part="{part.id}"{taken}>',
         body(part, number, box, look, ink, ground.at(*box.middle)),
@@ -419,13 +421,13 @@ def draw_part(drawing, part, box, look, ink, ground, fate):
         for i, line in enumerate(fact)
     ]
     if part.tally:
-        middle = box.y + bar + (box.h - below - bar) / 2
+        middle = box.y + bar + (box.h - low - bar) / 2
         out.append(_tally(part, box.right - (EDGE_TAIL if tail else 0), middle, bold, gap))
-    if below:
-        out.append(_reasons(part, box, below, look, bold, quiet, gap, ink))
+    if low:
+        out.append(_reasons(part, box, low, look, bold, quiet, gap, ink))
     if fate and fate != WORKS:
         out.append(fate_mark(box.right - 4, box.y + 4, fate, plain))
-    if sign := sign_of(drawing, part.id):
+    if sign := below and sign_of(drawing, part.id):
         out.append(gate(*sign, box.middle[0], box.bottom, look, plain))
     if part.inside:
         out.append(inside_mark(box.right - 5, box.bottom - 4, plain))

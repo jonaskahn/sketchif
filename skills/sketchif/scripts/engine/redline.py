@@ -149,7 +149,7 @@ def redline(found, drawing, sheet, look, time="day"):
                     {**calm_look, "fills": [], "side": look["side"], "edge": "none"},
                     {**ink, "box": ink["page"], "quiet": ink["ink"]},
                 )
-        out.append(draw_part(drawing, drawing.parts[id_], box, *how, ground, None))
+        out.append(draw_part(drawing, drawing.parts[id_], box, *how, ground, None, True))
         if kind:
             out.append(
                 _frame(
