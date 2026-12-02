@@ -1,7 +1,8 @@
 {
  "format": 1,
  "title": "Argo CD",
- "question": "What happens between my commit in Git and the new version that runs?",
+ "question": "What happens between my commit in Git and the new version that runs? A C4 container map, for learning, not for repairs.",
+ "times": "Argo CD docs, FAQ: the slowest case with default settings",
  "groups": {
   "team": "Your team",
   "argo": "Argo CD",
@@ -13,7 +14,13 @@
    "kind": "write and commit",
    "is": "person",
    "in": "team",
-   "icon": "user"
+   "icon": "user",
+   "facts": {
+    "This map follows": [
+     "C4 model, container level: one box for each thing that runs or keeps data",
+     "c4model.com, container diagram"
+    ]
+   }
   },
   "git": {
    "name": "Git repository",
@@ -47,6 +54,10 @@
    "is": "door",
    "in": "argo",
    "facts": {
+    "Built as": [
+     "A gRPC and REST server",
+     "Argo CD docs, architecture"
+    ],
     "Also does": [
      "Sign-in, and who may do what",
      "Argo CD docs, architecture"
@@ -64,6 +75,10 @@
    "is": "work",
    "in": "argo",
    "facts": {
+    "Built as": [
+     "A Kubernetes controller",
+     "Argo CD docs, architecture"
+    ],
     "Looks at Git": [
      "Every 3 minutes at most, unless you change it",
      "Argo CD docs, automated sync"
@@ -71,6 +86,18 @@
     "Syncs by itself": [
      "Only when you turn automatic sync on",
      "Argo CD docs, automated sync"
+    ],
+    "How fast": [
+     "Compares in milliseconds, syncs in seconds",
+     "Argo CD docs, high availability"
+    ],
+    "Undoes changes by hand": [
+     "Only when self-heal is on too",
+     "Argo CD docs, automated sync"
+    ],
+    "Changed by hand again": [
+     "Waits 2 seconds, then longer, up to 5 minutes",
+     "Argo CD code, controller settings"
     ]
    },
    "icon": "scale"
@@ -88,6 +115,10 @@
     "Keeps": [
      "A local copy of the Git repository",
      "Argo CD docs, architecture"
+    ],
+    "Gives up after": [
+     "90 seconds for one Helm or Kustomize command",
+     "Argo CD docs, high availability"
     ]
    },
    "icon": "file-cog"
@@ -144,6 +175,10 @@
     "Healthy when": [
      "All wanted copies have the new version",
      "Argo CD docs, resource health"
+    ],
+    "New version is stuck": [
+     "Kubernetes says so after 10 minutes, and goes on trying",
+     "Kubernetes docs, Deployments"
     ]
    },
    "icon": "boxes"
@@ -279,11 +314,17 @@
    "steps": [
     {
      "on": "kube > pods",
-     "say": "Somebody changes the running app by hand."
+     "say": "Somebody changes the running app by hand.",
+     "without": {
+      "pods": "go on: Argo CD compares the records in Kubernetes, and these change all the same"
+     }
     },
     {
      "on": "ctrl < kube",
-     "say": "The controller hears about the change."
+     "say": "The controller hears about the change.",
+     "without": {
+      "ctrl": "stop: nobody compares Git with the cluster, so the change stays"
+     }
     },
     {
      "on": "ctrl",
@@ -295,6 +336,62 @@
      "without": {
       "kube": "stop: the cluster can't be changed"
      }
+    }
+   ]
+  },
+  "quiet": {
+   "name": "The message from Git gets lost",
+   "steps": [
+    {
+     "on": "dev > git",
+     "say": "You commit a new version.",
+     "without": {
+      "git": "stop: there is no commit to take"
+     }
+    },
+    {
+     "on": "ctrl",
+     "say": "No webhook comes. In the slowest case, the controller looks at Git 3 minutes later.",
+     "takes": "3 min",
+     "without": {
+      "ctrl": "stop: nobody compares Git with the cluster"
+     }
+    },
+    {
+     "on": "ctrl > repo",
+     "say": "The controller asks for the files of this app.",
+     "without": {
+      "repo": "stop: nobody can build the files"
+     }
+    },
+    {
+     "on": "repo > git",
+     "say": "The repo server fetches your commit and builds the files.",
+     "without": {
+      "git": "stop: there is no commit to take"
+     }
+    },
+    {
+     "on": "ctrl < repo",
+     "say": "The controller gets what should run."
+    },
+    {
+     "on": "ctrl > kube",
+     "say": "It sees a difference, and automatic sync sends the new version.",
+     "without": {
+      "kube": "stop: the new version can't go in"
+     }
+    },
+    {
+     "on": "kube > pods",
+     "say": "Kubernetes replaces the old copies with new ones.",
+     "without": {
+      "pods": "stop: nothing runs"
+     }
+    },
+    {
+     "on": "ctrl < kube",
+     "say": "All copies are new, so the app is synced and healthy."
     }
    ]
   }
