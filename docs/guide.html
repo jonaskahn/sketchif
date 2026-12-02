@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What you can ask | sketchif</title>
+<meta name="description" content="Maps, runs, changes, checks and files.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="What you can ask | sketchif">
+<meta property="og:description" content="Maps, runs, changes, checks and files.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://jonaskahn.github.io/sketchif/assets/img/strip.webp">
+<link rel="icon" type="image/svg+xml" href="../assets/img/logo.svg">
+<link rel="preload" href="../assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/img/logo.svg" alt="" width="30" height="30">sketchif</a>
+    <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav id="site-nav" aria-label="Site"><ul><li><a href="../index.html#map">Drawings</a></li><li><a href="../index.html#install">Install</a></li><li><a href="../docs/index.html" aria-current=page>Docs</a></li><li><a href="https://github.com/jonaskahn/sketchif">GitHub</a></li></ul></nav>
+    <button class="icon-btn theme-btn" type="button" aria-label="Dark page" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 0 0 0 16z M12 4a8 8 0 0 1 0 16"/></svg></button>
+  </div>
+</header>
+<div class="wrap doc">
+  <nav class="side" aria-label="Docs"><ul><li><a href="index.html">Start here</a></li><li><a href="guide.html" aria-current=page>What you can ask</a></li><li><a href="looks.html">Choose a look</a></li><li><a href="install.html">Ways to install it</a></li></ul></nav>
+  <main id="main">
+    <h1>What you can ask</h1>
+    <p>The lines below are examples. Your own words work too.</p>
+    <h2 id="see-what-connects-to-what">See what connects to what</h2>
+<div class="code"><pre tabindex="0"><code>draw what docker-compose.yml describes</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>You get one HTML file. It works offline, by day and by night, with a mouse, a finger or a keyboard. Press a box or an arrow for its facts, and see where each fact comes from. Double-click a box to go close.</p>
+    <h2 id="ask-what-still-works">Ask what still works</h2>
+<div class="code"><pre tabindex="0"><code>what if the card company is down?</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>The page says which runs still work, which ones stop and where. A gap in the answer is a question for the owner of that part.</p>
+    <h2 id="ask-if-it-s-right">Ask if it's right</h2>
+<div class="code"><pre tabindex="0"><code>is this drawing still right?</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Every fact names its source, like <code>README.md:12</code>. The script looks there and says which words it can't find. Passwords and keys never get into a drawing: the script stops when it sees one.</p>
+    <h2 id="follow-it-step-by-step">Follow it step by step</h2>
+<div class="code"><pre tabindex="0"><code>show what happens when a customer orders, in 20 seconds</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Each step shows how long it really takes, from milliseconds to months. Slow steps stay longer on the screen. The first run is also on the map itself, in red with step numbers.</p>
+    <p>The buttons on top switch the view: <b>Map</b>, <b>Steps</b> and <b>Lanes</b>. Steps show who talks to whom. Lanes show who does what.</p>
+    <p class="pic"><img src="../assets/img/docs/shop-steps.webp" width="1840" height="735" loading="lazy" alt="A customer orders, in five steps: each row has the sentence, the real time, the arrow between two parts, and what happens without the part that it reaches."></p>
+    <p>Press <b>Timing</b> to see every time on its line, and change it there.</p>
+    <h2 id="choose-how-it-looks">Choose how it looks</h2>
+<div class="code"><pre tabindex="0"><code>draw how a new teammate starts, and let me choose the look</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>You get three looks of your own drawing in one picture, and one of them is recommended, with the reason. Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The project remembers your choice in <code>looks/chosen.json</code>.</p>
+    <p class="pic"><img src="../assets/img/docs/looks.webp" width="1840" height="1151" loading="lazy" alt="Three looks of one drawing: sticky notes in four colours, a blue one with yellow boxes, and a brown one with thin double lines. The first one is recommended."></p>
+    <h2 id="give-it-a-theme">Give it a theme</h2>
+<div class="code"><pre tabindex="0"><code>make a theme for a flower market, people see it on a big screen at 4 in the morning</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>The agent takes the theme from real things of that business. The script checks the contrast, also for colour-blind people, and fits the colours to the place: a projector, a phone in the sun, a printer. Readers can change it with the <b>Theme</b> button: another look, single colours, and where the icons stand. The words on a new colour stay readable by themselves. A theme can carry an open font inside the page. An example is <a href="../live/new-teammate.html">a new teammate</a>, made from sticky notes and a door key.</p>
+    <h2 id="show-it-to-others">Show it to others</h2>
+    <p><b>Present</b> runs it on the full screen. <b>Export</b> gives a picture or a video of the run, wide, square or tall, in the theme that you see. All of it happens in the browser, and nothing is sent anywhere.</p>
+    <h2 id="change-a-small-thing">Change a small thing</h2>
+<div class="code"><pre tabindex="0"><code>add a cache between the API and the database</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Only the piece that changes is written. Every old box keeps its place.</p>
+    <h2 id="see-what-changed">See what changed</h2>
+<div class="code"><pre tabindex="0"><code>what is different from last month&#x27;s drawing, and what breaks now that didn&#x27;t before?</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Both versions are on one picture. New, gone and changed parts stand out. Under it you read things like "Without Orders DB, a customer orders: it stops at step 6. Before: it goes on, but changes."</p>
+    <h2 id="use-it-somewhere-else">Use it somewhere else</h2>
+<div class="code"><pre tabindex="0"><code>give me this for draw.io, and a narrow picture for my phone</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>SVG, PNG, video, draw.io, Mermaid and JSON come from the same data.</p>
+    <h2 id="see-the-products-that-you-use">See the products that you use</h2>
+<div class="code"><pre tabindex="0"><code>draw our Spring Boot services, with icons</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>The agent takes the native icon first: from your project, from the product, or from your business. It reads what the owner allows, keeps the source in <code>icons/icons.json</code>, and writes the credit into every picture. Some owners limit their logo. Then it asks you once for the project, or draws letters like "Sb". Press a part to choose another icon.</p>
+    <h2 id="try-it-without-an-agent">Try it without an agent</h2>
+    <p>Open <a href="../live/shop.html">the online shop</a> in a browser. Press <b>Card company</b>, then <b>What if this stops?</b> Or use the script from the root of this repository:</p>
+<div class="code"><pre tabindex="0"><code>python3 skills/sketchif/scripts/sketchif.py make examples/shop.json -o shop.html
+python3 skills/sketchif/scripts/sketchif.py without shop.html pay</code></pre><button class="copy" type="button">Copy</button></div>
+    <p class="next">Next: <a href="looks.html">Choose a look</a></p>
+  </main>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-what-connects-to-what">See what connects to what</a></li><li><a href="#ask-what-still-works">Ask what still works</a></li><li><a href="#ask-if-it-s-right">Ask if it's right</a></li><li><a href="#follow-it-step-by-step">Follow it step by step</a></li><li><a href="#choose-how-it-looks">Choose how it looks</a></li><li><a href="#give-it-a-theme">Give it a theme</a></li><li><a href="#show-it-to-others">Show it to others</a></li><li><a href="#change-a-small-thing">Change a small thing</a></li><li><a href="#see-what-changed">See what changed</a></li><li><a href="#use-it-somewhere-else">Use it somewhere else</a></li><li><a href="#see-the-products-that-you-use">See the products that you use</a></li><li><a href="#try-it-without-an-agent">Try it without an agent</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="wrap">
+    <p><b>sketchif 0.7.2</b> is free software, <a href="https://github.com/jonaskahn/sketchif/blob/main/LICENSE">GPL-3.0-only</a>. Your own data and words stay yours.</p>
+    <p>The drawings show real open-source projects, made from their own docs. They aren't made or approved by these projects. Names and logos belong to their owners.</p>
+    <p><a href="../docs/index.html">Docs</a> <a href="https://github.com/jonaskahn/sketchif">Code</a> <a href="https://github.com/jonaskahn/sketchif/blob/main/CHANGELOG.md">What is new</a> <a href="https://github.com/jonaskahn/sketchif/issues">Report a problem</a></p>
+  </div>
+</footer>
+<script src="../assets/js/site.js"></script>
+</body>
+</html>

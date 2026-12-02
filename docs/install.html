@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ways to install it | sketchif</title>
+<meta name="description" content="Installers, npx, plugin, ZIP, and how to remove it.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Ways to install it | sketchif">
+<meta property="og:description" content="Installers, npx, plugin, ZIP, and how to remove it.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://jonaskahn.github.io/sketchif/assets/img/strip.webp">
+<link rel="icon" type="image/svg+xml" href="../assets/img/logo.svg">
+<link rel="preload" href="../assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="../index.html"><img src="../assets/img/logo.svg" alt="" width="30" height="30">sketchif</a>
+    <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav id="site-nav" aria-label="Site"><ul><li><a href="../index.html#map">Drawings</a></li><li><a href="../index.html#install">Install</a></li><li><a href="../docs/index.html" aria-current=page>Docs</a></li><li><a href="https://github.com/jonaskahn/sketchif">GitHub</a></li></ul></nav>
+    <button class="icon-btn theme-btn" type="button" aria-label="Dark page" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 0 0 0 16z M12 4a8 8 0 0 1 0 16"/></svg></button>
+  </div>
+</header>
+<div class="wrap doc">
+  <nav class="side" aria-label="Docs"><ul><li><a href="index.html">Start here</a></li><li><a href="guide.html">What you can ask</a></li><li><a href="looks.html">Choose a look</a></li><li><a href="install.html" aria-current=page>Ways to install it</a></li></ul></nav>
+  <main id="main">
+    <h1>Ways to install it</h1>
+    <p>The skill is the folder <code>skills/sketchif/</code>. It works alone, wherever it is copied. It needs Python 3.10 or newer, and no packages.</p>
+    <h2 id="the-installers">The installers</h2>
+    <p><code>install.sh</code> (macOS and Linux) and <code>install.ps1</code> (Windows) copy the skill to the folders where your agents look. They install for every agent that they find. When they find none, they use the shared folder <code>~/.config/agents/skills</code>.</p>
+    <div class="scroll"><table><thead><tr><th scope="col"></th><th scope="col"><code>install.sh</code></th><th scope="col"><code>install.ps1</code></th></tr></thead><tbody><tr><td>Only some agents</td><td><code>--agent cursor,codex</code></td><td><code>-Agent cursor,codex</code></td></tr><tr><td>Only this project</td><td><code>--project</code></td><td><code>-Project</code></td></tr><tr><td>A project somewhere else</td><td><code>--target PATH</code></td><td><code>-Target PATH</code></td></tr><tr><td>A branch or a release</td><td><code>--branch NAME</code>, <code>--tag v0.1.0</code></td><td><code>-Branch NAME</code>, <code>-Tag v0.1.0</code></td></tr><tr><td>Show the agents</td><td><code>--list-agents</code></td><td><code>-ListAgents</code></td></tr></tbody></table></div>
+    <p>With options, on macOS and Linux:</p>
+<div class="code"><pre tabindex="0"><code>curl -fsSL https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.sh | sh -s -- --project</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>On Windows:</p>
+<div class="code"><pre tabindex="0"><code>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.ps1))) -Project</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Run the installer again to update. It replaces the whole <code>sketchif</code> folder, so no old file stays. It touches no other folder, and it stops when a folder with this name isn't this skill.</p>
+    <h2 id="the-skills-cli">The Skills CLI</h2>
+    <p>It knows many more agents than the installers:</p>
+<div class="code"><pre tabindex="0"><code>npx skills add jonaskahn/sketchif -g</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Leave out <code>-g</code> for this project only.</p>
+    <h2 id="a-claude-code-plugin">A Claude Code plugin</h2>
+<div class="code"><pre tabindex="0"><code>/plugin marketplace add jonaskahn/sketchif
+/plugin install sketchif@sketchif</code></pre><button class="copy" type="button">Copy</button></div>
+    <h2 id="an-upload">An upload</h2>
+    <p>Some apps take a skill as a ZIP. Download <code>sketchif.zip</code> from the <a href="https://github.com/jonaskahn/sketchif/releases/latest">latest release</a>, or make it with <code>make package</code>. Don't unpack it. The app must be able to run Python. Where it can't, the skill writes Mermaid and says that nothing was checked.</p>
+    <h2 id="remove-it">Remove it</h2>
+    <p>Delete the <code>sketchif</code> folder in your agent's skills folder. The pages that you made still work.</p>
+    
+  </main>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-installers">The installers</a></li><li><a href="#the-skills-cli">The Skills CLI</a></li><li><a href="#a-claude-code-plugin">A Claude Code plugin</a></li><li><a href="#an-upload">An upload</a></li><li><a href="#remove-it">Remove it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="wrap">
+    <p><b>sketchif 0.7.2</b> is free software, <a href="https://github.com/jonaskahn/sketchif/blob/main/LICENSE">GPL-3.0-only</a>. Your own data and words stay yours.</p>
+    <p>The drawings show real open-source projects, made from their own docs. They aren't made or approved by these projects. Names and logos belong to their owners.</p>
+    <p><a href="../docs/index.html">Docs</a> <a href="https://github.com/jonaskahn/sketchif">Code</a> <a href="https://github.com/jonaskahn/sketchif/blob/main/CHANGELOG.md">What is new</a> <a href="https://github.com/jonaskahn/sketchif/issues">Report a problem</a></p>
+  </div>
+</footer>
+<script src="../assets/js/site.js"></script>
+</body>
+</html>
