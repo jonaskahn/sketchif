@@ -21,11 +21,13 @@ from engine.look import full_look
 from engine.measure import crossings
 from engine.model import DrawingError, build
 from engine.paint import paint
+from engine.redline import redline, together
 from engine.sources import FOUND, look_up
 from engine.tree import Tree
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
-from tests.support import KINDS, LOOK, NAMES
+from formats.page import to_page
+from tests.support import KINDS, LOOK, NAMES, ROOT
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:24").split(":"))
 ANSWERS = ("", "yes", "no", "only on Mondays", "40 %")
@@ -491,6 +493,35 @@ class Commands(unittest.TestCase):
         code, lines = self.ask("change", change, "--dry")
         self.assertEqual((code, lines), (0, ["parts: changed blind"]))
         self.assertIn('"needs":2', self.ask("show", "blind")[1][0])
+
+
+class Everywhere(unittest.TestCase):
+    def test_the_examples_of_the_guide_are_right(self):
+        text = (ROOT / "skills/sketchif/references/trees.md").read_text("utf-8")
+        whole = [json.loads(one) for one in re.findall(r"```json\n(\{.*?)```", text, re.S)]
+        self.assertEqual(len(whole), 2)
+        for data in whole:
+            self.assertEqual(wrong(build(data)), [])
+
+    def test_the_other_formats_take_all_of_it(self):
+        owned = {"parts": {"a": "Ada", "b": "Shop"}, "links": {"a > b": {"share": "40 %"}}}
+        for data in (REVIEW, SHUTDOWN, owned):
+            for shape in ("tree", "wide", "tall"):
+                drawing = made(**data, shape=shape)
+                sheet, look = compose(drawing), full_look(LOOK)
+                self.assertEqual(problems(drawing, sheet), [])
+                to_drawio(drawing, sheet, look)
+                to_mermaid(drawing, look)
+                self.assertIn('data-part="', to_page(drawing, sheet))
+                redline(*_changed(drawing), look)
+
+
+def _changed(drawing):
+    """The same drawing with one part more, as `compare` wants it."""
+    data = json.loads(json.dumps(drawing.source))
+    data["parts"]["new"] = "Something new"
+    found = compare(drawing, build(data))
+    return found, *together(found)
 
 
 class Shares(unittest.TestCase):

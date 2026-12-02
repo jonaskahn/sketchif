@@ -41,13 +41,14 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | Field | Meaning |
 | --- | --- |
 | `name`, `kind` | Free words. The kind is what it is: "SQL database", "team", "paper form" |
-| `is` | What it does here: `work` (the default), `screen` is what people see, `door` lets things in, `queue` passes things on, `store` keeps things, `person` is people |
+| `is` | What it does here: `work` (the default), `screen` is what people see, `door` lets things in, `queue` passes things on, `store` keeps things, `person` is people, `question` asks something |
 | `outside` | `true` when somebody else controls it. The border is dashed |
 | `in` | The group around it. A group can be `in` another group |
 | `icon` | The name of a product or of a line icon, like `"harbor-pay"` |
 | `icons` | Other icons that fit, like `["card", "coin"]`. People can choose one on the page |
 | `facts` | `"Name": ["value", "source"]`. `[]` means not known |
 | `inside` | The smaller drawing that it holds: `references/inside.md` |
+| `count`, `needs` | How many are left here, and how many of its causes are enough: `references/trees.md`. It also has `why` and `share` for links, and `"shape": "tree"` |
 
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.
 Pick the one that answers the question best. A gap says so, like "Owner not known".
