@@ -1,7 +1,8 @@
 {
  "format": 1,
  "title": "OpenTelemetry Collector: the way of one trace",
- "question": "One page was slow. How does its trace get to my screen?",
+ "question": "One page was slow. How does its trace get to my screen? A C4 component map, for learning, not for sizing or alarms.",
+ "times": "OpenTelemetry specification and Collector docs: the slowest case with default settings",
  "groups": {
   "app": "Your app",
   "col": "OpenTelemetry Collector",
@@ -26,6 +27,14 @@
     ],
     "Sends": [
      "Up to 512 spans together, or after 5 seconds",
+     "OpenTelemetry specification, trace SDK"
+    ],
+    "Collector is away": [
+     "Tries for 10 seconds, then the spans are lost",
+     "OpenTelemetry specification, OTLP exporter"
+    ],
+    "Too many wait": [
+     "From 2,048 spans on, new ones are lost",
      "OpenTelemetry specification, trace SDK"
     ]
    }
@@ -65,6 +74,10 @@
     "Sends": [
      "At 8,192 spans, or after 200 ms",
      "Collector repository, batch processor"
+    ],
+    "Getting old": [
+     "Yes, since 24 November 2026. The queue batch processor can stand here",
+     "Collector repository, batch processor"
     ]
    }
   },
@@ -76,6 +89,14 @@
    "facts": {
     "No answer from Jaeger": [
      "Tries again for up to 5 minutes",
+     "OpenTelemetry docs, resiliency"
+    ],
+    "Waits between two tries": [
+     "5 seconds at first, then longer, up to about 30",
+     "Collector repository, exporter helper"
+    ],
+    "Waiting spans are in": [
+     "Memory. A crash loses them, unless you add a disk",
      "OpenTelemetry docs, resiliency"
     ]
    }
@@ -89,6 +110,10 @@
     "Counts": [
      "Requests, errors and how long they take",
      "Collector contrib repository, span metrics"
+    ],
+    "Sends": [
+     "Every 60 seconds",
+     "Collector contrib repository, span metrics"
     ]
    }
   },
@@ -96,7 +121,13 @@
    "name": "Remote write exporter",
    "kind": "sends numbers on",
    "in": "col",
-   "icon": "file-output"
+   "icon": "file-output",
+   "facts": {
+    "Waiting numbers are in": [
+     "Memory. A restart loses them, unless you add a disk",
+     "Collector contrib repository, remote write"
+    ]
+   }
   },
   "jaeger": {
    "name": "Jaeger",
@@ -116,13 +147,25 @@
    "kind": "keeps numbers over time",
    "is": "store",
    "in": "back",
-   "icon": "chart-line"
+   "icon": "chart-line",
+   "facts": {
+    "Takes pushed numbers": [
+     "Only when you turn on its remote write receiver",
+     "Prometheus docs, command line"
+    ]
+   }
   },
   "you": {
    "name": "You",
    "kind": "want to know why",
    "is": "person",
-   "icon": "search"
+   "icon": "search",
+   "facts": {
+    "This map follows": [
+     "C4 model, component level: the Collector is one program, and its boxes are parts of it",
+     "c4model.com, component diagram"
+    ]
+   }
   }
  },
  "links": {
@@ -144,29 +187,43 @@
    "steps": [
     {
      "on": "shop > sdk",
-     "say": "The shop answers slowly, and the SDK writes down how long each piece took."
-    },
-    {
-     "on": "sdk > otlp",
-     "say": "The SDK sends these times, called spans, to the Collector.",
+     "say": "The shop answers slowly, and the SDK writes down how long each piece took.",
      "without": {
-      "otlp": "stop: the trace can get lost"
+      "sdk": "stop: without the SDK, nobody writes the times down"
      }
     },
     {
+     "on": "sdk > otlp",
+     "say": "The SDK sends these times, called spans, to the Collector. In the slowest case, it waits 5 seconds first.",
+     "without": {
+      "otlp": "stop: the SDK tries for 10 seconds, then the trace is lost"
+     },
+     "takes": "5 s"
+    },
+    {
      "on": "otlp > attr",
-     "say": "A processor hides private details, like an email address."
+     "say": "A processor hides private details, like an email address.",
+     "without": {
+      "attr": "go on: private details stay in the spans, and Jaeger keeps them"
+     }
     },
     {
      "on": "attr > batch",
-     "say": "Many spans go into one package, so the network has less to do."
+     "say": "Many spans go into one package. At the latest, it leaves after 200 milliseconds.",
+     "without": {
+      "batch": "go on: the spans go out in more and smaller packages"
+     },
+     "takes": "200 ms"
     },
     {
      "together": [
       [
        {
         "on": "batch > out",
-        "say": "One copy goes to the exporter for traces."
+        "say": "One copy goes to the exporter for traces.",
+        "without": {
+         "out": "stop: no trace reaches Jaeger"
+        }
        },
        {
         "on": "out > jaeger",
@@ -177,17 +234,27 @@
        },
        {
         "on": "jaeger > you",
-        "say": "You open the trace and see each piece of work."
+        "say": "You open the trace and see each piece of work.",
+        "without": {
+         "you": "stop: nobody looks, but Jaeger keeps the trace"
+        }
        }
       ],
       [
        {
         "on": "batch > count",
-        "say": "The other copy becomes numbers."
+        "say": "The other copy becomes numbers.",
+        "without": {
+         "count": "stop: no numbers and no chart. The trace still arrives"
+        }
        },
        {
         "on": "count > write",
-        "say": "The numbers say how many requests came, and how slow they were."
+        "say": "Once a minute, the numbers go on: how many requests came, and how slow they were.",
+        "without": {
+         "write": "stop: the numbers can't leave. The trace still arrives"
+        },
+        "takes": "60 s"
        },
        {
         "on": "write > prom",
@@ -198,7 +265,10 @@
        },
        {
         "on": "prom > you",
-        "say": "A chart shows you when it was slow."
+        "say": "A chart shows you when it was slow.",
+        "without": {
+         "you": "stop: nobody looks, but Prometheus keeps the numbers"
+        }
        }
       ]
      ],
@@ -215,15 +285,22 @@
    "steps": [
     {
      "on": "batch > out",
-     "say": "New spans arrive, but Jaeger doesn't answer."
+     "say": "New spans arrive, but Jaeger doesn't answer.",
+     "without": {
+      "out": "stop: the waiting spans are in its memory, so they are lost"
+     }
     },
     {
      "on": "out",
-     "say": "The exporter keeps them in a queue and waits a little longer after each try."
+     "say": "The exporter keeps them in a queue. It tries again after about 5 seconds, then waits longer each time.",
+     "takes": "1 min"
     },
     {
      "on": "out > jaeger",
-     "say": "Jaeger is back and gets the spans from the queue."
+     "say": "Jaeger is back and gets the spans from the queue.",
+     "without": {
+      "jaeger": "stop: after 5 minutes, the exporter gives up and drops the spans"
+     }
     }
    ]
   }
