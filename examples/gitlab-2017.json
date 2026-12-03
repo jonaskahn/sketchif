@@ -1,0 +1,507 @@
+{
+ "format": 1,
+ "title": "31 January 2017: GitLab.com loses its database",
+ "question": "GitLab.com had five ways to keep a copy. Why did it take 18 hours to come back? A story to learn from, not a plan for a restore.",
+ "show": "That day",
+ "times": "GitLab's postmortem, with the clock in UTC",
+ "groups": {
+  "live": "The live system",
+  "nets": "Copies that should help"
+ },
+ "parts": {
+  "users": {
+   "name": "People on GitLab.com",
+   "kind": "projects, issues, comments",
+   "is": "person",
+   "icon": "users",
+   "facts": {
+    "That day": [
+     "Waited for about 18 hours",
+     "GitLab's postmortem, root cause analysis"
+    ],
+    "What they lost": [
+     "At least 5,000 projects, 5,000 comments and about 700 new accounts",
+     "GitLab's postmortem, data loss impact"
+    ],
+    "What they kept": [
+     "Git repositories and wikis, which are stored elsewhere",
+     "GitLab's postmortem, data loss impact"
+    ]
+   }
+  },
+  "site": {
+   "name": "GitLab.com",
+   "kind": "the application servers",
+   "is": "door",
+   "in": "live",
+   "icon": "app-window",
+   "facts": {
+    "That day": [
+     "Went offline",
+     "GitLab's first report, third incident"
+    ],
+    "Also does": [
+     "Starts the daily dump",
+     "GitLab's postmortem, broken recovery procedures"
+    ]
+   }
+  },
+  "main": {
+   "name": "Main database",
+   "kind": "PostgreSQL, answers every request",
+   "is": "store",
+   "in": "live",
+   "icon": "database",
+   "facts": {
+    "That day": [
+     "Lost about 300 GB",
+     "GitLab's postmortem, timeline"
+    ],
+    "Why so busy": [
+     "Probably spam, and a job that removed a big account",
+     "GitLab's postmortem, timeline"
+    ]
+   }
+  },
+  "second": {
+   "name": "Second database",
+   "kind": "PostgreSQL, ready to take over",
+   "is": "store",
+   "in": "live",
+   "icon": "layers",
+   "facts": {
+    "That day": [
+     "Fell behind, then was empty",
+     "GitLab's postmortem, timeline"
+    ],
+    "Used for": [
+     "Only to take over when the main one fails",
+     "GitLab's postmortem, database setup"
+    ],
+    "Why it couldn't catch up": [
+     "The main one had already removed the changes, and nobody kept a copy of them",
+     "GitLab's postmortem, timeline"
+    ]
+   }
+  },
+  "crew": {
+   "name": "Engineers",
+   "kind": "keep the databases running",
+   "is": "person",
+   "icon": "wrench",
+   "facts": {
+    "That day": [
+     "Rebuilt it from one copy",
+     "GitLab's postmortem, the recovery"
+    ],
+    "Who tested the backups": [
+     "Nobody. The job had no owner",
+     "GitLab's postmortem, root cause analysis"
+    ],
+    "Planned after it": [
+     "Show clearly on which server somebody works, and test a restore again and again",
+     "GitLab's postmortem, improvements"
+    ],
+    "The steps view follows": [
+     "UML 2.5.1, sequence diagram: time goes down, and each arrow is one message. Only the style of the arrows is our own",
+     "omg.org, UML 2.5.1, interactions"
+    ]
+   }
+  },
+  "dump": {
+   "name": "Daily dump",
+   "kind": "pg_dump into a cloud store",
+   "is": "store",
+   "in": "nets",
+   "icon": "archive",
+   "facts": {
+    "That day": [
+     "Empty, and nobody knew",
+     "GitLab's postmortem, broken recovery procedures"
+    ],
+    "Why": [
+     "The tool was version 9.2, and the database 9.6. It stopped with an error",
+     "GitLab's postmortem, broken recovery procedures"
+    ]
+   }
+  },
+  "mail": {
+   "name": "Error e-mail",
+   "kind": "says when the dump fails",
+   "is": "queue",
+   "in": "nets",
+   "icon": "mail-x",
+   "facts": {
+    "That day": [
+     "Had never arrived",
+     "GitLab's postmortem, broken recovery procedures"
+    ],
+    "Why": [
+     "They weren't set up for DMARC, a check against fake mail, so the receiver refused them",
+     "GitLab's postmortem, broken recovery procedures"
+    ]
+   }
+  },
+  "azure": {
+   "name": "Cloud disk snapshot",
+   "kind": "Azure, a picture of a disk",
+   "is": "store",
+   "in": "nets",
+   "icon": "cloud-off",
+   "facts": {
+    "That day": [
+     "Off for the databases",
+     "GitLab's postmortem, broken recovery procedures"
+    ],
+    "Why": [
+     "The file servers had it. For the databases, the other copies seemed to be enough",
+     "GitLab's postmortem, broken recovery procedures"
+    ],
+    "How long to restore": [
+     "Hours, or even days, when it goes to another storage account",
+     "GitLab's postmortem, broken recovery procedures"
+    ]
+   }
+  },
+  "daily": {
+   "name": "Daily snapshot",
+   "kind": "LVM, made for the test system",
+   "is": "store",
+   "in": "nets",
+   "icon": "camera",
+   "facts": {
+    "That day": [
+     "Almost 24 hours old",
+     "GitLab's postmortem, broken recovery procedures"
+    ],
+    "Made at": [
+     "01:00 UTC, every day",
+     "GitLab's postmortem, timeline"
+    ]
+   }
+  },
+  "test": {
+   "name": "Test database",
+   "kind": "holds a snapshot of the live one",
+   "is": "store",
+   "in": "nets",
+   "icon": "flask-conical",
+   "facts": {
+    "That day": [
+     "Had data from 17:20",
+     "GitLab's postmortem, timeline"
+    ],
+    "Why so new": [
+     "By luck: an engineer wanted fresh data for a test",
+     "GitLab's postmortem, timeline"
+    ],
+    "Its disks": [
+     "Slow, about 60 Mbps",
+     "GitLab's postmortem, the recovery"
+    ]
+   }
+  }
+ },
+ "links": {
+  "users > site": {
+   "name": "open",
+   "answer": "the site"
+  },
+  "site > main": {
+   "name": "reads, writes"
+  },
+  "main > second": {
+   "name": "every change"
+  },
+  "crew > second": {
+   "name": "new copy"
+  },
+  "crew > main": {
+   "name": "empty the folder"
+  },
+  "crew > test": {
+   "name": "a snapshot"
+  },
+  "crew > daily": {
+   "name": "a copy?",
+   "answer": "24 hours old"
+  },
+  "crew > azure": {
+   "name": "a copy?",
+   "answer": "never made"
+  },
+  "crew > dump": {
+   "name": "a copy?",
+   "answer": "empty"
+  },
+  "site > dump": {
+   "name": "once a day"
+  },
+  "dump > mail": {
+   "name": "it failed",
+   "waits": false
+  },
+  "mail > crew": {
+   "name": "warning",
+   "waits": false
+  },
+  "daily > test": {
+   "name": "every night"
+  },
+  "test > main": {
+   "name": "data of 17:20"
+  }
+ },
+ "runs": {
+  "night": {
+   "name": "What happened, as a UML sequence",
+   "steps": [
+    {
+     "on": "crew > test",
+     "say": "17:20, 31 January. For a test, an engineer puts a fresh copy of the live data into the test database.",
+     "without": {
+      "test": "go on: then there is no copy from 17:20"
+     }
+    },
+    {
+     "on": "site > main",
+     "say": "Until about 19:00, the report names nothing special.",
+     "takes": "100 min",
+     "without": {
+      "site": "stop: nobody can use GitLab.com",
+      "main": "stop: one database answers everybody, so the site stands still"
+     }
+    },
+    {
+     "on": "site > main",
+     "say": "About 19:00. The load on the main database rises. Many people can't write comments any more.",
+     "takes": "4 h"
+    },
+    {
+     "on": "main > second",
+     "say": "About 23:00. The second database is too far behind, and the changes that it needs are already gone.",
+     "without": {
+      "second": "stop: nobody is ready to take over"
+     }
+    },
+    {
+     "on": "crew > second",
+     "say": "It has to start again from zero. The copy tool waits and doesn't say why.",
+     "takes": "30 min"
+    },
+    {
+     "on": "crew > main",
+     "say": "About 23:30. An engineer clears the folder for a new try, but on the main server. After a second or two it's stopped, and 300 GB are gone."
+    },
+    {
+     "on": "crew > dump",
+     "say": "The search for a copy begins. The daily dump? Its store is empty.",
+     "without": {
+      "dump": "go on: it was empty, so nothing would have been different"
+     }
+    },
+    {
+     "on": "mail > crew",
+     "say": "The dump had failed before, but the warnings were refused on their way. So nobody knew.",
+     "without": {
+      "mail": "go on: no warning ever came, so nothing would have been different"
+     }
+    },
+    {
+     "on": "crew > azure",
+     "say": "The snapshot of the cloud disk? It was never turned on for the databases.",
+     "without": {
+      "azure": "go on: it was off, so nothing would have been different"
+     }
+    },
+    {
+     "on": "crew > daily",
+     "say": "The daily snapshot? It's there, but almost 24 hours old.",
+     "without": {
+      "daily": "go on: the copy in the test database is newer"
+     }
+    },
+    {
+     "on": "crew > test",
+     "say": "The test database has the data of 17:20. That's 6 hours old, and the best there is.",
+     "without": {
+      "test": "go on: the daily snapshot is next, and almost a whole day is lost"
+     }
+    },
+    {
+     "on": "test > main",
+     "say": "The copying takes about 18 hours, because the disks of the test system are slow.",
+     "takes": "17.5 h"
+    },
+    {
+     "on": "test > main",
+     "say": "17:00, 1 February. The data is back. Only the webhooks are missing, and they come from another copy of the same snapshot.",
+     "takes": "1 h"
+    },
+    {
+     "on": "users < site",
+     "say": "About 18:00. GitLab.com is back. What people wrote between 17:20 and 23:30 is lost.",
+     "without": {
+      "users": "stop: nobody is there to use it"
+     }
+    }
+   ]
+  },
+  "plan": {
+   "name": "How the daily dump should warn",
+   "steps": [
+    {
+     "on": "site > dump",
+     "say": "Once a day, an application server writes the whole database into a cloud store.",
+     "without": {
+      "dump": "stop: there is no copy to go back to"
+     }
+    },
+    {
+     "on": "dump > mail",
+     "say": "When it doesn't work, an e-mail goes out.",
+     "without": {
+      "mail": "stop: nobody hears of it. That's what really happened"
+     }
+    },
+    {
+     "on": "mail > crew",
+     "say": "An engineer reads it and repairs the dump, long before anybody needs it.",
+     "without": {
+      "crew": "stop: nobody owned this job, and the report says so"
+     }
+    }
+   ]
+  }
+ },
+ "look": {
+  "name": "Spare disk",
+  "from": [
+   "hard disk with its platter",
+   "pink antistatic bubble wrap",
+   "amber fault lamp on a disk drive"
+  ],
+  "day": {
+   "page": "#F6E8EA",
+   "zone": "#EDD9DD",
+   "box": "#FFFBFB",
+   "ink": "#2B1D22",
+   "quiet": "#6B5058",
+   "line": "#967B85",
+   "rim": "#D3BAC1",
+   "signal": "#925500"
+  },
+  "night": {
+   "page": "#22181B",
+   "zone": "#2D2024",
+   "box": "#3A2A2F",
+   "ink": "#F6E9EC",
+   "quiet": "#C9B0B7",
+   "line": "#93787F",
+   "rim": "#5C444B",
+   "signal": "#FFBE5C"
+  },
+  "font": {
+   "title": "'Chivo', 'Trebuchet MS', sans-serif",
+   "text": "'Atkinson Hyperlegible', Verdana, sans-serif",
+   "size": 34,
+   "weight": 700
+  },
+  "shape": "round",
+  "corner": 8,
+  "line": 1.25,
+  "edge": "shadow",
+  "side": "plain",
+  "colour": "role",
+  "fills": [
+   "#FFFBFB",
+   "#FFFBFB",
+   "#FFFBFB",
+   "#E6E7EC"
+  ],
+  "ground": "fill",
+  "bend": 8,
+  "head": 0.85,
+  "number": "round",
+  "paper": {
+   "size": 40,
+   "path": "M4 10a6 6 0 1 0 12 0a6 6 0 1 0 -12 0zM24 30a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z",
+   "wide": 1,
+   "strong": 0.05
+  },
+  "sign": [
+   ["box", "M10 4h28a3 3 0 0 1 3 3v34a3 3 0 0 1 -3 3h-28a3 3 0 0 1 -3 -3v-34a3 3 0 0 1 3 -3z"],
+   ["ink", "M10 4h28a3 3 0 0 1 3 3v34a3 3 0 0 1 -3 3h-28a3 3 0 0 1 -3 -3v-34a3 3 0 0 1 3 -3zM11 19a13 13 0 1 0 26 0a13 13 0 1 0 -26 0zM21 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z", 2],
+   ["signal", "M13 38.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM16 37L29 24", 2.4]
+  ],
+  "rider": {"name": "Snapshot", "why": "The night was a search for one, and it's the same on all four sides", "path": "M2 7.5v-3.5a2 2 0 0 1 2 -2h3.5M16.5 2h3.5a2 2 0 0 1 2 2v3.5M22 16.5v3.5a2 2 0 0 1 -2 2h-3.5M7.5 22h-3.5a2 2 0 0 1 -2 -2v-3.5M7.5 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0z", "line": true, "turn": false},
+  "riders": [
+   {"name": "Disk platter", "path": "M1.8 12a10.2 10.2 0 1 0 20.4 0a10.2 10.2 0 1 0 -20.4 0zM7.2 12a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0zM11.3 12a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0z", "line": true, "turn": false},
+   {"name": "Server", "path": "M3.5 2h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1 -1.5 1.5h-17a1.5 1.5 0 0 1 -1.5 -1.5v-5a1.5 1.5 0 0 1 1.5 -1.5zM3.5 14h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1 -1.5 1.5h-17a1.5 1.5 0 0 1 -1.5 -1.5v-5a1.5 1.5 0 0 1 1.5 -1.5zM5.5 6h2.5M16 6h2.5M5.5 18h2.5M16 18h2.5", "line": true, "turn": false}
+  ],
+  "icons": {
+   "users": "M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1 M22 16v-1a3 3 0 0 0-3-3h-4 M13 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M5 11a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "app-window": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z M14 4v4 M18 4v4 M2 8h20",
+   "database": "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0",
+   "layers": "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12 M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
+   "wrench": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
+   "archive": "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4",
+   "mail-x": "M22 12.532V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8.792 M22 7l-8.991 5.727a2 2 0 0 1-2.009 0L2 7 M16.5 16.5l5 5 M21.5 16.5l-5 5",
+   "cloud-off": "M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057 M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78 M2 2l20 20",
+   "camera": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "flask-conical": "M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2 M6.453 15h11.094 M8.5 2h7"
+  }
+ },
+ "places": {
+  "main": [
+   0,
+   156,
+   "you"
+  ],
+  "second": [
+   396,
+   156,
+   "you"
+  ],
+  "site": [
+   708,
+   12,
+   "you"
+  ],
+  "users": [
+   1080,
+   0,
+   "you"
+  ],
+  "crew": [
+   408,
+   348,
+   "you"
+  ],
+  "test": [
+   156,
+   552,
+   "you"
+  ],
+  "azure": [
+   420,
+   648,
+   "you"
+  ],
+  "dump": [
+   816,
+   552,
+   "you"
+  ],
+  "mail": [
+   816,
+   744,
+   "you"
+  ],
+  "daily": [
+   144,
+   828,
+   "you"
+  ]
+ }
+}

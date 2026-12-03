@@ -22,7 +22,7 @@ make package    # a ZIP of each edition, unpacked and tried in an empty place
 | `workshop/tests/small/` | Three small drawings with nearly everything that a drawing can have. For drawings inside, see `kubernetes.json` |
 | `workshop/tests/drawings/` | A shop, a bank and a library that moves, as big as real ones |
 | `extras/` | The guides of the full edition. An installer puts the folder into the skill |
-| `examples/` | Eleven real open-source projects, as data. The first page of the site shows ten of them. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
+| `examples/` | Twelve real open-source projects, as data. The first page of the site shows ten of them. `gitlab-2017.json` is no project map: it retells an outage from the public report of a company whose core is open source. `kubernetes.json` shows drawings inside a drawing, and the tests use it |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
 | `workshop/tools/` | `validate.py`, `side_by_side.py` runs the tests, `package.py`, `verify_package.py` |
 
