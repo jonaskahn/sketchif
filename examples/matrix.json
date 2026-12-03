@@ -103,6 +103,10 @@
     "Sends to": [
      "Every server that has people in the room",
      "Matrix spec, architecture"
+    ],
+    "Other server is away": [
+     "Tries again after 10 minutes, then later and later, up to a week",
+     "Synapse docs, configuration"
     ]
    }
   },
@@ -220,7 +224,10 @@
     },
     {
      "on": "home > room",
-     "say": "Your server signs it and adds it to its copy of the room."
+     "say": "Your server signs it and adds it to its copy of the room.",
+     "without": {
+      "room": "stop: your server has no place to save the message"
+     }
     },
     {
      "together": [
@@ -234,7 +241,10 @@
        },
        {
         "on": "their > copy",
-        "say": "The friend's server checks the signature and saves the message."
+        "say": "The friend's server checks the signature and saves the message.",
+        "without": {
+         "copy": "stop: the friend's server has no place to save the message"
+        }
        },
        {
         "on": "their > gate",
@@ -278,15 +288,24 @@
    "steps": [
     {
      "on": "app > home",
-     "say": "Before the first message, your app asks for a key of the friend's phone."
+     "say": "Before the first message, your app asks for a key of the friend's phone.",
+     "without": {
+      "home": "stop: your app talks only to its own server"
+     }
     },
     {
      "on": "home > their",
-     "say": "Your server passes the question on to the friend's server."
+     "say": "Your server passes the question on to the friend's server.",
+     "without": {
+      "their": "stop: there is no key, and your server says that it couldn't reach the other one"
+     }
     },
     {
      "on": "their > keys",
-     "say": "That server takes one key and never gives it out again."
+     "say": "That server takes one key and never gives it out again.",
+     "without": {
+      "keys": "go on: a fallback key takes its place, when the phone left one"
+     }
     },
     {
      "on": "home < their",

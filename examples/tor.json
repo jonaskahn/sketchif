@@ -190,19 +190,31 @@
     },
     {
      "on": "browser > guard",
-     "say": "The guard opens the first layer: it sees you, but not the website."
+     "say": "The guard opens the first layer: it sees you, but not the website.",
+     "without": {
+      "guard": "stop: this path breaks, and Tor tries the next guard on its list"
+     }
     },
     {
      "on": "guard > middle",
-     "say": "The middle relay opens the second layer: it sees two relays, no more."
+     "say": "The middle relay opens the second layer: it sees two relays, no more.",
+     "without": {
+      "middle": "stop: this path breaks, and Tor builds a new one"
+     }
     },
     {
      "on": "middle > exit",
-     "say": "The exit opens the last layer: it sees the website, but not you."
+     "say": "The exit opens the last layer: it sees the website, but not you.",
+     "without": {
+      "exit": "stop: this path breaks, and Tor builds a new one"
+     }
     },
     {
      "on": "exit > site",
-     "say": "The website gets the request and sees only the exit."
+     "say": "The website gets the request and sees only the exit.",
+     "without": {
+      "site": "stop: there is no page to bring back"
+     }
     },
     {
      "on": "exit < site",
@@ -231,11 +243,18 @@
     },
     {
      "on": "auth > mirror",
-     "say": "Other relays keep a copy of the signed list."
+     "say": "Other relays keep a copy of the signed list.",
+     "without": {
+      "mirror": "go on: the browser asks another one"
+     }
     },
     {
      "on": "browser > mirror",
-     "say": "The browser asks for the list and gets it."
+     "say": "The browser asks for the list and gets it.",
+     "without": {
+      "browser": "stop: nobody asks for the list, but the other relays keep their copy",
+      "mirror": "go on: the browser asks another one"
+     }
     },
     {
      "on": "browser",

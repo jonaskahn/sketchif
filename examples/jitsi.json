@@ -67,6 +67,10 @@
     "Picks": [
      "Speakers first, and what each line can carry",
      "Jitsi Videobridge docs, allocation"
+    ],
+    "Is it alive?": [
+     "Jicofo asks every 10 seconds",
+     "Jicofo code, default settings"
     ]
    }
   },
@@ -193,25 +197,40 @@
      "together": [
       {
        "on": "ana > web",
-       "say": "Ana opens the link of the call."
+       "say": "Ana opens the link of the call.",
+       "without": {
+        "web": "stop: nobody can open the page of the call"
+       }
       },
       {
        "on": "ben > web",
-       "say": "Ben opens it on a phone."
+       "say": "Ben opens it on a phone.",
+       "without": {
+        "web": "stop: nobody can open the page of the call"
+       }
       },
       {
        "on": "chi > web",
-       "say": "Chi opens it on a tablet."
+       "say": "Chi opens it on a tablet.",
+       "without": {
+        "web": "stop: nobody can open the page of the call"
+       }
       }
      ]
     },
     {
      "on": "web > prosody",
-     "say": "Their messages go to Prosody, and all three enter one room."
+     "say": "Their messages go to Prosody, and all three enter one room.",
+     "without": {
+      "prosody": "stop: there is no room to enter"
+     }
     },
     {
      "on": "prosody > jicofo",
-     "say": "Jicofo sees who is in the room."
+     "say": "Jicofo sees who is in the room.",
+     "without": {
+      "jicofo": "stop: nobody picks a bridge, and nobody gets an invitation"
+     }
     },
     {
      "on": "prosody < jicofo",
@@ -219,7 +238,10 @@
     },
     {
      "on": "prosody > b1",
-     "say": "The bridge gets a place ready for each person."
+     "say": "The bridge gets a place ready for each person.",
+     "without": {
+      "b1": "go on: Jicofo picks another bridge"
+     }
     },
     {
      "on": "web < prosody",
@@ -229,15 +251,24 @@
      "together": [
       {
        "on": "ana > b1",
-       "say": "Ana sends one video."
+       "say": "Ana sends one video.",
+       "without": {
+        "b1": "go on: the video goes to another bridge"
+       }
       },
       {
        "on": "ben > b1",
-       "say": "Ben sends one video."
+       "say": "Ben sends one video.",
+       "without": {
+        "b1": "go on: the video goes to another bridge"
+       }
       },
       {
        "on": "chi > b1",
-       "say": "Chi sends one video too."
+       "say": "Chi sends one video too.",
+       "without": {
+        "b1": "go on: the video goes to another bridge"
+       }
       }
      ]
     },
@@ -264,25 +295,41 @@
    "steps": [
     {
      "on": "ana > ben",
-     "say": "With only two people, the video goes directly if it can."
+     "say": "With only two people, the video goes directly if it can.",
+     "without": {
+      "ben": "stop: Ana is alone in the call"
+     }
     },
     {
      "on": "chi > web",
-     "say": "Then Chi joins the call."
+     "say": "Then Chi joins the call.",
+     "without": {
+      "chi": "stop: only two people stay, and their video still goes directly",
+      "web": "stop: nobody can open the page of the call"
+     }
     },
     {
      "together": [
       {
        "on": "ana > b1",
-       "say": "Now Ana's video goes to the bridge."
+       "say": "Now Ana's video goes to the bridge.",
+       "without": {
+        "b1": "go on: the video goes to another bridge"
+       }
       },
       {
        "on": "ben > b1",
-       "say": "Ben's video goes there too."
+       "say": "Ben's video goes there too.",
+       "without": {
+        "b1": "go on: the video goes to another bridge"
+       }
       },
       {
        "on": "chi > b1",
-       "say": "And so does Chi's."
+       "say": "And so does Chi's.",
+       "without": {
+        "b1": "go on: the video goes to another bridge"
+       }
       }
      ]
     }
