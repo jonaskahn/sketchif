@@ -20,7 +20,7 @@
    "facts": {
     "Needs": [
      "No plugin and no extra app",
-     "pi-hole.net"
+     "pi-hole.net, the home page"
     ]
    }
   },
@@ -63,6 +63,10 @@
     "Holds": [
      "All subscribed lists, merged into one",
      "Pi-hole docs, pihole command"
+    ],
+    "If it can't be read": [
+     "Pi-hole lets every name through, unless you change it",
+     "Pi-hole docs, configuration"
     ]
    }
   },
@@ -210,15 +214,24 @@
    "steps": [
     {
      "on": "browser > dns",
-     "say": "The browser asks Pi-hole for the address of the news site."
+     "say": "The browser asks Pi-hole for the address of the news site.",
+     "without": {
+      "dns": "stop: no device that uses Pi-hole finds any name"
+     }
     },
     {
      "on": "dns > gravity",
-     "say": "Pi-hole looks on its blocklist, and the name isn't there."
+     "say": "Pi-hole looks on its blocklist, and the name isn't there.",
+     "without": {
+      "gravity": "go on: Pi-hole lets every name through"
+     }
     },
     {
      "on": "dns > upstream",
-     "say": "So it asks the upstream DNS server, which finds the address."
+     "say": "So it asks the upstream DNS server, which finds the address.",
+     "without": {
+      "upstream": "stop: only names that Pi-hole knows already get an answer"
+     }
     },
     {
      "on": "browser < dns",
@@ -226,7 +239,10 @@
     },
     {
      "on": "browser > site",
-     "say": "It loads the page, and the page asks for an ad."
+     "say": "It loads the page, and the page asks for an ad.",
+     "without": {
+      "site": "stop: there is no page to load"
+     }
     },
     {
      "on": "browser > dns",
@@ -234,7 +250,10 @@
     },
     {
      "on": "dns > gravity",
-     "say": "This name is on the blocklist."
+     "say": "This name is on the blocklist.",
+     "without": {
+      "gravity": "stop: nothing blocks the ad any more, so it loads too"
+     }
     },
     {
      "on": "browser < dns",
@@ -251,15 +270,24 @@
    "steps": [
     {
      "on": "browser > dns",
-     "say": "The page needs a new ad server."
+     "say": "The page needs a new ad server.",
+     "without": {
+      "dns": "stop: no device that uses Pi-hole finds any name"
+     }
     },
     {
      "on": "dns > gravity",
-     "say": "Its name isn't on the blocklist yet."
+     "say": "Its name isn't on the blocklist yet.",
+     "without": {
+      "gravity": "go on: Pi-hole lets every name through"
+     }
     },
     {
      "on": "dns > upstream",
-     "say": "So Pi-hole asks for the address, as for a good name."
+     "say": "So Pi-hole asks for the address, as for a good name.",
+     "without": {
+      "upstream": "stop: only names that Pi-hole knows already get an answer"
+     }
     },
     {
      "on": "browser < dns",
@@ -267,7 +295,10 @@
     },
     {
      "on": "browser > ads",
-     "say": "This time the ad loads."
+     "say": "This time the ad loads.",
+     "without": {
+      "ads": "go on: the page loads, but the ad stays away"
+     }
     }
    ]
   }

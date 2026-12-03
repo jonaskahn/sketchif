@@ -211,7 +211,10 @@
    "steps": [
     {
      "on": "timer > scan",
-     "say": "At night, a timer starts restic."
+     "say": "At night, a timer starts restic.",
+     "without": {
+      "scan": "stop: no backup tonight, but the older snapshots stay"
+     }
     },
     {
      "on": "scan > files",
@@ -222,15 +225,24 @@
     },
     {
      "on": "scan > cut",
-     "say": "Each changed file is cut into pieces, called blobs."
+     "say": "Each changed file is cut into pieces, called blobs.",
+     "without": {
+      "cut": "stop: no file becomes blobs, so nothing new is saved"
+     }
     },
     {
      "on": "cut > index",
-     "say": "The index knows which blobs are already saved."
+     "say": "The index knows which blobs are already saved.",
+     "without": {
+      "index": "stop: repair it first. Restic can build it again from the packs"
+     }
     },
     {
      "on": "cut > lock",
-     "say": "Only the new blobs go on, and each one is locked."
+     "say": "Only the new blobs go on, and each one is locked.",
+     "without": {
+      "lock": "stop: restic saves nothing that isn't locked"
+     }
     },
     {
      "on": "lock > back",
@@ -241,7 +253,10 @@
     },
     {
      "on": "back > packs",
-     "say": "The packs are written first."
+     "say": "The packs are written first.",
+     "without": {
+      "packs": "stop: there is no place for the new blobs"
+     }
     },
     {
      "on": "back > index",
@@ -261,7 +276,10 @@
    "steps": [
     {
      "on": "prune > snaps",
-     "say": "After old snapshots are removed, prune asks what the others still need."
+     "say": "After old snapshots are removed, prune asks what the others still need.",
+     "without": {
+      "snaps": "stop: prune can't know what is still needed"
+     }
     },
     {
      "on": "prune",
@@ -269,7 +287,10 @@
     },
     {
      "on": "prune > packs",
-     "say": "Packs that nobody needs are deleted, and some half-empty ones are packed again."
+     "say": "Packs that nobody needs are deleted, and some half-empty ones are packed again.",
+     "without": {
+      "packs": "stop: there is nothing to clean up"
+     }
     }
    ]
   }
