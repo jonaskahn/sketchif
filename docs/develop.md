@@ -97,6 +97,15 @@ The page works without Python, so some code is there twice: `skin.js` checks a l
 What they know stands once, in `rules.js`. `skin.test.js`, `rider.test.js` and `shapes.test.js` ask both sides and compare
 the answers letter by letter.
 
+## The editor
+
+It isn't in the page yet. These files work without a picture, and each one does the same as its twin in `engine/`.
+`text.test.js` asks both sides.
+
+| File in `assets/` | What it does |
+| --- | --- |
+| `text.js` | How wide a text is, and where its lines break |
+
 ## A few rules
 
 - The skill uses only Python's standard library and plain JavaScript.
