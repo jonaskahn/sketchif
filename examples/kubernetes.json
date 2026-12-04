@@ -45,13 +45,13 @@
           [
             {"on": "api > k1", "say": "The kubelet on node 1 sees its Pod.", "takes": "20 ms", "without": {"k1": "go on: copy 1 doesn't start"}},
             {"on": "k1", "run": "start", "say": "It gets the Pod ready.", "without": {"k1": "go on: copy 1 doesn't start"}},
-            {"on": "k1 > pod1", "say": "Copy 1 runs.", "takes": "400 ms"},
+            {"on": "k1 > pod1", "say": "Copy 1 runs.", "takes": "400 ms", "without": {"pod1": "go on: the kubelet starts copy 1 again, and waits longer after each crash"}},
             {"on": "api < k1", "say": "The kubelet reports that copy 1 runs.", "takes": "20 ms"}
           ],
           [
             {"on": "api > k2", "say": "The kubelet on node 2 sees its Pod.", "takes": "20 ms", "without": {"k2": "go on: copy 2 doesn't start"}},
             {"on": "k2", "run": "start", "say": "It gets the Pod ready.", "without": {"k2": "go on: copy 2 doesn't start"}},
-            {"on": "k2 > pod2", "say": "Copy 2 runs.", "takes": "400 ms"},
+            {"on": "k2 > pod2", "say": "Copy 2 runs.", "takes": "400 ms", "without": {"pod2": "go on: the kubelet starts copy 2 again, and waits longer after each crash"}},
             {"on": "api < k2", "say": "The kubelet reports that copy 2 runs.", "takes": "20 ms"}
           ]
         ] },
@@ -86,7 +86,7 @@
         "place": {
           "name": "Find a node for a Pod",
           "steps": [
-            {"on": "queue > filter", "say": "The first Pod in the line goes to the filters.", "takes": "1 ms"},
+            {"on": "queue > filter", "say": "The first Pod in the line goes to the filters.", "takes": "1 ms", "without": {"filter": "go on: every node counts as good, also one that can't run the Pod"}},
             {"on": "filter", "run": "check", "say": "The filters take out every node that can't run it."},
             {"on": "filter > score", "say": "The nodes that are left go on.", "takes": "1 ms", "without": {"score": "go on: no scores, so any node that fits can win"}},
             {"on": "score", "say": "Each node gets points. The most points win.", "takes": "6 ms"},

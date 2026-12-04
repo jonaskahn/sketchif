@@ -2,6 +2,7 @@
  "format": 1,
  "title": "Jellyfin",
  "question": "Why does my server work hard for one film, and not for another?",
+ "times": "Jellyfin code, library task: the slowest case with default settings",
  "groups": {
   "net": "On the internet",
   "room": "Living room",
@@ -267,14 +268,18 @@
    "steps": [
     {
      "on": "scan > films",
-     "say": "The scan finds a new film.",
+     "say": "The scan finds a new film. In the slowest case, that's 12 hours after you copied it.",
      "without": {
       "films": "stop: there is nothing to find"
-     }
+     },
+     "takes": "12 h"
     },
     {
      "on": "scan > probe",
-     "say": "FFprobe reads its format."
+     "say": "FFprobe reads its format.",
+     "without": {
+      "probe": "go on: the film is in the library, but its format isn't known"
+     }
     },
     {
      "on": "scan > nfo",

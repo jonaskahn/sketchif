@@ -255,7 +255,10 @@
    "steps": [
     {
      "on": "editor > wiki",
-     "say": "The editor presses Publish."
+     "say": "The editor presses Publish.",
+     "without": {
+      "wiki": "stop: nobody can save the page"
+     }
     },
     {
      "on": "wiki > parser",
@@ -263,15 +266,24 @@
     },
     {
      "on": "wiki > db",
-     "say": "MediaWiki saves the text as a new version."
+     "say": "MediaWiki saves the text as a new version.",
+     "without": {
+      "db": "stop: the new version isn't saved"
+     }
     },
     {
      "on": "wiki > pcache",
-     "say": "It keeps the finished page, so nobody has to build it again."
+     "say": "It keeps the finished page, so nobody has to build it again.",
+     "without": {
+      "pcache": "go on: the page is built again when somebody opens it"
+     }
     },
     {
      "on": "wiki > bus",
-     "say": "It sends a message: this page has changed."
+     "say": "It sends a message: this page has changed.",
+     "without": {
+      "bus": "stop: the caches keep the old text, at most one day in each layer"
+     }
     },
     {
      "together": [
@@ -286,7 +298,10 @@
        },
        {
         "on": "reader > sin",
-        "say": "A reader in Asia opens the page at the cache in Singapore."
+        "say": "A reader in Asia opens the page at the cache in Singapore.",
+        "without": {
+         "reader": "stop: nobody opens the page, but the new text is saved"
+        }
        },
        {
         "on": "sin > wiki",
@@ -310,7 +325,10 @@
    "steps": [
     {
      "on": "editor > wiki",
-     "say": "The editor changes a template, a piece that many pages use."
+     "say": "The editor changes a template, a piece that many pages use.",
+     "without": {
+      "wiki": "stop: nobody can save the template"
+     }
     },
     {
      "on": "wiki > jobs",
@@ -318,15 +336,24 @@
     },
     {
      "on": "jobs > runner",
-     "say": "A job runner takes the next job."
+     "say": "A job runner takes the next job.",
+     "without": {
+      "runner": "stop: the jobs wait in the queue, and the pages stay as they are"
+     }
     },
     {
      "on": "runner > db",
-     "say": "It reads the page again and saves its new links."
+     "say": "It reads the page again and saves its new links.",
+     "without": {
+      "db": "stop: the new links aren't saved"
+     }
     },
     {
      "on": "runner > bus",
-     "say": "It sends a message, so the old copies go away."
+     "say": "It sends a message, so the old copies go away.",
+     "without": {
+      "bus": "stop: the caches keep the old text, at most one day in each layer"
+     }
     }
    ]
   }

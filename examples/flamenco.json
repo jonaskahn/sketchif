@@ -204,7 +204,10 @@
     },
     {
      "on": "manager > type",
-     "say": "The job type cuts the job into small tasks."
+     "say": "The job type cuts the job into small tasks.",
+     "without": {
+      "type": "stop: without its recipe, the job can't become tasks"
+     }
     },
     {
      "on": "manager < type",
@@ -272,11 +275,17 @@
     },
     {
      "on": "w4 > video",
-     "say": "Worker 4 puts the frames together into a short video."
+     "say": "Worker 4 puts the frames together into a short video.",
+     "without": {
+      "video": "stop: there is no video, but the frames are in the shared folder"
+     }
     },
     {
      "on": "video > artist",
-     "say": "The artist watches the scene."
+     "say": "The artist watches the scene.",
+     "without": {
+      "artist": "stop: nobody watches yet, but the video is saved"
+     }
     }
    ]
   },
@@ -285,7 +294,10 @@
    "steps": [
     {
      "on": "web > manager",
-     "say": "Someone picks Send to Sleep for Worker 3, right now."
+     "say": "Someone picks Send to Sleep for Worker 3, right now.",
+     "without": {
+      "manager": "stop: the web page comes from the Manager, so nobody can steer"
+     }
     },
     {
      "on": "manager > w3",
@@ -297,7 +309,10 @@
     },
     {
      "on": "manager > w1",
-     "say": "Another worker gets the task later."
+     "say": "Another worker gets the task later.",
+     "without": {
+      "w1": "go on: another worker can try the task"
+     }
     }
    ]
   }
