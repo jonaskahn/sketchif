@@ -105,6 +105,7 @@ It isn't in the page yet. These files work without a picture, and each one does 
 | File in `assets/` | What it does |
 | --- | --- |
 | `text.js` | How wide a text is, and where its lines break |
+| `place.js` | How big a box is, and the border of a group |
 
 ## A few rules
 
