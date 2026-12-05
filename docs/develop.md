@@ -100,13 +100,14 @@ the answers letter by letter.
 ## The editor
 
 It isn't in the page yet. These files work without a picture, and each one does the same as its twin in `engine/`.
-`text.test.js` asks both sides.
+`text.test.js` and `sheet.test.js` ask both sides.
 
 | File in `assets/` | What it does |
 | --- | --- |
 | `text.js` | How wide a text is, and where its lines break |
 | `place.js` | How big a box is, and the border of a group |
 | `route.js`, `label.js` | The arrows between boxes, and where their words stand |
+| `sheet.js` | All of that together. And what lies on what, and where the nearest free place is |
 
 ## A few rules
 
