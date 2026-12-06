@@ -358,19 +358,28 @@ class Tree:
 
     def _straighten(self, lined, middle):
         """A box goes exactly to the middle of what hangs below it, or below what it hangs on, when
-        its neighbours leave that much room."""
+        its neighbours leave that much room. Long arrows at the edge of a row always do."""
+
+        def gives(beside):
+            return not any(id_ in self.level for id_ in beside)
+
         for side, order in ((self.below, reversed(lined)), (self.above, lined)):
             for row, apart in order:
                 for n, id_ in enumerate(row):
                     some = [middle[m] for m in side.get(id_, ())]
-                    if not some or (side is self.above and self.below[id_]):
+                    if not some or (side is self.above and not self._hangs(id_)):
                         continue
                     want = math.floor((min(some) + max(some)) / 2 / UNIT) * UNIT
-                    free = (n == 0 or want - middle[row[n - 1]] >= apart[n - 1]) and (
-                        n == len(row) - 1 or middle[row[n + 1]] - want >= apart[n]
+                    free = (gives(row[:n]) or want - middle[row[n - 1]] >= apart[n - 1]) and (
+                        gives(row[n + 1 :]) or middle[row[n + 1]] - want >= apart[n]
                     )
                     if free:
                         middle[id_] = want
+
+    def _hangs(self, id_):
+        """True when a box can go below what it hangs on: the last one, or a link of a chain."""
+        above, below = self.above[id_], self.below[id_]
+        return not below or len(below) == len(above) == len(self.below[above[0]]) == 1
 
     def borders(self, found):
         """Groups that take whole rows are equally wide, like the parts of a form."""

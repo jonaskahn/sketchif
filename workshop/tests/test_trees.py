@@ -198,6 +198,18 @@ class Placing(unittest.TestCase):
             drawing = build(random_tree(seed, 1 + seed % 4))
             self.assertEqual(problems(drawing, compose(drawing)), [], f"tree {seed}")
 
+    def test_a_chain_goes_straight_down_below_a_box_with_several_above(self):
+        parts = {"ask": "Does it work?", "boss": "Does the boss agree?", "do": "Do it first"}
+        links = {"ask > do": "nothing against it", "ask > boss": "only sometimes", "ask > no": "no"}
+        links |= {"boss > do": "yes", "boss > no": "no", "do > then": {}, "then > last": {}}
+        parts |= {"then": "Then the next thing", "last": "The last thing", "no": "Never"}
+        drawing = made(parts, links, shape="tree")
+        sheet = compose(drawing)
+        middle = {id_: box.middle[0] for id_, box in sheet.boxes.items()}
+        self.assertEqual(problems(drawing, sheet), [])
+        self.assertEqual({middle["do"], middle["then"]}, {middle["last"]})
+        self.assertEqual(middle["ask"], middle["boss"])
+
     def test_saved_places_give_the_same_drawing(self):
         for seed in range(FIRST, min(LAST, FIRST + 12)):
             data = random_tree(seed, seed % 3)
