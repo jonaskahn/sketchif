@@ -1,0 +1,231 @@
+{
+ "format": 1,
+ "shape": "tree",
+ "title": "Does a free pen bring more answers?",
+ "question": "How many people stay in this study at each step? A draft after CONSORT 2025, not checked by the field. It counts people and gives no advice.",
+ "parts": {
+  "lot": {
+   "name": "Drawn by lot",
+   "kind": "people in a larger study, September 2018",
+   "count": [
+    779,
+    "James and others, F1000Research 2021, 9:623 (version 2), methods, participants"
+   ],
+   "facts": {
+    "Follows": [
+     "CONSORT 2025, items 22a and 22b. As two things are tried at once, it shows one of them, as the addition for such studies says (items 13a and 13b)",
+     "Hopewell and others, PLOS Medicine 2025. Kahan and others, JAMA 2023"
+    ],
+    "Who they are": [
+     "Older people, about 80 years. They had joined a study on how to prevent falls",
+     "James and others, F1000Research 2021, 9:623 (version 2), table 2 and introduction"
+    ],
+    "Not said here": [
+     "How many of the 24 who left had been drawn for a pen. The text gives only the sum, and the guide asks for both",
+     "compared with item 22b"
+    ]
+   }
+  },
+  "gone": {
+   "name": "Left before the post went out"
+  },
+  "sent": {
+   "name": "Got the envelope",
+   "kind": "with a questionnaire, after 12 months in the study",
+   "count": [
+    755,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+   ],
+   "facts": {
+    "Counted in the result": [
+     "All 755, also the ones who sent nothing back",
+     "James and others, F1000Research 2021, 9:623 (version 2), abstract and results"
+    ],
+    "Needed a reminder": [
+     "83",
+     "James and others, F1000Research 2021, 9:623 (version 2), results, secondary outcomes"
+    ]
+   }
+  },
+  "pen": {
+   "name": "With a pen",
+   "count": [
+    376,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+   ],
+   "facts": {
+    "The pen": [
+     "One with the name of the research unit on it",
+     "James and others, F1000Research 2021, 9:623 (version 2), table 1"
+    ],
+    "The letter": [
+     "192 got the usual one, and 184 a new one that shows what they had sent back before",
+     "James and others, F1000Research 2021, 9:623 (version 2), table 2"
+    ]
+   }
+  },
+  "pen-none": {
+   "name": "Sent nothing back"
+  },
+  "pen-back": {
+   "name": "Sent it back",
+   "kind": "95.2 % of them",
+   "count": [
+    358,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+   ],
+   "facts": {
+    "What came out": [
+     "No clear difference with or without a pen",
+     "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+    ],
+    "With other studies": [
+     "Five studies with 13,012 people together: a pen helps a little",
+     "James and others, F1000Research 2021, 9:623 (version 2), results, meta-analysis"
+    ]
+   }
+  },
+  "bare": {
+   "name": "Without a pen",
+   "count": [
+    379,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+   ],
+   "facts": {
+    "The letter": [
+     "190 got the usual one, and 189 a new one that shows what they had sent back before",
+     "James and others, F1000Research 2021, 9:623 (version 2), table 2"
+    ]
+   }
+  },
+  "bare-none": {
+   "name": "Sent nothing back"
+  },
+  "bare-back": {
+   "name": "Sent it back",
+   "kind": "95.8 % of them",
+   "count": [
+    363,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+   ],
+   "facts": {
+    "What came out": [
+     "No clear difference with or without a pen",
+     "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+    ],
+    "With other studies": [
+     "Five studies with 13,012 people together: a pen helps a little",
+     "James and others, F1000Research 2021, 9:623 (version 2), results, meta-analysis"
+    ]
+   }
+  }
+ },
+ "links": {
+  "lot > gone": {
+   "count": [
+    24,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome"
+   ],
+   "why": {
+    "Died, or left the larger study": 24
+   }
+  },
+  "lot > sent": {},
+  "sent > pen": {},
+  "sent > bare": {},
+  "pen > pen-none": {
+   "count": [
+    18,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome: 376 got it, and 358 came back"
+   ],
+   "why": []
+  },
+  "pen > pen-back": {},
+  "bare > bare-none": {
+   "count": [
+    16,
+    "James and others, F1000Research 2021, 9:623 (version 2), results, primary outcome: 379 got it, and 363 came back"
+   ],
+   "why": []
+  },
+  "bare > bare-back": {}
+ },
+ "look": {
+  "name": "Survey envelope",
+  "from": [
+   "salmon-coloured questionnaire",
+   "blue-black ballpoint pen",
+   "red postmark"
+  ],
+  "day": {
+   "page": "#FAE6DC",
+   "zone": "#F3D6C8",
+   "box": "#FFFCFA",
+   "ink": "#231F3D",
+   "quiet": "#5D5670",
+   "line": "#857C96",
+   "rim": "#CDBAC0",
+   "signal": "#B01E2E"
+  },
+  "night": {
+   "page": "#1E1721",
+   "zone": "#29202D",
+   "box": "#362B3A",
+   "ink": "#F5EBF0",
+   "quiet": "#C6B7C4",
+   "line": "#8F8092",
+   "rim": "#5C4D5E",
+   "signal": "#FF9FA6"
+  },
+  "font": {
+   "title": "'Newsreader', Georgia, serif",
+   "text": "'Source Sans 3', 'Segoe UI', sans-serif",
+   "size": 36,
+   "weight": 600
+  },
+  "shape": "round",
+  "corner": 2,
+  "line": 1.25,
+  "edge": "line",
+  "side": "none",
+  "ground": "fill",
+  "bend": 4,
+  "head": 0.8,
+  "number": "square",
+  "sign": [
+   [
+    "box",
+    "M5 6h38v26h-38z"
+   ],
+   [
+    "ink",
+    "M5 6h38v26h-38zM10 19h14v8h-14zM13 23h8M6 37h27v6h-27zM33 37l9 3-9 3M13 37v6",
+    2
+   ],
+   [
+    "signal",
+    "M29.5 14.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0z",
+    2
+   ]
+  ],
+  "rider": {
+   "name": "Envelope from behind",
+   "why": "It goes out with the question and comes back with the answer",
+   "line": true,
+   "path": "M2 6h20v12h-20zM2 6l7 6-7 6M22 6l-7 6 7 6M9 12h6"
+  },
+  "riders": [
+   {
+    "name": "Ballpoint pen",
+    "line": true,
+    "turn": true,
+    "path": "M3 9.5h12.5l6 2.5-6 2.5h-12.5zM7 9.5v5M15.5 9.5v5"
+   },
+   {
+    "name": "Stamp",
+    "line": true,
+    "path": "M4 4h3a1.7 1.7 0 0 0 3.4 0h3.2a1.7 1.7 0 0 0 3.4 0h3v3a1.7 1.7 0 0 0 0 3.4v3.2a1.7 1.7 0 0 0 0 3.4v3h-3a1.7 1.7 0 0 0-3.4 0h-3.2a1.7 1.7 0 0 0-3.4 0h-3v-3a1.7 1.7 0 0 0 0-3.4v-3.2a1.7 1.7 0 0 0 0-3.4zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0z"
+   }
+  ]
+ }
+}
