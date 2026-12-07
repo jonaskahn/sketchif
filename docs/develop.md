@@ -22,7 +22,7 @@ make package    # a ZIP of each edition, unpacked and tried in an empty place
 | `workshop/tests/small/` | Three small drawings with nearly everything that a drawing can have. For drawings inside, see `kubernetes.json` |
 | `workshop/tests/drawings/` | A shop, a bank and a library that moves, as big as real ones |
 | `extras/` | The guides of the full edition. An installer puts the folder into the skill |
-| `examples/` | Fourteen drawings of real things, as data. Eleven are maps of open-source projects, and the first page of the site shows ten of them. `gitlab-2017.json` retells an outage from the public report of a company. `kubernetes.json` shows drawings inside a drawing, and the tests use it. Nobody from the field has checked these yet: `travel-approval.json` (a process with yes, no and a way back) and `pen-trial.json` (how many people stay in a study) |
+| `examples/` | Fifteen drawings of real things, as data. Eleven are maps of open-source projects, and the first page of the site shows ten of them. `gitlab-2017.json` retells an outage from the public report of a company. `kubernetes.json` shows drawings inside a drawing, and the tests use it. Nobody from the field has checked these three yet: `travel-approval.json` (a process with yes, no and a way back), `pen-trial.json` (how many people stay in a study) and `course-move.json` (a plan over two years) |
 | `workshop/evals/` | Requests that should and shouldn't start the skill, and what a good answer does |
 | `workshop/tools/` | `validate.py`, `side_by_side.py` runs the tests, `package.py`, `verify_package.py` |
 

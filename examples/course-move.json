@@ -1,0 +1,517 @@
+{
+ "format": 1,
+ "title": "A university moves its courses to a new system",
+ "question": "How do 23,000 courses move in two years, and what may be late? A draft after GAO-16-89G, not checked by the field. The days are real, but most links between the tasks are ours.",
+ "times": "the posts and the final report of George Mason University. Lengths go from one published day to the next",
+ "parts": {
+  "team": {
+   "name": "Project team",
+   "kind": "plans the move, and tells everybody",
+   "is": "person",
+   "icon": "clipboard-list",
+   "facts": {
+    "This plan follows": [
+     "The ten practices for a good schedule. It shows tasks, order, people, lengths and the longest chain. It doesn't show risks, and nobody has checked the links",
+     "GAO-16-89G, Schedule Assessment Guide"
+    ],
+    "Made up by us": [
+     "The first day of the setup, and which task waits for which",
+     "compared with the report, pages 14, 15 and 28"
+    ],
+    "Who decides": [
+     "The provost and the head of IT, with a group of six",
+     "George Mason University, Canvas final report, December 2025, page 12"
+    ]
+   }
+  },
+  "it": {
+   "name": "IT services",
+   "kind": "run both systems",
+   "is": "person",
+   "icon": "wrench",
+   "facts": {
+    "After the end": [
+     "Keep an archive until December 2027, and open it when somebody asks",
+     "George Mason University, Canvas final report, December 2025, page 29"
+    ]
+   }
+  },
+  "teacher": {
+   "name": "Teachers",
+   "kind": "choose, check and teach",
+   "is": "person",
+   "icon": "user-pen",
+   "facts": {
+    "May choose until": [
+     "Spring 2025. After that there is only one system",
+     "George Mason University, Canvas final report, December 2025, page 31"
+    ],
+    "In the first summer": [
+     "126 were to try it. In the end there were 33",
+     "post of 31 January 2024, and report, page 32"
+    ],
+    "Must save their files": [
+     "Until 15 July 2025",
+     "info.canvas.gmu.edu, post of 16 April 2025"
+    ],
+    "In autumn 2024": [
+     "892 teachers took the new system, for 1,944 courses",
+     "George Mason University, Canvas final report, December 2025, page 37"
+    ],
+    "In spring 2025": [
+     "1,502 teachers, for 3,959 courses",
+     "George Mason University, Canvas final report, December 2025, page 38"
+    ]
+   }
+  },
+  "mentor": {
+   "name": "Mentors",
+   "kind": "20 teachers who help the others",
+   "is": "person",
+   "icon": "messages-square",
+   "facts": {
+    "How they help": [
+     "Short lessons, open hours and talks with one person",
+     "George Mason University, Canvas final report, December 2025, page 26"
+    ]
+   }
+  },
+  "student": {
+   "name": "Students",
+   "kind": "open their courses",
+   "is": "person",
+   "icon": "book-open"
+  },
+  "tool": {
+   "name": "Copying tool",
+   "kind": "K16, moves many courses at once",
+   "icon": "copy",
+   "facts": {
+    "Why four rounds": [
+     "New courses were still made in the old system, so each term had to follow",
+     "info.canvas.gmu.edu, post of 14 November 2024"
+    ],
+    "What can go wrong": [
+     "The wrong courses are copied, and the work begins again",
+     "George Mason University, Canvas final report, December 2025, page 48"
+    ]
+   }
+  },
+  "old": {
+   "name": "Old system",
+   "kind": "Blackboard, off since 15 July 2025",
+   "is": "store",
+   "icon": "archive",
+   "facts": {
+    "What moved": [
+     "23,044 courses in four rounds",
+     "sum of the rounds on page 28 of the final report"
+    ],
+    "Hard to move": [
+     "3,595 group pages. The new system has nothing like them",
+     "George Mason University, Canvas final report, December 2025, page 21"
+    ]
+   }
+  },
+  "new": {
+   "name": "New system",
+   "kind": "Canvas",
+   "is": "store",
+   "icon": "app-window",
+   "facts": {
+    "Chosen in": [
+     "December 2023, after a year of questions and demos",
+     "George Mason University, Canvas final report, December 2025, pages 8 to 10"
+    ]
+   }
+  }
+ },
+ "links": {
+  "team > teacher": {
+   "name": "your courses",
+   "answer": "up to 5 more"
+  },
+  "tool > old": {
+   "name": "opens",
+   "answer": "old courses"
+  },
+  "tool > new": "courses",
+  "it > tool": "starts it",
+  "team > it": "the list",
+  "teacher > new": "repairs, teaches",
+  "teacher > mentor": {
+   "name": "question",
+   "answer": "help"
+  },
+  "student > new": {
+   "name": "opens",
+   "answer": "the course"
+  }
+ },
+ "runs": {
+  "course": {
+   "name": "One course moves in round 1",
+   "steps": [
+    {
+     "on": "team > teacher",
+     "say": "25 April 2024. Each teacher gets a list of the courses that will move.",
+     "without": {
+      "teacher": "go on: the courses on the list move anyway"
+     }
+    },
+    {
+     "on": "team < teacher",
+     "say": "Until 6 May, a teacher may add up to five more.",
+     "takes": "12 days",
+     "without": {
+      "team": "stop: nobody makes the list"
+     }
+    },
+    {
+     "on": "team > it",
+     "say": "The list is closed.",
+     "without": {
+      "it": "stop: nobody runs the two systems"
+     }
+    },
+    {
+     "on": "it > tool",
+     "say": "The copying begins.",
+     "without": {
+      "tool": "go on: teachers move their courses by hand, one by one"
+     }
+    },
+    {
+     "on": "tool > old",
+     "say": "The tool opens the old courses.",
+     "without": {
+      "old": "stop: there is nothing to copy from"
+     }
+    },
+    {
+     "on": "tool > new",
+     "say": "Late in June, the copies are in the new system.",
+     "takes": "7 weeks",
+     "without": {
+      "new": "stop: the copies have no place"
+     }
+    },
+    {
+     "on": "teacher > new",
+     "say": "Until the term begins on 26 August, the teacher puts the copy in order.",
+     "takes": "2 months"
+    }
+   ]
+  },
+  "help": {
+   "name": "A teacher needs help",
+   "steps": [
+    {
+     "on": "teacher > mentor",
+     "say": "The teacher asks a mentor how the new system works.",
+     "without": {
+      "mentor": "go on: there are lessons, recordings and a help desk day and night"
+     }
+    },
+    {
+     "on": "teacher < mentor",
+     "say": "The mentor shows it."
+    },
+    {
+     "on": "teacher > new",
+     "say": "The teacher puts the course in order.",
+     "without": {
+      "new": "stop: there is no course to work on"
+     }
+    }
+   ]
+  },
+  "day": {
+   "name": "The first day of the term",
+   "steps": [
+    {
+     "on": "student > new",
+     "say": "A student opens the course.",
+     "without": {
+      "new": "stop: there is no course to open"
+     }
+    },
+    {
+     "on": "student < new",
+     "say": "The first lesson is there."
+    }
+   ]
+  }
+ },
+ "plans": {
+  "move": {
+   "name": "A draft, not checked by the field: two years",
+   "rows": {
+    "news": {
+     "name": "The university names the new system",
+     "by": "team",
+     "on": [
+      "2023-12-14",
+      "info.canvas.gmu.edu, post of 14 December 2023"
+     ]
+    },
+    "setup": {
+     "name": "Set up and test the new system",
+     "by": "team",
+     "part": "new",
+     "after": [
+      "news"
+     ],
+     "from": [
+      "2024-01-02",
+      "info.canvas.gmu.edu, post of 14 December 2023: it begins in January. The day is ours"
+     ],
+     "takes": "4 months"
+    },
+    "open": {
+     "name": "Each teacher gets a course to practise",
+     "by": "team",
+     "part": "new",
+     "after": [
+      "setup"
+     ],
+     "on": [
+      "2024-05-06",
+      "info.canvas.gmu.edu, post of 6 May 2024"
+     ]
+    },
+    "pick": {
+     "name": "Teachers choose courses for round 1",
+     "by": "teacher",
+     "from": [
+      "2024-04-25",
+      "info.canvas.gmu.edu, post of 24 April 2024"
+     ],
+     "takes": "12 days"
+    },
+    "one": {
+     "name": "Round 1: copy 14,007 courses",
+     "by": "tool",
+     "part": "old",
+     "after": [
+      "pick",
+      "setup"
+     ],
+     "takes": "7 weeks"
+    },
+    "pilot": {
+     "name": "Summer: 36 courses try it",
+     "by": "teacher",
+     "part": "new",
+     "after": [
+      "open"
+     ],
+     "from": [
+      "2024-05-13",
+      "registrar.gmu.edu, calendar of summer 2024"
+     ],
+     "takes": "12 weeks"
+    },
+    "autumn": {
+     "name": "Autumn: teachers may choose the system",
+     "by": "teacher",
+     "after": [
+      "pilot",
+      "one"
+     ],
+     "from": [
+      "2024-08-26",
+      "registrar.gmu.edu, calendar of fall 2024"
+     ],
+     "takes": "115 days"
+    },
+    "two": {
+     "name": "Round 2: copy 359 courses",
+     "by": "tool",
+     "part": "old",
+     "after": [
+      "one"
+     ],
+     "from": [
+      "2024-09-27",
+      "info.canvas.gmu.edu, post of 11 September 2024"
+     ],
+     "takes": "7 weeks"
+    },
+    "three": {
+     "name": "Round 3: copy 5,197 courses",
+     "by": "tool",
+     "part": "old",
+     "after": [
+      "two"
+     ],
+     "from": [
+      "2024-12-06",
+      "George Mason University, Canvas final report, December 2025, page 28: requests until 5 December"
+     ],
+     "takes": "4 weeks"
+    },
+    "spring": {
+     "name": "Spring: the last term with both systems",
+     "by": "teacher",
+     "after": [
+      "autumn",
+      "three"
+     ],
+     "from": [
+      "2025-01-21",
+      "registrar.gmu.edu, calendar of spring 2025"
+     ],
+     "takes": "114 days"
+    },
+    "pages": {
+     "name": "Find a new home for 3,595 group pages",
+     "by": "team",
+     "part": "old",
+     "from": [
+      "2024-04-02",
+      "info.canvas.gmu.edu, post of 29 March 2024"
+     ],
+     "takes": "12 months"
+    },
+    "only": {
+     "name": "All courses are in the new system",
+     "by": "teacher",
+     "part": "new",
+     "after": [
+      "spring"
+     ],
+     "on": [
+      "2025-05-19",
+      "registrar.gmu.edu, calendar of summer 2025"
+     ]
+    },
+    "four": {
+     "name": "Round 4: copy 3,481 courses",
+     "by": "tool",
+     "part": "old",
+     "after": [
+      "spring",
+      "three"
+     ],
+     "takes": "6 weeks"
+    },
+    "off": {
+     "name": "The old system goes off",
+     "by": "it",
+     "part": "old",
+     "after": [
+      "only",
+      "four",
+      "pages"
+     ],
+     "on": [
+      "2025-07-15",
+      "George Mason University, Canvas final report, December 2025, page 3"
+     ]
+    },
+    "first": {
+     "name": "First autumn with one system",
+     "by": "teacher",
+     "part": "new",
+     "after": [
+      "off"
+     ],
+     "from": [
+      "2025-08-25",
+      "registrar.gmu.edu, calendar of fall 2025"
+     ],
+     "takes": "115 days"
+    }
+   }
+  }
+ },
+ "look": {
+  "name": "Blackboard",
+  "from": [
+   "slate blackboard",
+   "light blue chalk",
+   "wooden chalk ledge"
+  ],
+  "day": {
+   "page": "#2C3135",
+   "zone": "#363C41",
+   "box": "#40474D",
+   "ink": "#F3F4EE",
+   "quiet": "#C3CACA",
+   "line": "#94A0A2",
+   "rim": "#69757A",
+   "signal": "#9FD0FF"
+  },
+  "night": {
+   "page": "#14171A",
+   "zone": "#1D2226",
+   "box": "#282E33",
+   "ink": "#EEF0EA",
+   "quiet": "#B3BCBD",
+   "line": "#838F92",
+   "rim": "#545F64",
+   "signal": "#9FD0FF"
+  },
+  "font": {
+   "title": "'Schoolbell', 'Comic Neue', 'Trebuchet MS', sans-serif",
+   "text": "'Atkinson Hyperlegible', Verdana, sans-serif",
+   "size": 36,
+   "weight": 600
+  },
+  "shape": "round",
+  "corner": 6,
+  "line": 1.25,
+  "edge": "hand",
+  "side": "plain",
+  "colour": "role",
+  "ground": "fill",
+  "bend": 10,
+  "head": 0.85,
+  "number": "round",
+  "sign": [
+   [
+    "zone",
+    "M5 7h38v27h-38z"
+   ],
+   [
+    "ink",
+    "M5 7h38v27h-38zM3 39h42M15 39v-2.5h7v2.5",
+    2
+   ],
+   [
+    "signal",
+    "M10 14h11M17 20.5h13M27 27h10",
+    2.4
+   ]
+  ],
+  "rider": {
+   "name": "Moving box from above",
+   "why": "Each course is packed, carried and opened again",
+   "line": true,
+   "path": "M3 5h18v14h-18zM3 12h18M8.5 9.5v5M15.5 9.5v5"
+  },
+  "riders": [
+   {
+    "name": "Blackboard eraser",
+    "line": true,
+    "path": "M4.5 6h15a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5h-15a2.5 2.5 0 0 1-2.5-2.5v-7a2.5 2.5 0 0 1 2.5-2.5zM2 10h20M2 14h20"
+   },
+   {
+    "name": "Open book from above",
+    "line": true,
+    "path": "M2 4h20v16h-20zM12 4v16M5 8h4M5 12h4M5 16h4M15 8h4M15 12h4M15 16h4"
+   }
+  ],
+  "icons": {
+   "app-window": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z M14 4v4 M18 4v4 M2 8h20",
+   "archive": "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4",
+   "book-open": "M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
+   "clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
+   "copy": "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+   "messages-square": "M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1",
+   "user-pen": "M11.5 15H7a4 4 0 0 0-4 4v2 M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z M6 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+   "wrench": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"
+  }
+ }
+}
