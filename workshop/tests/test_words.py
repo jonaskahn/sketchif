@@ -141,7 +141,7 @@ class Maps(unittest.TestCase):
     def test_the_number_of_examples_is_true(self):
         words = ("Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen")
         count = len(list((ROOT / "examples").glob("*.json")))
-        self.assertIn(f"{words[count - 9]} real open-source projects", TEXTS["docs/develop.md"])
+        self.assertIn(f"{words[count - 9]} drawings of real things", TEXTS["docs/develop.md"])
 
     def test_the_full_edition_adds_no_list_of_products(self):
         """A guide talks about kinds of things. Products come and go."""

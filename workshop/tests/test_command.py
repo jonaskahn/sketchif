@@ -334,7 +334,7 @@ class Command(unittest.TestCase):
         """All of them can be drawn, and their looks only have the remarks that we know."""
         known = ("most people don't have", "in a small dark shape")
         names = sorted((ROOT / "examples").glob("*.json"))
-        self.assertEqual(len(names), 12)
+        self.assertEqual(len(names), 13)
         for path in names:
             looks = json.loads(path.read_text(encoding="utf-8"))
             looks = [looks["look"], *looks.get("looks", {}).values()]

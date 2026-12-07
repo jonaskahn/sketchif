@@ -1,0 +1,560 @@
+{
+ "format": 1,
+ "title": "A work trip abroad, from plan to ticket",
+ "question": "Who has to say yes before a flight is booked? A draft after BPMN 2.0.2, not checked by the field. It retells the rules of one university and approves nothing.",
+ "parts": {
+  "traveller": {
+   "name": "Traveller",
+   "kind": "wants to go on a work trip",
+   "is": "person",
+   "icon": "user",
+   "inside": "before",
+   "facts": {
+    "Needs first": [
+     "A yes from the line manager and from the budget holder, before anything is booked",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+    ],
+    "How long all this takes": [],
+    "When the trip changes": [
+     "Updates the approved form",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 4.4"
+    ],
+    "This process follows": [
+     "BPMN 2.0.2, the basic (\"Descriptive\") symbols",
+     "omg.org, BPMN 2.0.2, table 2.1"
+    ],
+    "The order of the steps": [
+     "Our reading. The rules say who does what, and seldom in which order",
+     "compared with the travel procedure, sections 3 to 5"
+    ]
+   }
+  },
+  "manager": {
+   "name": "Line manager",
+   "kind": "says if the trip may happen",
+   "is": "person",
+   "icon": "signature",
+   "facts": {
+    "Also does": [
+     "Makes sure that the risk assessment is good enough, and that the traveller can be reached",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+    ],
+    "When this person is away": []
+   }
+  },
+  "budget": {
+   "name": "Budget holder",
+   "kind": "says if there is money",
+   "is": "person",
+   "icon": "calculator",
+   "facts": {
+    "Also does": [
+     "Asks a senior manager when a trip doesn't fit the rules",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+    ],
+    "When this person is away": []
+   }
+  },
+  "safety": {
+   "name": "Safety team",
+   "kind": "Health & Safety, comments on the risks",
+   "is": "person",
+   "icon": "shield",
+   "facts": {
+    "Why it comments": [
+     "So that the people who decide know the risks",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+    ]
+   }
+  },
+  "booker": {
+   "name": "Travel booker",
+   "kind": "books for the department",
+   "is": "person",
+   "icon": "clipboard-list",
+   "facts": {
+    "Checks first": [
+     "That each yes is really there",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 5.2"
+    ],
+    "Latest day for a long flight": [
+     "28 days before it leaves",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 4.4"
+    ]
+   }
+  },
+  "agency": {
+   "name": "Travel agency",
+   "kind": "Clarity Travel Management",
+   "is": "person",
+   "outside": true,
+   "icon": "tags",
+   "facts": {
+    "Why this one": [
+     "All trips are booked through it. An exception needs a written yes from a senior manager",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, sections 1 and 5, appendix II"
+    ]
+   }
+  },
+  "risk": {
+   "name": "Risk team",
+   "kind": "Risk & Resilience, helps in an emergency",
+   "is": "person",
+   "icon": "megaphone",
+   "facts": {
+    "Also does": [
+     "Sees that the university's insurance covers each trip",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+    ]
+   }
+  },
+  "list": {
+   "name": "List of travellers",
+   "kind": "who is abroad, and where",
+   "is": "store",
+   "icon": "map-pin",
+   "facts": {
+    "Who keeps it": [
+     "The Risk & Resilience Team",
+     "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+    ]
+   }
+  }
+ },
+ "links": {
+  "traveller > safety": "risk assessment",
+  "safety > manager": "comments",
+  "manager > budget": "a yes",
+  "budget > booker": "a yes",
+  "booker > agency": {
+   "name": "order",
+   "answer": "tickets"
+  },
+  "booker > traveller": "tickets",
+  "traveller > risk": "approved form",
+  "risk > list": "the trip",
+  "manager > traveller": "no, or not yet",
+  "budget > traveller": "no"
+ },
+ "runs": {
+  "booked": {
+   "name": "The trip is booked",
+   "steps": [
+    {
+     "on": "traveller",
+     "run": "ready",
+     "say": "The traveller gets the trip ready and fills in the form."
+    },
+    {
+     "on": "traveller > safety",
+     "say": "The traveller sends the risk assessment.",
+     "without": {
+      "safety": "go on: the line manager decides without its comments"
+     }
+    },
+    {
+     "on": "safety > manager",
+     "say": "The safety team reads it and writes what it thinks.",
+     "without": {
+      "manager": "stop: the rules name nobody who decides instead"
+     }
+    },
+    {
+     "on": "manager",
+     "say": "The line manager reads the form and the comments."
+    },
+    {
+     "on": "manager > budget",
+     "say": "The line manager says yes and passes the form on.",
+     "without": {
+      "budget": "stop: the rules name nobody who decides instead"
+     }
+    },
+    {
+     "on": "budget",
+     "say": "The budget holder looks at the cost."
+    },
+    {
+     "on": "budget > booker",
+     "say": "The budget holder says yes and tells the booker.",
+     "without": {
+      "booker": "go on: the traveller may book too, after both have said yes"
+     }
+    },
+    {
+     "on": "booker > agency",
+     "say": "The booker orders the flight and the hotel.",
+     "without": {
+      "agency": "stop: another way to book needs a written yes from a senior manager"
+     }
+    },
+    {
+     "on": "booker < agency",
+     "say": "The agency sends the tickets.",
+     "without": {
+      "booker": "go on: the traveller may book too, after both have said yes"
+     }
+    },
+    {
+     "on": "booker > traveller",
+     "say": "The booker passes the tickets on."
+    },
+    {
+     "on": "traveller > risk",
+     "say": "The approved form tells the risk team about the trip.",
+     "without": {
+      "risk": "go on: the trip is booked, but nobody at the university follows it"
+     }
+    },
+    {
+     "on": "risk > list",
+     "say": "The risk team puts the trip on its list.",
+     "without": {
+      "list": "go on: the trip is booked, but in an emergency nobody knows who is there"
+     }
+    }
+   ]
+  },
+  "refused": {
+   "name": "The line manager says no",
+   "steps": [
+    {
+     "on": "traveller",
+     "run": "ready",
+     "say": "The traveller gets the trip ready and fills in the form."
+    },
+    {
+     "on": "traveller > safety",
+     "say": "The traveller sends the risk assessment.",
+     "without": {
+      "safety": "go on: the line manager decides without its comments"
+     }
+    },
+    {
+     "on": "safety > manager",
+     "say": "The safety team reads it and writes what it thinks.",
+     "without": {
+      "manager": "stop: the rules name nobody who decides instead"
+     }
+    },
+    {
+     "on": "manager",
+     "say": "The line manager reads the form and the comments."
+    },
+    {
+     "on": "manager > traveller",
+     "say": "The line manager says no, and nothing is booked."
+    }
+   ]
+  },
+  "too-dear": {
+   "name": "There is no money for it",
+   "steps": [
+    {
+     "on": "traveller",
+     "run": "ready",
+     "say": "The traveller gets the trip ready and fills in the form."
+    },
+    {
+     "on": "traveller > safety",
+     "say": "The traveller sends the risk assessment.",
+     "without": {
+      "safety": "go on: the line manager decides without its comments"
+     }
+    },
+    {
+     "on": "safety > manager",
+     "say": "The safety team reads it and writes what it thinks.",
+     "without": {
+      "manager": "stop: the rules name nobody who decides instead"
+     }
+    },
+    {
+     "on": "manager",
+     "say": "The line manager reads the form and the comments."
+    },
+    {
+     "on": "manager > budget",
+     "say": "The line manager says yes and passes the form on.",
+     "without": {
+      "budget": "stop: the rules name nobody who decides instead"
+     }
+    },
+    {
+     "on": "budget",
+     "say": "The budget holder looks at the cost."
+    },
+    {
+     "on": "budget > traveller",
+     "say": "The budget holder says that there is no money."
+    }
+   ]
+  },
+  "again": {
+   "name": "The risk assessment comes back",
+   "steps": [
+    {
+     "on": "traveller",
+     "run": "ready",
+     "say": "The traveller gets the trip ready and fills in the form."
+    },
+    {
+     "on": "traveller > safety",
+     "say": "The traveller sends the risk assessment.",
+     "without": {
+      "safety": "go on: the line manager decides without its comments"
+     }
+    },
+    {
+     "on": "safety > manager",
+     "say": "The safety team reads it and writes what it thinks.",
+     "without": {
+      "manager": "stop: the rules name nobody who decides instead"
+     }
+    },
+    {
+     "on": "manager",
+     "say": "The line manager reads the form and the comments."
+    },
+    {
+     "on": "manager > traveller",
+     "say": "The line manager says what is missing."
+    },
+    {
+     "on": "traveller > safety",
+     "say": "The traveller sends the risk assessment.",
+     "without": {
+      "safety": "go on: the line manager decides without its comments"
+     }
+    }
+   ]
+  }
+ },
+ "processes": {
+  "trip": {
+   "name": "A draft, not checked by the field: from plan to ticket",
+   "runs": [
+    "booked",
+    "refused",
+    "too-dear",
+    "again"
+   ],
+   "asks": {
+    "manager": {
+     "say": "May this trip go ahead?",
+     "ways": {
+      "booked": "yes",
+      "too-dear": "yes",
+      "refused": "no",
+      "again": "not yet"
+     }
+    },
+    "budget": {
+     "say": "Is there money for it?",
+     "ways": {
+      "booked": "yes",
+      "too-dear": "no"
+     }
+    }
+   }
+  }
+ },
+ "inner": {
+  "before": {
+   "title": "Before the form is sent",
+   "shape": "tree",
+   "question": "What does the traveller look at first?",
+   "parts": {
+    "advice": {
+     "name": "What does the official travel advice say?",
+     "is": "question",
+     "facts": {
+      "Whose advice": [
+       "The British foreign office (FCDO)",
+       "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+      ]
+     }
+    },
+    "secretary": {
+     "name": "Does the University Secretary agree?",
+     "is": "question",
+     "facts": {
+      "Needs": [
+       "A written reason: why the trip, what it brings, and what happens without it",
+       "University of the West of Scotland, Business Travel Procedure, August 2026, section 4.4"
+      ]
+     }
+    },
+    "end": {
+     "name": "No trip",
+     "icon": "ban",
+     "facts": {
+      "Why": [
+       "The insurance doesn't cover it, or the University Secretary says no",
+       "University of the West of Scotland, Business Travel Procedure, August 2026, section 4.4"
+      ]
+     }
+    },
+    "assess": {
+     "name": "Write down the risks",
+     "icon": "list-checks",
+     "facts": {
+      "Who helps": [
+       "The line manager",
+       "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+      ]
+     }
+    },
+    "papers": {
+     "name": "Check passport, visa and vaccinations",
+     "icon": "badge-check",
+     "facts": {
+      "Whose job": [
+       "The traveller's",
+       "University of the West of Scotland, Business Travel Procedure, August 2026, section 3"
+      ]
+     }
+    },
+    "form": {
+     "name": "Fill in the travel form",
+     "icon": "file-pen",
+     "facts": {
+      "Why": [
+       "Without an approved form, nobody books a trip abroad",
+       "University of the West of Scotland, Business Travel Procedure, August 2026, section 4.4"
+      ]
+     }
+    }
+   },
+   "links": {
+    "advice > assess": "nothing against it",
+    "advice > secretary": "only if essential",
+    "advice > end": "don't go",
+    "secretary > assess": "yes",
+    "secretary > end": "no",
+    "assess > papers": {},
+    "papers > form": {}
+   },
+   "runs": {
+    "ready": {
+     "name": "Nothing speaks against it",
+     "steps": [
+      {
+       "on": "advice > assess",
+       "say": "The advice has nothing against the trip.",
+       "without": {
+        "assess": "stop: a trip abroad needs one"
+       }
+      },
+      {
+       "on": "assess > papers",
+       "say": "The traveller writes down the risks.",
+       "without": {
+        "papers": "stop: without a valid passport or visa nobody gets in"
+       }
+      },
+      {
+       "on": "papers > form",
+       "say": "The papers are fine, and the form is filled in.",
+       "without": {
+        "form": "stop: nobody books a trip abroad without it"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "look": {
+  "name": "Luggage tag",
+  "from": [
+   "manila luggage tag",
+   "string through its hole",
+   "green ink of an entry stamp"
+  ],
+  "day": {
+   "page": "#F1E3CA",
+   "zone": "#E6D2B0",
+   "box": "#FFFBF2",
+   "ink": "#2B2417",
+   "quiet": "#635740",
+   "line": "#92805B",
+   "rim": "#C3B18C",
+   "signal": "#17502A"
+  },
+  "night": {
+   "page": "#1E1A12",
+   "zone": "#29241A",
+   "box": "#363022",
+   "ink": "#F4EBD8",
+   "quiet": "#C4B797",
+   "line": "#8C8164",
+   "rim": "#5F563F",
+   "signal": "#A9E8AE"
+  },
+  "font": {
+   "title": "'Rokkitt', Rockwell, serif",
+   "text": "'Public Sans', Arial, sans-serif",
+   "size": 36,
+   "weight": 600
+  },
+  "shape": "cut",
+  "corner": 8,
+  "line": 1.25,
+  "edge": "line",
+  "side": "plain",
+  "colour": "role",
+  "ground": "fill",
+  "bend": 6,
+  "head": 0.85,
+  "number": "round",
+  "sign": [
+   [
+    "box",
+    "M13 18l6-6h10l6 6v24a2 2 0 0 1-2 2h-18a2 2 0 0 1-2-2z"
+   ],
+   [
+    "ink",
+    "M13 18l6-6h10l6 6v24a2 2 0 0 1-2 2h-18a2 2 0 0 1-2-2zM21.8 17.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0zM24 15.3c0-7 4-11.3 11-11.3M18 39.5h12",
+    2
+   ],
+   [
+    "signal",
+    "M18.2 29a5.8 5.8 0 1 0 11.6 0a5.8 5.8 0 1 0-11.6 0zM21.4 29.2l1.9 1.9 3.4-3.8",
+    2
+   ]
+  ],
+  "rider": {
+   "name": "Travel form",
+   "why": "The form goes through every hand until the ticket is there",
+   "line": true,
+   "path": "M5 2.5h14v19h-14zM8.4 7h7.2M8.4 10.4h7.2M8.4 13.6h7.2M8.4 17h7.2"
+  },
+  "riders": [
+   {
+    "name": "Plane from above",
+    "turn": true,
+    "path": "M22.5 12c0 1-1.7 1.6-3.2 1.6h-4.6l-5 7.9h-2.3l2.4-7.9h-3.9l-2 2.5h-1.7l1.1-4.1-1.1-4.1h1.7l2 2.5h3.9l-2.4-7.9h2.3l5 7.9h4.6c1.5 0 3.2.6 3.2 1.6z"
+   },
+   {
+    "name": "Suitcase from above",
+    "line": true,
+    "path": "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2zM7 5v14M17 5v14M10.5 12h3"
+   }
+  ],
+  "icons": {
+   "badge-check": "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76 M16 9l-5.5 5.5L8 12",
+   "ban": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M4.929 4.929 19.07 19.071",
+   "calculator": "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M8 6L16 6 M16 14L16 18 M16 10h.01 M12 10h.01 M8 10h.01 M12 14h.01 M8 14h.01 M12 18h.01 M8 18h.01",
+   "clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
+   "file-pen": "M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34 M14 2v5a1 1 0 0 0 1 1h5 M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z",
+   "list-checks": "M13 5h8 M13 12h8 M13 19h8 M3 17l2 2 4-4 M3 7l2 2 4-4",
+   "map-pin": "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0 M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+   "megaphone": "M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14 M8 6v8",
+   "shield": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+   "signature": "M21 17l-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284 M3 21h18",
+   "tags": "M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193 M10 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+   "user": "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"
+  }
+ }
+}
