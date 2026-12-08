@@ -255,6 +255,21 @@ class Late(unittest.TestCase):
         self.assertIn("All branches switch over can't be on 7 Aug 2028 any more.", far)
         self.assertIn('The end of "Move', late_words(plan, "build", (5, "month"), True)[-1])
 
+    def test_nobody_knows_the_end_when_a_length_is_missing(self):
+        rows = {
+            "permit": {"name": "Permit", "from": "2027-05-03", "takes": "5 months"},
+            "paint": {"name": "Paint", "after": ["permit"]},
+            "move": {"name": "Move in", "after": ["paint"], "takes": "0 days"},
+            "end": {"name": "Contract ends", "on": "2028-06-30"},
+        }
+        plan = with_rows(rows).more["plans"]["p"]
+        said = late_words(plan, "permit", (2, "month"))[-1]
+        self.assertEqual(
+            said, "Nobody said how long Paint takes, so nobody knows if the end moves."
+        )
+        far = late_words(plan, "permit", (2, "year"))[-1]
+        self.assertEqual(far, "The end moves to 3 Oct 2029. It was 30 Jun 2028.")
+
     def run_command(self, data, *words):
         out, wrong = io.StringIO(), io.StringIO()
         with tempfile.TemporaryDirectory() as folder:

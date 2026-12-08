@@ -303,6 +303,17 @@ def room(plan, id_, late=None):
     return least
 
 
+def without_length(plan, id_):
+    """The first task that waits for this row, near or far, and that nobody gave a length."""
+    waits = {id_}
+    for row in plan.rows.values():  # each one comes after all that it waits for
+        if waits & set(row.after):
+            waits.add(row.id)
+            if not row.point and not row.takes:
+                return row
+    return None
+
+
 def missed(plan, where):
     """The rows with a date of their own that comes too early for what they wait for."""
     return [row for row in plan.rows.values() if row.fixed and _too_early(row, where)]
@@ -361,18 +372,23 @@ def late_words(plan, id_, takes, several=False):
 
 
 def end_words(plan, id_, before, after, several=False):
-    """If the end moves, and how late the row can be before it does."""
-    old, new = finish(before), finish(after)
+    """If the end moves, and how late the row can be before it does. A task without a length on the
+    way there hides how much room is left, so nobody can say that the end stays."""
+    old, new, gap = finish(before), finish(after), without_length(plan, id_)
     what = say("late_plan", x=plan.name) if several else say("late_end")
+    if old == new and gap:
+        return room_words(plan, id_)
     if old != new:
         said = say("late_end_moves", x=what, a=day_words(new), b=day_words(old))
     else:
         said = say("late_end_stays", x=what, a=day_words(old))
-    return f"{said} {room_words(plan, id_)}" if room(plan, id_) else said
+    return f"{said} {room_words(plan, id_)}" if room(plan, id_) and not gap else said
 
 
 def room_words(plan, id_):
     """How late a row can be before the end moves."""
+    if gap := without_length(plan, id_):
+        return say("late_open", x=gap.name)
     days = room(plan, id_)
     if not days:
         return say("late_no_room", x=plan.rows[id_].name)

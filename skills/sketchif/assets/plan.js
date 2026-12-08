@@ -96,17 +96,25 @@ const Plan = (() => {
     if (!takes) return { own: "", moves: [], broken: [], end: roomWords(plan, id) };
     const before = placed(plan), after = placed(plan, [id, takes]), row = plan.rows.get(id), met = missed(plan, before), [old, now] = [before, after].map(finish), x = say("late_end");
     const moved = [...after].filter(([one, place]) => one !== id && JSON.stringify(place) !== JSON.stringify(before.get(one))).sort(([, a], [, b]) => a.start - b.start);
-    const said = old === now ? say("late_end_stays", { x, a: dayWords(old) }) : say("late_end_moves", { x, a: dayWords(now), b: dayWords(old) });
+    const gap = withoutLength(plan, id), said = old === now ? say("late_end_stays", { x, a: dayWords(old) }) : say("late_end_moves", { x, a: dayWords(now), b: dayWords(old) });
     return {
       own: say(row.point ? "late_point" : "late_ends", { x: row.name, a: dayWords(after.get(id).last), b: dayWords(before.get(id).last) }),
       moves: moved.map(([one, place]) => say("late_moves", { x: plan.rows.get(one).name, a: spanWords(plan.rows.get(one), place), b: spanWords(plan.rows.get(one), before.get(one)) })),
       broken: missed(plan, after).filter((one) => !met.includes(one) && one !== row).map((one) => say("late_missed", { x: one.name, a: dayWords(one.fixed) })),
-      end: room(plan, id) ? `${said} ${roomWords(plan, id)}` : said,
+      end: gap && old === now ? roomWords(plan, id) : room(plan, id) && !gap ? `${said} ${roomWords(plan, id)}` : said,
     };
+  }
+  /** The first task that waits for this row, near or far, and that nobody gave a length. */
+  function withoutLength(plan, id) {
+    const waits = new Set([id]);
+    for (const row of plan.rows.values()) if (row.after.some((one) => waits.has(one)) && waits.add(row.id) && !row.point && !row.takes) return row;
+    return null;
   }
   /** The same lines as the command `late`. */
   const lateWords = (plan, id, takes) => { const { own, moves, broken, end } = outcome(plan, id, takes); return [own, ...moves, ...broken, end]; };
   function roomWords(plan, id) {
+    const gap = withoutLength(plan, id);
+    if (gap) return say("late_open", { x: gap.name });
     const days = room(plan, id), x = plan.rows.get(id).name;
     return days ? say("late_room", { x, t: lengthWords([days, "day"]) }) : say("late_no_room", { x });
   }

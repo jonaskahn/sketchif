@@ -35,6 +35,8 @@ looks = [LOOK, *({**LOOK, **more} for more in (
     {"shape": "scoop", "side": "none", "corner": 3, "ground": "dash", "bend": 24},
     {"corner": 0, "ground": "none", "line": 1}))]
 all_ = [build(drawing("library"))] + [with_rows(random_plan(n)) for n in range(${first}, ${last})]
+all_ += [with_rows({"a": {"name": "Permit", "from": "2027-05-03", "takes": "5 months"},
+    "b": {"name": "Paint", "after": ["a"]}, "c": {"name": "Contract ends", "on": "2028-06-30"}})]
 `;
 
 test("a month after the 31st, leap years and exact days", () => {

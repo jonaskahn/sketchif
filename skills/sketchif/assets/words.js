@@ -112,6 +112,7 @@ const Words =
   "late_end_moves": "{x} moves to {a}. It was {b}.",
   "late_end_stays": "{x} stays on {a}.",
   "late_room": "{x} can be {t} late before the end moves.",
+  "late_open": "Nobody said how long {x} takes, so nobody knows if the end moves.",
   "late_no_room": "{x} has no room: one day late moves the end.",
   "find": "Find a part",
   "theme": "Theme",
