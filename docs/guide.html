@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jonaskahn.github.io/sketchif/assets/img/strip.webp">
 <link rel="icon" type="image/svg+xml" href="../assets/img/logo.svg">
-<link rel="preload" href="../assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jost-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
 </head>
@@ -19,9 +19,9 @@
 <a class="skip" href="#main">Skip to the content</a>
 <header class="bar">
   <div class="wrap">
-    <a class="brand" href="../index.html"><img src="../assets/img/logo.svg" alt="" width="30" height="30">sketchif</a>
+    <a class="brand" href="../index.html"><img src="../assets/img/logo.svg" alt="" width="28" height="28">sketchif</a>
     <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav id="site-nav" aria-label="Site"><ul><li><a href="../index.html#map">Drawings</a></li><li><a href="../index.html#install">Install</a></li><li><a href="../docs/index.html" aria-current=page>Docs</a></li><li><a href="https://github.com/jonaskahn/sketchif">GitHub</a></li></ul></nav>
+    <nav id="site-nav" aria-label="Site"><ul><li><a href="../index.html#drawings">Drawings</a></li><li><a href="../index.html#install">Install</a></li><li><a href="../docs/index.html" aria-current=page>Docs</a></li><li><a href="https://github.com/jonaskahn/sketchif">GitHub</a></li></ul></nav>
     <button class="icon-btn theme-btn" type="button" aria-label="Dark page" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 0 0 0 16z M12 4a8 8 0 0 1 0 16"/></svg></button>
   </div>
 </header>
@@ -43,15 +43,19 @@
 <div class="code"><pre tabindex="0"><code>show what happens when a customer orders, in 20 seconds</code></pre><button class="copy" type="button">Copy</button></div>
     <p>Each step shows how long it really takes, from milliseconds to months. Slow steps stay longer on the screen. The first run is also on the map itself, in red with step numbers.</p>
     <p>The buttons on top switch the view: <b>Map</b>, <b>Steps</b> and <b>Lanes</b>. Steps show who talks to whom. Lanes show who does what.</p>
-    <p class="pic"><img src="../assets/img/docs/shop-steps.webp" width="1840" height="735" loading="lazy" alt="A customer orders, in five steps: each row has the sentence, the real time, the arrow between two parts, and what happens without the part that it reaches."></p>
+    <p class="pic"><img src="../assets/img/docs/steps.webp" width="1840" height="781" loading="lazy" alt="How Jellyfin starts a film that the TV can&#x27;t play, in eight steps: each row has the sentence, the arrow between two parts, and what happens without the part that it reaches."></p>
+    <p>Some things happen at the same time. Then one point becomes several, and each of them has its own way:</p>
+<div class="code"><pre tabindex="0"><code>show how three computers render at the same time, and the video waits for all of them</code></pre><button class="copy" type="button">Copy</button></div>
+    <p class="pic"><img src="../assets/img/docs/ways.webp" width="1840" height="1299" loading="lazy" alt="A film scene in Flamenco: steps 4a, 4b and 4c go to three computers at the same time, and step 6 waits for all of them."></p>
+    <p>The same number means the same time. Who is ready first waits with a ring around it, and then they are one point again. Say "the first one is enough" for two ways that race, like a cache and a database. On the page, <b>One by one</b> shows the ways one after the other, so that you can read each of them.</p>
     <p>Press <b>Timing</b> to see every time on its line, and change it there.</p>
     <h2 id="choose-how-it-looks">Choose how it looks</h2>
 <div class="code"><pre tabindex="0"><code>draw how a new teammate starts, and let me choose the look</code></pre><button class="copy" type="button">Copy</button></div>
-    <p>You get three looks of your own drawing in one picture, and one of them is recommended, with the reason. Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The project remembers your choice in <code>looks/chosen.json</code>.</p>
-    <p class="pic"><img src="../assets/img/docs/looks.webp" width="1840" height="1151" loading="lazy" alt="Three looks of one drawing: sticky notes in four colours, a blue one with yellow boxes, and a brown one with thin double lines. The first one is recommended."></p>
+    <p>You get three looks of your own drawing in one picture, and one of them is recommended, with the reason. They are calm: quiet paper, and one strong colour for the main run. Want it bright? Say so. The script warns when too much is strong at once, and when a look is like the one of another drawing beside it. Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The project remembers your choice in <code>looks/chosen.json</code>.</p>
+    <p class="pic"><img src="../assets/img/docs/looks.webp" width="1840" height="949" loading="lazy" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended."></p>
     <h2 id="give-it-a-theme">Give it a theme</h2>
 <div class="code"><pre tabindex="0"><code>make a theme for a flower market, people see it on a big screen at 4 in the morning</code></pre><button class="copy" type="button">Copy</button></div>
-    <p>The agent takes the theme from real things of that business. The script checks the contrast, also for colour-blind people, and fits the colours to the place: a projector, a phone in the sun, a printer. Readers can change it with the <b>Theme</b> button: another look, single colours, and where the icons stand. The words on a new colour stay readable by themselves. A theme can carry an open font inside the page. An example is <a href="../live/new-teammate.html">a new teammate</a>, made from sticky notes and a door key.</p>
+    <p>The agent takes the theme from real things of that business. The script checks the contrast, also for colour-blind people, and fits the colours to the place: a projector, a phone in the sun, a printer. Readers can change it with the <b>Theme</b> button: another look, single colours, and where the icons stand. The words on a new colour stay readable by themselves. A theme can carry an open font inside the page. An example is <a href="../live/jitsi.html">a call with Jitsi Meet</a>, made from the glass wall of a meeting room.</p>
     <h2 id="show-it-to-others">Show it to others</h2>
     <p><b>Present</b> runs it on the full screen. <b>Export</b> gives a picture or a video of the run, wide, square or tall, in the theme that you see. All of it happens in the browser, and nothing is sent anywhere.</p>
     <h2 id="change-a-small-thing">Change a small thing</h2>
@@ -67,17 +71,17 @@
 <div class="code"><pre tabindex="0"><code>draw our Spring Boot services, with icons</code></pre><button class="copy" type="button">Copy</button></div>
     <p>The agent takes the native icon first: from your project, from the product, or from your business. It reads what the owner allows, keeps the source in <code>icons/icons.json</code>, and writes the credit into every picture. Some owners limit their logo. Then it asks you once for the project, or draws letters like "Sb". Press a part to choose another icon.</p>
     <h2 id="try-it-without-an-agent">Try it without an agent</h2>
-    <p>Open <a href="../live/shop.html">the online shop</a> in a browser. Press <b>Card company</b>, then <b>What if this stops?</b> Or use the script from the root of this repository:</p>
-<div class="code"><pre tabindex="0"><code>python3 skills/sketchif/scripts/sketchif.py make examples/shop.json -o shop.html
-python3 skills/sketchif/scripts/sketchif.py without shop.html pay</code></pre><button class="copy" type="button">Copy</button></div>
+    <p>Open <a href="../live/jellyfin.html">a film in Jellyfin</a> in a browser. Press <b>FFmpeg</b>, then <b>What if this stops?</b> Or use the script from the root of this repository. The <a href="https://github.com/jonaskahn/sketchif/tree/main/examples">ten examples</a> are only data, and it makes a page of each:</p>
+<div class="code"><pre tabindex="0"><code>python3 skills/sketchif/scripts/sketchif.py make examples/jellyfin.json -o jellyfin.html
+python3 skills/sketchif/scripts/sketchif.py without jellyfin.html ff</code></pre><button class="copy" type="button">Copy</button></div>
     <p class="next">Next: <a href="looks.html">Choose a look</a></p>
   </main>
   <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#see-what-connects-to-what">See what connects to what</a></li><li><a href="#ask-what-still-works">Ask what still works</a></li><li><a href="#ask-if-it-s-right">Ask if it's right</a></li><li><a href="#follow-it-step-by-step">Follow it step by step</a></li><li><a href="#choose-how-it-looks">Choose how it looks</a></li><li><a href="#give-it-a-theme">Give it a theme</a></li><li><a href="#show-it-to-others">Show it to others</a></li><li><a href="#change-a-small-thing">Change a small thing</a></li><li><a href="#see-what-changed">See what changed</a></li><li><a href="#use-it-somewhere-else">Use it somewhere else</a></li><li><a href="#see-the-products-that-you-use">See the products that you use</a></li><li><a href="#try-it-without-an-agent">Try it without an agent</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="wrap">
-    <p><b>sketchif 0.7.2</b> is free software, <a href="https://github.com/jonaskahn/sketchif/blob/main/LICENSE">GPL-3.0-only</a>. Your own data and words stay yours.</p>
-    <p>The drawings show real open-source projects, made from their own docs. They aren't made or approved by these projects. Names and logos belong to their owners.</p>
+    <p><b>sketchif 0.8.1</b> is free software, <a href="https://github.com/jonaskahn/sketchif/blob/main/LICENSE">GPL-3.0-only</a>. Your own data and words stay yours.</p>
+    <p>The drawings show real open-source projects, made from their own docs. They aren't made or approved by these projects. Names belong to their owners, and the signs beside the titles are our own.</p>
     <p><a href="../docs/index.html">Docs</a> <a href="https://github.com/jonaskahn/sketchif">Code</a> <a href="https://github.com/jonaskahn/sketchif/blob/main/CHANGELOG.md">What is new</a> <a href="https://github.com/jonaskahn/sketchif/issues">Report a problem</a></p>
   </div>
 </footer>
