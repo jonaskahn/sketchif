@@ -17,11 +17,13 @@ from engine.compose import compose
 from engine.look import full_look
 from engine.model import DrawingError, build
 from engine.nest import bring_inner, nest_notes, places, standing_alone, walk_nested, where, why
+from engine.place import Box
 from engine.redline import together
 from engine.runs import CHANGED, STOPS, UNKNOWN, WORKS
 from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.mermaid import to_mermaid
+from formats.scene import scenes
 
 from .support import LOOK, ROOT
 
@@ -145,6 +147,30 @@ class Exports(unittest.TestCase):
         self.assertEqual(text.count("Network plugin"), 2)
         made = re.findall(r"^\s+(?:subgraph )?(\w+)[\[({]", text, re.M)
         self.assertEqual(len(made), len(set(made)))
+
+    def test_the_ways_in_and_out_have_tags(self):
+        """The same ones as at the edge of a smaller drawing on the page."""
+        big = build(kubernetes())
+        all_ = scenes(big, compose(big), [compose(one) for one in big.inner.values()])
+        tags = {
+            id_: [(t["part"], t["words"], t["up"]) for t in its["doors"]]
+            for id_, (_, its) in all_.items()
+        }
+        self.assertEqual(tags[None], [])
+        self.assertEqual(
+            tags["scheduler"], [("queue", "from API server", None), ("bind", "to API server", None)]
+        )
+        self.assertEqual(
+            tags["filter"],
+            [("nodes", "from Scheduling queue", "scheduler"), ("good", "to Score", "scheduler")],
+        )
+        self.assertEqual(len(tags["kubelet"]), 2)  # two boxes hold it, and their tags are the same
+        for id_, (one, its) in all_.items():
+            for tag in its["doors"]:
+                spot = Box(*tag["at"])
+                boxes = [Box(*part["at"]) for part in its["parts"].values()]
+                self.assertFalse(any(spot.hits(box) for box in boxes), f"{id_} {tag['words']}")
+                self.assertIn(tag["part"], one.parts)
 
     def test_one_of_them_alone(self):
         one = standing_alone(build(kubernetes()), "sched")

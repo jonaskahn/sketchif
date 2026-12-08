@@ -66,6 +66,13 @@ already looks like. `fonts.py` carries open fonts.
 
 A box with a saved place is never moved, so none of this happens in an update.
 
+And in `formats/`:
+
+| File | What it does |
+| --- | --- |
+| `data.py`, `page.py` | The data as text, and the page |
+| `scene.py`, `doors.py` | What a finished map shows, as plain data without colours, and the tags of a smaller drawing |
+
 ## How the page works
 
 | File in `assets/` | What it does |
