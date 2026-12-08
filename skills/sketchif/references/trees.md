@@ -42,14 +42,16 @@ Ask for each step: how many came, how many went on, and why did the others leave
   one box, each arrow shows its own.
 - `why` says that people left on this way. The box then stands at the right of the step, with the reasons inside.
   `"why": []` means that nobody knows them, and the box says it.
+- The report says only who stayed? Work out who left, and write the sum into the source: "page 4: 376 got it, 358 came back".
 - One number means one thing, all the way down. People become blood samples, or records become studies? Then stop
   counting there, and write the new number as a fact.
 - **Found:** in and out don't add up, or the reasons don't add up to the number. Look in the source again. The report itself
   is wrong? Tell the user, and don't change a number until it fits.
 
 For a trial, follow CONSORT 2025. It wants for each group how many got a place by lot, got what was planned, and were
-counted at the end (item 22a), and who was lost or taken out, with the reasons (22b). For a review of studies,
-follow PRISMA 2020: found, taken out before, read, left out, asked for, not found, read in full, left out with reasons,
+counted at the end (item 22a), and who was lost or taken out, with the reasons (22b). For a trial of two
+things at once, the addition to CONSORT from 2023 wants the numbers for one thing at a time: with it and without it. That also
+keeps the drawing narrow. For a review of studies, follow PRISMA 2020: found, taken out before, read, left out, asked for, not found, read in full, left out with reasons,
 in the review. Its template may be used again when you name it: Page MJ and others, BMJ 2021;372:n71. Put that into the
 `question` or below the picture. Authors may still have to hand in the official form.
 

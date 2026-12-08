@@ -36,7 +36,7 @@ A plan with 8 to 20 rows is easy to read. A long one can be two plans, or a part
 
 | Field | Meaning |
 | --- | --- |
-| `name` | What is done. A few words |
+| `name` | What is done. A few words. The name of the plan stands below the title, where the map has the `question`. So a draft says there that it is one |
 | `by` | Who does it: a part or a group of the drawing |
 | `part` | The part that it changes. People can go there from the row |
 | `after` | A list: the rows that must be done first |
@@ -53,7 +53,10 @@ A point without a fixed day has `"takes": "0 days"`. `"times"` on top says where
 - Every day counts. The script knows no weekends and no holidays, so "10 working days" is `2 weeks`.
 - A point may be on the last day of the work before it. One that begins something new comes the day after.
 - A task with a `from` never starts earlier, also when the others are done. It starts later when they are late.
-- The rows go from the first day to the last one. Their order in the data doesn't matter.
+- The rows go about from the first day to the last one. Some move a few places, so that the arrows stay short. Their order
+  in the data doesn't matter.
+- A row is work. "You can save your files until 15 July" is a fact. As a row, it ends on the last day and becomes the
+  longest chain, but it decides nothing.
 - The longest chain goes back from the end, each time to the row with the least room.
 
 `Fix:` lines are dates that can't be true together: change a date, a length or the order, and ask who is right.

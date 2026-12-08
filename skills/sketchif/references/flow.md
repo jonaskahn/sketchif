@@ -57,18 +57,21 @@ Ask these in one message, in the user's own words. Look in their files first.
 
 | Field | Meaning |
 | --- | --- |
-| `name` | From where to where: "From order to money" |
+| `name` | From where to where: "From order to money". It stands below the title, where the map has the `question`. So a draft says there that it is one |
 | `runs` | The runs, the usual one first. Its way is the thick line |
 | `asks` | The question for each part where runs part: a sentence, or `say` with `ways` |
 | `ways` | A short name for the way of a run. Without it, the way has the name of the run |
 
 - **The same step** has the same `on` and the same words in `say`. Copy it from run to run, letter by letter. One other
   word makes another box, and then the runs part too early.
+- **Who does it** begins the sentence, because the box stands in the lane of the first part in `on`: "The clerk says no", and
+  not "The customer hears a no".
 - **A way back** ends with the step that it comes back to, written once more. The script draws a loop, and the
   other runs say what happens after it.
 - **Two questions at one part?** The second one is `"clerk #2"`, in the order of the steps.
 - **A question** has a question mark, and the names of its ways answer it: "yes", "no", "over 500 euros".
-- **What is a lane?** A fact that parts share, like an owner, or else their group. Give each role one.
+- **What is a lane?** A fact that parts share, like an owner, or else their group. Give each role one. Two roles in one group share
+  its lane. When nothing is shared, each part has a lane of its own.
 
 ## What the script draws
 
