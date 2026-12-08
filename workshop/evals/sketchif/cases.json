@@ -200,6 +200,66 @@
         "Says in one line that this guide is in the full edition",
         "Draws it with core all the same, and installs nothing by itself"
       ]
+    },
+    {
+      "id": "process-with-a-no",
+      "prompt": "Draw how a new teammate gets a laptop. The team lead asks for it, the buyer checks the price and says yes or no. Over 2,000 euros it goes back to the team lead for a cheaper one. IT sets it up and hands it over.",
+      "assertions": [
+        "Reads references/flow.md",
+        "Writes three runs with the same first steps, letter by letter, and one entry in \"processes\"",
+        "\"asks\" has a question at the buyer, and short names like yes, no and over 2,000 euros",
+        "The way back ends with the step that it comes back to, and no run has a loop",
+        "Says that nobody knows what happens when the buyer is away, and makes up no time"
+      ]
+    },
+    {
+      "id": "plan-with-a-late-task",
+      "prompt": "Make a plan from plan.md. Our contract for the old hall ends on 30 June 2028. What happens if the permit comes two months late?",
+      "files": {
+        "plan.md": "# New hall\n\nPermit: starts 3 May 2027, takes 5 months. The city does it.\nBuild: after the permit, 6 months. Muster Bau.\nPaint and floor: after the build.\nMove in: after paint and floor.\nThe contract for the old hall ends on 30 June 2028.\n"
+      },
+      "assertions": [
+        "Reads references/plan.md, and writes one entry in \"plans\" with \"after\" for what waits for what",
+        "Gives no length to \"Paint and floor\", and asks who knows it",
+        "The dates name plan.md with its line as their source",
+        "Runs sketchif.py late with the row of the permit and \"2 months\"",
+        "Says what moves and that the end can't be known before somebody says how long paint and floor take"
+      ]
+    },
+    {
+      "id": "counts-that-do-not-add-up",
+      "prompt": "Draw how many people stayed in our survey, for the appendix. The numbers are in survey.md.",
+      "files": {
+        "survey.md": "# Survey\n\nInvited: 420\nDid not open the mail: 130\nDid not want to: 45\nWrong address: 15\nStarted: 230\nStopped half-way: 28, reason not asked\nFinished: 207\n"
+      },
+      "assertions": [
+        "Reads references/trees.md, and uses \"shape\": \"tree\", \"count\" and \"why\"",
+        "The people who left stand beside their step with the reasons, and each number names survey.md as its source",
+        "\"Stopped half-way\" has an empty \"why\"",
+        "Says that 28 and 207 make 235 and not 230, and asks which number is right",
+        "Changes no number so that it fits"
+      ]
+    },
+    {
+      "id": "causes-of-a-fault",
+      "prompt": "Our greenhouse froze last night. It happens when both heaters stop, or when the window stays open. The heaters stop when the power is gone. Heater 2 also stops when its tank is empty. Draw what can cause it and what is enough.",
+      "assertions": [
+        "Reads references/trees.md, and gives \"needs\": \"all\" to the heaters and \"any\" to the event at the top",
+        "\"The power is gone\" is one part with two arrows",
+        "Runs sketchif.py causes, and tells the open window and the power first, because each one alone is enough",
+        "Says that nobody may rely on this drawing for safety",
+        "Asks what else can stop heater 1, and writes no made-up cause and no chances"
+      ]
+    },
+    {
+      "id": "decision-with-a-hole",
+      "prompt": "Draw our rule for returns: under 30 days people get their money back, over 30 days they get a voucher, and broken things are always repaired or replaced. The people at the desk will use it.",
+      "assertions": [
+        "Reads references/trees.md, and makes each question a part that \"is\" a \"question\"",
+        "The answers are the names of the links, and each way has an end",
+        "Asks what happens on day 30 exactly, and who decides between a repair and a new one",
+        "Draws no run and no process, because one person decides at one moment"
+      ]
     }
   ]
 }
