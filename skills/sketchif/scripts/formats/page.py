@@ -13,12 +13,10 @@ from pathlib import Path
 
 from engine.look import full_look, look_for_page, with_moves
 from engine.model import AUDIENCE
-from engine.nest import deeper
 from engine.paint import paint
 from engine.views import VIEWS, several, things, views_of
 from engine.words import say
 
-from .drawio import to_drawio
 from .scene import scenes
 
 ASSETS = Path(__file__).parents[2] / "assets"
@@ -74,12 +72,10 @@ def to_page(drawing, sheet, inside=()):
     colours, and the page puts the rest of the look on it, because people can choose another one
     there."""
     first = full_look({**BARE, "icons": drawing.look.get("icons") or {}}, drawing.groups)
-    sheets, levels, small = _sheets(drawing, sheet, first), "", {}
+    sheets, levels = _sheets(drawing, sheet, first), ""
     if drawing.inner:
-        small = dict(
-            zip(drawing.inner, zip(drawing.inner.values(), inside, strict=True), strict=True)
-        )
-        waiting = "".join(_level(id_, small, first) for id_ in small)
+        small = zip(drawing.inner.items(), inside, strict=True)
+        waiting = "".join(_level(id_, one, its, first) for (id_, one), its in small)
         levels = f'<div id="levels" hidden>{waiting}</div>'
     scripts = "\n".join(
         (ASSETS / f"{name}.js").read_text(encoding="utf-8").strip() for name in SCRIPTS
@@ -103,7 +99,6 @@ def to_page(drawing, sheet, inside=()):
 <noscript>{say("no_script")}</noscript>
 <script type="application/json" id="drawing">{_json(drawing.source)}</script>
 <script type="application/json" id="looks">{_json(_looks(drawing))}</script>
-<script type="application/json" id="as-drawio">{_json(_drawio(drawing, sheet, small))}</script>
 <script type="application/json" id="scenes">{_json(_scenes(drawing, sheet, inside))}</script>
 <script>
 {scripts}
@@ -132,18 +127,14 @@ def _which(view, id_, one):
     return f'data-item="{id_}" data-name="{escape(one.name)}"'
 
 
-def _level(id_, small, look):
+def _level(id_, drawing, sheet, look):
     """A drawing inside this one. It waits outside of the stage, and its names can't meet others."""
-    (drawing, sheet), inner = small[id_], {name: one for name, (one, _) in small.items()}
-    below = {name: small[name] for name in deeper(drawing, inner)}
     sheets = _sheets(drawing, sheet, look)
     sheets = re.sub(r'((?: id| for)="|url\(#)', rf"\1{id_}--", sheets)
     sheets = re.sub(
         r'aria-labelledby="(\S+) (\S+)"', rf'aria-labelledby="{id_}--\1 {id_}--\2"', sheets
     )
-    kept = _json(_drawio(drawing, sheet, below))
-    kept = f'<script type="application/json" data-as="as-drawio">{kept}</script>'
-    return f'<div data-drawing="{id_}">{sheets}{kept}</div>'
+    return f'<div data-drawing="{id_}">{sheets}</div>'
 
 
 def _looks(drawing):
@@ -158,22 +149,6 @@ def _looks(drawing):
     file = re.sub(r"[^\w]+", "-", drawing.title.lower()).strip("-_") or "drawing"
     # `alone`: no part of these looks comes from a default. Before 0.12 there was one.
     return {"file": file, "audience": drawing.audience, "looks": looks, "alone": 1}
-
-
-def _drawio(drawing, sheet, small):
-    """draw.io needs real colours. So each one gets a stand-in, and the page puts the colour of
-    the chosen look there: [stand-in, level, kind, name, id]."""
-    look, stand = full_look(drawing.look, drawing.groups), {}
-
-    def code(*of):
-        return stand.setdefault(of, f"#0{len(stand) + 257:04X}0")
-
-    def own(level, kind, id_):
-        return {name: code(level, kind, name, id_) for name in ("edge", "box", "ink")}
-
-    look = {**look, "day": {name: code(None, name) for name in look["day"]}}
-    text = to_drawio(drawing, sheet, look, own, small)
-    return {"text": text, "stand": [[code, *of] for of, code in stand.items()]}
 
 
 def _scenes(drawing, sheet, inside):

@@ -29,7 +29,6 @@ const Inside = (() => {
   function prepare(app) {
     app.off = new Set();
     app.sign = sign;
-    app.extra = (name) => { const { id } = app.places.get(app.at); return (id === null ? app.$(name) : app.levels.get(id).box.querySelector(`[data-as="${name}"]`)).textContent; };
     // The look draws the boxes again, and the signs come after it.
     app.dressed = (svg, id) => {
       const parts = Nest.open(app.data).values(), place = [...parts].find((one) => one.id === id), view = svg.parentNode.dataset.view;

@@ -509,12 +509,7 @@ def _export(asked):
             return _export_run(drawing, look, asked, out)
         text = {
             "svg": lambda: paint(drawing, compose(drawing), look),
-            "drawio": lambda: to_drawio(
-                drawing,
-                compose(drawing),
-                look,
-                inside={id_: (one, compose(one)) for id_, one in drawing.inner.items()},
-            ),
+            "drawio": lambda: to_drawio(*_for_others(drawing)),
             "mermaid": lambda: _mermaid(drawing, look and look_for_all(drawing), out),
             "riders": lambda: riders(look),
         }[asked.format]()
@@ -526,6 +521,12 @@ def _ending(asked, drawing):
     """Several Mermaid drawings can only stand together in a text, like a README."""
     several = asked.format == "mermaid" and drawing.inner
     return ".md" if several else f".{ENDINGS[asked.format]}"
+
+
+def _for_others(drawing):
+    """What a tool that draws again needs: every drawing with its places, and the full look."""
+    inside = {id_: (one, compose(one)) for id_, one in drawing.inner.items()}
+    return drawing, compose(drawing), look_for_all(drawing), inside
 
 
 def _mermaid(drawing, look, out):

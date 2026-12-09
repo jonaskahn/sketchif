@@ -25,6 +25,7 @@ const python = (code) => JSON.parse(execFileSync("python3", ["-c", `
 import json, sys
 sys.path[:0] = [${JSON.stringify(path.join(ROOT, "skills/sketchif/scripts"))}, ${JSON.stringify(path.join(ROOT, "workshop"))}]
 from engine.compose import compose
+from formats.drawio import to_drawio
 from formats.mermaid import to_markdown, to_mermaid
 from formats.scene import scenes
 from tests.exports import cases
@@ -38,6 +39,7 @@ for drawing, look, sheet, inside in cases():
         "look": look, "ink": look["day"],
         "levels": [{"id": id_, "source": one.source, "scene": its} for id_, (one, its) in levels.items()],
         "mermaid": to_markdown([drawing, *drawing.inner.values()], look) if inside else to_mermaid(drawing, look),
+        "drawio": to_drawio(drawing, sheet, look, inside),
     })
 print(json.dumps(out))`);
 
@@ -75,7 +77,7 @@ function same(ours, theirs, name) {
   assert.fail(`${name}, at ${at}:\n  page:   ${ours.slice(at - 60, at + 80)}\n  script: ${theirs.slice(at - 60, at + 80)}`);
 }
 
-for (const kind of ["mermaid"]) {
+for (const kind of ["mermaid", "drawio"]) {
   test(`the page and the script write the same ${kind} file`, () => {
     for (const one of cases) same(Others[kind](one.levels, one.look, one.ink), one[kind], one.levels[0].source.title);
   });

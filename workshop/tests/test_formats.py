@@ -69,6 +69,97 @@ class Drawio(unittest.TestCase):
         self.assertEqual(api.get("Runs_on"), "3 servers (from: made up)")
 
 
+class DrawioLook(unittest.TestCase):
+    """An exported file looks like the page: the signs, the fonts, the shapes and the colours."""
+
+    def cells(self, drawing, look, sheet, inside):
+        root = xml.fromstring(to_drawio(drawing, sheet, look, inside))
+        for page in root:
+            cells = {}
+            for item in page.find(".//root"):
+                cell = item if item.tag == "mxCell" else item.find("mxCell")
+                pairs = (one.partition("=")[::2] for one in (cell.get("style") or "").split(";"))
+                cells[item.get("id")] = item, cell, {k: v for k, v in pairs if k}
+            yield page, cells
+
+    def test_nothing_is_left_to_the_tool(self):
+        """draw.io fills what a cell doesn't say with its own blue, black and Arial."""
+        for drawing, look, *sheets in cases():
+            own = set(look["day"].values()) | {"none", "#000000"}
+            for _, cells in self.cells(drawing, look, *sheets):
+                for id_, (item, cell, style) in cells.items():
+                    if id_ in "01":
+                        continue
+                    words = item.get("label") or item.get("value")
+                    needs = {"strokeColor"} if cell.get("edge") else {"fillColor", "strokeColor"}
+                    needs = {"image"} if style.get("shape") == "image" else needs
+                    needs |= {"fontFamily", "fontColor", "fontSize"} if words else set()
+                    self.assertLessEqual(needs, set(style), id_)
+                    shown = {v for k, v in style.items() if k.endswith("Color") and k[:2] != "sh"}
+                    self.assertLessEqual(shown, own, id_)
+                    self.assertNotIn("sketch", style)
+
+    def test_every_box_has_its_sign(self):
+        for drawing, look, *sheets in cases():
+            if look["side"] == "none":
+                continue
+            for page, cells in self.cells(drawing, look, *sheets):
+                one = drawing.inner.get(page.get("id")[3:], drawing)
+                for id_ in one.parts:
+                    signs = {f"mark:{id_}", f"icon:{id_}"} & set(cells)
+                    self.assertTrue(signs, id_)
+                    self.assertTrue(all(cells[n][1].get("parent") == f"part:{id_}" for n in signs))
+
+    def test_a_group_takes_its_boxes_along(self):
+        _, _, sheet, _ = cases()[0]
+        [(_, cells)] = self.cells(*cases()[0])
+        self.assertEqual(cells["part:a"][1].get("parent"), "group:end")
+        self.assertEqual(cells["group:end"][1].get("parent"), "group:all")
+        self.assertEqual(cells["group:end"][2]["container"], "1")
+        self.assertEqual(cells["link:grid-- > top"][1].get("parent"), "group:all")
+        self.assertEqual(cells["link:a > b"][1].get("parent"), "1")
+        # The places are counted from the corner of the container.
+        at = {id_: cells[id_][1].find("mxGeometry") for id_ in ("part:a", "group:end", "group:all")}
+        box, frame = sheet.boxes["a"], sheet.frame
+        whole = sum(float(one.get("x")) for one in at.values())
+        self.assertEqual(whole, box.x - frame.x)
+
+    def test_facts_stay_readable_in_every_language(self):
+        [(_, cells)] = self.cells(*cases()[0])
+        facts = dict(cells["part:a"][0].attrib)
+        self.assertEqual(facts["Chủ_sở_hữu"], "Lan & Minh (from: a <b>)")
+        self.assertEqual(facts["Ngôn_ngữ"], "not known")
+        self.assertEqual(facts["المالك"], "ليلى (from: ملف)")
+        self.assertEqual(
+            (facts["fact_ID"], facts["fact_1st"], facts["m____1_5"]), ("7", "one", "12")
+        )
+        link = cells["link:f2 > fuse"][0].attrib
+        self.assertEqual(
+            (link["answer"], link["step_2a"], link["step_2a_"]), ("có", "One.", "x (from: y)")
+        )
+
+    def test_numbers_reasons_and_signs_are_there(self):
+        [(_, cells)] = self.cells(*cases()[0])
+        self.assertEqual(cells["count:a"][0].get("value"), "6,444")
+        self.assertIn("5,000", cells["why:b"][0].get("value"))
+        self.assertIn("Too far away from the clinic", cells["reasons:b"][0].get("value"))
+        self.assertIn("gate:fuse", cells)
+        self.assertEqual(cells["link:fuse > top"][0].get("label"), "or, 40 %")
+
+    def test_ways_in_and_out_of_a_smaller_drawing(self):
+        kubernetes = next(case for case in cases() if case[0].title == "Kubernetes")
+        pages = {
+            page.get("id"): {
+                id_: item.get("link") or item.get("label") for id_, (item, *_) in cells.items()
+            }
+            for page, cells in self.cells(*kubernetes)
+        }
+        self.assertEqual(pages["drawing"]["part:sched"], "data:page/id,in-scheduler")
+        self.assertEqual(pages["in-scheduler"]["up:drawing"], "data:page/id,drawing")
+        self.assertEqual(pages["in-scheduler"]["door:0"], "data:page/id,drawing")
+        self.assertEqual(pages["in-filter"]["door:0"], "data:page/id,in-scheduler")
+
+
 class Roles(unittest.TestCase):
     def test_every_role_in_every_format(self):
         drawing = build({"parts": {role: {"name": role, "is": role} for role in MARKS}})

@@ -187,7 +187,7 @@ const Words =
   "x_square": "Square",
   "x_tall": "Tall",
   "x_other": "For draw.io and Mermaid",
-  "x_other_why": "Boxes and arrows that you can change there, in your colours and without icons.",
+  "x_other_why": "Boxes and arrows that you can change there, in the look you see.",
   "x_levels": "The smaller drawings go along.",
   "x_keep": "Theme and data",
   "x_keep_why": "To go on later. The theme is only the look. The data is the whole drawing, with your times, icons and settings.",
@@ -417,6 +417,7 @@ const Words =
   "door_out": "to {x}",
   "door_both": "{x}",
   "up_to": "Back to {x}",
+  "out_from": "{x} (from: {y})",
   "in_there": "in {x}"
 };
 /** The words for a key, with the values in their places. */

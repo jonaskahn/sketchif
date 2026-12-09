@@ -76,23 +76,6 @@ const Saver = (() => {
     });
   }
 
-  /** The colours of one part or group, for a tool that can't wear a look: its box, words and edge. */
-  function plainly(kind, id, look, c, source) {
-    const order = { parts: Object.keys(source.parts), groups: Object.keys(source.groups || {}) };
-    if (kind === "group") {
-      const n = order.groups.indexOf(id), box = look.ground === "fill" ? c[`zone${n}`] || c.zone : "none";
-      return { box, ink: look.zones.length && box !== "none" ? Skin.wordsOn(box, c) : c.ink };
-    }
-    const about = Wear.whole(source, id), own = Shapes.dressed(about, look, c, order);
-    return Shapes.filled(about, look) ? { box: c.ink, ink: c.page, edge: c.ink } : { box: own.box, ink: own.ink, edge: own.edge || c.ink };
-  }
-  /** draw.io gets real colours too: each stand-in colour becomes the one of the look. `sourceOf`
-   *  has the data of the drawing that is open (null), and of the smaller ones inside it. */
-  function drawio({ text, stand }, c, look, sourceOf) {
-    const colours = new Map(stand.map(([code, level, kind, what, id]) => [code, what ? plainly(kind, id, look, c, sourceOf(level))[what] : c[kind] || c.ink]));
-    return text.replace(/#0[0-9A-F]{4}0/g, (code) => colours.get(code) ?? code);
-  }
-
   /** A real file saves by itself. A shared page has to ask the app around it. */
   async function give(blob, name, room) {
     if (room) { await room.save({ filename: name, data: blob }); return; }
@@ -101,5 +84,5 @@ const Saver = (() => {
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
 
-  return { picture, png, drawio, give };
+  return { picture, png, give };
 })();

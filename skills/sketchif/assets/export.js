@@ -120,7 +120,6 @@ const Export = (() => {
       if (Object.keys(others).length) next.looks = others;
       return JSON.stringify(next, null, 2);
     }
-    const sourceOf = (level) => (level === null ? app.source : app.sourceOf(level));
     /** The open drawing and the smaller ones inside it, for a file of another tool. The open one comes
      *  first there and has nothing around it. */
     function others(kind) {
@@ -137,13 +136,11 @@ const Export = (() => {
       return Others[kind](levels, { ...app.look, icons: app.data.look?.icons || {} }, colours());
     }
     async function save(kind) {
-      const about = app.drawing.about(), all = ["drawio", "mmd", "json", "look"].includes(kind);
+      const about = app.drawing.about(), tool = { drawio: "drawio", mmd: "mermaid" }[kind], all = tool || ["json", "look"].includes(kind);
       const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending, mmd: $("levels-too").hidden ? "mmd" : "md" }[kind] || kind}`;
       const text = {
         svg: picture, json: data, look: () => JSON.stringify(app.raw, null, 2),
-        drawio: () => Saver.drawio(JSON.parse(app.extra("as-drawio")), colours(), app.look, sourceOf),
-        mmd: () => others("mermaid"),
-      }[kind]?.();
+      }[kind]?.() ?? (tool && others(tool));
       try {
         if (framed && all) {
           await navigator.clipboard.writeText(text);
