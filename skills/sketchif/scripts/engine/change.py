@@ -30,6 +30,11 @@ def change(data, patch):
     all_ = [after, *(one for one in after["inner"].values() if isinstance(one, dict))]
     for one in all_:
         _doors(one, lost)
+    for one, was in (
+        (after, before),
+        *((after["inner"][id_], old[id_]) for id_ in lost if id_ in old),
+    ):
+        _emptied(one, _holds(was).keys() - _holds(one).keys())
     while loose := set(after["inner"]) & set(old) - {h for one in all_ for h in _held(one)}:
         for id_ in sorted(loose):
             all_.remove(after["inner"].pop(id_))
@@ -59,6 +64,19 @@ def _doors(one, lost):
         for door, end in (("leaves", 1), ("enters", 2)) if ends and isinstance(link, dict) else ():
             if link.get(door) in lost.get(held.get(ends[end]), ()):
                 del link[door]
+
+
+def _emptied(one, boxes):
+    """A box that holds no drawing any more has no doors, and no run inside for its steps."""
+    for key, link in (one.get("links") or {}).items():
+        ends = LINK_KEY.match(key)
+        for door, end in (("leaves", 1), ("enters", 2)) if ends and isinstance(link, dict) else ():
+            if ends[end] in boxes:
+                link.pop(door, None)
+    for run in (one.get("runs") or {}).values():
+        for step, *_ in flat(run.get("steps") or [] if isinstance(run, dict) else []):
+            if step.get("on") in boxes:
+                step.pop("run", None)
 
 
 def _answers(after):

@@ -189,6 +189,14 @@ class Changes(unittest.TestCase):
         build(after)  # it is still a drawing
         return after, said
 
+    def test_a_box_that_holds_nothing_any_more_has_no_doors(self):
+        after, said = self.change({"parts": {"sched": {"inside": None}}})
+        self.assertEqual(list(after["inner"]), ["kubelet"])
+        self.assertIn("inner: removed scheduler", said)
+        for key in ("api > sched", "sched > api"):
+            self.assertFalse({"enters", "leaves"} & set(after["links"][key]), key)
+        self.change({"inner": {"scheduler": {"parts": {"filter": {"inside": None}}}}})
+
     def test_a_part_inside_goes_with_its_door_and_its_steps(self):
         after, said = self.change({"inner": {"scheduler": {"parts": {"queue": None}}}})
         self.assertIn("inner scheduler: parts: removed queue", said)
