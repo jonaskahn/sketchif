@@ -1,9 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""Mermaid text: names, arrows and groups. Places and facts can't travel in this format."""
+"""Mermaid text: names, arrows and groups, in the colours of the look. Places can't travel in it.
 
-from engine.paint import dressed
-from engine.runs import answers
+People read this in a README, so one text shows one level, and each smaller drawing is a text of its
+own. Ids are the ones of the data, so a new part changes no other line.
+"""
+
+import re
+
+from engine.runs import answers, numbers
+from engine.words import say
+
+from .scene import words
+from .worn import Worn
 
 SHAPES = {
     "work": ('["', '"]'),
@@ -14,71 +23,150 @@ SHAPES = {
     "person": ('(["', '"])'),
     "question": ('{"', '"}'),
 }
+# Words that Mermaid reads as its own, wherever they begin an id.
+KEPT = re.compile(
+    r"^(end|graph|flowchart|subgraph|style|linkstyle|classdef|class|click|call|href|direction|"
+    r"default|interpolate|accdescr|acctitle)\b",
+    re.I,
+)
 
 
-def nodes(drawing, inner=None, prefix="", level=None):
-    """The name of each part in the text: (node, level, drawing, part). A part that holds a drawing
-    comes before the parts inside it."""
-    for index, part in enumerate(drawing.parts.values(), 1):
-        node = f"{prefix}n{index}"
-        yield node, level, drawing, part
-        if inner and part.inside:
-            yield from nodes(inner[part.inside], inner, f"{node}_", part.inside)
+def to_mermaid(drawing, look=None):
+    """One level as a Mermaid flowchart, in the colours of a full look."""
+    names, out = _names(drawing), [*_theme(look), "flowchart LR"]
+    worn, full = look and Worn(drawing, look, look["day"]), _full(drawing)
 
-
-def to_mermaid(drawing, look=None, inner=None):
-    """Write the drawing as a Mermaid flowchart, with the colours of the boxes from a full look.
-    With `inner`, a part that holds a drawing becomes a frame around it."""
-    out, inner = ["flowchart LR"], inner or {}
-    _level(out, drawing, inner, "", 1)
-    for node, _, one, part in nodes(drawing, inner) if look and look["fills"] else ():
-        if not part.outside:
-            own = dressed(one, part, look, look["day"])
-            colours = f"fill:{own['box']},color:{own['ink']},stroke:{own['edge']}"
-            out.append(f"  style {node} {colours}")
-    return "\n".join(out) + "\n"
-
-
-def _level(out, drawing, inner, prefix, depth):
-    ids = {id_: f"{prefix}n{index}" for index, id_ in enumerate(drawing.parts, 1)}
-    both = answers(drawing)
-
-    def scope(group, indent):
-        pad = "  " * indent
+    def scope(group, pad):
         for part in drawing.parts.values():
-            if part.group != group:
-                continue
-            node = ids[part.id]
-            name = _safe(part.name) + (f"<br>{_safe(part.kind)}" if part.kind else "")
-            if part.inside in inner:
-                out.append(f'{pad}subgraph {node}["{name}"]')
-                _level(out, inner[part.inside], inner, f"{node}_", indent + 1)
-                out.append(f"{pad}end")
-            else:
+            if part.group == group:
                 before, after = SHAPES[part.mark]
-                out.append(f"{pad}{node}{before}{name}{after}")
-        for index, one in enumerate(drawing.groups.values(), 1):
-            if one.group == group:
-                out.append(f'{pad}subgraph {prefix}g{index}["{_safe(one.name)}"]')
-                scope(one.id, indent + 1)
+                out.append(f"{pad}{names[part.id]}{before}{_lines(drawing, part)}{after}")
+        for one in drawing.groups.values():
+            if one.group == group and one.id in full:
+                out.append(f'{pad}subgraph {names[one.id, "group"]}["{_safe(one.name)}"]')
+                scope(one.id, pad + "  ")
                 out.append(f"{pad}end")
 
-    def end(id_, door):
-        """An arrow goes to its door inside, when somebody said which one that is."""
-        one = inner.get(drawing.parts[id_].inside)
-        return f"{ids[id_]}_n{list(one.parts).index(door) + 1}" if one and door else ids[id_]
-
-    scope(None, depth)
+    scope(None, "  ")
+    both, steps = answers(drawing), numbers(drawing)
     for link in drawing.links.values():
-        words = f'|"{_safe(link.name)}"|' if link.name else ""
+        label = ": ".join(filter(None, (", ".join(steps.get(link.key, ())), link.words)))
         arrow = "-->" if link.waits else "-.->"
         # Mermaid has only one size of head, so both ends get the same one.
         arrow = f"<{arrow}" if link.key in both else arrow
-        start, stop = end(link.start, link.leaves), end(link.end, link.enters)
-        out.append(f"{'  ' * depth}{start} {arrow}{words} {stop}")
+        label = f'|"{_safe(label)}"|' if label else ""
+        out.append(f"  {names[link.start]} {arrow}{label} {names[link.end]}")
+    if look:
+        out += _colours(drawing, look, worn, names, steps, full)
+    return "\n".join(out) + "\n"
+
+
+def to_markdown(drawings, look=None):
+    """Every level with its title, for a README: a block for each drawing. `drawings` begins with
+    the big one."""
+    first, *rest = drawings
+    out = [f"## {_plain(first.title)}", "", _block(first, look)]
+    for one in rest:
+        out += ["", f"### {_plain(one.title)}", "", _block(one, look)]
+    return "\n".join(out) + "\n"
+
+
+def _block(drawing, look):
+    return f"```mermaid\n{to_mermaid(drawing, look)}```"
+
+
+def _names(drawing):
+    """The id of each part, and of each group as (id, "group"). A few can't be used as they are."""
+    found, taken = {}, set()
+    keys = [*drawing.parts, *((id_, "group") for id_ in drawing.groups)]
+    for key in keys:
+        id_ = key if isinstance(key, str) else key[0]
+        name = re.sub(r"[^A-Za-z0-9_-]", "_", re.sub(r"-(?=-|$)", "_", id_))
+        name = f"the_{name}" if KEPT.match(name) else name
+        while name in taken:
+            name += "_"
+        taken.add(name)
+        found[key] = name
+    return found
+
+
+def _theme(look):
+    """Without these, Mermaid draws violet boxes with bent lines. No look yet: then plain grey."""
+    if not look:
+        return ["---", "config:", "  theme: neutral", "---"]
+    ink = look["day"]
+    colours = {
+        "background": ink["page"],
+        "primaryColor": ink["box"],
+        "primaryTextColor": ink["ink"],
+        "primaryBorderColor": ink["ink"],
+        "lineColor": ink["line"],
+        "clusterBkg": ink["zone"],
+        "clusterBorder": ink["rim"],
+        "edgeLabelBackground": ink["page"],
+        "titleColor": ink["ink"],
+        "fontFamily": look["font"]["text"],
+    }
+    return [
+        *("---", "config:", "  theme: base", "  flowchart:", "    curve: linear"),
+        "  themeVariables:",
+        *(f'    {name}: "{value}"' for name, value in colours.items()),
+        "---",
+    ]
+
+
+def _full(drawing):
+    """The groups with something in them, as a set of ids."""
+    found = set()
+    for part in drawing.parts.values():
+        up = part.group
+        while up is not None:
+            found.add(up)
+            up = drawing.groups[up].group
+    return found
+
+
+def _colours(drawing, look, worn, names, steps, full):
+    """A line for each box, for each group, and for the arrows of the main run."""
+    ink = look["day"]
+    for id_ in drawing.parts:
+        one = worn.part(id_)
+        edge = "none" if look["edge"] in ("none", "shadow") and not one.dash else one.strong
+        dash = ",stroke-dasharray:6 4" if one.dash else ""
+        yield (
+            f"  style {names[id_]} fill:{one.fill},color:{one.ink},stroke:{edge},"
+            f"stroke-width:{max(1, one.line):g}px{dash}"
+        )
+    line = ink["rim"] if look["ground"] in ("line", "dash") else "none"
+    for id_ in filter(full.__contains__, drawing.groups):
+        yield (
+            f"  style {names[id_, 'group']} fill:{worn.ground(id_)},color:{worn.title(id_)},"
+            f"stroke:{line}"
+        )
+    main = [str(n) for n, key in enumerate(drawing.links) if key in steps]
+    if main:
+        wide = max(1, look["line"]) * 1.75
+        yield f"  linkStyle {','.join(main)} stroke:{ink['tip']},stroke-width:{wide:g}px"
+
+
+def _lines(drawing, part):
+    """The words of a box, with its number, why people left, and what it needs."""
+    one = words(drawing, part)
+    out = [part.name, part.kind, *one.get("fact", ())]
+    out += [one["tally"][0]] if "tally" in one else []
+    out += [" ".join(filter(None, row)) for row in one.get("why", ())]
+    if sign := one.get("sign"):
+        out.append(
+            say(f"draw_needs_{sign[0]}", **dict(zip("nm", sign[1].split("/"), strict=False)))
+        )
+    return "<br>".join(_safe(line) for line in out if line)
 
 
 def _safe(text):
-    text = " ".join(text.split())
+    text = _plain(text)
     codes = {"#": "#35;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;"}
     return "".join(codes.get(char, char) for char in text)
+
+
+def _plain(text):
+    return " ".join(text.split())

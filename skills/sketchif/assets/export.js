@@ -121,13 +121,28 @@ const Export = (() => {
       return JSON.stringify(next, null, 2);
     }
     const sourceOf = (level) => (level === null ? app.source : app.sourceOf(level));
+    /** The open drawing and the smaller ones inside it, for a file of another tool. The open one comes
+     *  first there and has nothing around it. */
+    function others(kind) {
+      const scenes = JSON.parse($("scenes").textContent), { id: here } = app.places.get(app.at), below = [];
+      const down = (one) => { for (const { inside } of Object.values(one.parts)) if (inside && !below.includes(inside)) { below.push(inside); down(app.data.inner[inside]); } };
+      const source = here === null ? app.data : { format: 1, title: app.places.get(app.at).name, ...app.data.inner[here], times: app.data.times, audience: app.data.audience };
+      down(source);
+      const inner = Object.fromEntries(Object.keys(app.data.inner || {}).filter((id) => below.includes(id)).map((id) => [id, app.data.inner[id]]));
+      const levels = [{ id: null, source: below.length ? { ...source, inner } : source, scene: { ...scenes[here ?? ""], doors: [] } }];
+      for (const [id, one] of Object.entries(inner)) {
+        const doors = scenes[id].doors.map((door) => (door.up === here ? { ...door, up: null } : door)).filter(({ up }) => up === null || up in inner);
+        levels.push({ id, source: one, scene: { ...scenes[id], doors } });
+      }
+      return Others[kind](levels, { ...app.look, icons: app.data.look?.icons || {} }, colours());
+    }
     async function save(kind) {
       const about = app.drawing.about(), all = ["drawio", "mmd", "json", "look"].includes(kind);
-      const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending }[kind] || kind}`;
+      const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending, mmd: $("levels-too").hidden ? "mmd" : "md" }[kind] || kind}`;
       const text = {
         svg: picture, json: data, look: () => JSON.stringify(app.raw, null, 2),
         drawio: () => Saver.drawio(JSON.parse(app.extra("as-drawio")), colours(), app.look, sourceOf),
-        mmd: () => Saver.mermaid(JSON.parse(app.extra("as-mmd")), colours(), app.look, sourceOf),
+        mmd: () => others("mermaid"),
       }[kind]?.();
       try {
         if (framed && all) {

@@ -19,7 +19,7 @@ from engine.views import VIEWS, several, things, views_of
 from engine.words import say
 
 from .drawio import to_drawio
-from .mermaid import nodes, to_mermaid
+from .scene import scenes
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
@@ -39,6 +39,7 @@ SCRIPTS = (
     "camera",
     "tips",
     "save",
+    "others",
     "film",
     "runs",
     "flow",
@@ -103,7 +104,7 @@ def to_page(drawing, sheet, inside=()):
 <script type="application/json" id="drawing">{_json(drawing.source)}</script>
 <script type="application/json" id="looks">{_json(_looks(drawing))}</script>
 <script type="application/json" id="as-drawio">{_json(_drawio(drawing, sheet, small))}</script>
-<script type="application/json" id="as-mmd">{_json(_mermaid(drawing, drawing.inner))}</script>
+<script type="application/json" id="scenes">{_json(_scenes(drawing, sheet, inside))}</script>
 <script>
 {scripts}
 </script>
@@ -140,11 +141,8 @@ def _level(id_, small, look):
     sheets = re.sub(
         r'aria-labelledby="(\S+) (\S+)"', rf'aria-labelledby="{id_}--\1 {id_}--\2"', sheets
     )
-    kinds = {"as-drawio": _drawio(drawing, sheet, below), "as-mmd": _mermaid(drawing, inner)}
-    kept = "".join(
-        f'<script type="application/json" data-as="{name}">{_json(value)}</script>'
-        for name, value in kinds.items()
-    )
+    kept = _json(_drawio(drawing, sheet, below))
+    kept = f'<script type="application/json" data-as="as-drawio">{kept}</script>'
     return f'<div data-drawing="{id_}">{sheets}{kept}</div>'
 
 
@@ -178,10 +176,9 @@ def _drawio(drawing, sheet, small):
     return {"text": text, "stand": [[code, *of] for of, code in stand.items()]}
 
 
-def _mermaid(drawing, inner):
-    """The page adds the colours of the chosen look: [node, level, part] says where each belongs."""
-    own = [[node, level, part.id] for node, level, _, part in nodes(drawing, inner)]
-    return {"text": to_mermaid(drawing, inner=inner), "own": own}
+def _scenes(drawing, sheet, inside):
+    """What each map shows, for the files that the page writes itself: {id, or "": scene}."""
+    return {id_ or "": its for id_, (_, its) in scenes(drawing, sheet, inside).items()}
 
 
 def _head(drawing):

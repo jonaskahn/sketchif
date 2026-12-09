@@ -16,7 +16,7 @@ make package    # a ZIP of each edition, unpacked and tried in an empty place
 | `skills/sketchif/SKILL.md` | What the agent always reads. Keep it short |
 | `skills/sketchif/references/` | What the agent reads only when it needs it |
 | `skills/sketchif/scripts/engine/` | The model, the drawing and its checks |
-| `skills/sketchif/scripts/formats/` | The page, draw.io and Mermaid |
+| `skills/sketchif/scripts/formats/` | The page, and the files of other tools: out, and in again |
 | `skills/sketchif/assets/` | The page's own code and style |
 | `workshop/tests/` | Tests, with made-up systems in `support.py` |
 | `workshop/tests/small/` | Three small drawings with nearly everything that a drawing can have. For drawings inside, see `kubernetes.json` |
@@ -72,6 +72,8 @@ And in `formats/`:
 | --- | --- |
 | `data.py`, `page.py` | The data as text, and the page |
 | `scene.py`, `doors.py` | What a finished map shows, as plain data without colours, and the tags of a smaller drawing |
+| `worn.py` | A look on the boxes of a map, in real values and small pictures |
+| `mermaid.py`, `drawio.py` | The files for these tools, from the two above |
 
 ## How the page works
 
@@ -96,6 +98,7 @@ And in `formats/`:
 | `keep.js` | Icons that people chose stay: in the file of the page, in the browser, or in a copy |
 | `buttons.js` | The sign on each button |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
+| `others.js` | The files for other tools, letter by letter the same as from `formats/` |
 | `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |
 | `words.js` | Every word that people read on a page or in a drawing, apart from the data. The script reads it too |
 

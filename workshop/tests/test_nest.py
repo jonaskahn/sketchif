@@ -22,7 +22,7 @@ from engine.redline import together
 from engine.runs import CHANGED, STOPS, UNKNOWN, WORKS
 from formats.data import to_text
 from formats.drawio import to_drawio
-from formats.mermaid import to_mermaid
+from formats.mermaid import to_markdown
 from formats.scene import scenes
 
 from .support import LOOK, ROOT
@@ -139,14 +139,16 @@ class Exports(unittest.TestCase):
         links = {one.get("link") for one in file.iter("object")} - {None}
         self.assertEqual(links, {f"data:page/id,{id_}" for id_ in pages[1:]})
 
-    def test_mermaid_draws_them_in_their_boxes(self):
+    def test_mermaid_has_a_block_for_each_drawing(self):
         big = build(kubernetes())
-        text = to_mermaid(big, inner=big.inner)
-        self.assertEqual(text.count("subgraph"), text.count("  end\n"))
-        self.assertIn('n2 -.->|"new Pods"| n5_n1', text)  # it goes to its door
-        self.assertEqual(text.count("Network plugin"), 2)
-        made = re.findall(r"^\s+(?:subgraph )?(\w+)[\[({]", text, re.M)
-        self.assertEqual(len(made), len(set(made)))
+        text = to_markdown([big, *big.inner.values()])
+        self.assertEqual(text.count("```mermaid\n"), 4)
+        self.assertEqual(text.count("flowchart LR\n"), 4)
+        first, *rest = text.split("```mermaid\n")[1:]
+        self.assertIn('api -.->|"5: new Pods"| sched', first)
+        self.assertNotIn("Scheduling queue", first)
+        self.assertIn("Scheduling queue", rest[0])
+        self.assertEqual(text.count("Network plugin"), 1)  # two boxes hold it, and it's drawn once
 
     def test_the_ways_in_and_out_have_tags(self):
         """The same ones as at the edge of a smaller drawing on the page."""

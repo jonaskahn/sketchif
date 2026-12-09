@@ -93,14 +93,6 @@ const Saver = (() => {
     return text.replace(/#0[0-9A-F]{4}0/g, (code) => colours.get(code) ?? code);
   }
 
-  const mermaid = ({ text, own: all }, c, look, sourceOf) => ["---", "config:", "  theme: base", "  themeVariables:",
-    ...Object.entries({ background: c.page, primaryColor: c.box, primaryTextColor: c.ink, primaryBorderColor: c.ink, lineColor: c.line, clusterBkg: c.zone, clusterBorder: c.rim, edgeLabelBackground: c.page, titleColor: c.ink })
-      .map(([name, value]) => `    ${name}: "${value}"`), `    fontFamily: "${look.font.text}"`, "---", text.trimEnd(),
-    ...(look.fills.length ? all.flatMap(([node, level, id]) => {
-      const source = sourceOf(level), own = plainly("part", id, look, c, source);
-      return Wear.whole(source, id).outside ? [] : [`  style ${node} fill:${own.box},color:${own.ink},stroke:${own.edge}`];
-    }) : []), ""].join("\n");
-
   /** A real file saves by itself. A shared page has to ask the app around it. */
   async function give(blob, name, room) {
     if (room) { await room.save({ filename: name, data: blob }); return; }
@@ -109,5 +101,5 @@ const Saver = (() => {
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
 
-  return { picture, png, drawio, mermaid, give };
+  return { picture, png, drawio, give };
 })();

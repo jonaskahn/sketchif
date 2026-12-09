@@ -48,8 +48,9 @@ from engine.taste import like_another, look_notes, too_close
 from engine.views import VIEWS, things
 from formats.data import to_text
 from formats.drawio import to_drawio
-from formats.mermaid import to_mermaid
+from formats.mermaid import to_markdown, to_mermaid
 from formats.page import data_of, to_page
+from formats.worn import look_for_all
 
 # What `--help` says: how to write each command, and what it does.
 COMMANDS = {
@@ -496,7 +497,7 @@ def _export(asked):
         drawing = standing_alone(drawing, asked.inside)
     if asked.tall:
         drawing.shape, drawing.places = "tall", {}
-    out = asked.out or asked.file.with_suffix(f".{ENDINGS[asked.format]}")
+    out = asked.out or asked.file.with_suffix(_ending(asked, drawing))
     if asked.format == "json":
         text = to_text(drawing.source)
     else:
@@ -514,11 +515,27 @@ def _export(asked):
                 look,
                 inside={id_: (one, compose(one)) for id_, one in drawing.inner.items()},
             ),
-            "mermaid": lambda: to_mermaid(drawing, look, drawing.inner),
+            "mermaid": lambda: _mermaid(drawing, look and look_for_all(drawing), out),
             "riders": lambda: riders(look),
         }[asked.format]()
     _save(out, text)
     print(f"Saved {out}")
+
+
+def _ending(asked, drawing):
+    """Several Mermaid drawings can only stand together in a text, like a README."""
+    several = asked.format == "mermaid" and drawing.inner
+    return ".md" if several else f".{ENDINGS[asked.format]}"
+
+
+def _mermaid(drawing, look, out):
+    if out.suffix == ".md" or (drawing.inner and out.suffix not in (".mmd", ".mermaid")):
+        return to_markdown([drawing, *drawing.inner.values()], look)
+    if drawing.inner:
+        print(
+            f"{out.name} can hold one drawing, so the smaller ones aren't in it. Take a .md file."
+        )
+    return to_mermaid(drawing, look)
 
 
 def _no_effect(asked):
