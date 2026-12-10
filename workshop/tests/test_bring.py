@@ -1,0 +1,630 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 jonaskahn
+"""A drawing goes to another tool and comes back."""
+
+import base64
+import copy
+import json
+import os
+import random
+import re
+import unittest
+import xml.etree.ElementTree as xml
+import zlib
+from urllib.parse import quote
+
+from engine.bring import YOU, bring
+from engine.change import change, piece
+from engine.compose import compose
+from engine.look import full_look
+from engine.model import DrawingError, build
+from engine.nest import places, standing_alone
+from formats.drawio import to_drawio
+from formats.from_drawio import read_drawio
+
+from .edits import Drawio
+from .exports import cases
+from .support import LOOK, random_nested, random_system
+
+FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:9").split(":"))
+
+
+def copied(data):
+    return json.loads(json.dumps(data))
+
+
+def plain(data):
+    """The data without places, and with every short form as a full one."""
+
+    def full(value, table=False):
+        if isinstance(value, dict):
+            value = {k: full(v, k in ("parts", "links", "groups")) for k, v in value.items()}
+            return {k: {"name": v} if table and isinstance(v, str) else v for k, v in value.items()}
+        return value
+
+    return _bare(full(piece(data)))
+
+
+def _bare(value):
+    if not isinstance(value, dict):
+        return value
+    out = {key: _bare(one) for key, one in value.items()}
+    return {key: one for key, one in out.items() if one not in ("", None) and (one != {} or key)}
+
+
+def twice_nested(seed):
+    """A system with two levels inside: a random one, and in one of its boxes another one."""
+    data = random_nested(seed)
+    small = random_nested(5000 + seed)["inner"]["small"]
+    parts = data["inner"]["small"]["parts"]
+    parts[list(parts)[seed % len(parts)]]["inside"] = "tiny"
+    data["inner"]["tiny"] = small
+    return data
+
+
+def random_drawing(seed):
+    """With none, one and two levels inside, one after the other."""
+    data = (random_system, random_nested, twice_nested)[seed % 3](seed)
+    return build({**data, "look": LOOK})
+
+
+class ThereAndBack:
+    """The same tests for each tool. `write` and `read` are its formats, `Hands` edits a file."""
+
+    def out(self, drawing, look=None):
+        look = look or full_look(drawing.look, drawing.groups)
+        inside = {id_: (one, compose(one)) for id_, one in drawing.inner.items()}
+        return self.write(drawing, compose(drawing), look, inside)
+
+    def back(self, text, data):
+        return bring(self.read(text), copied(data))
+
+    def test_without_an_edit_nothing_changes(self):
+        for drawing, look, sheet, inside in cases():
+            brought = self.back(self.write(drawing, sheet, look, inside), drawing.source)
+            self.assertIsNone(brought.data, drawing.title)
+            self.assertEqual([brought.asks, brought.notes, dict(brought.left)], [[], [], {}])
+
+    def test_random_systems_come_back_the_same(self):
+        for seed in range(FIRST, LAST):
+            with self.subTest(seed=seed):
+                drawing = random_drawing(seed)
+                brought = self.back(self.out(drawing), drawing.source)
+                self.assertIsNone(brought.data, brought.said)
+                self.assertEqual([brought.asks, dict(brought.left)], [[], {}])
+
+    def test_random_edits_come_back_exactly(self):
+        """What people did there is what changes, and nothing else."""
+        for seed in range(FIRST, LAST):
+            with self.subTest(seed=seed):
+                drawing, pick = random_drawing(seed), random.Random(seed)
+                hands = self.Hands(self.out(drawing))
+                patch, spots = self.edit(hands, drawing, pick)
+                brought = self.back(hands.text(), drawing.source)
+                self.assertEqual(brought.asks, [])
+                expected = change(copied(drawing.source), patch)[0]
+                self.assertEqual(plain(brought.data), plain(expected))
+                for (level, id_), at in spots.items():
+                    one = brought.data["inner"][level] if level else brought.data
+                    self.assertEqual(one["places"][id_], [*at, "you"], id_)
+                build(brought.data)
+
+    def edit(self, hands, drawing, pick):
+        """Some edits on every level, as (the patch that they mean, the new places)."""
+        patch, spots = {}, {}
+        for level, one in {None: drawing, **drawing.inner}.items():
+            sheet, ids = compose(one), list(one.parts)
+            pick.shuffle(ids)
+            here = patch.setdefault("inner", {}).setdefault(level, {}) if level else patch
+            parts, links = here.setdefault("parts", {}), here.setdefault("links", {})
+            ends = {end for link in one.links.values() for end in (link.start, link.end)}
+            old = [link for link in one.links.values() if link.name]
+            # A door that goes takes its mark on the arrow along, and that is another test.
+            every = [
+                link for up in (drawing, *drawing.inner.values()) for link in up.links.values()
+            ]
+            held = {door for link in every for door in (link.leaves, link.enters)}
+            gone = next((id_ for id_ in ids if id_ not in held and not one.parts[id_].inside), None)
+            moved, named, *_ = [id_ for id_ in ids if id_ != gone] * 2
+            right, down = 12 * pick.randint(-9, 9), 12 * pick.randint(1, 9)
+            hands.move(level, moved, right, down)
+            spots[level, moved] = [sheet.boxes[moved].x + right, sheet.boxes[moved].y + down]
+            hands.rename(level, named, f"Tên mới & <{pick.randint(1, 99)}>")
+            parts[named] = {"name": self.name_now(hands, level, named)}
+            free = [link for link in old if gone not in (link.start, link.end)]
+            if free:
+                hands.rename_arrow(level, free[0].key, "another name")
+                links[free[0].key] = {"name": "another name"}
+            if gone and len(ids) > 3 and gone in ends:
+                hands.delete(level, gone)
+                parts[gone] = None
+            new = hands.add(level, f"Added {level or 'here'}", 24, -240)
+            id_ = f"added-{level or 'here'}"
+            parts[id_] = {"name": f"Added {level or 'here'}"}
+            hands.join(level, new, f"part:{moved}", "calls")
+            links[f"{id_} > {moved}"] = {"name": "calls"}
+        return patch, spots
+
+    def name_now(self, hands, level, id_):
+        return re.sub(r"\s+", " ", hands.name(level, id_))
+
+    # ---------- one edit at a time ----------
+
+    def edited(self, change_file, name="Kubernetes", change_data=lambda data: None):
+        """What comes back after an edit, for a drawing that perhaps changed here too."""
+        drawing, look, sheet, inside = next(case for case in cases() if case[0].title == name)
+        hands = self.Hands(self.write(drawing, sheet, look, inside))
+        change_file(hands)
+        data = copied(drawing.source)
+        # A page knows its places.
+        data["places"] = {id_: [box.x, box.y] for id_, box in sheet.boxes.items()}
+        for id_, (_, its) in inside.items():
+            data["inner"][id_]["places"] = {k: [box.x, box.y] for k, box in its.boxes.items()}
+        change_data(data)
+        self.before, self.sheet = data, sheet
+        return self.back(hands.text(), data)
+
+    def test_a_box_that_goes_takes_its_steps_along_and_they_are_named(self):
+        brought = self.edited(lambda file: file.delete(None, "etcd"))
+        self.assertNotIn("etcd", brought.data["parts"])
+        self.assertEqual(brought.said[0], "etcd is gone.")
+        self.assertIn('run "deploy": steps removed with their part or link: 1', brought.said)
+        facts = [
+            set(one["parts"][k].get("facts", {}))
+            for one in (self.before, brought.data)
+            for k in brought.data["parts"]
+        ]
+        self.assertEqual(facts[: len(facts) // 2], facts[len(facts) // 2 :])
+        doors = [link.get("enters") for link in brought.data["links"].values()]
+        self.assertIn("queue", doors)
+
+    def test_a_group_that_moves_takes_its_boxes_along(self):
+        brought = self.edited(lambda file: file.move(None, "n2", 24, 48, "group"))
+        box = self.sheet.boxes["k2"]
+        self.assertEqual(brought.data["places"]["k2"], [box.x + 24, box.y + 48, "you"])
+        self.assertEqual(brought.data["places"]["k1"], self.before["places"]["k1"])
+        self.assertEqual(brought.said, ["Moved: Kubelet, Your app."])
+
+    def test_a_box_in_another_group(self):
+        def edit(file):
+            file.into(None, "etcd", "n1")
+            file.into(None, "ctrl", None)
+
+        brought = self.edited(edit)
+        self.assertEqual(brought.data["parts"]["etcd"]["in"], "n1")
+        self.assertNotIn("in", brought.data["parts"]["ctrl"])
+        self.assertIn('etcd is in the group "Node 1" now.', brought.said)
+
+    def test_when_everything_moved_nothing_did(self):
+        def edit(file):
+            for id_ in ("you", "control", "n1", "n2"):
+                file.move(None, id_, 120, -36, "part" if id_ == "you" else "group")
+
+        self.assertIsNone(self.edited(edit).data)
+
+    def test_one_drawing_in_two_boxes_stays_one(self):
+        brought = self.edited(lambda file: file.rename("kubelet", "vol", "Disks"))
+        self.assertEqual(brought.data["inner"]["kubelet"]["parts"]["vol"]["name"], "Disks")
+        self.assertEqual(brought.said, ['Volumes (in "Inside a kubelet") is now called "Disks".'])
+        self.assertEqual(
+            [brought.data["parts"][id_]["inside"] for id_ in ("k1", "k2")], ["kubelet"] * 2
+        )
+
+    def test_an_empty_drawing_inside_goes_away(self):
+        def edit(file):
+            for id_ in list(self.before_inner("filter")):
+                file.delete("filter", id_)
+
+        brought = self.edited(edit)
+        self.assertNotIn("filter", brought.data["inner"])
+        self.assertNotIn("inside", brought.data["inner"]["scheduler"]["parts"]["filter"])
+        build(copied(brought.data))
+
+    def before_inner(self, id_):
+        drawing = next(case[0] for case in cases() if case[0].title == "Kubernetes")
+        return drawing.inner[id_].parts
+
+    def test_what_changed_here_stays_too(self):
+        def here(data):
+            data["parts"]["etcd"]["kind"] = "changed here"
+            data["parts"]["new"] = "Made here"
+
+        brought = self.edited(lambda file: file.rename(None, "etcd", "Store"), change_data=here)
+        self.assertEqual(brought.data["parts"]["etcd"]["name"], "Store")
+        self.assertEqual(brought.data["parts"]["etcd"]["kind"], "changed here")
+        self.assertEqual(brought.data["parts"]["new"], "Made here")
+        self.assertEqual(brought.asks, [])
+
+    def test_the_same_thing_changed_twice_is_one_question(self):
+        def there(file):
+            file.rename(None, "etcd", "There")
+            file.rename(None, "api", "API")
+            file.move(None, "you", 48, 0)
+
+        def here(data):
+            data["parts"]["etcd"]["name"] = "Here"
+            data["places"]["you"] = [600, 600]
+
+        brought = self.edited(there, change_data=here)
+        self.assertEqual(brought.data["parts"]["etcd"]["name"], "Here")
+        self.assertEqual(brought.data["parts"]["api"]["name"], "API")
+        self.assertEqual(brought.data["places"]["you"], [600, 600])
+        self.assertEqual(len(brought.asks), 2)
+        self.assertIn('etcd is now called "There". But it was changed here too', brought.asks[0])
+
+    def test_the_same_change_on_both_sides_is_no_change(self):
+        brought = self.edited(
+            lambda file: file.rename(None, "etcd", "Store"),
+            change_data=lambda data: data["parts"]["etcd"].update(name="Store"),
+        )
+        self.assertIsNone(brought.data)
+        self.assertEqual(brought.asks, [])
+
+    def test_a_part_that_is_gone_here_is_a_question(self):
+        def here(data):
+            data.update(change(data, {"parts": {"etcd": None}})[0])
+
+        def there(file):
+            file.rename(None, "etcd", "Store")
+            file.join(None, "part:etcd", "part:you", "tells")
+
+        brought = self.edited(there, change_data=here)
+        self.assertIsNone(brought.data)
+        self.assertEqual(len(brought.asks), 2)
+
+    def test_new_names_in_every_language_get_an_id(self):
+        def edit(file):
+            for n, name in enumerate(
+                ("Hàng đợi thư", "قاعدة البيانات", "注文 データベース", "注文")
+            ):
+                file.add(None, name, 24 + 200 * n, -300)
+
+        brought = self.edited(edit)
+        new = {k: v for k, v in brought.data["parts"].items() if k not in self.before["parts"]}
+        self.assertEqual(
+            new,
+            {
+                "hang-doi-thu": "Hàng đợi thư",
+                **{"part-1": "قاعدة البيانات", "part-2": "注文 データベース", "part-3": "注文"},
+            }
+            | {k: v for k, v in new.items() if isinstance(v, dict)},
+        )
+
+    def test_a_smaller_drawing_that_went_out_alone_goes_back_to_its_place(self):
+        for seed in range(FIRST, LAST):
+            drawing = random_drawing(seed)
+            for path in filter(None, places(drawing)):
+                one = standing_alone(drawing, path)
+                hands = self.Hands(self.out(one, full_look(one.look, one.groups)))
+                self.assertIsNone(self.back(hands.text(), drawing.source).data)
+                part = next(iter(one.parts))
+                hands.rename(None, part, "Another")
+                hands.move(None, part, 48, 24)
+                there = places(drawing)[path].drawing
+                (id_,) = [key for key, inner in drawing.inner.items() if inner is there]
+                brought = self.back(hands.text(), drawing.source)
+                self.assertEqual(brought.patch["inner"][id_]["parts"], {part: {"name": "Another"}})
+                self.assertEqual(set(brought.patch), {"inner"})
+                self.assertIn(one.title, brought.said[0])
+
+    def test_a_file_never_goes_onto_another_drawing(self):
+        drawing = random_drawing(1)
+        other = {"title": "Other", "parts": {"moon": "Moon", "sun": "Sun"}, "links": {}}
+        with self.assertRaisesRegex(DrawingError, "comes from another drawing"):
+            self.back(self.out(drawing), other)
+
+    def test_a_new_file_from_one_of_ours_has_everything_but_the_look(self):
+        drawing, look, sheet, inside = next(c for c in cases() if c[0].title == "Kubernetes")
+        brought = bring(self.read(self.write(drawing, sheet, look, inside)))
+        self.assertEqual(piece(brought.data), piece(drawing.source))
+        self.assertNotIn("look", brought.data)
+        self.assertEqual(
+            brought.data["places"]["api"], [sheet.boxes["api"].x, sheet.boxes["api"].y]
+        )
+        self.assertIn("places", brought.data["inner"]["filter"])
+        build(brought.data)
+
+    def test_a_copy_that_somebody_broke_is_refused(self):
+        drawing, look, sheet, inside = cases()[0]
+        text = self.write(drawing, sheet, look, inside)
+        for old, new in (("levels", "lost"), ("places", "gone"), ("parts", "party")):
+            broken = re.sub(rf"((?:&quot;|\\?\"){old})((?:&quot;|\\?\"):)", rf"\1{new}\2", text)
+            self.assertNotEqual(broken, text)
+            with self.assertRaises(DrawingError) as error:
+                self.back(broken, drawing.source)
+            self.assertIn("broken", str(error.exception))
+
+
+class InDrawio(ThereAndBack, unittest.TestCase):
+    write, read, Hands = staticmethod(to_drawio), staticmethod(read_drawio), Drawio
+
+    def test_a_changed_fact_has_a_new_source(self):
+        def edit(file):
+            fields = file.item(None, "part:etcd").attrib
+            first = next(k for k, v in fields.items() if "(from: " in v)
+            self.old = first
+            file.fact(None, "etcd", first, "something else")
+            file.fact(None, "etcd", "Chủ_sở_hữu", "Lan (from: wiki)")
+            file.fact(None, "k1", "Runs_on", None)
+            file.fact(None, "k1", "If_it_crashes", "not known")
+
+        brought = self.edited(edit)
+        parts, name = brought.data["parts"], self.old.replace("_", " ")
+        self.assertEqual(parts["etcd"]["facts"][name], ["something else", YOU])
+        self.assertEqual(parts["etcd"]["facts"]["Chủ sở hữu"], ["Lan", "wiki"])
+        self.assertEqual(parts["k1"]["facts"], {"If it crashes": []})
+        self.assertEqual(len(brought.said), 4)
+
+    def test_an_old_source_never_proves_a_new_value(self):
+        def edit(file):
+            text = file.item(None, "part:k1").get("Runs_on")
+            file.fact(None, "k1", "Runs_on", text.replace("Every node", "One node"))
+
+        facts = self.edited(edit).data["parts"]["k1"]["facts"]
+        self.assertEqual(facts["Runs on"], ["One node", YOU])
+
+    def test_every_line_of_a_label_can_change(self):
+        def edit(file):
+            item = file.item(None, "part:guard")
+            # What the editor makes of it, when somebody types in the box.
+            item.set(
+                "label",
+                'Entry&nbsp;guard<div><font color="#000">the <b>first</b> hop</font></div>'
+                '<div><span style="font-size: 12px">Your address</span><br></div>',
+            )
+
+        brought = self.edited(edit, "Tor Browser: one click, three relays")
+        part, show = brought.data["parts"]["guard"], self.before["show"]
+        self.assertEqual((part["name"], part["kind"]), ("Entry guard", "the first hop"))
+        self.assertEqual(part["facts"][show], ["Your address", YOU])
+
+    def test_the_title_the_question_and_the_run(self):
+        def edit(file):
+            title = file.item(None, "title")
+            title.set("value", title.get("value").replace("Kubernetes", "K8s", 1))
+            file.item(None, "run").set("value", "Two copies")
+            file.page("filter").set("name", "Which nodes?")
+
+        brought = self.edited(edit)
+        self.assertEqual(brought.data["title"], "K8s")
+        self.assertEqual(brought.data["runs"]["deploy"]["name"], "Two copies")
+        self.assertEqual(brought.data["inner"]["filter"]["title"], "Which nodes?")
+        self.assertNotIn("question", str(brought.said))
+
+    def test_an_arrow_that_goes_to_another_box_keeps_what_it_says(self):
+        def edit(file):
+            file.cell(None, "link:api > etcd").set("target", "part:you")
+
+        brought = self.edited(edit)
+        self.assertNotIn("api > etcd", brought.data["links"])
+        old = self.before["links"]["api > etcd"]
+        old = {"name": old} if isinstance(old, str) else old
+        new = brought.data["links"]["api > you"]
+        self.assertEqual({"name": new} if isinstance(new, str) else new, old)
+
+    def test_an_arrow_with_a_loose_end_stays(self):
+        def edit(file):
+            del file.cell(None, "link:api > etcd").attrib["target"]
+
+        brought = self.edited(edit)
+        self.assertIsNone(brought.data)
+        self.assertIn("The arrow from API server to etcd (save) hangs loose", brought.notes[0])
+
+    def test_what_cannot_come_back_is_said(self):
+        def edit(file):
+            file.add(None, "Remember this", 0, -200, style="text;html=1;")
+            file.add(None, "", 0, -400, style="shape=image;image=data:image/png,AAAA;")
+            style = file.cell(None, "part:etcd").get("style")
+            file.cell(None, "part:etcd").set(
+                "style", re.sub("fillColor=[^;]*", "fillColor=#FF0000", style)
+            )
+
+        brought = self.edited(edit)
+        self.assertIsNone(brought.data)
+        self.assertEqual(dict(brought.left), {"note": 1, "picture": 1, "new colour": 1})
+
+    def test_numbers_do_not_change_in_the_file(self):
+        def edit(file):
+            file.item(None, "count:a").set("value", "7,000")
+            arrow = file.item(None, "link:fuse > top")
+            arrow.set("label", "either, 41 %")
+
+        brought = self.edited_full(edit)
+        self.assertEqual(brought.left["changed number on a box"], 1)
+        self.assertEqual(brought.left["changed number on an arrow"], 1)
+
+    def edited_full(self, edit):
+        drawing, look, sheet, inside = cases()[0]
+        hands = Drawio(to_drawio(drawing, sheet, look, inside))
+        edit(hands)
+        return self.back(hands.text(), drawing.source)
+
+    def test_a_new_page_goes_inside_the_box_that_links_to_it(self):
+        def edit(file):
+            page = copy.deepcopy(file.page("filter"))
+            root = page.find(".//root")
+            page.set("id", "xYz_12")
+            page.set("name", "How it saves")
+            for item in list(root):
+                root.remove(item)
+            xml.SubElement(root, "mxCell", id="0")
+            xml.SubElement(root, "mxCell", id="1", parent="0")
+            file.root.append(page)
+            for n, name in enumerate(("Log", "Disk")):
+                about = {"id": f"q{n}", "value": name, "vertex": "1", "parent": "1"}
+                cell = xml.SubElement(root, "mxCell", about)
+                xml.SubElement(cell, "mxGeometry", x=str(n * 200), y="0", width="99", height="50")
+            xml.SubElement(root, "mxCell", id="q2", edge="1", parent="1", source="q0", target="q1")
+            file.item(None, "part:etcd").set("link", "data:page/id,xYz_12")
+
+        brought = self.edited(edit)
+        self.assertEqual(brought.data["parts"]["etcd"]["inside"], "how-it-saves")
+        inner = brought.data["inner"]["how-it-saves"]
+        self.assertEqual(
+            (list(inner["parts"]), list(inner["links"])), (["log", "disk"], ["log > disk"])
+        )
+
+    def test_a_page_that_is_gone_takes_its_drawing_along(self):
+        brought = self.edited(lambda file: file.root.remove(file.page("scheduler")))
+        self.assertEqual(sorted(brought.data["inner"]), ["kubelet"])
+        self.assertNotIn("enters", brought.data["links"]["api > sched"])
+
+    def test_a_packed_file_is_the_same(self):
+        drawing, look, sheet, inside = next(c for c in cases() if c[0].title == "Kubernetes")
+        root = Drawio(to_drawio(drawing, sheet, look, inside)).root
+        for page in root:
+            page.text = packed(xml.tostring(page[0], encoding="unicode"))
+            page.remove(page[0])
+        brought = self.back(xml.tostring(root, encoding="unicode"), drawing.source)
+        self.assertIsNone(brought.data)
+
+    def test_hostile_and_broken_files_get_one_clear_line(self):
+        page = '<mxfile><diagram id="a">{}</diagram></mxfile>'
+        cells = '<mxGraphModel><root><mxCell id="0"/>{}</root></mxGraphModel>'
+        for text, words in (
+            ("", "broken"),
+            ("<mxfile><diagram>", "broken"),
+            ("<svg/>", "no draw.io file"),
+            ("<mxfile/>", "no draw.io file"),
+            ('<!DOCTYPE a [<!ENTITY b "c">]><mxfile/>', "DOCTYPE"),
+            (page.format(packed('<!DOCTYPE a [<!ENTITY b "c">]><mxGraphModel/>')), "DOCTYPE"),
+            (page.format("%%%"), "unpacked"),
+            (page.format(packed("x")), "broken"),
+            (page.format(packed("<a>" + " " * 6_000_000)), "too big"),
+            ("<mxfile>" + " " * 6_000_000, "too big"),
+            (page.format(""), "no boxes"),
+            (page.format(cells.format('<mxCell id="1" parent="1" vertex="1"/>')), "no boxes"),
+        ):
+            with (
+                self.subTest(words=words, text=text[:60]),
+                self.assertRaises(DrawingError) as error,
+            ):
+                bring(read_drawio(text))
+            self.assertEqual(len(error.exception.problems), 1)
+            self.assertIn(words, str(error.exception))
+
+    def test_a_circle_of_parents_ends(self):
+        cell = '<mxCell id="{}" value="{}" style="container=1" parent="{}" vertex="1"/>'
+        cells = "".join(cell.format(*one) for one in (("a", "A", "b"), ("b", "B", "a")))
+        text = f"<mxGraphModel><root>{cells}</root></mxGraphModel>"
+        with self.assertRaises(DrawingError):
+            bring(read_drawio(text))
+
+
+def packed(text):
+    """How draw.io packs a page: escaped, deflated and then base64."""
+    press = zlib.compressobj(9, zlib.DEFLATED, -15)
+    raw = press.compress(quote(text, safe="~()*!.'").encode()) + press.flush()
+    return base64.b64encode(raw).decode()
+
+
+def shape(id_, label, x=0, y=0, style="html=1;", parent="1", link=None, **more):
+    """A box as draw.io writes it: with a link, it has a holder around it."""
+    fields = more.pop("fields", {}) | ({"link": f"data:page/id,{link}"} if link else {})
+    place = xml.Element("mxGeometry", x=str(x), y=str(y), width="100", height="60")
+    about = {"style": style, "vertex": "1", "parent": parent, **more}
+    if not fields:
+        cell = xml.Element("mxCell", id=id_, value=label, **about)
+        cell.append(place)
+        return cell
+    holder = xml.Element("object", id=id_, label=label, **fields)
+    xml.SubElement(holder, "mxCell", about).append(place)
+    return holder
+
+
+def arrow(id_, start, end, label="", style="html=1;"):
+    ends = {"source": start} | ({"target": end} if end else {})
+    return xml.Element("mxCell", id=id_, value=label, style=style, edge="1", parent="1", **ends)
+
+
+def file_of(*pages):
+    """A draw.io file: (id, name, cells) for each page."""
+    file = xml.Element("mxfile", host="app.diagrams.net")
+    for id_, name, cells in pages:
+        page = xml.SubElement(file, "diagram", id=id_, name=name)
+        root = xml.SubElement(xml.SubElement(page, "mxGraphModel"), "root")
+        root.extend([xml.Element("mxCell", id="0"), xml.Element("mxCell", id="1", parent="0")])
+        root.extend(cells)
+    return xml.tostring(file, encoding="unicode")
+
+
+SHOP = [
+    shape("z", "Cloud", 200, 40, "swimlane;html=1;"),
+    shape("a", "<b>Web shop</b><br>Next.js &amp; Node", 10, 80),
+    shape("b", "Orders", 40, 60, "shape=cylinder3;", "z", "two", fields={"Owner": "Shop team"}),
+    shape("f", "Billing", 220, 60, "container=1;collapsible=1;", "z", collapsed="1"),
+    shape("f1", "Invoices", 10, 30, parent="f"),
+    shape("f2", "Mail", 10, 130, parent="f"),
+    arrow("f3", "f1", "f2"),
+    arrow("e1", "a", "b"),
+    shape("e1-label", "SQL", style="edgeLabel;html=1;", parent="e1"),
+    arrow("e2", "f1", "a", "new order", "startArrow=classic;endArrow=none;"),
+    arrow("e3", "a", None),
+    shape("n", "Ask Lan", 10, 400, "shape=note;"),
+]
+FOREIGN = file_of(
+    ("one", "Our shop", SHOP),
+    ("two", "Page-2", [shape("t1", "Table", link="three"), shape("t2", "Back", 0, 90, link="one")]),
+    ("three", "Rows", [shape("r1", "Row", link="four")]),
+    ("four", "Deep", [shape("d1", "Bit")]),
+    ("five", "Ideas", [shape("i1", "Idea")]),
+)
+
+
+class FromElsewhere(unittest.TestCase):
+    """A draw.io file that Sketchif never saw becomes a new drawing."""
+
+    def setUp(self):
+        self.brought = bring(read_drawio(FOREIGN), name="shop", source="shop.drawio")
+        self.data = self.brought.data
+        build(copied(self.data))
+
+    def test_boxes_arrows_and_groups(self):
+        data = self.data
+        self.assertEqual((data["title"], data["groups"]), ("Our shop", {"cloud": "Cloud"}))
+        self.assertEqual(data["parts"]["web-shop"], {"name": "Web shop", "kind": "Next.js & Node"})
+        orders = data["parts"]["orders"]
+        self.assertEqual((orders["is"], orders["in"]), ("store", "cloud"))
+        self.assertEqual(orders["facts"], {"Owner": ["Shop team", "shop.drawio"]})
+        self.assertEqual(data["links"]["web-shop > orders"], "SQL")
+
+    def test_a_page_and_a_folded_box_go_inside(self):
+        data = self.data
+        self.assertEqual(data["parts"]["orders"]["inside"], "page-2")
+        self.assertEqual(data["parts"]["billing"]["inside"], "billing")
+        self.assertEqual(list(data["inner"]["billing"]["links"]), ["invoices > mail"])
+        # The arrow had its head at the start, and it began at a box inside the folded one.
+        self.assertEqual(
+            data["links"]["web-shop > billing"], {"name": "new order", "enters": "invoices"}
+        )
+        self.assertEqual(data["inner"]["page-2"]["parts"]["table"]["inside"], "rows")
+        self.assertEqual(data["inner"]["page-2"]["parts"]["back"], "Back")
+
+    def test_what_is_too_deep_or_alone_is_a_drawing_of_its_own(self):
+        self.assertEqual(sorted(self.brought.others), ["deep", "ideas"])
+        self.assertIn('"Deep" is a drawing of its own.', self.brought.said)
+        for data in self.brought.others.values():
+            build(copied(data))
+
+    def test_what_is_left_out(self):
+        self.assertEqual(dict(self.brought.left), {"note": 1, "loose line": 1})
+
+    def test_a_bare_file_of_ours_keeps_its_ids(self):
+        for drawing, look, sheet, inside in cases()[8:12]:
+            text = to_drawio(drawing, sheet, look, inside, bare=True)
+            self.assertNotIn("sketchif", text.replace('host="sketchif"', ""))
+            found = read_drawio(text)
+            with self.assertRaises(DrawingError) as error:
+                bring(found, drawing.source)
+            self.assertIn("-o NEW.json", str(error.exception))
+            again = build(copied(bring(found).data))
+            self.assertEqual(set(again.parts), set(drawing.parts))
+            self.assertEqual(set(again.links), set(drawing.links))
+            self.assertEqual(
+                {id_: part.group for id_, part in again.parts.items()},
+                {id_: part.group for id_, part in drawing.parts.items()},
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -51,6 +51,7 @@ Around that, one file has one job:
 | `runs.py`, `nest.py` | Follow a run while a part is off, also through smaller drawings |
 | `plan.py`, `paint_plan.py` | A plan over time: its dates, its longest chain, what moves when a task is late, and its picture |
 | `change.py` | Changes a piece, and gives a piece |
+| `found.py`, `bring.py` | What a file of another tool holds, and what of it becomes a change here |
 | `sources.py`, `secrets.py` | Look facts up in their files, and stop at passwords |
 | `icons.py`, `picture.py`, `files.py` | Icons from the project, which files are safe, and only from inside a folder |
 | `flow.py`, `flow_place.py` | Lay some runs on top of each other as one process, and find its places and ways |
