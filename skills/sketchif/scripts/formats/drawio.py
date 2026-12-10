@@ -18,6 +18,7 @@ import re
 from engine.change import piece
 from engine.colour import mix
 from engine.dress import sign
+from engine.found import fact_names, said, words_of_facts
 from engine.look import letters_of
 from engine.model import flat
 from engine.place import KIND_SIZE, LABEL_SIZE, NAME_SIZE, SCREEN_BAR, TITLE_SIZE, Box
@@ -39,24 +40,6 @@ TAGS = {
     "out": "M7 11h10M13 7l4 4-4 4",
     "both": "M7 11h10M10 7.5L6.500 11l3.500 3.500M14 7.5l3.500 3.500-3.500 3.500",
 }
-OWN = {
-    "id",
-    "label",
-    "placeholders",
-    "placeholder",
-    "tooltip",
-    "link",
-    "linktarget",
-    "tags",
-    "note",
-}
-OWN |= {"enters", "leaves", "answer"}
-# What may stand in the name of a field in XML 1.0. Every language is fine, and a space isn't.
-FIRST = (
-    "A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c\u200d\u2070-\u218f"
-    "\u2c00-\u2fef\u3001-\ud7ff\uf900-\ufdcf\ufdf0-\ufffd\U00010000-\U000effff"
-)
-NAME = f"{FIRST}0-9\u00b7\u0300-\u036f\u203f\u2040"
 
 
 def to_drawio(drawing, sheet, look, inside=None, bare=False):
@@ -85,8 +68,7 @@ def copy_of(source, all_, look, ink):
             "fills": {part: worn.part(part).fill for part, _ in parts},
             "facts": {part: " ".join(about["fact"]) for part, about in parts if "fact" in about},
         }
-    says = {"unknown": say("unknown"), "from": say("out_from", x="{x}", y="{y}")}
-    return {"sketchif": 1, "data": piece(source), "levels": levels, "says": says}
+    return {"sketchif": 1, "data": piece(source), "levels": levels, "says": words_of_facts()}
 
 
 def _ways_up(drawing, id_):
@@ -426,26 +408,6 @@ class _Page:
 def family(font):
     """The names of a font without quotes. draw.io puts them back where a name needs them."""
     return ",".join(name.strip().strip("'\"") for name in font.split(","))
-
-
-def fact_names(facts, taken=()):
-    """The name of each fact as a field in XML: {field: fact}. It stays readable in every
-    language."""
-    out = {}
-    for fact in facts:
-        name = re.sub(f"[^{NAME}]", "_", fact.name).strip("_") or "fact"
-        if not re.match(f"[{FIRST}]", name) or name.lower() in OWN or name.startswith("sketchif"):
-            name = f"fact_{name}"
-        while name in out or name in taken:
-            name += "_"
-        out[name] = fact
-    return out
-
-
-def said(fact):
-    """A fact in one line, with its source."""
-    value = fact.value or say("unknown")
-    return say("out_from", x=value, y=fact.source) if fact.source else value
 
 
 def spoken(drawing):

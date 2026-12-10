@@ -417,6 +417,7 @@ const Words =
   "door_out": "to {x}",
   "door_both": "{x}",
   "up_to": "Back to {x}",
+  "no_name": "No name",
   "out_from": "{x} (from: {y})",
   "in_there": "in {x}"
 };
