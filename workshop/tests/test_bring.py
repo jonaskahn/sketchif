@@ -4,13 +4,17 @@
 
 import base64
 import copy
+import io
 import json
 import os
 import random
 import re
+import tempfile
 import unittest
 import xml.etree.ElementTree as xml
 import zlib
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from urllib.parse import quote
 
 from engine.bring import YOU, bring
@@ -21,10 +25,11 @@ from engine.model import DrawingError, build
 from engine.nest import places, standing_alone
 from formats.drawio import to_drawio
 from formats.from_drawio import read_drawio
+from sketchif import main
 
 from .edits import Drawio
 from .exports import cases
-from .support import LOOK, random_nested, random_system
+from .support import LOOK, example, random_nested, random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:9").split(":"))
 
@@ -624,6 +629,91 @@ class FromElsewhere(unittest.TestCase):
                 {id_: part.group for id_, part in again.parts.items()},
                 {id_: part.group for id_, part in drawing.parts.items()},
             )
+
+
+class Command(unittest.TestCase):
+    """`import` as people use it: with a page, the data beside it, and a file from elsewhere."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.data = self.folder / "shop.json"
+        self.data.write_text(json.dumps({**example("shop"), "look": LOOK}), encoding="utf-8")
+        self.page, self.file = self.data.with_suffix(".html"), self.data.with_suffix(".drawio")
+        self.run_(0, "make", self.data)
+        self.run_(0, "export", self.page, "drawio")
+
+    def run_(self, answer, *words):
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            self.assertEqual(main([str(word) for word in words]), answer, out.getvalue())
+        return out.getvalue()
+
+    def edit(self, *names):
+        hands = Drawio(self.file.read_text(encoding="utf-8"))
+        hands.rename(None, "api", names[0])
+        hands.delete(None, "mail")
+        self.file.write_text(hands.text(), encoding="utf-8")
+
+    def test_the_page_and_its_data_change_together(self):
+        before = self.page.read_text(encoding="utf-8")
+        said = self.run_(0, "import", self.file)
+        self.assertEqual(said, "Nothing changed.\n")
+        self.edit("Store API")
+        said = self.run_(0, "import", self.file, self.page, "--dry")
+        self.assertIn('Shop API is now called "Store API".', said)
+        self.assertIn("steps removed with their part or link", said)
+        self.assertEqual(self.page.read_text(encoding="utf-8"), before)
+        self.assertEqual(
+            self.run_(0, "import", self.file, self.page).splitlines()[:3], said.splitlines()[:3]
+        )
+        for path in (self.page, self.data):
+            shown = json.loads(self.run_(0, "show", path))
+            self.assertEqual(shown["parts"]["api"]["name"], "Store API")
+            self.assertNotIn("mail", shown["parts"])
+
+    def test_it_asks_which_drawing(self):
+        lost = self.folder / "lost.drawio"
+        lost.write_text(self.file.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertIn("Which drawing is", self.run_(1, "import", lost))
+        said = self.run_(0, "import", lost, "-o", self.folder / "new.json")
+        self.assertIn("It has no look yet", said)
+        self.assertIn(
+            "is there already", self.run_(1, "import", lost, "-o", self.folder / "new.json")
+        )
+        self.assertIn("not both", self.run_(1, "import", lost, self.page, "-o", "x.json"))
+
+    def test_a_file_from_elsewhere_becomes_new_ones(self):
+        path = self.folder / "old shop.drawio"
+        path.write_text(FOREIGN, encoding="utf-8")
+        said = self.run_(0, "import", path, "--dry")
+        self.assertIn("Left out: 1 note, 1 loose line.", said)
+        self.assertIn('"Our shop": boxes 8, arrows 3, drawings 4.', said)
+        self.assertFalse((self.folder / "old shop.json").exists())
+        self.run_(0, "import", path)
+        names = sorted(one.name for one in self.folder.glob("old shop*.json"))
+        self.assertEqual(names, ["old shop-deep.json", "old shop-ideas.json", "old shop.json"])
+        self.run_(1, "import", path, self.page)
+
+    def test_a_password_stays_out_and_nothing_is_saved(self):
+        secret = shape("x", "Database", fields={"Password": "hunter2horse"})
+        path = self.folder / "secret.drawio"
+        path.write_text(file_of(("a", "A", [secret])), encoding="utf-8")
+        self.assertIn("looks like a secret", self.run_(1, "import", path))
+        self.assertEqual(list(self.folder.glob("secret*.json")), [])
+        hands = Drawio(self.file.read_text(encoding="utf-8"))
+        hands.fact(None, "api", "Password", "hunter2horse")
+        self.file.write_text(hands.text(), encoding="utf-8")
+        before = self.page.read_text(encoding="utf-8")
+        self.assertIn("looks like a secret", self.run_(1, "import", self.file, self.page))
+        self.assertEqual(self.page.read_text(encoding="utf-8"), before)
+
+    def test_what_is_no_file_of_a_tool(self):
+        for name, data in (("a.drawio", b"\x89PNG\xff"), ("b.drawio", b" " * 6_000_000)):
+            (self.folder / name).write_bytes(data)
+            said = self.run_(1, "import", self.folder / name)
+            self.assertEqual(len(said.splitlines()), 1, said)
 
 
 if __name__ == "__main__":

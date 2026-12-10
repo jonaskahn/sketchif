@@ -6,6 +6,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from textwrap import fill, indent
@@ -13,6 +14,7 @@ from textwrap import fill, indent
 sys.path.insert(0, str(Path(__file__).parent))
 
 from engine.brand import brand
+from engine.bring import bring
 from engine.causes import causes_of, outcome, tell, tops
 from engine.change import change, light, piece
 from engine.check import notes, problems
@@ -20,6 +22,7 @@ from engine.choice import KEPT, a_theme, board, mixed, options, remembered, to_k
 from engine.compare import compare, say, stops, unsaid
 from engine.compose import compose
 from engine.fonts import bring_fonts
+from engine.found import MOST_BYTES
 from engine.icons import bring_icons
 from engine.look import MOVES, full_look, has_look, look_problems, looks_problems
 from engine.model import DrawingError, build, parse
@@ -48,6 +51,7 @@ from engine.taste import like_another, look_notes, too_close
 from engine.views import VIEWS, things
 from formats.data import to_text
 from formats.drawio import to_drawio
+from formats.from_drawio import read_drawio
 from formats.mermaid import to_markdown, to_mermaid
 from formats.page import data_of, to_page
 from formats.worn import look_for_all
@@ -76,6 +80,11 @@ COMMANDS = {
         "FILE 'JSON' [--dry]",
         "change a piece, draw again, say what changed. The page and the data file beside "
         "it change together. --dry only says it",
+    ),
+    "import": (
+        "FILE [DRAWING | -o NEW.json] [--dry]",
+        "bring back what people changed in a draw.io or Excalidraw file that came from DRAWING. "
+        "A file from elsewhere becomes a new drawing. --dry only says it",
     ),
     "without": (
         "FILE ID [ID ...]",
@@ -121,7 +130,7 @@ def arguments():
     for name, (_, does) in COMMANDS.items():
         one = commands.add_parser(name, description=f"{does}.")
         one.add_argument("file", type=Path)
-        if name in ("make", "looks", "compare", "export"):
+        if name in ("make", "looks", "compare", "export", "import"):
             one.add_argument("-o", "--out", type=Path)
     commands.choices["choose"].add_argument(
         "look",
@@ -132,9 +141,11 @@ def arguments():
         commands.choices["choose"].add_argument(f"--{name}", type=int, metavar="NUMBER")
     commands.choices["show"].add_argument("id", nargs="?")
     commands.choices["change"].add_argument("patch")
-    commands.choices["change"].add_argument(
-        "--dry", action="store_true", help="only say what would change"
-    )
+    commands.choices["import"].add_argument("drawing", type=Path, nargs="?")
+    for name in ("change", "import"):
+        commands.choices[name].add_argument(
+            "--dry", action="store_true", help="only say what would change"
+        )
     commands.choices["check"].add_argument(
         "--sources", type=Path, metavar="FOLDER", help="look every fact up in the files here"
     )
@@ -363,23 +374,28 @@ def _change(asked):
     if not said:
         print("Nothing changed.")
         return 0
-    said = [*copied, *said]
-    is_data = asked.file.suffix == ".json"
+    return _keep(asked.file, before, after, data, patch, [*copied, *said], asked.dry)
+
+
+def _keep(file, before, after, data, patch, said, dry):
+    """Save a change in the drawing, and in the page or the data file beside it. `before` and
+    `after` are the drawing, and `data` is the new data."""
+    is_data = file.suffix == ".json"
     # Data can wait for its look. A page can't.
     if (has_look(after.look) or not is_data) and (unsafe := looks_problems(after)):
         return _fail(unsafe)
-    path = asked.file.with_suffix(".html" if is_data else ".json")
+    path = file.with_suffix(".html" if is_data else ".json")
     other = _beside(path)
     same = other and piece(other) == piece(before.source)
     new = change(other, patch)[0] if same else None
-    if asked.dry:
+    if dry:
         print("\n".join(said))
         return 0
     # Everything is saved before the first word, because a reader may close the pipe early.
     if is_data:
-        _save(asked.file, to_text(data))
+        _save(file, to_text(data))
         if same:
-            return _draw(_load(path, json.dumps(new))[0], path, [*said, f"Saved {asked.file}."])
+            return _draw(_load(path, json.dumps(new))[0], path, [*said, f"Saved {file}."])
         if other:
             said.append(f"{path} is another version, so it stays as it is. `make` draws it again.")
         elif set(patch) - NO_BOX:
@@ -391,7 +407,90 @@ def _change(asked):
         said.append(f"Saved {path} too.")
     elif other:
         said.append(_not_the_same(path))
-    return _draw(after, asked.file, said)
+    return _draw(after, file, said)
+
+
+def _import(asked):
+    text = _outside(asked.file)
+    found = read_drawio(text)
+    path = asked.drawing or (None if asked.out else _came_from(asked.file, found))
+    if path and asked.out:
+        return _fail(["Name the drawing or a new file, not both."])
+    if not path:
+        return _import_new(asked, found)
+    before, copied = _read(path)
+    brought = bring(found, before.source)
+    told = [*(f"Ask the user: {line}" for line in brought.asks), *brought.notes, *_left(brought)]
+    if brought.data is None:
+        print("\n".join([*copied, "Nothing changed.", *told]))
+        return 0
+    after = _open(path, json.dumps(brought.data))
+    said = [*copied, *brought.said, *told]
+    return _keep(path, before, after, brought.data, brought.patch, said, asked.dry)
+
+
+def _outside(path):
+    """The text of a file from another tool. It's only material, and it can't be too big."""
+    if path.stat().st_size > MOST_BYTES:
+        raise DrawingError([f"{path} is too big. {MOST_BYTES // 1024 // 1024} MB is the limit."])
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise DrawingError(
+            [f"{path} isn't text. Save it there as a file, not a picture."]
+        ) from None
+
+
+def _came_from(path, found):
+    """The page or the data beside a file of ours, when both have the same drawing."""
+    if found.copy is None:
+        return None
+    for ending in (".html", ".json"):
+        beside = path.with_suffix(ending)
+        data = _beside(beside)
+        if data and set(data["parts"]) & set(found.copy["data"].get("parts") or ()):
+            return beside
+    raise DrawingError(
+        [f"Which drawing is {path} from? Name it: import {path} DRAWING.html. Or: -o NEW.json."]
+    )
+
+
+def _import_new(asked, found):
+    out = asked.out or asked.file.with_suffix(".json")
+    brought = bring(found, name=asked.file.stem, source=asked.file.name)
+    files = {out: brought.data}
+    files |= {out.with_name(f"{out.stem}-{id_}.json"): one for id_, one in brought.others.items()}
+    if there := [path for path in files if path.exists()]:
+        return _fail([f"{there[0]} is there already. Name another file with -o."])
+    for data in files.values():
+        if unsafe := secrets(data):
+            return _fail(unsafe)
+        build(data)
+    said = [*map(_much, files.values()), *brought.said, *brought.notes, *_left(brought)]
+    if not asked.dry:
+        for path, data in files.items():
+            _save(path, to_text(data))
+            said.append(f"Saved {path}. It has no look yet, so make one before you draw it.")
+    print("\n".join(said))
+    return 0
+
+
+def _much(data):
+    """How much came in, so that people can compare it with what they see in the other tool."""
+    all_ = [data, *data.get("inner", {}).values()]
+    boxes, arrows = (sum(len(one.get(name, {})) for one in all_) for name in ("parts", "links"))
+    return f'"{data["title"]}": boxes {boxes}, arrows {arrows}, drawings {len(all_)}.'
+
+
+def _left(brought):
+    """What can't come in, in one line. Nothing goes away without a word."""
+    if not brought.left:
+        return []
+    nouns = re.compile("note|picture|shape|line|frame|colour|drawing|arrow|number|page")
+    many = {what: nouns.sub(lambda noun: f"{noun[0]}s", what, count=1) for what in brought.left}
+    things = [f"{n} {what if n == 1 else many[what]}" for what, n in brought.left.items()]
+    more = " The look belongs to the page." if brought.left["new colour"] else ""
+    return [f"Left out: {', '.join(things)}.{more}"]
 
 
 def _without(asked):
