@@ -202,6 +202,7 @@ class Command(unittest.TestCase):
             ("export", "svg", "--view", "steps", "--tall"),
             ("export", "json", "--tall"),
             ("export", "svg", "--run", "nobody"),
+            ("export", "svg", "--bare"),
         ):
             self.assertIn("Fix:", self.run_(1, words[0], str(self.page), *words[1:]))
         self.assertIn("-o", self.run_(1, "compare", str(self.page), str(self.page), "--tall"))
@@ -322,6 +323,15 @@ class Command(unittest.TestCase):
         ):
             self.run_(0, "export", str(self.page), kind)
             self.assertGreater((self.folder / f"shop.{ending}").stat().st_size, 200)
+
+    def test_a_file_for_strangers_has_no_facts(self):
+        fact = {"Limit": {"value": "40 a minute", "source": "secret/plan.md:3"}}
+        self.run_(0, "change", str(self.page), json.dumps({"parts": {"api": {"facts": fact}}}))
+        for bare, there in (((), self.assertIn), (("--bare",), self.assertNotIn)):
+            self.run_(0, "export", str(self.page), "drawio", *bare)
+            text = (self.folder / "shop.drawio").read_text(encoding="utf-8")
+            for word in ("40 a minute", "secret/plan.md", 'sketchif="', "Limit"):
+                there(word, text)
 
     def test_words_in_the_data_cannot_close_the_script(self):
         self.run_(

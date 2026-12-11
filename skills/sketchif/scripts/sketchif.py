@@ -107,10 +107,11 @@ COMMANDS = {
         "say what is new, gone or changed, and which missing part stops more now",
     ),
     "export": (
-        "FILE svg|drawio|mermaid|json|riders [-o OUT] [--inside PLACE] [--tall] "
+        "FILE svg|drawio|mermaid|json|riders [-o OUT] [--inside PLACE] [--tall] [--bare] "
         f"[--view {'|'.join(VIEWS)} [--run ID]]",
-        "write a file. --view draws one run, --tall makes the map narrow, and `riders` is a "
-        "picture of the running icons, to check them",
+        "write a file. --view draws one run, "
+        "--tall makes the map narrow, --bare leaves the facts, their sources and our own data out "
+        "for strangers, and `riders` is a picture of the running icons, to check them",
     ),
 }
 ABOUT = """FILE is a page or a data file. A page holds its own data. PLACE is a smaller
@@ -119,6 +120,8 @@ drawing inside, like sched/filter."""
 NO_BOX = {"title", "question", "times", "speed", "look", "looks", "audience", "inside"}
 ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
 ENDINGS["riders"] = "riders.svg"
+# The tools whose files can come back with `import`.
+FOR_OTHERS = ("drawio",)
 
 
 def arguments():
@@ -157,6 +160,9 @@ def arguments():
         "--view", choices=VIEWS, help="draw one run instead of the map (only svg)"
     )
     commands.choices["export"].add_argument("--run", help="which run, and not the first one")
+    commands.choices["export"].add_argument(
+        "--bare", action="store_true", help="only what people see, for a file that goes to others"
+    )
     commands.choices["compare"].add_argument("new", type=Path)
     commands.choices["export"].add_argument("format", choices=ENDINGS)
     for name in ("compare", "export"):
@@ -608,7 +614,7 @@ def _export(asked):
             return _export_run(drawing, look, asked, out)
         text = {
             "svg": lambda: paint(drawing, compose(drawing), look),
-            "drawio": lambda: to_drawio(*_for_others(drawing)),
+            "drawio": lambda: to_drawio(*_for_others(drawing), asked.bare),
             "mermaid": lambda: _mermaid(drawing, look and look_for_all(drawing), out),
             "riders": lambda: riders(look),
         }[asked.format]()
@@ -644,6 +650,8 @@ def _no_effect(asked):
         yield "--tall is for the map. Nothing else has a wide or tall form."
     if asked.run and not asked.view:
         yield f"--run needs --view {' or --view '.join(VIEWS)}."
+    if asked.bare and asked.format not in FOR_OTHERS:
+        yield f"--bare is for {' and '.join(FOR_OTHERS)}. The other files hold no copy of the data."
 
 
 def _export_run(drawing, look, asked, out):
