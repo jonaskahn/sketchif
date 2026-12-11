@@ -306,6 +306,14 @@ class Files(unittest.TestCase):
         )
         self.assertNotIn("takes", back["runs"]["deploy"]["steps"][5])
 
+    def test_every_drawing_is_a_picture_of_its_own(self):
+        (self.folder / "k.json").write_text(json.dumps(kubernetes()), encoding="utf-8")
+        said = self.run_script("export", "k.json", "svg", "--all").stdout.splitlines()
+        names = ["k.svg", "k-scheduler.svg", "k-filter.svg", "k-kubelet.svg"]
+        self.assertEqual(said[-4:], [f"Saved {name}" for name in names])
+        for name in names:
+            self.assertIn("<svg", (self.folder / name).read_text(encoding="utf-8")[:200])
+
     def test_the_page_holds_every_level_once(self):
         (self.folder / "k.json").write_text(json.dumps(kubernetes()), encoding="utf-8")
         self.run_script("make", "k.json")

@@ -202,6 +202,8 @@ class Command(unittest.TestCase):
             ("export", "svg", "--view", "steps", "--tall"),
             ("export", "json", "--tall"),
             ("export", "svg", "--run", "nobody"),
+            ("export", "drawio", "--all"),
+            ("export", "svg", "--all", "--view", "steps"),
             ("export", "svg", "--bare"),
         ):
             self.assertIn("Fix:", self.run_(1, words[0], str(self.page), *words[1:]))

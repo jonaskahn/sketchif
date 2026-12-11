@@ -107,9 +107,9 @@ COMMANDS = {
         "say what is new, gone or changed, and which missing part stops more now",
     ),
     "export": (
-        "FILE svg|drawio|mermaid|json|riders [-o OUT] [--inside PLACE] [--tall] [--bare] "
+        "FILE svg|drawio|mermaid|json|riders [-o OUT] [--inside PLACE] [--all] [--tall] [--bare] "
         f"[--view {'|'.join(VIEWS)} [--run ID]]",
-        "write a file. --view draws one run, "
+        "write a file. --view draws one run, --all writes every smaller drawing as an SVG too, "
         "--tall makes the map narrow, --bare leaves the facts, their sources and our own data out "
         "for strangers, and `riders` is a picture of the running icons, to check them",
     ),
@@ -160,6 +160,9 @@ def arguments():
         "--view", choices=VIEWS, help="draw one run instead of the map (only svg)"
     )
     commands.choices["export"].add_argument("--run", help="which run, and not the first one")
+    commands.choices["export"].add_argument(
+        "--all", action="store_true", help="every smaller drawing as a file of its own (only svg)"
+    )
     commands.choices["export"].add_argument(
         "--bare", action="store_true", help="only what people see, for a file that goes to others"
     )
@@ -612,6 +615,8 @@ def _export(asked):
         look = None if bare else full_look(drawing.look, drawing.groups)
         if asked.view:
             return _export_run(drawing, look, asked, out)
+        if asked.all:
+            return _export_all(drawing, look, out)
         text = {
             "svg": lambda: paint(drawing, compose(drawing), look),
             "drawio": lambda: to_drawio(*_for_others(drawing), asked.bare),
@@ -650,8 +655,23 @@ def _no_effect(asked):
         yield "--tall is for the map. Nothing else has a wide or tall form."
     if asked.run and not asked.view:
         yield f"--run needs --view {' or --view '.join(VIEWS)}."
+    if asked.all and (asked.view or asked.format != "svg"):
+        yield "--all is for the SVG of the map. draw.io and Mermaid hold every drawing anyway."
     if asked.bare and asked.format not in FOR_OTHERS:
         yield f"--bare is for {' and '.join(FOR_OTHERS)}. The other files hold no copy of the data."
+
+
+def _export_all(drawing, look, out):
+    """Every drawing as an SVG that stands alone, because one picture can't open another one. A
+    drawing in two boxes is one file."""
+    ways = {id(place.drawing): path for path, place in reversed(places(drawing).items()) if path}
+    files = {out: drawing}
+    for id_, one in drawing.inner.items():
+        path = out.with_name(f"{out.stem}-{id_}{out.suffix}")
+        files[path] = standing_alone(drawing, ways[id(one)])
+    for path, one in files.items():
+        _save(path, paint(one, compose(one), look))
+        print(f"Saved {path}")
 
 
 def _export_run(drawing, look, asked, out):
