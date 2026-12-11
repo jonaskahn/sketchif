@@ -117,16 +117,12 @@ const Others = (() => {
   const tag = (name, fields, inner = "") => `<${name}${Object.entries(fields).map(([key, value]) => ` ${key}="${quoted(value)}"`).join("")}${inner ? `>${inner}</${name}>` : "/>"}`;
   const html = (text) => line(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   const family = (font) => font.split(",").map((name) => name.trim().replace(/^['"]+|['"]+$/g, "")).join(",");
-  const div = (text, colour, size, font, weight = 400) => `<div style="font-size:${g(size)}px;font-weight:${weight};font-family:${font.split(",").map((name) => (/[^\p{L}\p{N}_]/u.test(name) && name !== "sans-serif" ? `'${name}'` : name)).join(",")};color:${colour}">${html(text)}</div>`;
-  const bareWords = (style) => ("shape" in style || "fillColor" in style ? style : { text: null, fillColor: "none", strokeColor: "none", ...style });
+  const div = ({ text, colour, size, weight, font }) => `<div style="font-size:${g(size)}px;font-weight:${weight};font-family:${font.split(",").map((name) => (/[^\p{L}\p{N}_]/u.test(name) && name !== "sans-serif" ? `'${name}'` : name)).join(",")};color:${colour}">${html(text)}</div>`;
   const styled = (style) => Object.entries(style).map(([name, value]) => (value === null ? `${name};` : `${name}=${typeof value === "number" ? g(value) : value};`)).join("");
-  const place = ([x, y, width, height]) => tag("mxGeometry", { x, y, width, height, as: "geometry" });
-  const cell = (id, value, style, at, parent = "1") => `${tag("mxCell", { id, value, style: styled(bareWords(style)), vertex: 1, parent }, place(at))}\n`;
-  const held = (id, words, fields, style, at, parent = "1") => `${tag(/^(part|group):/.test(id) ? "object" : "UserObject", { id, label: words, ...fields }, tag("mxCell", { style: styled(bareWords(style)), vertex: 1, parent }, place(at)))}\n`;
   const letters = (font, size, colour, weight) => ({ fontFamily: font, fontSize: size, fontColor: colour, fontStyle: weight >= 600 ? 1 : 0 });
   // In a draw.io style, ";" ends a value. So its data addresses have no ";base64".
   const image = (address) => ({ shape: "image", imageAspect: 0, image: address.replace(";base64", "") });
-  const pageId = (id) => (id === null ? "drawing" : `in-${id}`), inGroup = (id) => (id === null ? "1" : `group:${id}`);
+  const pageId = (id) => (id === null ? "drawing" : `in-${id}`), cell = (id, text, style, at, more = {}) => ({ id, text, style, at, parent: "1", ...more }), inGroup = (id) => (id === null ? "1" : `group:${id}`);
   const factsOf = (facts) => Object.entries(facts || {}).map(([name, value]) => { const [known, source] = Array.isArray(value) ? value : [value]; return { name, value: known === null || known === undefined || known === "" ? null : String(known), source: source ? String(source) : null }; });
   const saidFact = ({ value, source }) => (source ? say("out_from", { x: value || say("unknown"), y: source }) : value || say("unknown"));
   function factNames(facts, taken = {}) {
@@ -157,27 +153,26 @@ const Others = (() => {
     return { sketchif: 1, data: bare(drawings[0].source), levels, says: { unknown: say("unknown"), from: say("out_from", { x: "{x}", y: "{y}" }) } };
   }
 
-  function page(one, drawings, look, c, copy) {
+  /** Everything that stands in one drawing, the lowest first, as in `cells.py`: shapes, words, pictures and
+   *  arrows. A place is counted from the corner of the `parent`, and `more` are the lines below the first words. */
+  function cells(one, drawings, look, c) {
     const { scene } = one, { parts, links, groups, frame } = scene, wear = worn(one, look, c), title = family(look.font.title), text = family(look.font.text), out = [];
     const at = (x, y, group = null) => (group === null ? [x - frame[0], y - frame[1]] : [x - groups[group][0], y - groups[group][1]]);
     const strip = STRIPS.includes(look.side), upOf = (id) => one.groups.get(id).in ?? null;
-    const own = { id: "0", label: "", sketchif_level: one.id ?? "", ...(one.id === null ? { sketchif: JSON.stringify(copy) } : {}) };
-    out.push(`${tag("UserObject", own, tag("mxCell", {}))}\n`, `${tag("mxCell", { id: "1", parent: "0" })}\n`);
-
     const size = look.font.size || 26, ask = line(one.source.question), high = whole(size * 1.2) + 26, sign = signOf(look, c), left = 36 + (sign ? high + 4 : 0);
     if (sign) out.push(cell("sign", "", image(sign), [36, -high, high - 6, high - 6]));
-    out.push(cell("title", html(one.title) + (ask ? `\n${div(ask, c.quiet, 15, text)}` : ""), { ...letters(title, size, c.ink, look.font.weight || 700), align: "left", verticalAlign: "top", html: 1 }, [left, -high, Math.max(600, frame[2] - left), high]));
+    out.push(cell("title", line(one.title), { ...letters(title, size, c.ink, look.font.weight || 700), align: "left", verticalAlign: "top", html: 1 }, [left, -high, Math.max(600, frame[2] - left), high], { more: ask ? [{ text: ask, rows: [ask], colour: c.quiet, size: 15, weight: 400, font: text }] : [] }));
     drawings.filter((other) => one.id !== null && [...other.parts.values()].some((part) => part.inside === one.id)).forEach((other, n) => {
       const id = pageId(other.id);
-      out.push(held(`up:${id}`, `← ${say("up_to", { x: line(other.title) })}`, { link: `data:page/id,${id}` }, { ...letters(text, 13, c.ink, 600), align: "left", html: 0 }, [36 + n * 240, -high - 36, 228, 24]));
+      out.push(cell(`up:${id}`, `← ${say("up_to", { x: line(other.title) })}`, { ...letters(text, 13, c.ink, 600), align: "left", html: 0 }, [36 + n * 240, -high - 36, 228, 24], { opens: id }));
     });
 
     for (const [id, [x, y, w, h]] of Object.entries(groups)) {
       const up = upOf(id), tone = wear.title(id), lined = ["line", "dash"].includes(look.ground);
-      out.push(held(`group:${id}`, line(one.groups.get(id).name), {}, {
+      out.push(cell(`group:${id}`, line(one.groups.get(id).name), {
         rounded: 1, absoluteArcSize: 1, arcSize: 2 * whole(look.corner * 1.4), container: 1, collapsible: 0, recursiveResize: 0, fillColor: look.ground === "fill" ? wear.ground(id) : "none", strokeColor: lined ? c.rim : "none", strokeWidth: 1.25,
         ...(look.ground === "dash" ? { dashed: 1, dashPattern: "3 5" } : {}), whiteSpace: "wrap", ...letters(title, 14, tone, 700), align: "left", verticalAlign: "top", html: 0, spacing: 0, spacingLeft: 43, spacingRight: 5, spacingTop: 7,
-      }, [...at(x, y, up), w, h], inGroup(up)), cell(`dot:${id}`, "", { rounded: 1, absoluteArcSize: 1, arcSize: 2 * Math.min(5.5, look.corner / 4), fillColor: tone, strokeColor: "none", part: 1 }, [24, 9, 11, 11], `group:${id}`));
+      }, [...at(x, y, up), w, h], { parent: inGroup(up) }), cell(`dot:${id}`, "", { rounded: 1, absoluteArcSize: 1, arcSize: 2 * Math.min(5.5, look.corner / 4), fillColor: tone, strokeColor: "none", part: 1 }, [24, 9, 11, 11], { parent: `group:${id}` }));
     }
 
     // The arrows come before the boxes, so that no arrow hides the sign under a box.
@@ -186,17 +181,16 @@ const Others = (() => {
       const link = one.links.get(key), main = Boolean(about.steps), [from, to] = [link.start, link.end].map((id) => { const way = []; for (let up = one.parts.get(id).group; up !== null; up = upOf(up)) way.push(up); return way; });
       const up = from.find((id) => to.includes(id)) ?? null, wide = Math.max(1, look.line) * (main ? 1.75 : 0.875), head = (main ? 15 : 13) * (Math.min(1.4, Math.max(1, look.line / 2)) * look.head);
       const touch = (name, [x, y, w, h], point) => ({ [`${name}X`]: Number(((point[0] - x) / w).toFixed(6)), [`${name}Y`]: Number(((point[1] - y) / h).toFixed(6)), [`${name}Dx`]: 0, [`${name}Dy`]: 0, [`${name}Perimeter`]: 0 });
+      const sight = (id, [x, y], [, before]) => [x, y + Shapes.hidden(look.edge, one.parts.get(id).outside, parts[id].at[1] + parts[id].at[3], y, before)];
+      const way = [sight(link.start, about.way[0], about.way[1]), ...about.way.slice(1, -1), sight(link.end, about.way.at(-1), about.way.at(-2))];
       const door = (end, id) => line(drawings.find((small) => small.id === one.parts.get(end).inside).parts.get(id).name), steps = says[key] || {};
       const fields = { ...(link.leaves ? { leaves: door(link.start, link.leaves) } : {}), ...(link.enters ? { enters: door(link.end, link.enters) } : {}), ...(link.answer ? { answer: link.answer } : {}), ...steps, ...factNames(link.facts, steps) };
       const style = {
         edgeStyle: "orthogonalEdgeStyle", rounded: look.bend > 0 ? 1 : 0, arcSize: look.bend * 2, orthogonalLoop: 1, jettySize: "auto", html: 0, endArrow: "block", endFill: 1, endSize: whole(Math.max(3, head - wide)),
         startArrow: about.back ? "block" : "none", startFill: 1, startSize: whole(Math.max(2, head * 0.6 - wide)), dashed: link.waits === false ? 1 : 0, dashPattern: Rules.dash.wait, strokeColor: main ? c.tip : c.line, strokeWidth: wide,
-        ...letters(text, 12.5, c.ink, main ? 600 : 400), labelBackgroundColor: wear.ground(about.on), ...touch("exit", parts[link.start].at, about.way[0]), ...touch("entry", parts[link.end].at, about.way.at(-1)),
+        ...letters(text, 12.5, c.ink, main ? 600 : 400), labelBackgroundColor: wear.ground(about.on), ...touch("exit", parts[link.start].at, way[0]), ...touch("entry", parts[link.end].at, way.at(-1)),
       };
-      const points = about.way.slice(1, -1).map((point) => { const [x, y] = at(...point, up); return tag("mxPoint", { x, y }); }).join(""), [where, right, down] = spot(about.way, about.label);
-      const shape = (points ? tag("Array", { as: "points" }, points) : "") + (right || down ? tag("mxPoint", { x: right, y: down, as: "offset" }) : "");
-      const edge = { style: styled(style), edge: 1, parent: inGroup(up), source: `part:${link.start}`, target: `part:${link.end}` };
-      out.push(`${tag("object", { id: `link:${key}`, label: label(about), ...fields }, tag("mxCell", edge, tag("mxGeometry", { ...(where ? { x: where } : {}), relative: 1, as: "geometry" }, shape)))}\n`);
+      out.push({ id: `link:${key}`, text: label(about), style, start: `part:${link.start}`, end: `part:${link.end}`, way: way.map((point) => at(...point, up)), spot: spot(way, about.label), wide: about.label?.[2] || 0, parent: inGroup(up), fields });
     }
 
     for (const [id, about] of Object.entries(parts)) {
@@ -205,38 +199,38 @@ const Others = (() => {
       const form = { cut: "octagon2", scoop: "plaque", leaf: "diag_round_rect" }[look.shape], block = look.edge === "block";
       const outline = form ? { shape: `mxgraph.basic.${form}`, dx: look.corner / 2 } : look.shape === "pill" ? { rounded: 1, absoluteArcSize: 1, arcSize: h < 90 ? h : 72 } : { rounded: own1.round > 0 ? 1 : 0, absoluteArcSize: 1, arcSize: 2 * own1.round };
       const shadow = own1.behind ? { shadow: 1, shadowColor: block ? Skin.mix(own1.strong, "#000000", 0.28) : "#000000", shadowOffsetX: 0, shadowOffsetY: block ? 6 : 4, shadowBlur: block ? 0 : 8, shadowOpacity: block ? 100 : 12 } : {};
-      out.push(held(home, html(part.name) + (part.kind ? div(part.kind, own1.quiet, 12.5, text) : "") + (fact ? div(fact, about.gap ? own1.alarm : own1.ink, 12, text, 600) : ""),
-        { ...(part.inside ? { link: `data:page/id,${pageId(part.inside)}` } : {}), ...factNames(part.facts) }, {
+      const over = own1.over + (low ? `<path d="M${g(x + start)} ${g(y + h - low - 1)}H${g(x + w - 14)}" stroke="${c.rim}" stroke-width="1"/>` : ""), more = [];
+      if (part.kind) more.push({ text: line(part.kind), rows: about.kind, colour: own1.quiet, size: 12.5, weight: 400, font: text });
+      if (fact) more.push({ text: fact, rows: about.fact, colour: about.gap ? own1.alarm : own1.ink, size: 12, weight: 600, font: text });
+      out.push(cell(home, line(part.name), {
           ...outline, fillColor: own1.fill, strokeColor: own1.edge, strokeWidth: own1.line, ...(own1.dash ? { dashed: 1, dashPattern: Rules.dash.outside } : {}), ...shadow, whiteSpace: "wrap", html: 1,
           ...letters(look.font.names === "title" ? title : text, 15, own1.ink, 700), align: middle ? "center" : "left", verticalAlign: "middle", spacing: 0, spacingLeft: middle ? 14 : start, spacingRight: right + 14 + tail, spacingTop: bar, spacingBottom: low,
-        }, [...at(x, y, part.group), w, h], inGroup(part.group)));
-      const over = own1.over + (low ? `<path d="M${g(x + start)} ${g(y + h - low - 1)}H${g(x + w - 14)}" stroke="${c.rim}" stroke-width="1"/>` : "");
-      if (over) out.push(cell(`mark:${id}`, "", { ...image(picture(over, box)), part: 1 }, [-8, -8, w + 16, h + 16], home));
-      if (own1.logo) out.push(cell(`icon:${id}`, "", { ...image(own1.icon.copy), part: 1 }, [own1.logo[0] - x, own1.logo[1] - y, 28, 28], home));
-      if (own1.letters) { const [a, b, big, colour, short] = own1.letters; out.push(cell(`icon:${id}`, short, { ...letters(text, big, colour, 800), html: 0, part: 1 }, [a - x - 24, b - y - 18, 48, 24], home)); }
-      if (about.tally) { const [much, big, open] = about.tally; out.push(cell(`count:${id}`, much, { ...letters(text, big, open ? own1.alarm : own1.ink, open ? 600 : 700), align: "right", html: 0, part: 1 }, [w - 16 - tail - right, (h - low + bar) / 2 - 12, right, 24], home)); }
+        }, [...at(x, y, part.group), w, h], { parent: inGroup(part.group), fields: factNames(part.facts), rows: about.name, more, opens: part.inside ? pageId(part.inside) : null, dress: { ...own1, over } }));
+      if (over) out.push(cell(`mark:${id}`, "", { ...image(picture(over, box)), part: 1 }, [-8, -8, w + 16, h + 16], { parent: home }));
+      if (own1.logo) out.push(cell(`icon:${id}`, "", { ...image(own1.icon.copy), part: 1 }, [own1.logo[0] - x, own1.logo[1] - y, 28, 28], { parent: home }));
+      if (own1.letters) { const [a, b, big, colour, short] = own1.letters; out.push(cell(`icon:${id}`, short, { ...letters(text, big, colour, 800), html: 0, part: 1 }, [a - x - 24, b - y - 18, 48, 24], { parent: home })); }
+      if (about.tally) { const [much, big, open] = about.tally; out.push(cell(`count:${id}`, much, { ...letters(text, big, open ? own1.alarm : own1.ink, open ? 600 : 700), align: "right", html: 0, part: 1 }, [w - 16 - tail - right, (h - low + bar) / 2 - 12, right, 24], { parent: home })); }
       if (low) {
-        const { why, first = 0 } = about, rows = (n) => `<div style="line-height:18px">${why.map((row) => html(row[n])).join("<br>")}</div>`, tall = why.length * 18, top = h - low + 6, next = start + first + (first ? 8 : 0);
+        const { why, first = 0 } = about, rows = (n) => ({ parent: home, column: why.map((row) => row[n]) }), tall = why.length * 18, top = h - low + 3, next = start + first + (first ? 8 : 0);
         const known = Object.entries(one.source.links).some(([key, link]) => key.split(" #")[0].endsWith(` > ${id}`) && link.why && Object.keys(link.why).length);
-        if (first) out.push(cell(`why:${id}`, rows(0), { ...letters(text, 12.5, own1.ink, 700), align: "right", verticalAlign: "top", html: 1, part: 1 }, [start - 4, top, first + 4, tall], home));
-        out.push(cell(`reasons:${id}`, rows(1), { ...letters(text, 12.5, known ? own1.quiet : own1.alarm, 400), align: "left", verticalAlign: "top", html: 1, part: 1 }, [next, top, w - next - 8, tall], home));
+        if (first) out.push(cell(`why:${id}`, "", { ...letters(text, 12.5, own1.ink, 700), align: "right", verticalAlign: "top", html: 1, part: 1 }, [start - 4, top, first + 4, tall], rows(0)));
+        out.push(cell(`reasons:${id}`, "", { ...letters(text, 12.5, known ? own1.quiet : own1.alarm, 400), align: "left", verticalAlign: "top", html: 1, part: 1 }, [next, top, w - next - 8, tall], rows(1)));
       }
-      if (about.sign) out.push(cell(`gate:${id}`, "", { ...image(picture(Shapes.gate(...about.sign, 17, 0, look, c), { x: 0, y: 0, w: 34, h: 28 }, 2)), part: 1 }, [w / 2 - 19, h - 2, 38, 32], home));
-      if (part.inside) out.push(cell(`holds:${id}`, "", { ...image(picture(Shapes.holds(11, 11, c), { x: 0, y: 0, w: 22, h: 22 }, 2)), part: 1 }, [w - 18, h - 17, 26, 26], home));
+      if (about.sign) out.push(cell(`gate:${id}`, "", { ...image(picture(`<g font-family="Arial, sans-serif">${Shapes.gate(...about.sign, 17, 0, look, c)}</g>`, { x: 0, y: 0, w: 34, h: 28 }, 2)), part: 1 }, [w / 2 - 19, h - 2, 38, 32], { parent: home }));
+      if (part.inside) out.push(cell(`holds:${id}`, "", { ...image(picture(Shapes.holds(11, 11, c), { x: 0, y: 0, w: 22, h: 22 }, 2)), part: 1 }, [w - 18, h - 17, 26, 26], { parent: home }));
     }
 
     scene.doors.forEach((door, n) => {
       const [x, y, w, h] = door.at, [a, b] = parts[door.part].at, home = `part:${door.part}`;
       const style = { rounded: 1, absoluteArcSize: 1, arcSize: 22, fillColor: c.page, strokeColor: c.line, strokeWidth: 1.25, dashed: 1, dashPattern: "4 3", ...letters(text, 11.5, c.ink, 600), align: "left", spacing: 0, spacingLeft: 22, html: 0, part: 1 };
-      out.push(held(`door:${n}`, door.words, { link: `data:page/id,${pageId(door.up)}` }, style, [x - a, y - b, w, h], home),
-        cell(`way:${n}`, "", { ...image(picture(arrow(door, c), { x: 0, y: 0, w: 22, h: 22 }, 0)), part: 1 }, [x - a, y - b, 22, 22], home));
+      out.push(cell(`door:${n}`, door.words, style, [x - a, y - b, w, h], { parent: home, opens: pageId(door.up) }),
+        cell(`way:${n}`, "", { ...image(picture(arrow(door, c), { x: 0, y: 0, w: 22, h: 22 }, 0)), part: 1 }, [x - a, y - b, 22, 22], { parent: home }));
     });
     if (run(one) && Object.values(links).some(({ steps }) => steps)) {
       out.push(cell("line", "", image(picture(thick(look, c), { x: 0, y: 0, w: 30, h: 12 }, 0)), [36, frame[3], 30, 12]),
         cell("run", line(run(one).name), { ...letters(text, 12.5, c.quiet, 400), align: "left", html: 0 }, [75, frame[3] - 6, 480, 24]));
     }
-    const model = { grid: 1, gridSize: 12, guides: 1, tooltips: 1, connect: 1, arrows: 1, fold: 1, page: 0, background: c.page, adaptiveColors: "none" };
-    return `${tag("diagram", { id: pageId(one.id), name: [...line(one.title)].slice(0, 60).join("") }, tag("mxGraphModel", model, `\n<root>\n${out.join("")}</root>\n`))}\n`;
+    return out;
   }
   const arrow = ({ way }, c) => `<path d="${TAGS[way]}" fill="none" stroke="${c.ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   const thick = (look, c) => `<path d="M0 6H30" stroke="${c.tip}" stroke-width="${g(Math.max(1, look.line) * 1.75)}"/>`;
@@ -252,9 +246,29 @@ const Others = (() => {
     });
     return [Number((gone ? (2 * best[1]) / gone - 1 : 0).toFixed(4)), best[2], best[3]];
   }
+  /** The words of a shape: the first ones in its own letters, and the lines below in theirs. */
+  const labelOf = ({ text, style, column, more = [] }) => (column ? `<div style="line-height:18px">${column.map(html).join("<br>")}</div>` : (style.html ? html(text) : text) + (more.length ? `\n${more.map(div).join("")}` : ""));
+  /** A shape. One with a link or with fields has a holder around it. Words alone would get a blue box from draw.io. */
+  function shape(one) {
+    const { id, at: [x, y, width, height], parent, opens, fields } = one, style = "shape" in one.style || "fillColor" in one.style ? one.style : { text: null, fillColor: "none", strokeColor: "none", ...one.style };
+    const place = tag("mxGeometry", { x, y, width, height, as: "geometry" }), about = { style: styled(style), vertex: 1, parent }, own = /^(part|group):/.test(id);
+    if (!opens && !own) return tag("mxCell", { id, value: labelOf(one), ...about }, place);
+    return tag(own ? "object" : "UserObject", { id, label: labelOf(one), ...(opens ? { link: `data:page/id,${opens}` } : {}), ...fields }, tag("mxCell", about, place));
+  }
+  function edge({ id, text, style, start, end, way, spot: [where, right, down], parent, fields }) {
+    const points = way.slice(1, -1).map(([x, y]) => tag("mxPoint", { x, y })).join("");
+    const inner = (points ? tag("Array", { as: "points" }, points) : "") + (right || down ? tag("mxPoint", { x: right, y: down, as: "offset" }) : "");
+    return tag("object", { id, label: text, ...fields }, tag("mxCell", { style: styled(style), edge: 1, parent, source: start, target: end }, tag("mxGeometry", { ...(where ? { x: where } : {}), relative: 1, as: "geometry" }, inner)));
+  }
   function drawio(levels, look, c) {
-    const drawings = all(levels), copy = copyOf(drawings, look, c);
-    return `<mxfile host="sketchif">\n${drawings.map((one) => page(one, drawings, look, c, copy)).join("")}</mxfile>\n`;
+    const drawings = all(levels), copy = JSON.stringify(copyOf(drawings, look, c));
+    const pages = drawings.map((one) => {
+      const own = tag("UserObject", { id: "0", label: "", sketchif_level: one.id ?? "", ...(one.id === null ? { sketchif: copy } : {}) }, tag("mxCell", {}));
+      const inner = cells(one, drawings, look, c).map((each) => (each.way ? edge : shape)(each)), root = ["", "<root>", own, tag("mxCell", { id: "1", parent: "0" }), ...inner, "</root>", ""].join("\n");
+      const model = { grid: 1, gridSize: 12, guides: 1, tooltips: 1, connect: 1, arrows: 1, fold: 1, page: 0, background: c.page, adaptiveColors: "none" };
+      return `${tag("diagram", { id: pageId(one.id), name: [...line(one.title)].slice(0, 60).join("") }, tag("mxGraphModel", model, root))}\n`;
+    });
+    return `<mxfile host="sketchif">\n${pages.join("")}</mxfile>\n`;
   }
 
   return { drawio, mermaid };

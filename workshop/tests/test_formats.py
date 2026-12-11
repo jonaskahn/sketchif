@@ -124,6 +124,13 @@ class DrawioLook(unittest.TestCase):
         whole = sum(float(one.get("x")) for one in at.values())
         self.assertEqual(whole, box.x - frame.x)
 
+    def test_no_side_of_a_box_hides_the_end_of_an_arrow(self):
+        """The box with a darker side reaches a little further down, as on the page."""
+        [(_, cells)] = self.cells(*cases()[3])
+        self.assertEqual(cases()[3][1]["edge"], "block")
+        self.assertGreater(float(cells["link:f2 > fuse"][2]["exitY"]), 1)
+        self.assertEqual(float(cells["link:f2 > fuse"][2]["entryY"]), 0)
+
     def test_facts_stay_readable_in_every_language(self):
         [(_, cells)] = self.cells(*cases()[0])
         facts = dict(cells["part:a"][0].attrib)

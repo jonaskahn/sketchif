@@ -8,7 +8,7 @@ because its own code writes the same files there (`others.js`) in the look that 
 
 from engine import counts
 from engine.causes import sign_of
-from engine.place import part_fact, part_text
+from engine.place import part_fact, part_text, words_high
 from engine.runs import answers, numbers
 
 from .doors import doors_of
@@ -32,7 +32,7 @@ def scene(drawing, sheet, doors=()):
         "frame": _box(sheet.frame),
         "groups": {id_: _box(box) for id_, box in sheet.borders.items()},
         "parts": {
-            id_: {"at": _box(box), **words(drawing, drawing.parts[id_])}
+            id_: {"at": _box(box), **words(drawing, drawing.parts[id_], box.h)}
             for id_, box in sheet.boxes.items()
         },
         "links": {
@@ -50,19 +50,19 @@ def scene(drawing, sheet, doors=()):
     }
 
 
-def words(drawing, part):
+def words(drawing, part, high=0):
     """What stands on a box: its lines, the number at its right, why people left, and the sign of
-    what it needs."""
+    what it needs. `room` is what the number takes at the right, and the reasons below."""
     names, kinds = part_text(part)
     known = any(fact.name == drawing.show and fact.value for fact in part.facts)
-    fact = part_fact(part, drawing.show)
+    fact, (right, low) = part_fact(part, drawing.show), counts.room(part)
     return _slim(
         name=names,
         kind=kinds,
         fact=fact,
         gap=bool(fact) and not known,
         tally=part.tally and [str(part.tally), counts.size(part), part.tally.number is None],
-        room=list(counts.room(part)) if part.tally or counts.rows(part) else None,
+        room=[right, low and high - words_high(part, drawing.show)] if right or low else None,
         why=[list(row) for row in counts.rows(part)],
         first=counts.column(part),
         sign=(sign := sign_of(drawing, part.id)) and list(sign),
