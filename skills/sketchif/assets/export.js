@@ -136,7 +136,7 @@ const Export = (() => {
       return Others[kind](levels, { ...app.look, icons: app.data.look?.icons || {} }, colours());
     }
     async function save(kind) {
-      const about = app.drawing.about(), tool = { drawio: "drawio", mmd: "mermaid" }[kind], all = tool || ["json", "look"].includes(kind);
+      const about = app.drawing.about(), tool = { drawio: "drawio", excalidraw: "excalidraw", mmd: "mermaid" }[kind], all = tool || ["json", "look"].includes(kind);
       const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending, mmd: $("levels-too").hidden ? "mmd" : "md" }[kind] || kind}`;
       const text = {
         svg: picture, json: data, look: () => JSON.stringify(app.raw, null, 2),
@@ -144,7 +144,7 @@ const Export = (() => {
       try {
         if (framed && all) {
           await navigator.clipboard.writeText(text);
-          $("saved").textContent = say({ drawio: "copied_drawio", mmd: "copied_mmd" }[kind] || "copied_file");
+          $("saved").textContent = say({ drawio: "copied_drawio", excalidraw: "copied_excalidraw", mmd: "copied_mmd" }[kind] || "copied_file");
           return;
         }
         Saver.give(kind === "film" ? film.blob : kind === "png" ? await Saver.png(picture()) : new Blob([text], { type: kind === "svg" ? "image/svg+xml" : "text/plain" }), file);

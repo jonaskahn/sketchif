@@ -120,7 +120,7 @@ class OneHome(unittest.TestCase):
     def test_the_page_has_no_words_of_its_own(self):
         page = (SKILL / "scripts" / "formats" / "page.py").read_text("utf-8")
         for said in re.findall(r">([^<>{}\n]*[A-Za-z]{2}[^<>{}\n]*)</", page):
-            self.assertIn(said, ("PNG", "SVG", "draw.io", "Mermaid"))
+            self.assertIn(said, ("PNG", "SVG", "draw.io", "Excalidraw", "Mermaid"))
         for said in re.findall(r'(?:data-hint|aria-label|placeholder|alt)="([^"]*)', page):
             self.assertRegex(said, r"^\{say\($", said)
 

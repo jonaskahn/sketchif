@@ -75,7 +75,7 @@ And in `formats/`:
 | `scene.py`, `doors.py` | What a finished map shows, as plain data without colours, and the tags of a smaller drawing |
 | `worn.py` | A look on the boxes of a map, in real values and small pictures |
 | `cells.py` | Every shape, word, picture and arrow of a finished map with its place, for a tool where people go on with it |
-| `drawio.py`, `mermaid.py` | The files for these tools, from the ones above |
+| `drawio.py`, `excalidraw.py`, `mermaid.py` | The files for these tools, from the ones above |
 | `from_drawio.py` | Reads a draw.io file, ours or not, and says what is in it. It decides nothing |
 
 ## How the page works

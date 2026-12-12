@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
+import json
 import re
 import unittest
 import xml.etree.ElementTree as xml
@@ -10,6 +11,7 @@ from engine.model import MARKS, build
 from engine.paint import paint
 from engine.picture import as_copy
 from formats.drawio import to_drawio
+from formats.excalidraw import to_excalidraw
 from formats.mermaid import to_mermaid
 from tests.exports import FULL, cases
 from tests.support import LOOK, example
@@ -17,6 +19,9 @@ from tests.support import LOOK, example
 
 def shop():
     return build(example("shop"))
+
+
+END = ("start", "end")
 
 
 class Drawio(unittest.TestCase):
@@ -165,6 +170,95 @@ class DrawioLook(unittest.TestCase):
         self.assertEqual(pages["in-scheduler"]["up:drawing"], "data:page/id,drawing")
         self.assertEqual(pages["in-scheduler"]["door:0"], "data:page/id,drawing")
         self.assertEqual(pages["in-filter"]["door:0"], "data:page/id,in-scheduler")
+
+
+class Excalidraw(unittest.TestCase):
+    """The fields are the ones that `restore.ts` of Excalidraw reads. What a file doesn't say, it
+    fills with its own black, its rough lines and its handwriting."""
+
+    def files(self):
+        for drawing, look, *sheets in cases():
+            yield drawing, look, json.loads(to_excalidraw(drawing, *sheets[:1], look, *sheets[1:]))
+
+    def test_nothing_is_left_to_the_tool(self):
+        every = "id type x y width height angle strokeColor backgroundColor fillStyle strokeWidth"
+        every += (
+            " strokeStyle roughness opacity groupIds frameId boundElements link locked customData"
+        )
+        more = {
+            "text": "text originalText fontSize fontFamily lineHeight textAlign verticalAlign",
+            "arrow": "points startBinding endBinding startArrowhead endArrowhead elbowed",
+            "image": "fileId status scale crop",
+            "frame": "name",
+        }
+        for _, look, file in self.files():
+            own = {*look["day"].values(), "transparent"}
+            self.assertEqual(file["appState"]["viewBackgroundColor"], look["day"]["page"])
+            for one in file["elements"]:
+                needs = {*every.split(), *more.get(one["type"], "").split()}
+                self.assertLessEqual(needs, set(one), one["id"])
+                self.assertLessEqual({one["strokeColor"], one["backgroundColor"]}, own, one["id"])
+                hand = look["edge"] == "hand" and one["type"] in ("arrow", "rectangle")
+                self.assertLessEqual(one["roughness"], int(hand))
+                self.assertGreater(one["strokeWidth"], 0)  # a zero would become its own 2
+                if one["type"] == "text":
+                    self.assertIn(one["fontFamily"], (2, 3))
+                    self.assertTrue(one["text"])  # an empty one is deleted
+                    high = one["fontSize"] * one["lineHeight"] * (one["text"].count("\n") + 1)
+                    self.assertAlmostEqual(high, one["height"], 1)
+
+    def test_everything_hangs_together(self):
+        """Each name that an element uses is there, on both sides, and every point of an arrow is
+        where its box says."""
+        for drawing, _, file in self.files():
+            by_id = {one["id"]: one for one in file["elements"]}
+            self.assertEqual(len(by_id), len(file["elements"]))
+            frames = [one for one in file["elements"] if one["type"] == "frame"]
+            self.assertEqual(len(frames), 1 + len(drawing.inner))
+            for a, b in zip(frames, frames[1:], strict=False):
+                self.assertGreater(b["x"], a["x"] + a["width"])
+            for one in file["elements"]:
+                for other in one["boundElements"]:
+                    there = by_id[other["id"]]
+                    ends = {there.get("containerId")}
+                    ends |= {(there.get(f"{end}Binding") or {}).get("elementId") for end in END}
+                    self.assertIn(one["id"], ends)
+                if one["type"] == "image":
+                    data = file["files"][one["fileId"]]
+                    self.assertTrue(data["dataURL"].startswith(f"data:{data['mimeType']};base64,"))
+                if one["type"] not in ("frame", "arrow"):
+                    frame = by_id[one["frameId"]]  # what stands out of it would be cut off
+                    self.assertGreaterEqual(one["x"], frame["x"])
+                    self.assertLessEqual(one["y"] + one["height"], frame["y"] + frame["height"])
+                if one["type"] != "arrow":
+                    continue
+                for end, (x, y) in zip(END, (one["points"][0], one["points"][-1]), strict=True):
+                    tie = one[f"{end}Binding"]
+                    box, (a, b) = by_id[tie["elementId"]], tie["fixedPoint"]
+                    self.assertIn({"id": one["id"], "type": "arrow"}, box["boundElements"])
+                    self.assertAlmostEqual(one["x"] + x, box["x"] + a * box["width"], 0)
+                    self.assertAlmostEqual(one["y"] + y, box["y"] + b * box["height"], 0)
+
+    def test_a_box_moves_with_all_that_stands_on_it(self):
+        file = json.loads(to_excalidraw(*cases()[0][:1], cases()[0][2], cases()[0][1]))
+        groups = {one["id"].removeprefix("drawing/"): one["groupIds"] for one in file["elements"]}
+        own = [f"drawing/{id_}" for id_ in ("part:a", "group:end", "group:all")]
+        for id_ in ("part:a", "part:a/name", "part:a/fact", "mark:a", "count:a/name"):
+            self.assertEqual(groups[id_], own, id_)
+        self.assertEqual(groups["group:end/name"], own[1:])
+        self.assertEqual(groups["link:grid-- > top"], own[2:])
+        self.assertEqual(groups["title/name"], [])
+
+    def test_a_box_opens_the_frame_of_its_drawing(self):
+        drawing, look, sheet, inside = next(c for c in cases() if c[0].title == "Kubernetes")
+        file = json.loads(to_excalidraw(drawing, sheet, look, inside))
+        links = {one["id"]: one["link"] for one in file["elements"] if one["link"]}
+        there = "https://excalidraw.com/?element="
+        self.assertEqual(links["drawing/part:sched"], f"{there}in-scheduler")
+        self.assertEqual(links["in-filter/up:in-scheduler/name"], f"{there}in-scheduler")
+        self.assertEqual(links["in-scheduler/door:0"], f"{there}drawing")
+        bare = to_excalidraw(drawing, sheet, look, inside, bare=True)
+        self.assertNotIn("customData", bare)
 
 
 class Roles(unittest.TestCase):

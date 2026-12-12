@@ -50,9 +50,10 @@ TAGS = {
 
 @dataclass(frozen=True)
 class Line:
-    """A line below the first words of a shape, in letters of its own. `rows` is how the page cuts
-    it."""
+    """A line below the first words of a shape, in letters of its own. `what` says what it is, and
+    `rows` is how the page cuts it."""
 
+    what: str
     text: str
     rows: list
     colour: str
@@ -84,8 +85,7 @@ class Cell:
 @dataclass
 class Arrow:
     """An arrow between two shapes. `way` has its points from the corner of its `parent`. `spot`
-    says where its words are, from -1 at its start to 1 at its end and how far beside it, and `wide`
-    how much room they take."""
+    says where its words are, from -1 at its start to 1 at its end, and how far beside it."""
 
     id: str
     text: str
@@ -94,7 +94,6 @@ class Arrow:
     end: str
     way: list
     spot: tuple
-    wide: float
     parent: str = "1"
     fields: dict = field(default_factory=dict)
 
@@ -189,7 +188,7 @@ class _Cells:
         style = _words(self.title_font, size, ink["ink"], look["font"].get("weight", 700))
         style |= {"align": "left", "verticalAlign": "top", "html": 1}
         at = (left, -high, max(600, self.scene["frame"][2] - left), high)
-        more = [Line(ask, [ask], ink["quiet"], 15, 400, self.text_font)] if ask else []
+        more = [Line("question", ask, [ask], ink["quiet"], 15, 400, self.text_font)] if ask else []
         yield Cell("title", line(self.drawing.title), style, at, more=more)
         for n, (page, title) in enumerate(up):
             style = _words(self.text_font, 13, ink["ink"], 600) | {"align": "left", "html": 0}
@@ -250,10 +249,10 @@ class _Cells:
         """What stands below the name of a box."""
         if part.kind:
             kind, rows = line(part.kind), about["kind"]
-            yield Line(kind, rows, dress.quiet, KIND_SIZE, 400, self.text_font)
+            yield Line("kind", kind, rows, dress.quiet, KIND_SIZE, 400, self.text_font)
         if fact := about.get("fact"):
             colour = dress.alarm if about.get("gap") else dress.ink
-            yield Line(" ".join(fact), fact, colour, FACT_SIZE, 600, self.text_font)
+            yield Line("fact", " ".join(fact), fact, colour, FACT_SIZE, 600, self.text_font)
 
     def box(self, part, about, box, dress):
         look, (right, low) = self.look, about.get("room", (0, 0))
@@ -376,7 +375,6 @@ class _Cells:
                 f"part:{link.end}",
                 [self.at(*point, up) for point in way],
                 _spot(way, about.get("label")),
-                about["label"][2] if about.get("label") else 0,
                 _in(up),
                 self.fields(link, says.get(key, ())),
             )
@@ -505,8 +503,7 @@ def _words(font, size, colour, weight):
 
 
 def _image(address):
-    """In a draw.io style, ";" ends a value. So its data addresses have no ";base64"."""
-    return {"shape": "image", "imageAspect": 0, "image": address.replace(";base64", "")}
+    return {"shape": "image", "imageAspect": 0, "image": address}
 
 
 def _sign(look, ink):

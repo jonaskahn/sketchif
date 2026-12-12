@@ -320,6 +320,7 @@ class Command(unittest.TestCase):
         for kind, ending in (
             ("svg", "svg"),
             ("drawio", "drawio"),
+            ("excalidraw", "excalidraw"),
             ("mermaid", "mmd"),
             ("json", "json"),
         ):

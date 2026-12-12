@@ -14,6 +14,7 @@ import json
 import re
 
 from engine.found import line
+from engine.place import FACT_GAP
 
 from .cells import Arrow, levels_of
 
@@ -88,6 +89,8 @@ def _bare_words(style):
 
 
 def _style(style):
+    if "image" in style:  # ";" ends a value, so an address has no ";base64" there
+        style = {**style, "image": style["image"].replace(";base64", "")}
     return "".join(
         f"{name};" if value is None else f"{name}={_number(value)};"
         for name, value in style.items()
@@ -120,5 +123,6 @@ def _div(one):
     """A line of a label in letters of its own."""
     names = (f"'{name}'" if re.search(r"\W", name) else name for name in one.font.split(","))
     font = ",".join(names).replace("'sans-serif'", "sans-serif")
-    style = f"font-size:{one.size:g}px;font-weight:{one.weight};font-family:{font}"
+    style = f"margin-top:{FACT_GAP}px;" if one.what == "fact" else ""
+    style += f"font-size:{one.size:g}px;font-weight:{one.weight};font-family:{font}"
     return f'<div style="{style};color:{one.colour}">{_html(one.text)}</div>'

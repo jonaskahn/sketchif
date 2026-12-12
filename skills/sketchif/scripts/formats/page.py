@@ -312,7 +312,7 @@ def _exporter():
 <div class="row"><button type="button" id="film" data-icon="video">{say("film")}</button></div></section>
 <section><h3>{say("x_other")}</h3>
 <p>{say("x_other_why")}<span id="levels-too" hidden> {say("x_levels")}</span></p>
-<div class="row"><button type="button" data-save="drawio" data-icon="chart">draw.io</button><button type="button" data-save="mmd" data-icon="route">Mermaid</button></div></section>
+<div class="row"><button type="button" data-save="drawio" data-icon="chart">draw.io</button><button type="button" data-save="excalidraw" data-icon="pencil">Excalidraw</button><button type="button" data-save="mmd" data-icon="route">Mermaid</button></div></section>
 </div>
 <section class="keep"><h3>{say("x_keep")}</h3>
 <p>{say("x_keep_why")}</p>

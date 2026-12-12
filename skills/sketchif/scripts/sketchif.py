@@ -51,6 +51,7 @@ from engine.taste import like_another, look_notes, too_close
 from engine.views import VIEWS, things
 from formats.data import to_text
 from formats.drawio import to_drawio
+from formats.excalidraw import to_excalidraw
 from formats.from_drawio import read_drawio
 from formats.mermaid import to_markdown, to_mermaid
 from formats.page import data_of, to_page
@@ -107,8 +108,8 @@ COMMANDS = {
         "say what is new, gone or changed, and which missing part stops more now",
     ),
     "export": (
-        "FILE svg|drawio|mermaid|json|riders [-o OUT] [--inside PLACE] [--all] [--tall] [--bare] "
-        f"[--view {'|'.join(VIEWS)} [--run ID]]",
+        "FILE svg|drawio|excalidraw|mermaid|json|riders [-o OUT] [--inside PLACE] [--all] "
+        f"[--tall] [--bare] [--view {'|'.join(VIEWS)} [--run ID]]",
         "write a file. --view draws one run, --all writes every smaller drawing as an SVG too, "
         "--tall makes the map narrow, --bare leaves the facts, their sources and our own data out "
         "for strangers, and `riders` is a picture of the running icons, to check them",
@@ -118,10 +119,16 @@ ABOUT = """FILE is a page or a data file. A page holds its own data. PLACE is a 
 drawing inside, like sched/filter."""
 # A change of these moves no box.
 NO_BOX = {"title", "question", "times", "speed", "look", "looks", "audience", "inside"}
-ENDINGS = {"svg": "svg", "drawio": "drawio", "mermaid": "mmd", "json": "json"}
+ENDINGS = {
+    "svg": "svg",
+    "drawio": "drawio",
+    "excalidraw": "excalidraw",
+    "mermaid": "mmd",
+    "json": "json",
+}
 ENDINGS["riders"] = "riders.svg"
 # The tools whose files can come back with `import`.
-FOR_OTHERS = ("drawio",)
+FOR_OTHERS = ("drawio", "excalidraw")
 
 
 def arguments():
@@ -620,6 +627,7 @@ def _export(asked):
         text = {
             "svg": lambda: paint(drawing, compose(drawing), look),
             "drawio": lambda: to_drawio(*_for_others(drawing), asked.bare),
+            "excalidraw": lambda: to_excalidraw(*_for_others(drawing), asked.bare),
             "mermaid": lambda: _mermaid(drawing, look and look_for_all(drawing), out),
             "riders": lambda: riders(look),
         }[asked.format]()
@@ -656,7 +664,7 @@ def _no_effect(asked):
     if asked.run and not asked.view:
         yield f"--run needs --view {' or --view '.join(VIEWS)}."
     if asked.all and (asked.view or asked.format != "svg"):
-        yield "--all is for the SVG of the map. draw.io and Mermaid hold every drawing anyway."
+        yield "--all is for the SVG of the map. Every other file holds all the drawings anyway."
     if asked.bare and asked.format not in FOR_OTHERS:
         yield f"--bare is for {' and '.join(FOR_OTHERS)}. The other files hold no copy of the data."
 

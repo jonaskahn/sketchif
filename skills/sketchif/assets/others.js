@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 jonaskahn
  *
- * Files for other tools, in the look that people see: draw.io and Mermaid. The script writes
- * the same ones (`worn.py`, `drawio.py`, `mermaid.py`), and a test compares
+ * Files for other tools, in the look that people see: draw.io, Excalidraw and Mermaid. The script writes
+ * the same ones (`worn.py`, `cells.py`, `drawio.py`, `excalidraw.py`, `mermaid.py`), and a test compares
  * them letter by letter. `scene.py` puts what a map shows into the page, once and without colours. */
 const Others = (() => {
   "use strict";
@@ -35,12 +35,12 @@ const Others = (() => {
     };
     const title = (id) => (look.zones.length ? Skin.wordsOn(ground(id), c) : c.ink);
     function part(id, box = { x: 0, y: 0, w: 168, h: 72 }) {
-      const about = one.parts.get(id), own = Shapes.dressed(about, look, c, one.order), n = one.order.groups.indexOf(about.group);
-      const [, behind, form, pen, over] = /^(.*?)<(?:rect|path) ([^>]*)class="box" ([^>]*)\/>(.*)$/s.exec(Shapes.body(about, n < 0 ? null : n, box, look, own, ground(about.group)));
+      const about = one.parts.get(id), own = Shapes.dressed(about, look, c, one.order), n = one.order.groups.indexOf(about.group), drawn = Shapes.body(about, n < 0 ? null : n, box, look, own, ground(about.group));
+      const [, behind, form, pen, over] = /^(.*?)<(?:rect|path) ([^>]*)class="box" ([^>]*)\/>(.*)$/s.exec(drawn);
       const said = Object.fromEntries([...`${form}${pen}`.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value])), dark = Shapes.filled(about, look);
       const LOGO = /<image x="([^"]*)" y="([^"]*)"[^>]*\/>/, LETTERS = /<text x="([^"]*)" y="([^"]*)" font-size="([^"]*)" [^>]*fill="([^"]*)"[^>]*>([^<]*)<\/text>/;
       return {
-        fill: said.fill, edge: said.stroke, line: Number(said["stroke-width"]), round: Number(said.rx || 0), dash: about.outside, behind, over: over.replace(LOGO, "").replace(LETTERS, ""),
+        fill: said.fill, edge: said.stroke, line: Number(said["stroke-width"]), round: Number(said.rx || 0), box, dash: about.outside, behind, plate: `<${/<(rect|path) [^>]*class="box"/.exec(drawn)[1]} ${form}class="box" ${pen}/>`, over: over.replace(LOGO, "").replace(LETTERS, ""),
         ink: dark ? c.page : own.ink, quiet: dark ? c.pale : own.quiet, alarm: dark ? c.page : own.alarm, strong: own.edge || c.ink,
         logo: LOGO.exec(over)?.slice(1, 3).map(Number), letters: LETTERS.exec(over)?.slice(1).map((value, i) => (i < 3 ? Number(value) : value)), icon: look.icons[about.icon],
       };
@@ -117,11 +117,11 @@ const Others = (() => {
   const tag = (name, fields, inner = "") => `<${name}${Object.entries(fields).map(([key, value]) => ` ${key}="${quoted(value)}"`).join("")}${inner ? `>${inner}</${name}>` : "/>"}`;
   const html = (text) => line(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   const family = (font) => font.split(",").map((name) => name.trim().replace(/^['"]+|['"]+$/g, "")).join(",");
-  const div = ({ text, colour, size, weight, font }) => `<div style="font-size:${g(size)}px;font-weight:${weight};font-family:${font.split(",").map((name) => (/[^\p{L}\p{N}_]/u.test(name) && name !== "sans-serif" ? `'${name}'` : name)).join(",")};color:${colour}">${html(text)}</div>`;
-  const styled = (style) => Object.entries(style).map(([name, value]) => (value === null ? `${name};` : `${name}=${typeof value === "number" ? g(value) : value};`)).join("");
+  const div = ({ what, text, colour, size, weight, font }) => `<div style="${what === "fact" ? "margin-top:6px;" : ""}font-size:${g(size)}px;font-weight:${weight};font-family:${font.split(",").map((name) => (/[^\p{L}\p{N}_]/u.test(name) && name !== "sans-serif" ? `'${name}'` : name)).join(",")};color:${colour}">${html(text)}</div>`;
+  // ";" ends a value in a draw.io style, so an address has no ";base64" there.
+  const styled = (style) => Object.entries(style).map(([name, value]) => (value === null ? `${name};` : `${name}=${typeof value === "number" ? g(value) : name === "image" ? value.replace(";base64", "") : value};`)).join("");
   const letters = (font, size, colour, weight) => ({ fontFamily: font, fontSize: size, fontColor: colour, fontStyle: weight >= 600 ? 1 : 0 });
-  // In a draw.io style, ";" ends a value. So its data addresses have no ";base64".
-  const image = (address) => ({ shape: "image", imageAspect: 0, image: address.replace(";base64", "") });
+  const image = (address) => ({ shape: "image", imageAspect: 0, image: address });
   const pageId = (id) => (id === null ? "drawing" : `in-${id}`), cell = (id, text, style, at, more = {}) => ({ id, text, style, at, parent: "1", ...more }), inGroup = (id) => (id === null ? "1" : `group:${id}`);
   const factsOf = (facts) => Object.entries(facts || {}).map(([name, value]) => { const [known, source] = Array.isArray(value) ? value : [value]; return { name, value: known === null || known === undefined || known === "" ? null : String(known), source: source ? String(source) : null }; });
   const saidFact = ({ value, source }) => (source ? say("out_from", { x: value || say("unknown"), y: source }) : value || say("unknown"));
@@ -161,7 +161,7 @@ const Others = (() => {
     const strip = STRIPS.includes(look.side), upOf = (id) => one.groups.get(id).in ?? null;
     const size = look.font.size || 26, ask = line(one.source.question), high = whole(size * 1.2) + 26, sign = signOf(look, c), left = 36 + (sign ? high + 4 : 0);
     if (sign) out.push(cell("sign", "", image(sign), [36, -high, high - 6, high - 6]));
-    out.push(cell("title", line(one.title), { ...letters(title, size, c.ink, look.font.weight || 700), align: "left", verticalAlign: "top", html: 1 }, [left, -high, Math.max(600, frame[2] - left), high], { more: ask ? [{ text: ask, rows: [ask], colour: c.quiet, size: 15, weight: 400, font: text }] : [] }));
+    out.push(cell("title", line(one.title), { ...letters(title, size, c.ink, look.font.weight || 700), align: "left", verticalAlign: "top", html: 1 }, [left, -high, Math.max(600, frame[2] - left), high], { more: ask ? [{ what: "question", text: ask, rows: [ask], colour: c.quiet, size: 15, weight: 400, font: text }] : [] }));
     drawings.filter((other) => one.id !== null && [...other.parts.values()].some((part) => part.inside === one.id)).forEach((other, n) => {
       const id = pageId(other.id);
       out.push(cell(`up:${id}`, `← ${say("up_to", { x: line(other.title) })}`, { ...letters(text, 13, c.ink, 600), align: "left", html: 0 }, [36 + n * 240, -high - 36, 228, 24], { opens: id }));
@@ -190,7 +190,7 @@ const Others = (() => {
         startArrow: about.back ? "block" : "none", startFill: 1, startSize: whole(Math.max(2, head * 0.6 - wide)), dashed: link.waits === false ? 1 : 0, dashPattern: Rules.dash.wait, strokeColor: main ? c.tip : c.line, strokeWidth: wide,
         ...letters(text, 12.5, c.ink, main ? 600 : 400), labelBackgroundColor: wear.ground(about.on), ...touch("exit", parts[link.start].at, way[0]), ...touch("entry", parts[link.end].at, way.at(-1)),
       };
-      out.push({ id: `link:${key}`, text: label(about), style, start: `part:${link.start}`, end: `part:${link.end}`, way: way.map((point) => at(...point, up)), spot: spot(way, about.label), wide: about.label?.[2] || 0, parent: inGroup(up), fields });
+      out.push({ id: `link:${key}`, text: label(about), style, start: `part:${link.start}`, end: `part:${link.end}`, way: way.map((point) => at(...point, up)), spot: spot(way, about.label), parent: inGroup(up), fields });
     }
 
     for (const [id, about] of Object.entries(parts)) {
@@ -200,8 +200,8 @@ const Others = (() => {
       const outline = form ? { shape: `mxgraph.basic.${form}`, dx: look.corner / 2 } : look.shape === "pill" ? { rounded: 1, absoluteArcSize: 1, arcSize: h < 90 ? h : 72 } : { rounded: own1.round > 0 ? 1 : 0, absoluteArcSize: 1, arcSize: 2 * own1.round };
       const shadow = own1.behind ? { shadow: 1, shadowColor: block ? Skin.mix(own1.strong, "#000000", 0.28) : "#000000", shadowOffsetX: 0, shadowOffsetY: block ? 6 : 4, shadowBlur: block ? 0 : 8, shadowOpacity: block ? 100 : 12 } : {};
       const over = own1.over + (low ? `<path d="M${g(x + start)} ${g(y + h - low - 1)}H${g(x + w - 14)}" stroke="${c.rim}" stroke-width="1"/>` : ""), more = [];
-      if (part.kind) more.push({ text: line(part.kind), rows: about.kind, colour: own1.quiet, size: 12.5, weight: 400, font: text });
-      if (fact) more.push({ text: fact, rows: about.fact, colour: about.gap ? own1.alarm : own1.ink, size: 12, weight: 600, font: text });
+      if (part.kind) more.push({ what: "kind", text: line(part.kind), rows: about.kind, colour: own1.quiet, size: 12.5, weight: 400, font: text });
+      if (fact) more.push({ what: "fact", text: fact, rows: about.fact, colour: about.gap ? own1.alarm : own1.ink, size: 12, weight: 600, font: text });
       out.push(cell(home, line(part.name), {
           ...outline, fillColor: own1.fill, strokeColor: own1.edge, strokeWidth: own1.line, ...(own1.dash ? { dashed: 1, dashPattern: Rules.dash.outside } : {}), ...shadow, whiteSpace: "wrap", html: 1,
           ...letters(look.font.names === "title" ? title : text, 15, own1.ink, 700), align: middle ? "center" : "left", verticalAlign: "middle", spacing: 0, spacingLeft: middle ? 14 : start, spacingRight: right + 14 + tail, spacingTop: bar, spacingBottom: low,
@@ -271,6 +271,126 @@ const Others = (() => {
     return `<mxfile host="sketchif">\n${pages.join("")}</mxfile>\n`;
   }
 
-  return { drawio, mermaid };
+  /* ---------- Excalidraw ---------- */
+  const PLAIN = 2, FIXED = 3, EDGE_AIR = 36, BETWEEN = 120, ELEMENT = "https://excalidraw.com/?element=", BROAD = "ABCDEFGHIJKLMNOPQRSTUVWXYZmw%@&";
+  const HIGH = { name: 18, kind: 16, fact: 16 }, NATIVE = ["line", "none", "shadow", "block", "hand"];
+  const HAND = /<path d="M[^"]*" fill="none" stroke="([^"]*)" stroke-width="([^"]*)" stroke-linecap="round"\/>/;
+  /** A short name that says what is in a text, because the browser remembers files by their names. */
+  const hash = (text) => [0x811c9dc5, 0x01000193].map((start) => { for (let i = 0; i < text.length; i += 1) start = Math.imul(start ^ text.charCodeAt(i), 0x01000193) >>> 0; return start.toString(16).padStart(8, "0"); }).join("");
+  const clear = (colour) => (colour === "none" ? "transparent" : colour), sum = (list) => list.reduce((a, b) => a + b, 0);
+  /** The fill and the line of a cell in the words of Excalidraw. */
+  const drawn = ({ strokeColor, fillColor, strokeWidth = 1, arcSize = 0, dashed, dashPattern }) => ({
+    strokeColor: strokeWidth ? clear(strokeColor) : "transparent", backgroundColor: clear(fillColor), strokeWidth: strokeWidth || 1,
+    strokeStyle: dashed ? (dashPattern === "3 5" ? "dotted" : "dashed") : "solid", roundness: arcSize ? { type: 3, value: arcSize / 2 } : null,
+  });
+  /** The point of a way that is so far along it, from 0 to 1. */
+  function pointAt(way, along) {
+    const parts = way.slice(1).map((point, n) => [way[n], point, Math.abs(point[0] - way[n][0]) + Math.abs(point[1] - way[n][1])]);
+    let left = sum(parts.map(([, , long]) => long)) * along;
+    for (const [[a, b], [x, y], long] of parts) { if (left <= long && long) return [a + (x - a) * left / long, b + (y - b) * left / long]; left -= long; }
+    return way.at(-1);
+  }
+  /** One drawing in its frame, as in `excalidraw.py`: its elements, the lowest first, and how wide it is. */
+  function framed(level, title, list, x, look, copy, files) {
+    const cellsOf = new Map(list.map((one) => [one.id, one])), out = [], bound = {}, rough = look.edge === "hand" ? 1 : 0, name = (id) => `${level}/${id}`;
+    const corner = (id) => { let [a, b] = [0, 0]; for (let one = cellsOf.get(id); one; one = cellsOf.get(one.parent)) { a += one.at[0]; b += one.at[1]; } return [a, b]; };
+    const around = (id) => { const found = []; for (let one = cellsOf.get(id); one; one = cellsOf.get(one.parent)) if (/^(part|group):/.test(one.id)) found.push(name(one.id)); return found; };
+    const element = (id, type, [a, b], [width, height], more) => ({
+      id: name(id), type, x: a, y: b, width, height, angle: 0, strokeColor: "transparent", backgroundColor: "transparent", fillStyle: "solid", strokeWidth: 1, strokeStyle: "solid", roughness: 0,
+      opacity: 100, groupIds: around(id.split("/")[0]), frameId: level, index: null, roundness: null, seed: 1, version: 1, versionNonce: 0, isDeleted: false, boundElements: [], updated: 1, created: 1, link: null, locked: false,
+      ...more, ...(id ? { customData: { sketchif: name(id) } } : {}),
+    });
+    function image(id, address, [a, b], [w, h], air = 0) {
+      const file = hash(address);
+      files[file] = { mimeType: address.slice(5, address.indexOf(";")), id: file, dataURL: address, created: 1 };
+      out.push(element(id, "image", [a - air, b - air], [w + 2 * air, h + 2 * air], { fileId: file, status: "saved", scale: [1, 1], crop: null }));
+    }
+    const wrote = (id, rows, words, style, at, wide, size, high = 18, more = {}) => out.push(element(id, "text", at, [wide, rows.length * high], {
+      strokeColor: style.fontColor, text: rows.join("\n"), originalText: words, fontSize: size, fontFamily: /mono|courier/i.test(style.fontFamily) ? FIXED : PLAIN, baseFontSize: null, lineHeight: high / size,
+      textAlign: style.align || "center", verticalAlign: "top", containerId: null, autoResize: false, labelPosition: null, ...more,
+    }));
+    /** The words of a cell, each line in letters of its own. There are no bold ones, so a bold line is a little bigger. */
+    function lines({ id, text, rows, more = [], style, at: [, , w, h], dress }, [a, b], link) {
+      const { fontSize, spacingTop = 0, spacingBottom = 0, spacingLeft = 0, spacingRight = 0 } = style, first = fontSize + (style.fontStyle && fontSize < 16 ? 1 : 0);
+      const all = [{ what: "name", text, rows: rows || [text], size: first, style }, ...more.map((one) => ({ ...one, style: { ...style, fontColor: one.colour, fontFamily: one.font } }))]
+        .map((one) => ({ ...one, high: dress ? HIGH[one.what] ?? one.size * 1.2 : one.size * 1.25, gap: one.what === "fact" ? 6 : 0 }));
+      const tall = sum(all.map(({ gap }) => gap)) + sum(all.map((one) => one.rows.length * one.high));
+      let top = b + spacingTop;
+      if (style.verticalAlign !== "top") top += (h - spacingTop - spacingBottom - tall) / 2;
+      for (const one of all) {
+        top += one.gap;
+        wrote(`${id}/${one.what}`, one.rows, one.text, one.style, [a + spacingLeft, top], w - spacingLeft - spacingRight, one.size, one.high, link);
+        top += one.rows.length * one.high;
+      }
+    }
+    /** A box. A form that Excalidraw doesn't have is a picture, with a box around it that nobody sees. */
+    function box({ id, style, dress, at: [, , w, h] }, [a, b], link) {
+      const own = look.shape === "round" && dress.round <= Math.min(w, h) / 4, key = id.slice(5), rect = { ...drawn(style), ...link, roughness: rough };
+      let { over } = dress;
+      if (own) {
+        if (dress.behind) image(`shadow:${key}`, picture(dress.behind, dress.box, 16), [a, b], [w, h], 16);
+        const hand = HAND.exec(over);
+        if (hand) { over = over.replace(HAND, ""); rect.strokeColor = hand[1]; rect.strokeWidth = Number(hand[2]); }
+      } else {
+        over = dress.behind + dress.plate + over;
+        rect.strokeColor = rect.backgroundColor = "transparent";
+      }
+      out.push(element(id, "rectangle", [a, b], [w, h], rect));
+      if (!over) return;
+      const { x: left, y: top } = dress.box;
+      if (own && ["badge", "plain"].includes(look.side) && NATIVE.includes(look.edge) && !style.spacingBottom) image(`mark:${key}`, picture(over, { x: left + 6, y: top + h / 2 - 26, w: 46, h: 52 }, 0), [a + 6, b + h / 2 - 26], [46, 52]);
+      else image(`mark:${key}`, picture(over, dress.box, 16), [a, b], [w, h], 16);
+    }
+    function shape(one) {
+      const at = corner(one.id), [, , w, h] = one.at, { style } = one, link = one.opens ? { link: `${ELEMENT}${one.opens}` } : {}, filled = "fillColor" in style;
+      if (one.dress) box(one, at, link); else if (filled) out.push(element(one.id, "rectangle", at, [w, h], { ...drawn(style), ...link }));
+      if (one.column) wrote(one.id, one.column, one.column.join(" "), style, at, w, style.fontSize);
+      else if (one.text) lines(one, at, filled ? {} : link);
+    }
+    /** An arrow, bound to its boxes. It bends by itself when people move one of them. */
+    function arrow({ id, text, style, start, end, way: local, spot: [where, right, down], parent }) {
+      const [dx, dy] = corner(parent), way = local.map(([a, b]) => [a + dx, b + dy]), [a, b] = way[0], points = way.map(([p, q]) => [p - a, q - b]), elbowed = way.slice(1).every(([p, q], n) => p === way[n][0] || q === way[n][1]);
+      const size = [0, 1].map((n) => Math.max(...points.map((p) => p[n])) - Math.min(...points.map((p) => p[n]))), tie = (to, side) => ({ elementId: name(to), fixedPoint: [style[`${side}X`], style[`${side}Y`]], mode: "orbit" });
+      const one = { ...element(id, "arrow", [a, b], size, {
+        strokeColor: style.strokeColor, strokeWidth: style.strokeWidth, strokeStyle: style.dashed ? "dashed" : "solid", roughness: rough, points, startBinding: tie(start, "exit"), endBinding: tie(end, "entry"),
+        startArrowhead: style.startArrow === "none" ? null : "triangle", endArrowhead: "triangle", elbowed, ...(elbowed ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
+      }), groupIds: around(parent) };
+      out.push(one);
+      for (const to of new Set([start, end])) (bound[name(to)] ??= []).push({ id: one.id, type: "arrow" });
+      if (!text) return;
+      const along = (where + 1) / 2, [p, q] = pointAt(way, along), wide = sum([...text].map((char) => (char >= "\u2e80" ? 12.6 : BROAD.includes(char) ? 9.5 : 6.9)));
+      wrote(`${id}/name`, [text], text, style, [p + right - wide / 2, q + down - 8], wide, style.fontSize, 16, { verticalAlign: "middle", containerId: one.id, autoResize: true, labelPosition: along });
+      out.at(-1).groupIds = one.groupIds;
+      bound[one.id] = [{ id: name(`${id}/name`), type: "text" }];
+    }
+    for (const one of list) {
+      if (one.way) arrow(one);
+      else if (!("image" in one.style)) shape(one);
+      else if (!one.id.startsWith("mark:")) image(one.id, one.style.image, corner(one.id), one.at.slice(2));
+    }
+    for (const one of out) one.boundElements = bound[one.id] || [];
+    const spots = out.flatMap((one) => (one.points || [[0, 0], [one.width, one.height]]).map(([a, b]) => [one.x + a, one.y + b])), side = (n, pick) => whole(pick(...spots.map((spot) => spot[n])));
+    const left = side(0, Math.min) - EDGE_AIR, top = side(1, Math.min) - EDGE_AIR, wide = side(0, Math.max) + EDGE_AIR - left, high = side(1, Math.max) + EDGE_AIR - top;
+    for (const one of out) { one.x = one.x - left + x; one.y -= top; }
+    const frame = { ...element("", "frame", [x, 0], [wide, high], { name: title }), id: level, frameId: null };
+    // Where the frame was, and where the drawing begins in it.
+    frame.customData = { sketchif: level, sketchif_at: [x, 0, wide, high, -left, -top], ...(copy ? { sketchif_copy: copy } : {}) };
+    return { elements: [...out, frame], wide };
+  }
+  function excalidraw(levels, look, c) {
+    const drawings = all(levels), copy = JSON.stringify(copyOf(drawings, look, c)), files = {}, elements = [];
+    let x = 0;
+    for (const one of drawings) {
+      const frame = framed(pageId(one.id), line(one.title), cells(one, drawings, look, c), x, look, one.id === null ? copy : null, files);
+      elements.push(...frame.elements);
+      x += frame.wide + BETWEEN;
+    }
+    elements.forEach((one, n) => { one.seed = n + 1; });
+    const file = { type: "excalidraw", version: 2, source: "sketchif", elements, appState: { gridSize: 12, gridStep: 5, gridModeEnabled: false, viewBackgroundColor: c.page }, files };
+    // At most four places, as the script writes them.
+    return `${JSON.stringify(file, (_, value) => (typeof value === "number" && !Number.isInteger(value) ? Math.floor(value * 10000 + 0.5) / 10000 : value))}\n`;
+  }
+
+  return { drawio, excalidraw, mermaid };
 })();
 if (typeof module === "object") module.exports = Others;

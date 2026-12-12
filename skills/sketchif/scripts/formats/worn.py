@@ -29,15 +29,18 @@ AIR = 8  # around a picture, for lines that leave the box a little
 
 @dataclass(frozen=True)
 class Dress:
-    """One box: its fill, its line, how round it is, and the shapes behind it and over it. `logo`
-    is where a logo stands, (x, y), and `letters` is (x, y, size, colour)."""
+    """One box: where it is, its fill, its line, how round it is, and the shapes behind it and over
+    it. `plate` is the box alone. `logo` is where a logo stands, (x, y), and `letters` is (x, y,
+    size, colour)."""
 
+    box: Box
     fill: str
     edge: str
     line: float
     round: float
     dash: bool
     behind: str
+    plate: str
     over: str
     ink: str
     quiet: str
@@ -76,12 +79,14 @@ class Worn:
         said = dict(re.findall(r'([\w-]+)="([^"]*)"', f"{form}{pen}"))
         dark, logo, letters = filled(part, look), LOGO.search(over), LETTERS.search(over)
         return Dress(
+            box=box,
             fill=said["fill"],
             edge=said["stroke"],
             line=float(said["stroke-width"]),
             round=float(said.get("rx", 0)),
             dash=part.outside,
             behind=behind,
+            plate=drawn[len(behind) : len(drawn) - len(over)],
             over=LETTERS.sub("", LOGO.sub("", over)),
             ink=self.ink["page"] if dark else own["ink"],
             quiet=self.ink["pale"] if dark else own["quiet"],
