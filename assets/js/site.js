@@ -52,6 +52,7 @@
   const SVG = "http://www.w3.org/2000/svg", track = document.createElementNS(SVG, "svg"), point = document.createElement("i");
   track.setAttribute("class", "track"); track.setAttribute("aria-hidden", "true"); point.className = "point";
   way.append(track, point);
+  const ROW = 0.3;  // how far down a card its line is
   let walk = [], long = [], at = 0, frame = 0;
 
   const word = (style, name) => style.getPropertyValue(name).trim();
@@ -96,6 +97,7 @@
 
   const lay = () => {
     const home = way.getBoundingClientRect(), root = getComputedStyle(document.documentElement), bend = parseFloat(getComputedStyle(probe).width);
+    const cards = all(".card", way).filter((card) => card.offsetParent), beside = (a, b) => a && b && Math.abs(a.offsetTop - b.offsetTop) < 4;
     const lines = []; let now = null, piece = [], last = null;
     walk = [];
     /* a small step to the side looks like a mistake, so the line leaves the plate right above the next place */
@@ -126,12 +128,14 @@
         to = side === "top" ? { x: on || x > box.x + 4 ? x : Math.min(now.x, box.x + box.w - box.r), y: box.y } : { x: side === "left" ? box.x : box.x + box.w, y };
         if (on) to = { x, y };
       }
+      const card = cards.indexOf(thing);  // in the showcase, a row goes from card to card
+      if (beside(cards[card - 1], thing)) { side = "left"; to = { x: box.x, y: box.y + box.h * ROW }; }
       leave(to, side);
       piece.push(...corners(now, to, side));
       if (on) { to = { x: to.x, y: box.y }; piece.push(to); }
       finish();
       if (thing.classList.contains("end")) break;
-      const [door, value] = word(style, "--out").split(" ");
+      const [door, value] = card >= 0 && beside(thing, cards[card + 1]) ? ["right", ROW] : word(style, "--out").split(" ");
       now = door === "right" && !on ? { x: box.x + box.w, y: box.y + box.h * parseFloat(value), side: true } : { x: door === "right" ? box.x + box.w * 0.8 : share(value, box), y: box.y + box.h };
       last = { box, from: to }; piece = [];
     }
@@ -177,6 +181,30 @@
   calm.addEventListener?.("change", lay);
   new ResizeObserver(lay).observe(way);
   lay(); document.fonts?.ready.then(lay);
+
+  /* the showcase: the style sheet hides the cards, so it works without this too. Here the numbers, the line and the address follow. */
+  const sift = document.querySelector(".sift");
+  if (sift) {
+    const about = new URLSearchParams(location.search), cards = all(".card[data-size]"), asks = ["size", "levels"];
+    const fits = (card, name, value) => value === "all" || card.dataset[name] === value;
+    const count = () => {
+      const now = Object.fromEntries(asks.map((name) => [name, sift.elements[name].value]));
+      for (const name of asks) for (const one of sift.elements[name]) {
+        const other = asks.find((n) => n !== name);
+        one.nextElementSibling.querySelector("i").textContent = cards.filter((card) => fits(card, name, one.value) && fits(card, other, now[other])).length;
+      }
+      const left = cards.filter((card) => asks.every((name) => fits(card, name, now[name]))).length;
+      const found = document.querySelector(".found");
+      found.hidden = false; found.innerHTML = `<b>${left}</b> ${left === 1 ? "drawing" : "drawings"}`;
+      const ask = new URLSearchParams(asks.filter((name) => now[name] !== "all").map((name) => [name, now[name]])).toString();
+      history.replaceState(null, "", location.pathname + (ask && `?${ask}`) + location.hash);
+      lay(); at = Math.min(at, long.at(-1));
+    };
+    for (const name of asks) { const wish = [...sift.elements[name]].find((one) => one.value === about.get(name)); if (wish) wish.checked = true; }
+    sift.addEventListener("change", count);
+    sift.addEventListener("submit", (event) => event.preventDefault());
+    count();
+  }
 
   /* a drawing runs in its plate. The way back stands under the bar, and Pause is on the screen */
   let place = 0;
