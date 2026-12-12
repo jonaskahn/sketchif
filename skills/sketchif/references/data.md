@@ -152,6 +152,8 @@ opens with those.
 | --- | --- | --- |
 | `plans` | What happens when, over weeks or years, and what moves when a task is late | `references/plan.md` |
 
+A file from draw.io or Excalidraw comes back or becomes a new drawing: `references/import.md`.
+
 ## Who sees it, and where
 
 ```json

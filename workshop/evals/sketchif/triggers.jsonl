@@ -16,3 +16,5 @@
 {"query": "why does this SQL query run slowly?", "should_trigger": false}
 {"query": "make ten slides about our plans for next year", "should_trigger": false}
 {"query": "draw the wiring that I should follow to connect my new oven", "should_trigger": false}
+{"query": "I moved some boxes in shop.drawio, put that back into our drawing", "should_trigger": true}
+{"query": "make this Excalidraw file a drawing that I can click", "should_trigger": true}
