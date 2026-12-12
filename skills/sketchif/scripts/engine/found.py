@@ -6,10 +6,12 @@ It says what is there and decides nothing. `bring.py` does that. `own` is the id
 to a thing before the file went out, and None for everything that people added there.
 """
 
+import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 
+from .model import DrawingError
 from .words import say
 
 MOST_BYTES = 5 * 1024 * 1024
@@ -141,13 +143,53 @@ def line(text):
     return " ".join(str(text).split())
 
 
+def read_copy(text):
+    """The copy of the data in a file of ours."""
+    try:
+        copy = json.loads(text)
+    except (ValueError, RecursionError, TypeError):
+        copy = None
+    good = isinstance(copy, dict) and isinstance(copy.get("data"), dict)
+    if not good or not _all(copy.get("levels"), _sound):
+        raise DrawingError(["The copy of the data in this file is broken, so nothing comes back."])
+    return copy
+
+
+def _sound(level):
+    """What the copy says about one drawing: where it began, and each box with its place."""
+
+    def spot(value):
+        numbers = isinstance(value, list) and all(isinstance(one, int | float) for one in value)
+        return numbers and len(value) == 2
+
+    return (
+        isinstance(level, dict)
+        and spot(level.get("from"))
+        and _all(level.get("places"), spot)
+        and all(
+            _all(level.get(name), lambda one: isinstance(one, str)) for name in ("fills", "facts")
+        )
+    )
+
+
+def _all(table, good):
+    return isinstance(table, dict) and all(map(good, table.values()))
+
+
 def put_in_frames(level):
-    """A box that lies in a frame belongs to it, when the tool itself doesn't say so. The smallest
-    frame wins."""
+    """In a tool where a frame doesn't hold its boxes, a box belongs to the smallest frame that has
+    its middle in it."""
     frames = sorted(level.groups.values(), key=lambda one: one.w * one.h)
     for one in [*level.things.values(), *level.groups.values()]:
-        if one.group is None:
-            one.group = next((f.id for f in frames if f is not one and f.around(one)), None)
+        x, y = one.x + one.w / 2, one.y + one.h / 2
+        one.group = next(
+            (
+                f.id
+                for f in frames
+                if f.w * f.h > one.w * one.h and f.x < x < f.x + f.w and f.y < y < f.y + f.h
+            ),
+            None,
+        )
 
 
 def frames_among(level, tied):

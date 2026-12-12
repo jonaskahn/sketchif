@@ -76,7 +76,7 @@ And in `formats/`:
 | `worn.py` | A look on the boxes of a map, in real values and small pictures |
 | `cells.py` | Every shape, word, picture and arrow of a finished map with its place, for a tool where people go on with it |
 | `drawio.py`, `excalidraw.py`, `mermaid.py` | The files for these tools, from the ones above |
-| `from_drawio.py` | Reads a draw.io file, ours or not, and says what is in it. It decides nothing |
+| `from_drawio.py`, `from_excalidraw.py` | Read a file of these tools, ours or not, and say what is in it. They decide nothing |
 
 ## How the page works
 

@@ -24,18 +24,24 @@ from engine.look import full_look
 from engine.model import DrawingError, build
 from engine.nest import places, standing_alone
 from formats.drawio import to_drawio
+from formats.excalidraw import to_excalidraw
 from formats.from_drawio import read_drawio
+from formats.from_excalidraw import read_excalidraw
 from sketchif import main
 
-from .edits import Drawio
-from .exports import cases
-from .support import LOOK, example, random_nested, random_system
+from .edits import Drawio, Excalidraw
+from .exports import FULL, cases
+from .support import LOOK, ROOT, example, random_nested, random_system
 
 FIRST, LAST = (int(n) for n in os.environ.get("SYSTEMS", "0:9").split(":"))
 
 
 def copied(data):
     return json.loads(json.dumps(data))
+
+
+def as_entry(one):
+    return {"name": one} if isinstance(one, str) else one
 
 
 def plain(data):
@@ -134,8 +140,9 @@ class ThereAndBack:
             right, down = 12 * pick.randint(-9, 9), 12 * pick.randint(1, 9)
             hands.move(level, moved, right, down)
             spots[level, moved] = [sheet.boxes[moved].x + right, sheet.boxes[moved].y + down]
+            parts.update(self.lands(one, sheet, moved, right, down))
             hands.rename(level, named, f"Tên mới & <{pick.randint(1, 99)}>")
-            parts[named] = {"name": self.name_now(hands, level, named)}
+            parts.setdefault(named, {})["name"] = self.name_now(hands, level, named)
             free = [link for link in old if gone not in (link.start, link.end)]
             if free:
                 hands.rename_arrow(level, free[0].key, "another name")
@@ -149,6 +156,10 @@ class ThereAndBack:
             hands.join(level, new, f"part:{moved}", "calls")
             links[f"{id_} > {moved}"] = {"name": "calls"}
         return patch, spots
+
+    def lands(self, drawing, sheet, id_, right, down):
+        """The change of a group that such a move means in this tool: none in most of them."""
+        return {}
 
     def name_now(self, hands, level, id_):
         return re.sub(r"\s+", " ", hands.name(level, id_))
@@ -328,6 +339,37 @@ class ThereAndBack:
         )
         self.assertIn("places", brought.data["inner"]["filter"])
         build(brought.data)
+
+    def test_plans_processes_counts_and_trees_travel_along(self):
+        """They aren't shapes there. So they come back as they were, in a new file too."""
+        library = json.loads(
+            (ROOT / "workshop/tests/drawings/library.json").read_text(encoding="utf-8")
+        )
+        shop = {**example("shop"), "look": LOOK}
+        shop["processes"] = {"all": {"name": "All of it", "runs": list(shop["runs"])}}
+        for data in (library, shop, {**FULL, "look": LOOK, "shape": "tree"}):
+            drawing = build(copied(data))
+            hands, part = self.Hands(self.out(drawing)), next(iter(data["parts"]))
+            hands.rename(None, part, "Another")
+            brought = self.back(hands.text(), data)
+            self.assertEqual(brought.patch, {"parts": {part: {"name": "Another"}}})
+            alone = bring(self.read(hands.text())).data
+            for name in ("plans", "processes", "shape", "runs"):
+                self.assertEqual(alone.get(name), data.get(name))
+            for id_, one in data["parts"].items():
+                counts = [each.get("count") for each in map(as_entry, (alone["parts"][id_], one))]
+                self.assertEqual(*counts)
+
+    def test_a_script_in_a_name_is_only_a_name(self):
+        def edit(file):
+            file.rename(None, "etcd", "<script>alert(1)</script>")
+            file.add(None, "https://evil.test/?q=1", 24, -300)
+
+        parts = self.edited(edit).data["parts"]
+        self.assertEqual(parts["etcd"]["name"], "<script>alert(1)</script>")
+        self.assertEqual(
+            [one.get("inside") for one in map(as_entry, parts.values())].count(None), 7
+        )
 
     def test_a_copy_that_somebody_broke_is_refused(self):
         drawing, look, sheet, inside = cases()[0]
@@ -516,6 +558,186 @@ class InDrawio(ThereAndBack, unittest.TestCase):
             bring(read_drawio(text))
 
 
+class InExcalidraw(ThereAndBack, unittest.TestCase):
+    write, read = staticmethod(to_excalidraw), staticmethod(read_excalidraw)
+    Hands = Excalidraw
+
+    def lands(self, drawing, sheet, id_, right, down):
+        """A group there doesn't hold its boxes, so a box belongs to the one that it lies on."""
+        (x, y), up = sheet.boxes[id_].middle, drawing.parts[id_].group
+        on = [
+            (box.w * box.h, group)
+            for group, box in sheet.borders.items()
+            if box.x < x + right < box.right and box.y < y + down < box.bottom
+        ]
+        now = min(on)[1] if on else None
+        return {id_: {"in": now}} if now != up else {}
+
+    def test_a_copy_of_a_box_is_a_new_one(self):
+        def edit(file):
+            new = file.copy(None, "etcd", 0, 480)
+            file.join(None, "part:api", new, "9: writes")
+
+        brought = self.edited(edit)
+        self.assertEqual(brought.data["parts"]["etcd"], self.before["parts"]["etcd"])
+        self.assertEqual(brought.data["parts"]["etcd-2"]["name"], "etcd")
+        self.assertEqual(brought.data["links"]["api > etcd-2"], {"name": "writes"})
+        self.assertEqual(brought.said, ["New: etcd.", "New arrow: API server to etcd (writes)."])
+
+    def test_a_drawing_that_was_pasted_somewhere_else_is_the_same(self):
+        """Then every id is new, and only our own names say what is what."""
+
+        def edit(file):
+            text = file.text()
+            for n, one in enumerate(file.elements):
+                text = text.replace(
+                    f'"id": {json.dumps(one["id"], ensure_ascii=False)}', f'"id": "n{n}"'
+                )
+                for field in ("elementId", "containerId", "frameId"):
+                    old = f'"{field}": {json.dumps(one["id"], ensure_ascii=False)}'
+                    text = text.replace(old, f'"{field}": "n{n}"')
+            file.file = json.loads(text)
+            for one in file.elements:
+                one["x"], one["y"] = one["x"] + 5000, one["y"] - 300
+
+        self.assertIsNone(self.edited(edit).data)
+
+    def test_a_frame_that_moves_or_grows_moves_no_box(self):
+        def move(file):
+            for one in file.elements:
+                if one["frameId"] == "drawing" or one["id"] == "drawing":
+                    one["x"], one["y"] = one["x"] - 77, one["y"] + 400
+
+        def grow(file):
+            frame = file.item(None, "")
+            frame["x"], frame["width"] = frame["x"] - 90, frame["width"] + 90
+            frame["height"] += 200
+            file.move(None, "etcd", 0, 48)
+
+        self.assertIsNone(self.edited(move).data)
+        self.assertEqual(self.edited(grow).said, ["Moved: etcd."])
+
+    def test_a_box_that_goes_to_another_drawing_keeps_its_facts(self):
+        def edit(file):
+            there = file.item("kubelet", "")
+            box = file.item(None, "part:etcd")
+            file.move(None, "etcd", there["x"] + 40 - box["x"], there["height"] - 130 - box["y"])
+            for one in file.group(None, "etcd"):
+                one["frameId"] = there["id"]
+
+        brought = self.edited(edit)
+        self.assertNotIn("etcd", brought.data["parts"])
+        now, was = brought.data["inner"]["kubelet"]["parts"]["etcd"], self.before["parts"]["etcd"]
+        self.assertEqual((now["name"], now["facts"]), (was["name"], was["facts"]))
+        build(copied(brought.data))
+
+    def test_a_box_beside_its_frame_is_still_in_its_drawing(self):
+        def edit(file):
+            file.move("scheduler", "bind", 0, 1200)
+            for one in file.group("scheduler", "bind"):
+                one["frameId"] = None
+
+        brought = self.edited(edit)
+        self.assertIn("bind", brought.data["inner"]["scheduler"]["parts"])
+        self.assertEqual(len(brought.asks), 0)
+
+    def test_what_a_drawing_cannot_hold_is_named(self):
+        def edit(file):
+            frame = "drawing"
+            words = {"text": "Ask Lan", "originalText": "Ask Lan"}
+            file._new("text", 10, 10, 90, 20, frame, **words)
+            file._new("freedraw", 10, 10, 90, 20, frame, points=[[0, 0], [5, 5]])
+            file._new("line", 10, 10, 90, 20, frame, points=[[0, 0], [5, 5]])
+            file._new("image", 10, 40, 90, 20, frame, fileId="x")
+            file._new("arrow", -900, -900, 9, 9, frame, points=[[0, 0], [5, 5]])
+            box = file.item(None, "part:etcd")
+            file._new("ellipse", box["x"] + 60, box["y"] + 20, 9, 9, frame)
+            box["backgroundColor"] = "#ffc9c9"
+
+        brought = self.edited(edit)
+        self.assertEqual(brought.said, [])
+        left = {"note": 1, "free line": 2, "picture": 1, "loose line": 1, "shape on a box": 1}
+        self.assertEqual(dict(brought.left), {**left, "new colour": 1})
+
+    def test_a_name_that_somebody_typed_into_the_box_itself(self):
+        def edit(file):
+            words = {"text": "Store", "originalText": "Store", "containerId": "drawing/part:etcd"}
+            file._new("text", 0, 0, 50, 20, "drawing", **words)
+            file.item(None, "part:etcd/name")["isDeleted"] = True
+
+        self.assertEqual(self.edited(edit).said, ['etcd is now called "Store".'])
+
+    def test_a_new_frame(self):
+        """A box opens it: a drawing inside. It lies around some boxes: a group. Or else it's left
+        out."""
+
+        def edit(file):
+            low = 3000
+            for n, name in enumerate(("How it saves", "Alone")):
+                frame = file._new("frame", n * 900, low, 500, 300, None, name=name)
+                box = file._new("rectangle", n * 900 + 20, low + 20, 120, 60, frame["id"])
+                words = {"text": "Log", "originalText": "Log", "containerId": box["id"]}
+                file._new("text", 0, low, 50, 20, frame["id"], **words)
+                if not n:
+                    link = f"https://excalidraw.com/?element={frame['id']}"
+                    file.item(None, "part:etcd")["link"] = link
+            box = file.item(None, "part:you")
+            x, y, w, h = (box[key] for key in ("x", "y", "width", "height"))
+            frame = file._new("frame", x - 9, y - 9, w + 18, h + 18, None, name="People")
+            for one in file.group(None, "you"):
+                one["frameId"] = frame["id"]
+
+        brought = self.edited(edit)
+        self.assertEqual(brought.data["parts"]["etcd"]["inside"], "how-it-saves")
+        self.assertEqual(brought.data["inner"]["how-it-saves"]["parts"], {"log": "Log"})
+        self.assertEqual(brought.data["groups"]["people"], {"name": "People"})
+        self.assertEqual(brought.data["parts"]["you"]["in"], "people")
+        self.assertEqual(dict(brought.left), {"drawing that no box opens": 1})
+        self.assertNotIn(
+            "you", [one for one in brought.data["parts"] if one not in self.before["parts"]]
+        )
+
+    def test_hostile_and_broken_files_get_one_clear_line(self):
+        whole = '{"type": "excalidraw", "elements": %s}'
+        for text, words in (
+            ("{", "broken"),
+            ("[" * 100_000, "broken"),
+            ('{"a":' * 100_000, "broken"),
+            ('{"type": "excalidraw"}', "no Excalidraw file"),
+            ('{"type": "tldraw", "elements": []}', "no Excalidraw file"),
+            (whole % '{"id": "a"}', "no Excalidraw file"),
+            (whole % ("[" + " " * 6_000_000 + "]"), "too big"),
+            (whole % json.dumps([{"type": "rectangle"}] * 1600), "more than 1500 shapes"),
+            (whole % "[]", "no boxes"),
+            (whole % '[1, null, "a", [], {}, {"type": "rectangle", "x": 1e999}]', "no boxes"),
+        ):
+            with (
+                self.subTest(words=words, text=text[:60]),
+                self.assertRaises(DrawingError) as error,
+            ):
+                bring(read_excalidraw(text))
+            self.assertEqual(len(error.exception.problems), 1)
+            self.assertIn(words, str(error.exception))
+
+    def test_values_of_a_wrong_kind_stop_nothing(self):
+        """Every value of every element becomes something else, one after the other."""
+        drawing, look, sheet, inside = next(c for c in cases() if c[0].title == "Kubernetes")
+        file = json.loads(self.write(drawing, sheet, look, inside))
+        pick = random.Random(7)
+        wrong = (None, True, -1, 1e300, "", "x" * 50, [], [[]], {}, {"a": 1}, [None, 2], 10**400)
+        for _ in range(60):
+            broken = copied(file)
+            for _ in range(8):
+                one = pick.choice(broken["elements"])
+                one[pick.choice(list(one))] = pick.choice(wrong)
+            try:
+                brought = self.back(json.dumps(broken), drawing.source)
+            except DrawingError as error:
+                self.assertEqual(len(error.problems), 1, error.problems)
+            else:
+                build(copied(brought.data or drawing.source))
+
+
 def packed(text):
     """How draw.io packs a page: escaped, deflated and then base64."""
     press = zlib.compressobj(9, zlib.DEFLATED, -15)
@@ -631,6 +853,75 @@ class FromElsewhere(unittest.TestCase):
             )
 
 
+class FromExcalidraw(unittest.TestCase):
+    """An Excalidraw file that Sketchif never saw becomes a new drawing."""
+
+    def drawn(self):
+        file = Excalidraw('{"type": "excalidraw", "version": 2, "elements": []}')
+        box = lambda kind, x, y, w=160, h=80, frame=None, **more: file._new(  # noqa: E731
+            kind, x, y, w, h, frame, **more
+        )["id"]
+
+        def words(text, x, y, **more):
+            return file._new("text", x, y, 60, 20, None, text=text, **more)["id"]
+
+        box("rectangle", 0, 0, 700, 400)  # a plain box around others is a group
+        words("Our cloud", 10, 5)
+        words("Ask Lan about this", 10, 360)
+        shop = box("rectangle", 40, 100)
+        words("Web shop\nNext.js", 60, 120, containerId=shop)
+        ask = box("diamond", 400, 100)
+        words("Paid?", 440, 130)  # it only lies on the box
+        sign = box("image", 900, 100, 48, 48, fileId="f", groupIds=["g"])
+        words("Billing", 895, 160, groupIds=["g"])
+        ends = {"startBinding": {"elementId": shop}, "endBinding": {"elementId": ask}}
+        call = box("arrow", 200, 140, 200, 0, points=[[0, 0], [200, 0]], **ends)
+        words("order", 280, 130, containerId=call)
+        # Nobody bound this one, but it touches both boxes.
+        box("arrow", 565, 140, 330, 0, points=[[0, 0], [330, -10]])
+        inside = file._new("frame", 0, 900, 500, 300, None, name="How it bills")["id"]
+        for n, text in enumerate(("Meter", "Invoice")):
+            one = box("ellipse", 40 + 220 * n, 1000, 120, 60, inside)
+            words(text, 60 + 220 * n, 1020, containerId=one)
+        file.elements[[one["id"] for one in file.elements].index(sign)]["link"] = (
+            f"https://excalidraw.com/?element={inside}"
+        )
+        other = file._new("frame", 1200, 0, 300, 300, None, name="Partners")["id"]
+        bank = box("rectangle", 1240, 100, 120, 60, other)
+        words("Bank", 1250, 110, containerId=bank)
+        return file.text()
+
+    def test_everything_that_people_see(self):
+        brought = bring(read_excalidraw(self.drawn()), name="shop", source="shop.excalidraw")
+        data = brought.data
+        build(copied(data))
+        self.assertEqual(data["groups"], {"our-cloud": "Our cloud", "partners": "Partners"})
+        shop = {"name": "Web shop", "kind": "Next.js", "in": "our-cloud"}
+        self.assertEqual(data["parts"]["web-shop"], shop)
+        self.assertEqual(data["parts"]["paid"]["is"], "question")
+        self.assertEqual(data["parts"]["bank"]["in"], "partners")
+        self.assertEqual(data["parts"]["billing"], {"name": "Billing", "inside": "how-it-bills"})
+        self.assertEqual(data["links"], {"web-shop > paid": "order", "paid > billing": ""})
+        self.assertEqual(list(data["inner"]["how-it-bills"]["parts"]), ["meter", "invoice"])
+        self.assertEqual(dict(brought.left), {"note": 1})
+
+    def test_a_bare_file_of_ours_keeps_its_ids(self):
+        drawing, look, sheet, inside = next(c for c in cases() if c[0].title == "Kubernetes")
+        found = read_excalidraw(to_excalidraw(drawing, sheet, look, inside, bare=True))
+        with self.assertRaisesRegex(DrawingError, "-o NEW.json"):
+            bring(found, drawing.source)
+        brought = bring(found)
+        again = build(copied(brought.data))
+        self.assertEqual(set(again.parts), set(drawing.parts))
+        self.assertEqual(len(again.links), len(drawing.links))
+        self.assertEqual(
+            {id_: part.group for id_, part in again.parts.items()},
+            {id_: part.group for id_, part in drawing.parts.items()},
+        )
+        self.assertEqual(len(again.inner), 3)
+        self.assertEqual(dict(brought.left), {})
+
+
 class Command(unittest.TestCase):
     """`import` as people use it: with a page, the data beside it, and a file from elsewhere."""
 
@@ -672,6 +963,26 @@ class Command(unittest.TestCase):
             shown = json.loads(self.run_(0, "show", path))
             self.assertEqual(shown["parts"]["api"]["name"], "Store API")
             self.assertNotIn("mail", shown["parts"])
+
+    def test_an_excalidraw_file_comes_back_too(self):
+        path = self.folder / "shop.excalidraw"
+        self.run_(0, "export", self.page, "excalidraw")
+        self.assertEqual(self.run_(0, "import", path), "Nothing changed.\n")
+        hands = Excalidraw(path.read_text(encoding="utf-8"))
+        hands.rename(None, "api", "Store API")
+        hands.delete(None, "mail")
+        path.write_text(hands.text(), encoding="utf-8")
+        said = self.run_(0, "import", path)
+        self.assertIn('Shop API is now called "Store API".', said)
+        self.assertNotIn("hangs loose", said)  # its arrow went with it
+        self.assertNotIn("mail", json.loads(self.run_(0, "show", self.data))["parts"])
+        self.run_(0, "export", self.page, "excalidraw")
+        before = self.page.read_text(encoding="utf-8")
+        hands = Excalidraw(path.read_text(encoding="utf-8"))
+        hands.rename(None, "api", "postgres://app:hunter2@db")
+        path.write_text(hands.text(), encoding="utf-8")
+        self.assertIn("looks like a password", self.run_(1, "import", path))
+        self.assertEqual(self.page.read_text(encoding="utf-8"), before)
 
     def test_it_asks_which_drawing(self):
         lost = self.folder / "lost.drawio"

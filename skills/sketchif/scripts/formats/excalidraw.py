@@ -143,7 +143,7 @@ class _Frame:
         elif "fillColor" in style:
             self.out.append(self.element(one.id, "rectangle", at, (w, h), **_drawn(style), **link))
         if one.column is not None:
-            self.words(one.id, one.column, " ".join(one.column), style, at, w, style["fontSize"])
+            self.words(one.id, one.column, "\n".join(one.column), style, at, w, style["fontSize"])
         elif one.text:
             self.lines(one, at, {} if "fillColor" in style else link)
 

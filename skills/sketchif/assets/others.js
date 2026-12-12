@@ -344,7 +344,7 @@ const Others = (() => {
     function shape(one) {
       const at = corner(one.id), [, , w, h] = one.at, { style } = one, link = one.opens ? { link: `${ELEMENT}${one.opens}` } : {}, filled = "fillColor" in style;
       if (one.dress) box(one, at, link); else if (filled) out.push(element(one.id, "rectangle", at, [w, h], { ...drawn(style), ...link }));
-      if (one.column) wrote(one.id, one.column, one.column.join(" "), style, at, w, style.fontSize);
+      if (one.column) wrote(one.id, one.column, one.column.join("\n"), style, at, w, style.fontSize);
       else if (one.text) lines(one, at, filled ? {} : link);
     }
     /** An arrow, bound to its boxes. It bends by itself when people move one of them. */

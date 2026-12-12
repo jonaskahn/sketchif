@@ -7,7 +7,6 @@ https://www.drawio.com/docs/reference/file-format/. A page can be packed (deflat
 the limit for the size counts what comes out.
 """
 
-import json
 import math
 import re
 import zlib
@@ -26,6 +25,7 @@ from engine.found import (
     Thing,
     frames_among,
     line,
+    read_copy,
 )
 from engine.model import DrawingError
 
@@ -55,7 +55,7 @@ def read_drawio(text):
         cells, about = _cells(model)
         ours |= any(key.startswith("part:") for key in cells)
         if about.get("sketchif") and copy is None:
-            copy = _copy(about["sketchif"])
+            copy = read_copy(about["sketchif"])
         own = about.get("sketchif_level")
         if own is not None and any(level.own == own for level in levels.values()):
             own = None  # somebody doubled this page
@@ -105,17 +105,6 @@ def _model(page, left):
             raise
         raise DrawingError(["One page of this draw.io file can't be unpacked."]) from error
     return _parse(text), left - len(raw)
-
-
-def _copy(text):
-    try:
-        copy = json.loads(text)
-    except (ValueError, RecursionError):
-        copy = None
-    good = isinstance(copy, dict) and isinstance(copy.get("data"), dict)
-    if not good or not isinstance(copy.get("levels"), dict):
-        raise DrawingError(["The copy of the data in this file is broken, so nothing comes back."])
-    return copy
 
 
 class _Cell:

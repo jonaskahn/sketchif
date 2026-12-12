@@ -53,6 +53,7 @@ from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.excalidraw import to_excalidraw
 from formats.from_drawio import read_drawio
+from formats.from_excalidraw import read_excalidraw
 from formats.mermaid import to_markdown, to_mermaid
 from formats.page import data_of, to_page
 from formats.worn import look_for_all
@@ -428,7 +429,7 @@ def _keep(file, before, after, data, patch, said, dry):
 
 def _import(asked):
     text = _outside(asked.file)
-    found = read_drawio(text)
+    found = (read_excalidraw if text.lstrip("\ufeff \r\n").startswith("{") else read_drawio)(text)
     path = asked.drawing or (None if asked.out else _came_from(asked.file, found))
     if path and asked.out:
         return _fail(["Name the drawing or a new file, not both."])

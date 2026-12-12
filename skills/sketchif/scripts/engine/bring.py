@@ -72,7 +72,7 @@ def bring(found, target=None, name="Untitled", source=None):
         compared = _Compared(found, build(copy.deepcopy(base)), base, target)
     except Refused:
         raise
-    except (DrawingError, AttributeError, KeyError, TypeError) as error:
+    except (DrawingError, AttributeError, KeyError, TypeError, ValueError) as error:
         raise DrawingError(
             ["The copy of the data in this file is broken, so nothing comes back."]
         ) from error
@@ -132,6 +132,9 @@ class _Compared:
         for own, level in self.mine.items():
             if own == "" or own in drawing.inner:
                 _Level(self, own, level).compare()
+        for id_, level in found.levels.items():
+            if level.own is None and level.things and id_ not in self.new_levels:
+                self.left["drawing that no box opens"] += 1
 
     def inner(self, level_id, own):
         """The id of the drawing that a box in the drawing `own` opens now: an old one, or a new one
@@ -440,7 +443,10 @@ class _Level:
 
     def _links(self):
         seen, steps = set(self.level.loose) & set(self.was.links), numbers(self.was)
+        kept = set(self.parts.values())
         for key in seen:
+            if not {self.was.links[key].start, self.was.links[key].end} <= kept:
+                continue  # it goes with its box
             called = self._called(self.was.links[key])
             self.whole.notes.append(
                 f"The arrow from {called}{self.where} hangs loose there, so it stays as it was."
@@ -465,7 +471,6 @@ class _Level:
             names = [_name(self.level.things[id_]) for id_ in (one.start, one.end)]
             says = f"New arrow{self.where}: {names[0]} to {names[1]}{name and f' ({name})'}."
             self.add(("links", key), GONE, entry, says)
-        kept = set(self.parts.values())
         for key in self.was.links.keys() - seen:
             link = self.was.links[key]
             if link.start in kept and link.end in kept:  # or else it goes with its box
@@ -478,8 +483,9 @@ class _Level:
 
     def _arrow_entry(self, old, one, steps):
         """A new arrow, or an old one that goes to another box now: then it keeps what it says."""
-        if not old:
-            return ({"name": one.label[:LONGEST]} if one.label else {}), one.label[:LONGEST]
+        if not old:  # a copy of an old one still has the numbers of its steps
+            name = NUMBERS.sub("", one.label)[:LONGEST]
+            return ({"name": name} if name else {}), name
         entry = _full(copy.deepcopy(self.data["links"][old.key]))
         entry.pop("leaves", None), entry.pop("enters", None)
         name = self._name_of(old, one, steps.get(old.key, ()))
@@ -723,7 +729,7 @@ def _full(entry):
 
 
 def _name(one):
-    return (one.lines[0] if one.lines else say("no_name"))[:LONGEST]
+    return ((one.lines or [""])[0] or say("no_name"))[:LONGEST]
 
 
 def _title(text):
