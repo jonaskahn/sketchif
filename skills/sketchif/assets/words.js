@@ -519,7 +519,26 @@ const Words =
   "red_same": "the same as before",
   "red_same_thin": "Thin: the same as before",
   "red_was": "{x}: {y}",
-  "red_more": "And {n} more."
+  "red_more": "And {n} more.",
+  "board_two": "Two looks for {x}",
+  "board_three": "Three looks for {x}",
+  "board_made": "Made for this drawing. Take one, or mix them.",
+  "board_answer": "You can answer:",
+  "board_mix": "colours of 2, icons of 1",
+  "board_blue": "our blue, #1F55D6",
+  "board_more": "three more",
+  "board_from": "From: {x}",
+  "board_icons": "Icons: {x}",
+  "board_why": "Why: {x}",
+  "board_solid": "in a dark strip",
+  "board_soft": "in a pale strip",
+  "board_open": "in an open strip",
+  "board_disc": "in a disc",
+  "board_square": "in a square",
+  "board_plain": "alone",
+  "board_none": "none, only words",
+  "board_line": "line icons, all in one style",
+  "board_real": "real ones first"
 };
 /** The words for a key, with the values in their places, as `words.py` does it. */
 const say = ((all) => {

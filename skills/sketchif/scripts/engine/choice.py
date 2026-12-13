@@ -15,22 +15,15 @@ from .paint import paint
 from .rules import RULES
 from .shapes import text
 from .text import width, wrap
+from .words import in_its_words, listed, say
 
 KEPT = "looks/chosen.json"
 MOST = 3
 COLOURS = ("day", "night", "fills", "zones", "groups", "colour")
 ICONS = ("side", "logos")
-PLACES = {
-    "solid": "in a dark strip",
-    "soft": "in a pale strip",
-    "open": "in an open strip",
-    "plain": "alone",
-    "none": "none, only words",
-}
 EDGE, GAP, PAD, SWATCH = 80, 48, 16, 58
 FONT = "'Helvetica Neue', Arial, sans-serif"
 WALL, CARD, INK, QUIET, RIM = "#EBEDEE", "#FFFFFF", "#23292D", "#566067", "#C6CCD0"
-ANSWERS = ("1", "colours of 2, icons of 1", "our blue, #1F55D6", "three more")
 
 
 def options(drawing):
@@ -41,6 +34,7 @@ def options(drawing):
     return [*own, *more][:MOST]
 
 
+@in_its_words
 def board(drawing, sheet):
     """The picture. Wide drawings stand below each other, because their words get small."""
     looks = [full_look(look, drawing.groups) for _, look in options(drawing)]
@@ -68,12 +62,12 @@ def board(drawing, sheet):
     )
     foot = (out[-1][5] if rows else low + PAD) + 70
     full = 2 * EDGE + (wide if rows else 2400 - 2 * EDGE)
-    count = "Two" if len(looks) == 2 else "Three"
-    head = text(EDGE, 108, 46, 800, INK, f"{count} looks for {drawing.title}")
-    head += text(EDGE, 152, 25, 400, QUIET, "Made for this drawing. Take one, or mix them.")
-    foot_words = text(EDGE, foot, 24, 700, INK, "You can answer:")
-    x = EDGE + 220
-    for one in ANSWERS:
+    count = "two" if len(looks) == 2 else "three"
+    head = text(EDGE, 108, 46, 800, INK, say(f"board_{count}", x=drawing.title))
+    head += text(EDGE, 152, 25, 400, QUIET, say("board_made"))
+    foot_words = text(EDGE, foot, 24, 700, INK, say("board_answer"))
+    x = EDGE + max(220, width(say("board_answer"), 24) + 8)
+    for one in ("1", say("board_mix"), say("board_blue"), say("board_more")):
         long = width(one, 23) + 44
         foot_words += (
             f'<rect x="{x:g}" y="{foot - 33:g}" width="{long:g}" height="48" rx="24" fill="{INK}"/>'
@@ -105,7 +99,7 @@ def _card(x, y, w, h, inside, best):
     if best:
         mark = (
             f'<rect x="{x + w - 250:g}" y="{y - 26:g}" width="226" height="50" rx="25" fill="{INK}"/>'
-            + text(x + w - 137, y + 8, 25, 700, CARD, "Recommended", "middle")
+            + text(x + w - 137, y + 8, 25, 700, CARD, say("best"), "middle")
         )
     return f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="22" fill="{CARD}" {line}/>{inside}{mark}'
 
@@ -127,10 +121,10 @@ def _about(number, look, x, y, room):
         )
     y += SWATCH + 62
     said = [
-        ("From: " + ", ".join(look["from"]), QUIET, 400),
-        (f"Icons: {icon_words(look)}", QUIET, 400),
+        (say("board_from", x=listed(look["from"])), QUIET, 400),
+        (say("board_icons", x=icon_words(look)), QUIET, 400),
     ]
-    said += [("Why: " + look["why"], INK, 700)] if look["why"] else []
+    said += [(say("board_why", x=look["why"]), INK, 700)] if look["why"] else []
     for words, colour, weight in said:
         for line in wrap(words, 23, room):
             out.append(text(x, y, 23, weight, colour, line))
@@ -141,10 +135,12 @@ def _about(number, look, x, y, room):
 
 def icon_words(look):
     """How a look shows its icons, in plain words."""
-    disc = "in a square" if look["number"] == "square" else "in a disc"
-    style = "line icons, all in one style" if look["logos"] == "none" else "real ones first"
-    place = PLACES.get(look["side"], disc)
-    return place if look["side"] == "none" else f"{place}, {style}"
+    side = look["side"]
+    if side == "badge":
+        side = "square" if look["number"] == "square" else "disc"
+    place = say(f"board_{side}")
+    style = say("board_line" if look["logos"] == "none" else "board_real")
+    return place if side == "none" else listed((place, style))
 
 
 def mixed(drawing, look, colours=None, icons=None):
