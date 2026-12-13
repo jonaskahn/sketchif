@@ -2,9 +2,29 @@
  * Copyright (C) 2026 jonaskahn
  *
  * Every word that a drawing and its page show. `words.py` reads the same object, so it must stay
- * plain JSON. The reasons for a wrong or a weak look stand in `rules.js`. */
+ * plain JSON. The reasons for a wrong or a weak look stand in `rules.js`. A page in another language
+ * gets the words of `words-vi.js`, `words-de.js` and so on in the place of this object.
+ *
+ * Words that change with a number have one text for each form, and {n} chooses: CLDR calls the forms
+ * zero, one, two, few, many and other. The first lines say how the language is written. */
 const Words =
 {
+  "language": "en",
+  "direction": "ltr",
+  "decimal": ".",
+  "thousands": ",",
+  "list": ", ",
+  "long_list": "; ",
+  "time_ms": "{n} ms",
+  "time_s": "{n} s",
+  "time_min": "{n} min",
+  "time_h": "{n} h",
+  "time_day": { "one": "{n} day", "other": "{n} days" },
+  "time_week": { "one": "{n} week", "other": "{n} weeks" },
+  "time_month": { "one": "{n} month", "other": "{n} months" },
+  "time_year": { "one": "{n} year", "other": "{n} years" },
+  "share_of": "{n} %",
+  "zoom_now": "{n}%",
   "draw_what": "What happens",
   "draw_without": "Without the part it reaches",
   "draw_small_head": "A small head: the answer comes back.",
@@ -16,6 +36,7 @@ const Words =
   "draw_view_lanes": "who does what",
   "draw_view": "{x}, {y}",
   "draw_view_process": "as one process",
+  "draw_view_plan": "plan",
   "view_process": "Process",
   "flow_person": "a person does it",
   "flow_work": "a system does it",
@@ -82,6 +103,7 @@ const Words =
   "plan_date": "{d} {m} {y}",
   "plan_day": "{d} {m}",
   "plan_month": "{m} {y}",
+  "plan_year": "{y}",
   "plan_span": "{a} to {b}",
   "plan_starts": "Starts",
   "plan_ends": "Ends",
@@ -378,8 +400,10 @@ const Words =
   "holds": "holds a smaller drawing",
   "holds_one": "{x} holds a smaller drawing",
   "holds_many": "{n} smaller drawings run now",
-  "how_big": "{p} parts, {s} steps, {t}",
-  "how_big_open": "{p} parts, {s} steps",
+  "n_parts": { "one": "{n} part", "other": "{n} parts" },
+  "n_steps": { "one": "{n} step", "other": "{n} steps" },
+  "how_big": "{p}, {s}, {t}",
+  "how_big_open": "{p}, {s}",
   "go_in": "Go inside",
   "pass_by": "Pass by",
   "pass_all": "Pass by all",
@@ -420,8 +444,33 @@ const Words =
   "up_to": "Back to {x}",
   "no_name": "No name",
   "out_from": "{x} (from: {y})",
-  "in_there": "in {x}"
+  "in_there": "in {x}",
+  "look_words": {},
+  "enough": "another way is enough"
 };
-/** The words for a key, with the values in their places. */
-const say = ((all) => (key, values = {}) => (all[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? ""))({ ...Rules.says, ...Words });
+/** The words for a key, with the values in their places, as `words.py` does it. */
+const say = ((all) => {
+  const kind = new Intl.PluralRules(all.language), rtl = all.direction === "rtl";
+  const strong = /\p{L}/u, letter = /(?![\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc])\p{L}/u, FIRST = "\u2068", LAST = "\u2069";
+  /** A value inside a sentence from right to left: two invisible signs keep what goes the other way in order. */
+  const apart = (value) => (rtl && value && (letter.test(value) || (/\d/.test(value) && !/^\d+([.,]\d+)*$/.test(value.trim()))) ? `${FIRST}${value}${LAST}` : value);
+  /** The same for a text that stands alone, like the name of a box. */
+  function whole(text) {
+    if (!rtl || !text || text.includes(FIRST) || /^[\p{L}\p{N}_]*$/u.test(text)) return text;
+    const first = strong.exec(text)?.[0];
+    return first ? (letter.test(first) ? `${FIRST}${text}${LAST}` : text) : /\d/.test(text) ? `${FIRST}${text}${LAST}` : text;
+  }
+  const written = (value) => (typeof value === "number" ? String(value).replace(".", all.decimal) : apart(String(value ?? "")));
+  const say = (key, values = {}) => {
+    const words = all[key] ?? key;
+    return (typeof words === "object" ? words[kind.select(Number(values.n))] ?? words.other : words).replace(/\{(\w+)\}/g, (_, name) => written(values[name]));
+  };
+  return Object.assign(say, {
+    language: all.language, rtl, apart, whole, forms: (key) => (typeof all[key] === "object" ? all[key] : { other: all[key] }),
+    /** A big number as people write it, like 6,444 or 6.444. */
+    grouped: (n) => String(n).replace(/[.]/, all.decimal).replace(/^\d+/, (one) => one.replace(/\B(?=(\d{3})+$)/g, all.thousands)),
+    /** Some things behind each other. `long` ones have commas inside. */
+    list: (items, long = false) => items.map((one) => apart(String(one))).join(all[long ? "long_list" : "list"]),
+  });
+})({ ...Rules.says, ...Words });
 if (typeof module === "object") module.exports = say;

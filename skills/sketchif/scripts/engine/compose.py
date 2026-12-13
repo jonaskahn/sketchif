@@ -17,6 +17,7 @@ from .place import GROUP_TITLE, UNIT, Box, borders_ok, group_boxes
 from .route import draw_lines
 from .runs import numbers, touches
 from .tree import Tree
+from .words import in_its_words
 
 MARGIN = 36
 ROOMS, TRIES, DRAFTS, FINALS = 2, 3, 6, 3
@@ -56,6 +57,7 @@ class Sheet:
         return Box(x, y, max(xs) + MARGIN - x, max(ys) + MARGIN - y)
 
 
+@in_its_words
 def compose(drawing):
     """The calmest drawing that shows every arrow."""
     if drawing.shape == "tree":

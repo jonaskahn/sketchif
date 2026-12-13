@@ -35,7 +35,7 @@ from .place import (
 from .rules import RULES
 from .runs import WORKS, answers, fates, numbers
 from .shapes import WAIT, body, fate_mark, filled, gate, inside_mark, number_on, stamp, text
-from .words import say
+from .words import in_its_words, listed, say, spoken
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
@@ -44,6 +44,7 @@ EDGE_TAIL = 22  # the lines at the end of a box that passes things on
 BARE = 20  # where words begin in a box without a sign
 
 
+@in_its_words
 def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
     ink = colours or look["day"]
@@ -104,7 +105,7 @@ def open_svg(shown, full, look, id_, name, said, ink, icons):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x} {shown.y} {shown.w} {shown.h}" '
         f'width="{shown.w}" height="{shown.h}" data-full="{full.x} {full.y} {full.w} {full.h}" '
-        f'role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"]["text"])}">'
+        f'{spoken()}role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"]["text"])}">'
         f'<title id="{id_}-t">{escape(name)}</title><desc id="{id_}-d">{escape(said)}</desc>'
         f"{font_notes(look)}{f'<style>{style}</style>' if style else ''}"
         f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>'
@@ -139,8 +140,8 @@ def describe(drawing):
         + (f" ({link.words})" if link.words else "")
         for link in drawing.links.values()
     ]
-    parts = say("draw_parts", n=len(names), x=", ".join(names.values()))
-    return f"{parts} {say('draw_links', n=len(links), x='; '.join(links))}"
+    parts = say("draw_parts", n=len(names), x=listed(names.values()))
+    return f"{parts} {say('draw_links', n=len(links), x=listed(links, long=True))}"
 
 
 class Ground:

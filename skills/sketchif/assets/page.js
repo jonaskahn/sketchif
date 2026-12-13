@@ -135,7 +135,7 @@
     resized() { if (!app.goal || !mayFollow()) return false; go(); return true; },
     changed(now) {
       app.seen = now.seen;
-      $("much").textContent = `${Math.round(now.k * 100)}%`;
+      $("much").textContent = say("zoom_now", { n: Math.round(now.k * 100) });
       if (app.view) { stick(); small(); }
     },
   });
@@ -344,7 +344,7 @@
   const which = $("items") && Controls.select($("items"), say("what_item"), "map");
   if (which) on("items", "change", () => app.drawing.item($("items").value));
   Controls.search($("find"), {
-    label: say("parts"), none: () => say("no_part"), all: () => [...app.places.values()].flatMap((place) => [...place.parts.values()].map((one) => ({ value: Nest.under(place.path, one.id), name: one.name, more: [one.kind, place.path && say("in_there", { x: place.name })].filter(Boolean).join(", ") }))),
+    label: say("parts"), none: () => say("no_part"), all: () => [...app.places.values()].flatMap((place) => [...place.parts.values()].map((one) => ({ value: Nest.under(place.path, one.id), name: one.name, more: say.list([one.kind, place.path && say("in_there", { x: place.name })].filter(Boolean)) }))),
     async choose(path) {
       const id = path.split("/").at(-1);
       await app.visit(path.split("/").slice(0, -1).join("/"));

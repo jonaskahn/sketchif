@@ -16,6 +16,7 @@ from .runs import begins, fates, main_run, numbers, open_questions, touches
 from .shapes import mark_boxes
 from .taste import look_notes
 from .text import width
+from .words import in_its_words
 
 MANY = 5  # with fewer arrows, all of them may be the way
 
@@ -168,6 +169,7 @@ def _jumps(run, drawing):
     return found
 
 
+@in_its_words
 def _boxes(drawing, sheet):
     found = [
         f"{drawing.parts[a].name} covers {drawing.parts[b].name}."
@@ -234,6 +236,7 @@ def _labels(drawing, sheet):
     return found
 
 
+@in_its_words
 def _titles(drawing, sheet):
     """A mark that stands on the name of a group. People can read neither of them."""
     ends = fates(drawing)

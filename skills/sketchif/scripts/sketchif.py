@@ -119,7 +119,7 @@ COMMANDS = {
 ABOUT = """FILE is a page or a data file. A page holds its own data. PLACE is a smaller
 drawing inside, like sched/filter."""
 # A change of these moves no box.
-NO_BOX = {"title", "question", "times", "speed", "look", "looks", "audience", "inside"}
+NO_BOX = {"title", "question", "language", "times", "speed", "look", "looks", "audience", "inside"}
 ENDINGS = {
     "svg": "svg",
     "drawio": "drawio",

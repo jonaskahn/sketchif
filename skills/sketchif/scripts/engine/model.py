@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 
 from .rules import RULES
+from .words import ENGLISH, FILES, listed, speaking
 
 FORMAT = 1
 PART_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
@@ -29,7 +30,7 @@ MOST_WAYS = 8
 DEEPEST = 2
 SPEEDS = tuple(RULES["speeds"])
 INSIDE = ("ask", "always", "pass")
-SHARED = ("look", "looks", "audience", "times", "format", "speed", "inside", "inner")
+SHARED = ("look", "looks", "audience", "times", "format", "speed", "inside", "inner", "language")
 TIME = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|min|h|days?|weeks?|months?|years?)$")
 TIME_MS = RULES["times"]
 
@@ -92,7 +93,7 @@ class Link:
     @property
     def words(self):
         """What stands on the arrow, like "by phone, 240"."""
-        return ", ".join(filter(None, (self.name, *self.tags)))
+        return listed(filter(None, (self.name, *self.tags)))
 
 
 @dataclass
@@ -171,6 +172,7 @@ class Drawing:
     sizes: int
     source: dict
     speed: str = "medium"
+    language: str = ENGLISH
     inside: str | dict[str, str] = "ask"
     inner: dict[str, "Drawing"] = field(default_factory=dict)
     more: dict[str, dict] = field(default_factory=dict)
@@ -230,9 +232,12 @@ def plain(data):
         problems.append(
             f'"speed" is "{speed}". It must be {", ".join(SPEEDS[:-1])} or {SPEEDS[-1]}.'
         )
+    if (language := str(data.get("language", ENGLISH))) not in FILES:
+        problems.append(f'"language" is "{language}". Use one of: {", ".join(FILES)}.')
+        language = ENGLISH
     if not parts:
         problems.append("There are no parts, so there is nothing to draw.")
-    inner = _inner(data, parts, problems)
+    inner = _inner(data, parts, language, problems)
     if problems:
         raise DrawingError(problems)
     drawing = Drawing(
@@ -252,20 +257,22 @@ def plain(data):
         sizes=data["sizes"] if isinstance(data.get("sizes"), int) else 1,
         source=data,
         speed=speed,
+        language=language,
         inside=data.get("inside", "ask"),
         inner=inner,
     )
     drawing.more = tables(data, drawing, problems)
     if problems:
         raise DrawingError(problems)
-    settle(drawing)
+    with speaking(language):
+        settle(drawing)
     return drawing
 
 
-def _inner(data, parts, problems):
-    """The smaller drawings: {id: Drawing}. They share the times of the big one, and `levels` in
-    `nest.py` gives them its look."""
-    found, shared = {}, {"times": data.get("times")}
+def _inner(data, parts, language, problems):
+    """The smaller drawings: {id: Drawing}. They share the times and the language of the big one,
+    and `levels` in `nest.py` gives them its look."""
+    found, shared = {}, {"times": data.get("times"), "language": language}
     for id_, entry in _table(data, "inner", problems).items():
         if not PART_ID.match(id_) or not isinstance(entry, dict):
             problems.append(f'Inner drawing "{id_}" needs a plain id and must be an object.')

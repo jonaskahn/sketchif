@@ -89,7 +89,9 @@ def standing_alone(drawing, path):
         raise DrawingError([f'No drawing inside is at "{path}". The places are: {known}.'])
     one = replace(all_[path].drawing, inner=deeper(all_[path].drawing, drawing.inner))
     shared = {
-        name: drawing.source[name] for name in ("times", "audience") if name in drawing.source
+        name: drawing.source[name]
+        for name in ("times", "audience", "language")
+        if name in drawing.source
     }
     one.source = {"format": FORMAT, "title": one.title, **one.source, **shared, "look": one.look}
     if one.inner:

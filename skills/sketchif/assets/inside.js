@@ -58,7 +58,7 @@ const Inside = (() => {
     let dive = all0;
     const decide = (path) => answers.get(path) || { always: "go", pass: "pass" }[dive] || null;
     const here = () => app.places.get(app.at), local = (id) => under(app.at, id), present = () => document.body.classList.contains("present");
-    const sizes = (place, run) => { const steps = place.runs.get(run) || place.runs.values().next().value, ends = steps && Runs.clock(steps), n = { p: place.parts.size, s: steps?.steps.length || 0 };
+    const sizes = (place, run) => { const steps = place.runs.get(run) || place.runs.values().next().value, ends = steps && Runs.clock(steps), n = { p: say("n_parts", { n: place.parts.size }), s: say("n_steps", { n: steps?.steps.length || 0 }) };
       return ends?.at(-1)?.sure && ends.total ? say("how_big", { ...n, t: Runs.sayTime(ends.total) }) : say("how_big_open", n); };
     /** Two boxes can have the same name. Then the group tells them apart. */
     const nameOf = ({ up, part: id }) => { const { parts, source } = app.places.get(up), part = parts.get(id), twins = [...parts.values()].filter((one) => one.name === part.name).length > 1;
@@ -106,7 +106,7 @@ const Inside = (() => {
       const way = Nest.trail(app.places, app.at);
       trail.hidden = way.length < 2;
       trail.replaceChildren(make("ol", {}, ...way.map((place, n) => {
-        const last = n === way.length - 1, off = place.path && app.off.has(place.path), words = `${place.path ? nameOf(place) : place.name}${off ? `, ${say("off")}` : ""}`;
+        const last = n === way.length - 1, off = place.path && app.off.has(place.path), words = say.list([place.path ? nameOf(place) : place.name, off && say("off")].filter(Boolean));
         return make("li", {}, last ? make("span", { textContent: words, ariaCurrent: "location" }) : press(words, place.path ? "inside" : "map", () => { stopTrips(); app.visit(place.path); }, { ariaLabel: say("up_to", { x: place.name }) }));
       })));
       const ask = document.querySelector("#head p");
@@ -288,7 +288,7 @@ const Inside = (() => {
       const no = press(say(one ? "pass_by" : "pass_all"), "pass", () => tell([]));
       asking = { m, all, pass: () => tell([]) };
       box.replaceChildren(make("h2", { id: "into-t", textContent: one ? say("holds_one", { x: nameOf(places[0]) }) : say("holds_many", { n: list.length }) }),
-        ...kinds.map((id) => look(id)), make("p", { textContent: [...new Set(places.map((place, n) => sizes(place, list[n].run)))].join("; ") }), ...(ticks ? [ticks] : []),
+        ...kinds.map((id) => look(id)), make("p", { textContent: say.list([...new Set(places.map((place, n) => sizes(place, list[n].run)))], true) }), ...(ticks ? [ticks] : []),
         make("div", { className: "row" }, yes, no), dive === "manual" ? make("p", { className: "small", textContent: say("remembers") }) : make("label", { className: "tick" }, again, ` ${say("remember")}`));
       const put = () => { if (!asking) return; box.hidden = false; beside(list.map((each) => app.boxOf(each.path.split("/").at(-1)))); yes.focus({ preventScroll: true }); };
       const wait = () => { if (camera.moving) requestAnimationFrame(wait); else put(); };

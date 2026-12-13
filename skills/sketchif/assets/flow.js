@@ -127,7 +127,7 @@ const Flow = (() => {
 
   /** Which runs stop at a step. */
   function badge(box, names, open) {
-    const list = names.join(", "), words = open ? say("flow_open", { x: list }) : say("flow_stops", { x: list }), short = words.length > 40 ? say(open ? "flow_open_n" : "flow_stops_n", { n: names.length }) : words;
+    const list = say.list(names), words = open ? say("flow_open", { x: list }) : say("flow_stops", { x: list }), short = words.length > 40 ? say(open ? "flow_open_n" : "flow_stops_n", { n: names.length }) : words;
     const wide = 20 + short.length * 6.4, x = box.x + box.w / 2 - wide / 2, y = box.y - 13, all = Wear.make("g", { class: "badge" });
     all.append(Wear.make("rect", { x, y, width: wide, height: 21, rx: 10.5 }), Wear.make("text", { x: x + wide / 2, y: y + 14.5, "text-anchor": "middle", "font-size": 12, "font-weight": 700 }, short));
     return all;

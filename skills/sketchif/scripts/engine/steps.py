@@ -17,7 +17,7 @@ from .rules import RULES
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, ahead, clock, say_time, touches, walk
 from .shapes import WAIT, fate_mark, number_on, stamp, text
 from .text import width, wrap
-from .words import say
+from .words import in_its_words, listed, say
 
 STORY, ANSWER = 330, 250
 GAP, ROW, TEXT_LINE = 20, 72, 21
@@ -65,7 +65,7 @@ def rows(drawing, run):
         if not known:  # one note below the drawing is enough
             so_far = ""
         if step.moment and total:
-            so_far += f", {say('row_sure' if sure else 'row_least', x=say_time(total))}"
+            so_far = listed((so_far, say("row_sure" if sure else "row_least", x=say_time(total))))
         end = walk(run, drawing, {ends[-1]})
         slowest = len(known) > 1 and not late[index] and step.takes == max(counts, default=0)
         slowest = slowest and step.takes > SLOW * ends_at[-1][0]
@@ -99,12 +99,13 @@ def _why(end):
         return ""
     if end.result == UNKNOWN:
         return say("unknown")
-    said = end.say or "; ".join(filter(None, end.skipped.values()))
+    said = end.say or listed(filter(None, end.skipped.values()), long=True)
     return said or {CHANGED: say("draw_changes"), WORKS: say("draw_works")}.get(
         end.result, say("draw_stops")
     )
 
 
+@in_its_words
 def paint_steps(drawing, run, look, colours=None, id_="steps"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink, table = colours or look["day"], rows(drawing, run)

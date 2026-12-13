@@ -5,10 +5,10 @@
 from dataclasses import dataclass, field
 
 from .model import TIME_MS, Run
+from .words import say
 
 WORKS, CHANGED, STOPS, UNKNOWN = "works", "works differently", "stops", "not known"
 NEVER = "nothing begins it"
-ENOUGH = "another way is enough"
 
 
 @dataclass
@@ -30,9 +30,7 @@ class Outcome:
 def say_time(ms):
     """A time as people say it, like "1.5 s". The page says it the same way."""
     unit, size = next(((u, s) for u, s in reversed(TIME_MS.items()) if ms >= s), ("ms", 1))
-    count = f"{ms / size:.1f}" if ms / size < 10 else f"{ms / size:.0f}"
-    count = count.removesuffix(".0")
-    return f"{count} {unit}{'s' if size >= TIME_MS['day'] and count != '1' else ''}"
+    return say(f"time_{unit}", n=float(f"{ms / size:.{1 if ms / size < 10 else 0}f}"))
 
 
 def touches(step, drawing):
@@ -141,7 +139,7 @@ def walk(run, drawing, off=(), gone=None, inside=None):
         if fails and race and race.wait == "first" and len(gone) + 1 < race.ways:
             # One way is enough, so a way that fails stops nothing while another one is left.
             gone.add(step.way)
-            skipped[index] = ENOUGH
+            skipped[index] = say("enough")
             continue
         if failed:
             # The step is the smaller run. So it stops with it, unless somebody said how to go on.

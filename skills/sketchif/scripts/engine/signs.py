@@ -33,12 +33,13 @@ from .rules import RULES
 from .shapes import text
 from .steps import framed
 from .text import width, wrap
-from .words import say
+from .words import in_its_words, say, small
 
 GLYPHS = RULES["glyphs"]
 HEAD, MAIN_HEAD = 11, 12
 
 
+@in_its_words
 def paint_process(drawing, process, look, colours=None, id_="process"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink = colours or look["day"]
@@ -347,7 +348,7 @@ def _foot(sheet, drawing, process, look, ink):
         )
         x += round(long + 26)
     y += 34
-    what = say(f"draw_{sheet.what}") if sheet.what in ("group", "part") else sheet.what.lower()
+    what = say(f"draw_{sheet.what}") if sheet.what in ("group", "part") else small(sheet.what)
     note = " ".join([say("draw_lane", x=what), say("flow_bpmn")])
     lines = wrap(note, WORDS, room)
     out += [

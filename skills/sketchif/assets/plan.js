@@ -86,10 +86,10 @@ const Plan = (() => {
   }
 
   /* ---------- words ---------- */
-  const monthOf = (m) => say("plan_months").split(" ")[m];
-  const dayWords = (day, year = true) => { const { y, m, d } = parts(day); return say(year ? "plan_date" : "plan_day", { d, m: monthOf(m), y }); };
+  const monthOf = (m) => say("plan_months").split(" ")[m], yearWords = (y) => say("plan_year", { y });
+  const dayWords = (day, year = true) => { const { y, m, d } = parts(day); return say(year ? "plan_date" : "plan_day", { d, m: monthOf(m), n: m + 1, y }); };
   const spanWords = (row, place) => (row.point || place.open || place.start === place.last ? dayWords(place.last) : say("plan_span", { a: dayWords(place.start, parts(place.start).y !== parts(place.last).y), b: dayWords(place.last) }));
-  const lengthWords = ([number, unit]) => `${number} ${unit}${number === 1 ? "" : "s"}`;
+  const lengthWords = ([number, unit]) => say(`time_${unit}`, { n: number });
   /** What happens when one row is late, in short lines: its own end, the others that move, the
    *  dates that nobody can keep any more, and the end of the plan. Without `takes`, only its room. */
   function outcome(plan, id, takes) {
@@ -304,7 +304,7 @@ const Plan = (() => {
     const need = name === "month" ? 70 : 40, at = parts(first), start = name === "month" ? dayOf(at.y, at.m, 1) : dayOf(at.y, 0, 1);
     let days = [first, ...marks(start, ends, name).slice(1)];
     if (days.length > 1 && xOf(days[1], first, scale) - LEFT < need) days = days.slice(1);
-    return days.filter((day) => (ends - day) * scale >= need * 0.7).map((day) => { const { y: year, m } = parts(day); return text(xOf(day, first, scale), y, WHO, 700, ink.ink, name === "month" ? say("plan_month", { m: monthOf(m), y: year }) : year); }).join("");
+    return days.filter((day) => (ends - day) * scale >= need * 0.7).map((day) => { const { y: year, m } = parts(day); return text(xOf(day, first, scale), y, WHO, 700, ink.ink, name === "month" ? say("plan_month", { m: monthOf(m), n: m + 1, y: year }) : yearWords(year)); }).join("");
   }
   function foot(plan, words, late, y, wide, ink) {
     const lines = [...words.note, ...words.ask].map((line) => [line, 400, ink.quiet]);

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from .model import Fact
 from .text import width, wrap
-from .words import say
+from .words import grouped, listed, say
 
 SIZE, REASON_SIZE, REASON_LINE = 18, 12.5, 18
 EDGE, GAP, BETWEEN = 16, 16, 8  # beside the number, above the reasons, and from number to reason
@@ -29,7 +29,7 @@ class Known:
     source: str | None = None
 
     def __str__(self):
-        return say("unknown") if self.number is None else f"{self.number:,}"
+        return say("unknown") if self.number is None else grouped(self.number)
 
 
 def _pair(value):
@@ -70,12 +70,12 @@ def read_share(value, where, problems):
 
 def percent(number):
     """A share as people read it, like "33.3 %"."""
-    return say("unknown") if number is None else f"{round(number, 1):g} %"
+    return say("unknown") if number is None else say("share_of", n=float(round(number, 1)))
 
 
 def say_why(value):
     """The reasons in a comparison."""
-    return ", ".join(f"{why} {one}" for why, one in value.items()) or say("unknown")
+    return listed(f"{why} {one}" for why, one in value.items()) or say("unknown")
 
 
 def count_facts(value):

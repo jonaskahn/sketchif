@@ -19,7 +19,7 @@ const Card = (() => {
       $("themes").replaceChildren(...app.looks.map((one) => {
         const { id } = one, look = app.edited[id] || one.look, c = Skin.colours(look, state.time, app.count), svg = Wear.make("svg", { viewBox: "0 0 48 48", "aria-hidden": "true" });
         svg.append(...Wear.sign(look, {}, (name) => c[name] || c.ink));
-        const chip = element("span", { className: "chip" }, svg), button = element("button", { type: "button", onclick: () => choose(id) }, chip, element("span", {}, element("b", { textContent: look.name }), element("small", { textContent: look.why || look.from.join(", ") })), ...(look.why ? [element("em", { textContent: say("best") })] : []));
+        const chip = element("span", { className: "chip" }, svg), button = element("button", { type: "button", onclick: () => choose(id) }, chip, element("span", {}, element("b", { textContent: look.name }), element("small", { textContent: look.why || say.list(look.from) })), ...(look.why ? [element("em", { textContent: say("best") })] : []));
         chip.style.background = c.page; chip.style.borderColor = c.rim;
         button.dataset.theme = id;
         button.setAttribute("aria-pressed", String(id === state.theme));
@@ -31,6 +31,8 @@ const Card = (() => {
       checks();
     };
 
+    /** The script checks a look too, and both sides use the same small words in it. A page in another language says its own ones. */
+    const OWN_WORDS = say.forms("look_words"), named = (value) => (typeof value === "string" && Object.keys(OWN_WORDS).length ? say.list(value.split(/, | and no /).map((word) => OWN_WORDS[word] ?? word)) : value);
     function checks() {
       const { look, suited, raw } = app, now = Skin.measured(look, state.time), list = [];
       const add = (good, text) => {
@@ -42,8 +44,8 @@ const Card = (() => {
       add(now.blind >= 19.5, say(now.blind >= 19.5 ? "c_blind" : "c_blind_bad"));
       if (state.where === "print" || now.grey >= 20) add(now.grey >= 19.5, say(now.grey >= 19.5 ? "c_grey" : "c_grey_bad"));
       const habits = Skin.habits({ ...raw, riders: [] });
-      habits.forEach(([key, values]) => { const text = say(key, values); add(false, text[0].toUpperCase() + text.slice(1)); });
-      if (!habits.length) add(true, say("c_own", { x: raw.from.join(", ") }));
+      habits.forEach(([key, values]) => { const text = say(key, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, named(value)]))); add(false, text[0].toUpperCase() + text.slice(1)); });
+      if (!habits.length) add(true, say("c_own", { x: say.list(raw.from) }));
       $("checks").replaceChildren(...list);
     }
 
@@ -85,7 +87,7 @@ const Card = (() => {
       const { raw } = app, { time } = state, rows = [["page", say("i_page")], ...(raw.fills.length ? [] : [["box", say("i_box")]]), ["ink", say("i_ink")], ["signal", say("i_signal")]];
       const list = [...rows.map(([name, text]) => [text, raw[time][name], (value) => {
         const next = Skin.steady(raw, time, { [name]: value });
-        $("inks-why").textContent = next.changed.length ? say("i_moved", { x: next.changed.map((one) => say(`n_${one}`)).join(", ") }) : say("i_same");
+        $("inks-why").textContent = next.changed.length ? say("i_moved", { x: say.list(next.changed.map((one) => say(`n_${one}`))) }) : say("i_same");
         other({ [time]: next.colours });
       }]), ...raw.fills.map((fill, n) => [say("i_fill", { n: n + 1 }), fill, (value) => {
         $("inks-why").textContent = say("i_same");

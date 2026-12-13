@@ -14,8 +14,9 @@ from pathlib import Path
 from engine.look import full_look, look_for_page, with_moves
 from engine.model import AUDIENCE
 from engine.paint import paint
+from engine.rules import RULES
 from engine.views import VIEWS, several, things, views_of
-from engine.words import say
+from engine.words import ENGLISH, in_its_words, is_rtl, language, say, words_of
 
 from .scene import scenes
 
@@ -67,6 +68,7 @@ BARE = {
 }
 
 
+@in_its_words
 def to_page(drawing, sheet, inside=()):
     """Write the page. `inside` has the sheets of the smaller drawings. The SVG uses the page's
     colours, and the page puts the rest of the look on it, because people can choose another one
@@ -77,11 +79,9 @@ def to_page(drawing, sheet, inside=()):
         small = zip(drawing.inner.items(), inside, strict=True)
         waiting = "".join(_level(id_, one, its, first) for (id_, one), its in small)
         levels = f'<div id="levels" hidden>{waiting}</div>'
-    scripts = "\n".join(
-        (ASSETS / f"{name}.js").read_text(encoding="utf-8").strip() for name in SCRIPTS
-    )
+    scripts = "\n".join(_script(name) for name in SCRIPTS)
     return f"""<!doctype html>
-<html lang="en" data-time="day">
+<html lang="{language()}"{' dir="rtl"' if is_rtl() else ""} data-time="day">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -106,6 +106,17 @@ def to_page(drawing, sheet, inside=()):
 </body>
 </html>
 """
+
+
+def _script(name):
+    """One file of the page's code. In another language, its words stand in the place of the English
+    ones, so a page never carries two languages."""
+    text = (ASSETS / f"{name}.js").read_text(encoding="utf-8").strip()
+    own = {"rules": {**RULES, "says": {}}, "words": words_of(language())}.get(name)
+    if language() == ENGLISH or not own:
+        return text
+    start, end = text.index("\n{") + 1, text.index("\n};") + 2
+    return text[:start] + _json(own) + text[end:]
 
 
 def _sheets(drawing, sheet, look):
@@ -194,7 +205,7 @@ def _stage(sheets):
 <details id="signs" open><summary data-icon="info">{say("signs")}</summary><ul></ul></details>
 <div id="zoom" role="group" aria-label="{say("zoom")}">
 <button type="button" id="out" aria-label="{say("zoom_out")}" data-hint="{say("zoom_out_key")}" data-icon="less"></button>
-<output id="much" aria-label="{say("zoom")}">100%</output>
+<output id="much" aria-label="{say("zoom")}">{say("zoom_now", n=100)}</output>
 <button type="button" id="in" aria-label="{say("zoom_in")}" data-hint="{say("zoom_in_key")}" data-icon="more"></button>
 <button type="button" id="fit" data-hint="{say("fit_key")}" data-icon="fit">{say("fit")}</button>
 </div>

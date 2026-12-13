@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 global.Rules = require("../../skills/sketchif/assets/rules.js");
+global.say = require("../../skills/sketchif/assets/words.js");
 const Runs = require("../../skills/sketchif/assets/runs.js");
 
 const ROOT = path.join(__dirname, "..", "..");

@@ -21,7 +21,7 @@ const Export = (() => {
       const text = picture(), [, w, h] = /width="([\d.]+)" height="([\d.]+)"/.exec(text);
       shown = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
       $("look-first").src = shown;
-      $("look-size").textContent = say("size", { x: `${app.raw.name}, ${say(value("when"))}`, w: Math.round(w), h: Math.round(h) });
+      $("look-size").textContent = say("size", { x: say.list([app.raw.name, say(value("when"))]), w: Math.round(w), h: Math.round(h) });
     }
 
     /* ---------- the run as a video ---------- */
@@ -102,7 +102,7 @@ const Export = (() => {
     function inside() {
       const all = app.drawing.run ? app.arrivals() : [], how = app.dives(), count = (answer) => all.filter((one) => one.answer === answer).length;
       $("film-inside").hidden = !all.length;
-      const said = [["film_in", count("go")], ["film_by", count("pass")]].filter(([, n]) => n).map(([word, n]) => say(word, { n })).join(", ");
+      const said = say.list([["film_in", count("go")], ["film_by", count("pass")]].filter(([, n]) => n).map(([word, n]) => say(word, { n })));
       const own = [said && say("film_own", { x: said }), count(null) && say("film_none", { n: count(null) })].filter(Boolean).join(" ");
       $("film-inside").textContent = typeof how === "object" ? own : say({ ask: "film_ask", always: "film_go", pass: "film_pass" }[how]);
     }

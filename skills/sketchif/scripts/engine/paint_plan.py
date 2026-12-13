@@ -19,11 +19,11 @@ from .lanes import _bent as bent
 from .legend import EDGE, WORDS, title
 from .paint import open_svg, rule, said_again
 from .place import Box
-from .plan import chain, day_words, finish, later, length_words, placed, span_words
+from .plan import chain, day_words, finish, later, length_words, month_words, placed, span_words
 from .shapes import text
 from .steps import HIDDEN, times_from
 from .text import wrap
-from .words import say
+from .words import in_its_words, say
 
 PAD, NAMES, STARTS, ENDS = 16, 268, 372, 470  # where the words of a row stand
 LEFT, CHART = 504, 780  # where the days begin, and how wide they are
@@ -48,13 +48,14 @@ STEPS = (
 MONTHS = {"month": 1, "quarter": 3, "year": 12, "ten": 120}
 
 
+@in_its_words
 def paint_plan(drawing, plan, look, colours=None, id_="plan"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink, page = colours or look["day"], bool(colours)
     words = _words(drawing, plan, page)
     picture, wide, high = chart(plan, words, look, ink)
     frame = Box(-EDGE, -EDGE, wide + 2 * EDGE, high + 2 * EDGE)
-    name = say("draw_view", x=plan.name, y=say("view_plan").lower())
+    name = say("draw_view", x=plan.name, y=say("draw_view_plan"))
     head, above = title(drawing.title, name, frame.x, frame.y, frame.w, look, ink)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
     kept = f" data-words='{_kept(words)}'" if page else ""
@@ -508,8 +509,11 @@ def _bigger(first, ends, name, scale, y, ink):
     days = [day for day in days if (ends - day).days * scale >= need * 0.7]
     out = []
     for day in days:
-        month = say("plan_months").split()[day.month - 1]
-        said = say("plan_month", m=month, y=day.year) if name == "month" else str(day.year)
+        said = (
+            say("plan_month", m=month_words(day), n=day.month, y=day.year)
+            if name == "month"
+            else say("plan_year", y=day.year)
+        )
         out.append(text(_x(day, first, scale), y, WHO, 700, ink["ink"], said))
     return out
 
@@ -521,7 +525,7 @@ def _mark(day, name, first, scale, y, ink):
         x, side = _x(day, first, scale, 0.5), "middle"
     said = str(day.year) if name in ("year", "ten") else str(day.day)
     if name in ("month", "quarter"):
-        said = say("plan_months").split()[day.month - 1]
+        said = month_words(day)
     return text(x, y, WHO, 400, ink["quiet"], said, side)
 
 

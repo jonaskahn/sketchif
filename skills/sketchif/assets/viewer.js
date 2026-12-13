@@ -40,6 +40,7 @@
       return node;
     };
     const press = (text, icon, action, props = {}) => Buttons.set(make("button", { type: "button", onclick: action, ...props }), text, icon);
+    const both = (names) => names.map(say.apart).join(say("and"));
 
     function light(partIds, linkKeys) {
       svg.classList.toggle("quiet", Boolean(partIds));
@@ -139,7 +140,7 @@
         const isOff = off.has(part.id);
         box.append(make("section", {}, ...[
           make("h2", { textContent: part.name }),
-          part.kind || part.outside ? make("p", { className: "kind", textContent: [part.kind, part.outside && say("outside")].filter(Boolean).join(", ") }) : null,
+          part.kind || part.outside ? make("p", { className: "kind", textContent: say.list([part.kind, part.outside && say("outside")].filter(Boolean)) }) : null,
           facts({ ...Causes.ofPart(source, part.id, say), ...part.facts }),
           hooks.holds?.(part.id),
           hooks.icons?.(part.id),
@@ -177,7 +178,7 @@
 
     function sentence(one, outcome, names = parts) {
       if (outcome.result === "works") return say("works");
-      if (outcome.result === "works differently") return say("differs", { x: [...new Set(changes(outcome))].join("; ") || say("left_out_step") });
+      if (outcome.result === "works differently") return say("differs", { x: say.list([...new Set(changes(outcome))], true) || say("left_out_step") });
       if (outcome.result === "stops") return say("stops_at", { n: one.steps[outcome.end].number, x: deeper(outcome) + why(outcome) });
       return say("not_said", { n: one.steps[outcome.end].number + deeper(outcome), x: missing(outcome, names) });
     }
@@ -199,13 +200,13 @@
         if (!here.length) return [];
         const by = all.filter((id) => id !== top && now.get(id) === state && tree.causes.get(id).length && !off.has(id)).map(name1);
         const asks = all.filter((id) => now.get(id) === Causes.OPEN && !(id in tree.needs)).map(name1);
-        const words = state === Causes.YES ? (by.length ? say("happens_by", { x: by.join(say("and")) }) : say("happens")) : state === Causes.NO ? say("happens_not") : say("happens_open", { x: asks.join(say("and")) });
+        const words = state === Causes.YES ? (by.length ? say("happens_by", { x: both(by) }) : say("happens")) : state === Causes.NO ? say("happens_not") : say("happens_open", { x: both(asks) });
         return [make("li", { className: state }, press(name1(top), "map", () => choose(top)), make("span", { textContent: words }))];
       });
     }
 
     function outage() {
-      const names = offs().join(say("and")), only = off.size > 0 && [...off].every(caused);
+      const names = both(offs()), only = off.size > 0 && [...off].every(caused);
       const line = (one, outcome, all, action, icon = "play") => make("li", { className: outcome.result.replaceAll(" ", "-") }, press(one.name, icon, action), make("span", { textContent: sentence(one, outcome, all) }));
       return make("section", { className: "outage" }, make("h2", { textContent: say(only ? "when_happens" : "without", { x: names }) }),
         hooks.sleeps?.() || null,
@@ -258,7 +259,7 @@
 
     function name(id, g) {
       const part = parts.get(id);
-      g.setAttribute("aria-label", [part.name, part.kind, part.inside && say("holds"), off.has(id) && say(caused(id) ? "is_happening" : "is_off")].filter(Boolean).join(", "));
+      g.setAttribute("aria-label", say.list([part.name, part.kind, part.inside && say("holds"), off.has(id) && say(caused(id) ? "is_happening" : "is_off")].filter(Boolean)));
     }
 
     /* ---------- views ---------- */
@@ -735,7 +736,8 @@
       for (const sheet of sheets.filter((one) => one.dataset.run === run.id)) {
         run.steps.forEach((step, i) => {
           const { ms: sum, sure } = ends[i], slowest = known.length > 1 && !late(i) && step.ms === most && most > Rules.slow * ends.total;
-          const text = (slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms)) + (sum && !(step.number === "1" || step.split === 0 && !step.at && run.steps[0].split === 0) ? `, ${say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })}` : "");
+          const first = step.number === "1" || step.split === 0 && !step.at && run.steps[0].split === 0, own = slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms);
+          const text = sum && !first ? say.list([own, say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })]) : own;
           const nodes = [...sheet.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
           if (!nodes.length) return;
           const { narrow } = Views.of(sheet.dataset.view), parts = [""];

@@ -77,7 +77,8 @@ KINDS: list[Kind] = [
 
 KNOWN = {
     "top": {
-        *("format", "title", "question", "show", "times", "shape", "speed", "audience"),
+        *("format", "title", "question", "language", "show", "times", "shape", "speed"),
+        "audience",
         *("groups", "parts", "links", "runs", "inside", "inner"),
         *("look", "looks", "places", "sizes", "checked"),
     },

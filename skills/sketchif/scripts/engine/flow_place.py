@@ -16,6 +16,7 @@ from .flow import ALL, ASK, END, START, STEP, flow_of
 from .lanes import lanes_for
 from .place import Box
 from .text import width, wrap
+from .words import speaking
 
 TASK_TEXT, TASK_LINE, WHO, WHO_LINE = 13, 17, 11.5, 16
 SIGN_ROOM, TASK_PAD, TASK_LINES = 36, 11, 4
@@ -93,7 +94,8 @@ class FlowSheet:
 def sheet_of(process, drawing):
     """The finished places of a process. The check and the picture both ask for them."""
     if process.sheet is None:
-        process.sheet = place_flow(flow_of(process, drawing), drawing)
+        with speaking(drawing.language):
+            process.sheet = place_flow(flow_of(process, drawing), drawing)
     return process.sheet
 
 

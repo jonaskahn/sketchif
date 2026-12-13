@@ -75,31 +75,30 @@ const Causes = (() => {
   }
 
   /* ---------- counts and shares ---------- */
-  const grouped = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
-  const percent = (n) => `${Number(n.toFixed(1))} %`;
+  const percent = (n, say) => say("share_of", { n: Number(n.toFixed(1)) });
   /** A number as a fact: what people read, its source, and how it is written in that source. */
-  const count = (value) => { const [n, from] = pair(value); return n === undefined ? [] : [grouped(n), from, String(n)]; };
-  const share = (value) => { const [n, from] = pair(value); return n === undefined ? [] : [percent(Number.parseFloat(n)), from]; };
+  const count = (value, say) => { const [n, from] = pair(value); return n === undefined ? [] : [say.grouped(n), from, String(n)]; };
+  const share = (value, say) => { const [n, from] = pair(value); return n === undefined ? [] : [percent(Number.parseFloat(n), say), from, `${Number(Number.parseFloat(n).toFixed(1))} %`]; };
 
   /** What the fields of a link say, for its facts. */
   function ofLink(source, key, say) {
     const one = about(source.links[key]), out = {};
-    if (one.count !== undefined) out[say("count")] = count(one.count);
-    for (const [why, n] of Object.entries(Array.isArray(one.why) ? {} : one.why || {})) out[why] = count(n);
-    if (one.share !== undefined) out[say("share")] = share(one.share);
+    if (one.count !== undefined) out[say("count")] = count(one.count, say);
+    for (const [why, n] of Object.entries(Array.isArray(one.why) ? {} : one.why || {})) out[why] = count(n, say);
+    if (one.share !== undefined) out[say("share")] = share(one.share, say);
     return out;
   }
   /** The same for a part: how many come to it and why they left, and what it owns through others. */
   function ofPart(source, id, say) {
     const own = about(source.parts[id]), into = links(source).filter((link) => link.end === id), out = {};
     const counts = into.map((link) => link.count).filter((one) => one !== undefined);
-    if (own.count !== undefined) out[say("count")] = count(own.count);
+    if (own.count !== undefined) out[say("count")] = count(own.count, say);
     else if (counts.length && counts.length === into.length) {
       const known = counts.map(pair);
-      out[say("count")] = counts.length === 1 ? count(counts[0]) : known.some(([n]) => n === undefined) ? [] : count(known.reduce((sum, [n]) => sum + n, 0));
+      out[say("count")] = counts.length === 1 ? count(counts[0], say) : known.some(([n]) => n === undefined) ? [] : count(known.reduce((sum, [n]) => sum + n, 0), say);
     }
-    for (const link of into) for (const [why, n] of Object.entries(Array.isArray(link.why) ? {} : link.why || {})) out[why] = count(n);
-    for (const { id: other, share: n } of through(source, id)) out[say("through", { x: about(source.parts[other]).name || other })] = [percent(n)];
+    for (const link of into) for (const [why, n] of Object.entries(Array.isArray(link.why) ? {} : link.why || {})) out[why] = count(n, say);
+    for (const { id: other, share: n } of through(source, id)) out[say("through", { x: about(source.parts[other]).name || other })] = [percent(n, say)];
     return out;
   }
 

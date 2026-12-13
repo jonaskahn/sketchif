@@ -10,7 +10,7 @@ from .rules import RULES
 from .runs import CHANGED, STOPS, UNKNOWN, answers, fates, main_run, numbers
 from .shapes import DASH, WAIT, fate_mark, gate, inside_mark, number_on, small, stamp, text, told
 from .text import width, wrap
-from .words import say
+from .words import listed, say
 
 EDGE, LINE = 36, 32
 TITLE, QUESTION, WORDS = 26, 15, 13
@@ -176,6 +176,6 @@ def _words(drawing, sheet, room):
         link = drawing.links[key]
         ends = say("a_to_b", a=drawing.parts[link.start].name, b=drawing.parts[link.end].name)
         lost = [] if key in sheet.labels else [say("draw_step", n=n) for n in steps.get(key, ())]
-        if said := ", ".join(filter(None, (link.words, *lost))):
+        if said := listed(filter(None, (link.words, *lost))):
             lines += wrap(f"{letter or ends}: {said}", LABEL_SIZE, room)
     return lines

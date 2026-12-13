@@ -134,7 +134,10 @@ def _tidy(before, after, patch):
         ]
     said += [
         f"{k}: changed"
-        for k in ("title", "question", "times", "speed", "inside", "look", "audience", "places")
+        for k in (
+            *("title", "question", "language", "times", "speed", "inside", "look", "audience"),
+            "places",
+        )
         if before.get(k) != after.get(k) and k in patch
     ]
     return said

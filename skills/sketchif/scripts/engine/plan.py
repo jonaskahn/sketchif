@@ -329,8 +329,13 @@ def _too_early(row, where):
 
 def day_words(day, year=True):
     """A day as people read it: "4 Jan 2027"."""
-    month = say("plan_months").split()[day.month - 1]
-    return say("plan_date" if year else "plan_day", d=day.day, m=month, y=day.year)
+    key = "plan_date" if year else "plan_day"
+    return say(key, d=day.day, m=month_words(day), n=day.month, y=day.year)
+
+
+def month_words(day):
+    """The short name of a month, as the axis writes it."""
+    return say("plan_months").split()[day.month - 1]
 
 
 def span_words(row, place):
@@ -343,7 +348,7 @@ def span_words(row, place):
 
 def length_words(takes):
     """A length as people write it: "1 week"."""
-    return f"{takes[0]} {takes[1]}{'' if takes[0] == 1 else 's'}"
+    return say(f"time_{takes[1]}", n=takes[0])
 
 
 def late_words(plan, id_, takes, several=False):

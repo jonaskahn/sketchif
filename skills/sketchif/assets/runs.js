@@ -20,7 +20,7 @@ const Runs = (() => {
   function sayTime(ms) {
     const [unit, size] = Object.entries(TIMES).reverse().find(([, size]) => ms >= size) || ["ms", 1];
     const count = Number((ms / size).toFixed(ms / size < 10 ? 1 : 0));
-    return `${count} ${unit}${size >= TIMES.day && count !== 1 ? "s" : ""}`;
+    return say(`time_${unit}`, { n: count });
   }
 
   /** The steps as they stand in the data, in the order of the rows, with their number, and with
@@ -152,7 +152,7 @@ const Runs = (() => {
       // One way is enough, so a way that fails stops nothing while another one is left.
       if (race?.wait === "first" && answers.some((answer) => answer?.[1] !== "go on") && gone.size + 1 < race.ways) {
         gone.add(step.way);
-        skipped.set(index, "another way is enough");
+        skipped.set(index, say("enough"));
         continue;
       }
       if (failed) {

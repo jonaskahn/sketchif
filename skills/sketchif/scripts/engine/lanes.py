@@ -10,7 +10,7 @@ from .place import LABEL_SIZE, Box
 from .shapes import frame, number_on, stamp, text
 from .steps import framed, rows, times_from
 from .text import wrap
-from .words import say
+from .words import in_its_words, say, small
 
 LANE, BOX, PAD, BETWEEN, CLOSE = 232, 204, 14, 40, 7
 SAY, TEXT_LINE = 15, 18.5
@@ -45,6 +45,7 @@ def lanes_for(drawing, doers):
     return "part", {part: drawing.parts[part].name for part in doers}
 
 
+@in_its_words
 def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink, table = colours or look["day"], rows(drawing, run)
@@ -114,7 +115,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
             else ""
         )
     )
-    what = say(f"draw_{what}") if what in ("group", "part") else what.lower()
+    what = say(f"draw_{what}") if what in ("group", "part") else small(what)
     beside = [say("draw_beside")] if _beside(run) else []
     note = " ".join([say("draw_lane", x=what), *beside, times_from(drawing)]).strip()
     lines = wrap(note, WORDS, max(wide, 300))
