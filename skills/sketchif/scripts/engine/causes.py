@@ -24,6 +24,11 @@ def read_needs(value, where, problems):
     return ANY
 
 
+def say_needs(value):
+    """How many causes are enough, in a comparison."""
+    return say(f"needs_{value}") if value in (ALL, ANY) else str(value)
+
+
 def causes_of(drawing):
     """The causes of each part in a tree of causes: {part id: [part ids]}, in the order of the
     data. A part at the bottom has none, and a part that isn't in such a tree isn't here."""

@@ -14,6 +14,8 @@ from .more import LINK, PART, TABLES, differs
 from .nest import deeper, needs, places, stop_at, sum_times, walk_nested
 from .runs import CHANGED as CHANGED_RUN
 from .runs import NEVER, STOPS, UNKNOWN, WORKS, open_questions, say_time
+from .words import capital, listed, small
+from .words import say as words
 
 NEW, GONE, CHANGED = "new", "gone", "changed"
 
@@ -25,6 +27,12 @@ class Change:
     kind: str
     name: str
     what: list[str] = field(default_factory=list)
+
+
+class Was(str):
+    """ "name was x, now y". It still knows what the words are about, and the old ones alone."""
+
+    about, before = "", ""
 
 
 @dataclass
@@ -67,7 +75,7 @@ def compare(before, after):
             if small and {part.inside, *deeper(small, after.inner)} & changed:
                 there = one.parts.setdefault(id_, Change(CHANGED, part.name))
                 if there.kind == CHANGED:
-                    there.what.append("changed inside")
+                    there.what.append(words("diff_changed_inside"))
     found.inner = [
         (after.inner[id_].title, one) for id_, one in inner.items() if not one.same or stops(one)
     ]
@@ -89,12 +97,12 @@ def _compare(before, after):
         _differences(before.links, after.links, _way, _link, before, after),
         _differences(before.runs, after.runs, lambda d, r: r.name, _run, before, after),
         [
-            f'group "{old[id_]}" is now "{new[id_]}"'
+            words("diff_group_now", a=old[id_], b=new[id_])
             for id_ in old
             if new.get(id_, old[id_]) != old[id_]
         ]
-        + [f'group "{old[id_]}" is gone' for id_ in old if id_ not in new]
-        + [f'group "{new[id_]}" is new' for id_ in new if id_ not in old],
+        + [words("diff_group_gone", x=old[id_]) for id_ in old if id_ not in new]
+        + [words("diff_group_new", x=new[id_]) for id_ in new if id_ not in old],
         more={
             name: _differences(
                 before.more[name],
@@ -112,16 +120,19 @@ def _compare(before, after):
 def say(found):
     """The differences in short lines. What stops now is a difference too, and `stops` says it."""
     if found.same:
-        return [] if found.inner or stops(found) else ["Nothing changed."]
+        return [] if found.inner or stops(found) else [words("diff_same")]
     out = []
     for table in (found.parts, found.links, found.runs, *found.more.values()):
-        for kind, word in ((NEW, "New"), (GONE, "Gone"), (CHANGED, "Changed")):
+        for kind in (NEW, GONE, CHANGED):
             names = [one for one in table.values() if one.kind == kind]
             if kind == CHANGED:
-                out += [f"Changed: {one.name}: {'; '.join(one.what)}." for one in names]
+                out += [
+                    words("diff_line_changed", x=one.name, y=listed(one.what, long=True))
+                    for one in names
+                ]
             elif names:
-                out.append(f"{word}: {', '.join(one.name for one in names)}.")
-    return out + [f"{line[0].upper()}{line[1:]}." for line in found.groups]
+                out.append(words(f"diff_line_{kind}", x=listed(one.name for one in names)))
+    return out + [words("diff_line", x=capital(line)) for line in found.groups]
 
 
 def stops(found):
@@ -134,14 +145,11 @@ def stops(found):
             old = walk_nested(then, "", was, {part}) if was and _is_there(then, part) else None
             if now.say == NEVER or (old and old.result == now.result):
                 continue
-            words = _ending(run, now)
-            if not old:
-                if now.result in (STOPS, UNKNOWN):
-                    out.append(f"Without {name}, which is new, {_small(run.name)}: {words}.")
-            else:
-                out.append(
-                    f"Without {name}, {_small(run.name)}: {words}. Before: {_ending(was, old)}."
-                )
+            said = {"x": name, "r": _small(run.name), "a": _ending(run, now)}
+            if old:
+                out.append(words("diff_stops", **said, b=_ending(was, old)))
+            elif now.result in (STOPS, UNKNOWN):
+                out.append(words("diff_stops_new", **said))
     return out
 
 
@@ -151,12 +159,12 @@ def unsaid(found):
     parts = dict.fromkeys(
         part.name for run, _, part in open_questions(found.after) if any(run is r for r in runs)
     )
-    return [f"Nobody has said what stops now without {', '.join(parts)}."] if parts else []
+    return [words("diff_unsaid", x=listed(parts))] if parts else []
 
 
 def _small(name):
     """The name of a run in the middle of a sentence. Names like "SMS" stay as they are."""
-    return name[:1].lower() + name[1:] if name[1:2].islower() or name[1:2] == " " else name
+    return small(name[:1]) + name[1:] if name[1:2].islower() or name[1:2] == " " else name
 
 
 def _is_there(all_, whole):
@@ -167,10 +175,10 @@ def _is_there(all_, whole):
 
 def _ending(run, end):
     return {
-        WORKS: "it still works",
-        CHANGED_RUN: "it goes on, but changes",
-        STOPS: f"it stops{stop_at(run, end)}",
-        UNKNOWN: "nobody has said",
+        WORKS: words("draw_works"),
+        CHANGED_RUN: words("draw_changes"),
+        STOPS: words("diff_it_stops", x=stop_at(run, end)),
+        UNKNOWN: words("draw_nobody_said"),
     }[end.result]
 
 
@@ -179,7 +187,7 @@ def _names(drawing):
 
 
 def _way(drawing, link):
-    ends = f"{drawing.parts[link.start].name} to {drawing.parts[link.end].name}"
+    ends = words("a_to_b", a=drawing.parts[link.start].name, b=drawing.parts[link.end].name)
     return f"{ends} ({link.name})" if link.name else ends
 
 
@@ -200,68 +208,78 @@ def _word(what, old, new):
     """ "job was x, now y", or nothing when both are the same."""
     if old == new:
         return []
-    return [f"{what} was {_quoted(old)}, now {_quoted(new)}"]
+    return [Was(words("diff_was", x=what, a=_quoted(old), b=_quoted(new)))]
+
+
+def _own(about, old, new):
+    """The same for something that every part or link has."""
+    found = _word(words(f"diff_{about}"), old, new)
+    for one in found:
+        one.about, one.before = about, old
+    return found
 
 
 def _quoted(value):
-    return "not known" if value in (None, "") else f'"{value}"'
+    return words("unknown") if value in (None, "") else words("quoted", x=value)
 
 
 def _facts(old, new):
     old, new = ({fact.name: fact.value for fact in one.facts} for one in (old, new))
     out = [line for name in old if name in new for line in _word(name, old[name], new[name])]
-    out += [f"no longer says {name}" for name in old if name not in new]
-    return out + [f"{name} is {_quoted(new[name])}" for name in new if name not in old]
+    out += [words("diff_no_fact", x=name) for name in old if name not in new]
+    return out + [
+        words("diff_fact", x=name, y=_quoted(new[name])) for name in new if name not in old
+    ]
 
 
 def _part(old, new, before, after):
     def home(drawing, part):
-        return drawing.groups[part.group].name if part.group else "no group"
+        return drawing.groups[part.group].name if part.group else words("diff_no_group")
 
-    out = _word("name", old.name, new.name) + _word("kind", old.kind, new.kind)
-    out += _word("role", old.mark, new.mark)
+    out = _own("name", old.name, new.name) + _own("kind", old.kind, new.kind)
+    if old.mark != new.mark:
+        out += _own("role", *(words(f"role_{one.mark}") for one in (old, new)))
     if old.group != new.group:
-        out += _word("group", home(before, old), home(after, new))
+        out += _own("group", home(before, old), home(after, new))
     if old.outside != new.outside:
-        out.append("is not ours now" if new.outside else "is ours now")
-    out += _word("the drawing inside", old.inside, new.inside)
+        out.append(words("diff_not_ours" if new.outside else "diff_ours"))
+    out += _own("drawing", old.inside, new.inside)
     return out + differs(old.more, new.more, PART) + _facts(old, new)
 
 
 def _link(old, new, before, after):
-    out = _word("name", old.name, new.name)
+    out = _own("name", old.name, new.name)
     if old.waits != new.waits:
-        out.append("now waits for an answer" if new.waits else "no longer waits for an answer")
-    out += _word("answer", old.answer, new.answer)
-    out += _word("the door in", old.enters, new.enters) + _word("out", old.leaves, new.leaves)
+        out.append(words("diff_waits" if new.waits else "diff_waits_not"))
+    out += _own("answer", old.answer, new.answer)
+    out += _own("door_in", old.enters, new.enters) + _own("door_out", old.leaves, new.leaves)
     return out + differs(old.more, new.more, LINK) + _facts(old, new)
 
 
 def _run(old, new, before, after):
-    out = _word("name", old.name, new.name)
+    out = _own("name", old.name, new.name)
     if len(old.steps) != len(new.steps):
-        out.append(f"had {len(old.steps)} steps, now {len(new.steps)}")
+        out.append(words("diff_steps", a=len(old.steps), n=len(new.steps)))
     elif [(s.link, s.part, s.back) for s in old.steps] != [
         (s.link, s.part, s.back) for s in new.steps
     ]:
-        out.append("its steps go another way")
+        out.append(words("diff_way"))
     was, now = (
         ([(s.kind, s.wait) for s in run.splits], [step.number for step in run.steps])
         for run in (old, new)
     )
     if was != now and len(old.steps) == len(new.steps):
-        out.append("its steps go together in another way")
+        out.append(words("diff_together"))
     slower = [
-        f"step {b.number} {_took(a.takes, b.takes)}"
+        words("diff_took", n=b.number, a=_took(a.takes), b=_took(b.takes))
         for a, b in zip(old.steps, new.steps, strict=False)
         if a.takes != b.takes and len(old.steps) == len(new.steps)
     ]
     return out + slower
 
 
-def _took(old, new):
-    old, new = (say_time(ms) if ms else "an unknown time" for ms in (old, new))
-    return f"took {old}, now {new}"
+def _took(ms):
+    return say_time(ms) if ms else words("diff_no_time")
 
 
 def _with_new_ids(before, after):

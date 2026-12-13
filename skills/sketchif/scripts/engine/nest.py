@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from .files import read_inside
 from .model import FORMAT, INSIDE, SHARED, Drawing, DrawingError
 from .runs import CHANGED, NEVER, STOPS, WORKS, Outcome, clock, touches, walk
+from .words import say
 
 
 @dataclass
@@ -219,13 +220,15 @@ def where(end):
     out = ""
     while end.small:
         end = end.small
-        out += f", in {end.place.name} at step {end.run.steps[end.end].number}"
+        out += say("deeper", x=end.place.name, n=end.run.steps[end.end].number)
     return out
 
 
 def stop_at(run, end):
     """Where a run ends, with the numbers of the picture: " at step 2a, in Scheduler at step 3"."""
-    return "" if end.end is None else f" at step {run.steps[end.end].number}{where(end)}"
+    if end.end is None:
+        return ""
+    return say("diff_at_step", n=run.steps[end.end].number) + where(end)
 
 
 def needs(all_, path, run):
@@ -233,12 +236,14 @@ def needs(all_, path, run):
     here, found = all_[path].drawing, {}
     for step in run.steps:
         for id_ in touches(step, here):
-            found.setdefault(under(path, id_), here.parts[id_].name)
+            name = here.parts[id_].name
+            inside = say("diff_inside", x=name, y=all_[path].name) if path else name
+            found.setdefault(under(path, id_), inside)
         place = all_.get(under(path, step.part)) if step.part else None
         small = place and small_run(place.drawing, step)
         if small:
             for id_, name in needs(all_, place.path, small).items():
-                found.setdefault(id_, name if " in " in name else f"{name} in {place.name}")
+                found.setdefault(id_, name)
     return found
 
 

@@ -49,6 +49,7 @@ from engine.secrets import secrets
 from engine.sources import look_up, report, seen
 from engine.taste import like_another, look_notes, too_close
 from engine.views import VIEWS, things
+from engine.words import speaking
 from formats.data import to_text
 from formats.drawio import to_drawio
 from formats.excalidraw import to_excalidraw
@@ -598,10 +599,14 @@ def _compare(asked):
         lines += [f'In "{title}": {line}' for line in (*say(one), *stops(one), *unsaid(one))]
     print("\n".join(lines))
     if asked.out:
-        drawing, sheet = together(found, asked.tall)
-        if unsafe := looks_problems(drawing):
-            return _fail(unsafe)
-        _save(asked.out, redline(found, drawing, sheet, full_look(drawing.look, drawing.groups)))
+        # The lines above are for the agent. The picture speaks the language of the drawing.
+        with speaking(after.language):
+            found = compare(before, after)
+            drawing, sheet = together(found, asked.tall)
+            if unsafe := looks_problems(drawing):
+                return _fail(unsafe)
+            look = full_look(drawing.look, drawing.groups)
+            _save(asked.out, redline(found, drawing, sheet, look))
         print(f"Saved {asked.out}")
 
 

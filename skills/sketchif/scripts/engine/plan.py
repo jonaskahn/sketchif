@@ -454,8 +454,8 @@ def _short(names):
 def differs(old, new):
     """What isn't the same in two versions of a plan."""
     a, b = placed(old), placed(new)
-    out = [f"{row.name} is new" for id_, row in new.rows.items() if id_ not in old.rows]
-    out += [f"{row.name} is gone" for id_, row in old.rows.items() if id_ not in new.rows]
+    out = [say("diff_is_new", x=row.name) for id_, row in new.rows.items() if id_ not in old.rows]
+    out += [say("diff_is_gone", x=row.name) for id_, row in old.rows.items() if id_ not in new.rows]
     for id_, row in new.rows.items():
         was = old.rows.get(id_, row)
         before, now = (
@@ -463,11 +463,12 @@ def differs(old, new):
             for one, where in ((was, a if id_ in old.rows else b), (row, b))
         )
         if before != now:
-            out.append(f"{row.name} was {before}, now {now}")
+            out.append(say("diff_was", x=row.name, a=before, b=now))
         elif was != row:
-            out.append(f"{row.name} has other details now")
+            out.append(say("diff_details", x=row.name))
     if a and b and finish(a) != finish(b):
-        out.append(f"the end was {day_words(finish(a))}, now {day_words(finish(b))}")
+        ends = {"a": day_words(finish(a)), "b": day_words(finish(b))}
+        out.append(say("diff_was", x=say("diff_the_end"), **ends))
     return out
 
 

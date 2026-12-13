@@ -8,6 +8,7 @@ from itertools import combinations, pairwise
 from .flow import ALL, ASK, MOST_WAYS, STEP
 from .flow_place import SIGN_ROOM, TASK_TEXT, WHO, WORD, sheet_of
 from .text import width
+from .words import listed, say
 
 NEAR = 0.01  # places are no whole numbers here
 
@@ -220,13 +221,13 @@ def flow_differs(old, new):
     """What changed in a process, in short lines."""
     out = []
     if old.name != new.name:
-        out.append(f'was "{old.name}"')
+        out.append(say("diff_before", x=say("quoted", x=old.name)))
     if old.runs != new.runs:
-        out.append(f"runs were {', '.join(old.runs)}, now {', '.join(new.runs)}")
+        out.append(say("diff_runs", a=listed(old.runs), b=listed(new.runs)))
     for key in dict.fromkeys([*old.asks, *new.asks]):
         a, b = (one.asks.get(key) for one in (old, new))
         if a != b:
-            said = [f'"{one.question}"' if one else "nothing" for one in (a, b)]
-            other = "other names for its ways" if said[0] == said[1] else said[1]
-            out.append(f"the question at {key} was {said[0]}, now {other}")
+            said = [say("quoted", x=one.question) if one else say("diff_none") for one in (a, b)]
+            other = say("diff_ways") if said[0] == said[1] else said[1]
+            out.append(say("diff_was", x=say("diff_question", x=key), a=said[0], b=other))
     return out

@@ -13,6 +13,7 @@ from . import causes, counts, plan, questions, tree
 from .flow import read_process
 from .flow_check import flow_differs, flow_notes, flow_problems
 from .model import split_of
+from .words import called, say
 
 
 def _nothing(*_):
@@ -60,7 +61,7 @@ TABLES: dict[str, Table] = {
     "plans": Table(plan.read_plan, plan.problems, plan.notes, plan.differs, plan.facts),
 }
 PART: dict[str, Field] = {
-    "needs": Field(causes.read_needs),
+    "needs": Field(causes.read_needs, causes.say_needs),
     "count": Field(counts.read_count, facts=counts.count_facts),
 }
 LINK: dict[str, Field] = {
@@ -148,9 +149,9 @@ def differs(old, new, known):
     """What changed in the own fields of a part or a link."""
     out = []
     for name, field in known.items():
-        a, b = (field.words(one[name]) if name in one else "not known" for one in (old, new))
+        a, b = (field.words(one[name]) if name in one else say("unknown") for one in (old, new))
         if a != b:
-            out.append(f"{name} was {a}, now {b}")
+            out.append(say("diff_was", x=called("field", name), a=a, b=b))
     return out
 
 

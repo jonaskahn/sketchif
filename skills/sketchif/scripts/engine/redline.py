@@ -3,12 +3,12 @@
 """Two versions on one sheet. What is new, gone or changed is red, and the rest is pale."""
 
 import copy
-import re
 from collections import Counter
 
 from .check import problems
 from .colour import mix
-from .compare import CHANGED, GONE, NEW, say, stops, unsaid
+from .compare import CHANGED, GONE, NEW, Was, stops, unsaid
+from .compare import say as differences
 from .compose import compose
 from .dress import credits, hand, in_sight
 from .fit import fitted
@@ -31,9 +31,10 @@ from .place import LABEL_SIZE, SIZES, Box
 from .runs import answers
 from .shapes import WAIT, text
 from .text import width, wrap
+from .words import listed, say
 
 COLUMN, MOST = 300, 9  # how wide a column of old words is, and how many of them there are
-SIGNS = {NEW: "new", GONE: "taken out", CHANGED: "changed"}
+SIGNS = (NEW, GONE, CHANGED)
 
 
 def together(found, tall=False):
@@ -83,15 +84,14 @@ def _icons(source):
 
 
 def redline(found, drawing, sheet, look, time="day"):
-    """Draw the SVG."""
+    """Draw the SVG. The differences and the picture speak the language that is spoken now."""
     ink, frame = look[time], sheet.frame
     ground = Ground(drawing, sheet, ink, look)
     counts = Counter(
         one.kind for table in (found.parts, found.links, found.runs) for one in table.values()
     )
-    question = "What changed: " + (
-        ", ".join(f"{counts[kind]} {kind}" for kind in SIGNS if counts[kind]) or "nothing"
-    )
+    many = [say(f"red_{kind}", n=counts[kind]) for kind in SIGNS if counts[kind]]
+    question = say("red_title", x=listed(many) or say("diff_none"))
     back = answers(found.before) | answers(found.after)
     calm_ink, calm_look = _calm(look, ink)
     red, line = {**ink, "line": ink["signal"]}, max(1, look["line"])
@@ -104,7 +104,14 @@ def redline(found, drawing, sheet, look, time="day"):
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above + below)
     out = [
         open_svg(
-            full, full, look, "changes", drawing.title, " ".join(say(found)), ink, icons_of(drawing)
+            full,
+            full,
+            look,
+            "changes",
+            drawing.title,
+            " ".join(differences(found)),
+            ink,
+            icons_of(drawing),
         ),
         head + foot,
     ]
@@ -182,8 +189,8 @@ def _stroke(way, ink, wide, dash=""):
 
 def _old_name(change):
     """The tag of a renamed part tells its old name, because people look for that one."""
-    old = next((w for w in change.what if w.startswith('name was "')), "")
-    return f"was {old[10:].split(chr(34))[0]}" if old else change.kind
+    old = next((w.before for w in change.what if isinstance(w, Was) and w.about == "name"), "")
+    return say("diff_before", x=old) if old else say(f"red_tag_{change.kind}")
 
 
 def _frame(box, kind, tag, look, ink, lines, ring=True):
@@ -252,11 +259,20 @@ def _before(found):
     out = []
     for table in (found.parts, found.links, found.runs):
         for one in (one for one in table.values() if one.kind == CHANGED):
-            what = [w for w in one.what if not (table is found.parts and w.startswith("name was "))]
-            said = [re.sub(r"^(?:kind |name )?was (.+), now .+$", r"was \1", w) for w in what]
-            if said:
-                out.append(f"{one.name}: {'; '.join(said)}")
+            said = [_short(what, table is found.parts) for what in one.what]
+            if said := [words for words in said if words]:
+                out.append(say("red_was", x=one.name, y=listed(said, long=True)))
     return out + found.groups
+
+
+def _short(what, is_part):
+    """Only the old words of a name or a kind."""
+    about = what.about if isinstance(what, Was) else ""
+    if about == "name" and is_part:
+        return ""
+    if about not in ("name", "kind"):
+        return what
+    return say("diff_before", x=say("quoted", x=what.before) if what.before else say("unknown"))
 
 
 def _legend(found, drawing, sheet, look, ink):
@@ -265,8 +281,9 @@ def _legend(found, drawing, sheet, look, ink):
     left, y = frame.x + EDGE, frame.bottom
     out = [f'<path d="M{left} {y}H{frame.right - EDGE}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
     x, y = left, y + LINE
-    for kind, words in SIGNS.items():
+    for kind in SIGNS:
         if kind in kinds:
+            words = say(f"red_sign_{kind}")
             dots = ' stroke-dasharray="2 5" stroke-linecap="round"' if kind == GONE else ""
             fill, rim = ink["signal"] if kind == NEW else "none", ink["signal"]
             if look["fills"]:
@@ -279,12 +296,12 @@ def _legend(found, drawing, sheet, look, ink):
                 + text(x + 38, y + 4.5, WORDS, 400, ink["quiet"], words)
             )
             x += round(38 + width(words, WORDS) + 24)
-    same = "Thin: the same as before"
+    same = say("red_same_thin")
     if x + 38 + width(same, WORDS) > frame.right - EDGE:  # a narrow picture needs a second line
         x, y = left, y + LINE
     if look["fills"]:
         out.append(_swatch(x, y, look["fills"][2 % len(look["fills"])], "none"))
-        x, same = x + 38, "the same as before"
+        x, same = x + 38, say("red_same")
     out.append(text(x, y + 4.5, WORDS, 400, ink["quiet"], same))
     y, room = y + LINE, frame.w - 2 * EDGE
     letters = [f"{k}: {drawing.links[key].words}" for key, k in sheet.keys.items() if k]
@@ -293,7 +310,7 @@ def _legend(found, drawing, sheet, look, ink):
     for bold, lines, columns in (
         (400, letters, many),
         (400, before[:MOST] if len(before) > MOST + 1 else before, many),
-        (400, [f"And {len(before) - MOST} more."] if len(before) > MOST + 1 else [], 1),
+        (400, [say("red_more", n=len(before) - MOST)] if len(before) > MOST + 1 else [], 1),
         (700, [*stops(found), *unsaid(found)], 1),
     ):
         wide = room / columns
