@@ -33,7 +33,7 @@ const Controls = (() => {
       box.style.maxHeight = "none";
       const up = box.offsetHeight > below && above > below;
       box.style.maxHeight = `${Math.min(360, up ? above : below)}px`;
-      box.style.left = `${Math.max(edge, Math.min(at.left, innerWidth - box.offsetWidth - edge))}px`;
+      box.style.left = `${Math.max(edge, Math.min(say.rtl ? at.right - box.offsetWidth : at.left, innerWidth - box.offsetWidth - edge))}px`;
       box.style.top = up ? `${at.top - box.offsetHeight - 6}px` : `${at.bottom + 6}px`;
     }
     function mark(n) {

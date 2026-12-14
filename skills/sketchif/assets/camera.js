@@ -32,12 +32,12 @@ const Camera = (() => {
   const middle = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 
   /** Everything, or for a long list its start in a size that people can read. */
-  function first(home, free, kind) {
+  function first(home, free, kind, rtl = false) {
     const k = whole(home, free);
     const { clear } = Views.of(kind);
     if (!clear || k >= clear) return { ...middle(home), k: Math.min(k, 1.5) };
-    const read = clamp(free.w / home.w, clear, 1.1);
-    return { k: read, x: Math.min(home.x + free.w / read / 2, home.x + home.w / 2 + Math.max(0, home.w - free.w / read) / 2), y: home.y + free.h / read / 2 };
+    const read = clamp(free.w / home.w, clear, 1.1), x = Math.min(home.x + free.w / read / 2, home.x + home.w / 2 + Math.max(0, home.w - free.w / read) / 2);
+    return { k: read, x: rtl ? 2 * home.x + home.w - x : x, y: home.y + free.h / read / 2 };
   }
 
   /** Where to go for this box, or null when people can already read it where it is. */
@@ -63,7 +63,7 @@ const Camera = (() => {
 
   const levelOf = (k, kind, names) => (kind !== "map" ? "" : k < FAR ? "far" : k < names ? "mid" : k < NEAR ? "" : "near");
 
-  function create(stage, { inset, changed, twice, names = () => MIDDLE, resized = () => false }) {
+  function create(stage, { inset, changed, twice, names = () => MIDDLE, resized = () => false, rtl = false }) {
     let svg = null, home = null, now = { x: 0, y: 0, k: 1 }, pace = 700, moving = 0, level = "", taken = false;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const size = () => ({ w: stage.clientWidth || 1, h: stage.clientHeight || 1 });
@@ -114,7 +114,7 @@ const Camera = (() => {
       moving = requestAnimationFrame(tick);
     }
 
-    const fit = (quick) => go(first(home, open(), svg.parentNode.dataset.view), quick);
+    const fit = (quick) => go(first(home, open(), svg.parentNode.dataset.view, rtl), quick);
 
     /** Show this box. When people can already read it where it is, nothing moves. */
     function see(box, how = {}) {

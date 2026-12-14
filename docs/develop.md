@@ -104,6 +104,7 @@ And in `formats/`:
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
 | `others.js` | The files for other tools, letter by letter the same as from `formats/` |
 | `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |
+| `mirror.js` | Turns a finished drawing for people who read from right to left. The twin of `mirror.py` |
 | `lines.js` | Breaks a text into lines, also in Chinese and Japanese. The twin of `text.py` |
 | `words.js` | Every word that people read on a page or in a drawing, apart from the data. The script reads it too |
 

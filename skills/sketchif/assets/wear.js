@@ -63,6 +63,7 @@ const Wear = (() => {
 
   /** Put a look on one SVG. */
   function wear(svg, given, source, say = {}) {
+    Mirror.back(svg);
     const look = { ...given, icons }, view = svg.parentNode.dataset.view, order = { parts: Object.keys(source.parts), groups: Object.keys(source.groups || {}) };
     const all = { svg, look, source, say, order, view, ink: inkOf(look, Math.max(3, order.groups.length)) };
     svg.querySelectorAll(".extra:not(.legend *)").forEach((node) => node.remove());
@@ -87,6 +88,7 @@ const Wear = (() => {
       g.style.setProperty("--aside", `${num(back, "x") + num(back, "width") / 2 - (at(own[0]) + at(own.at(-1))) / 2}px`);
     }
     if (view === "map") plates(all);
+    Mirror.there(svg);
   }
 
   /* ---------- the picture around the parts ---------- */

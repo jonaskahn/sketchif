@@ -27,7 +27,7 @@ const Saver = (() => {
       copy.querySelectorAll(".page, .paper").forEach((node) => { for (const [name, value] of Object.entries({ x: seen.x, y: seen.y, width: seen.w, height: seen.h })) node.setAttribute(name, value); });
       copy.style.setProperty("--large", large);
       const k = stage.w / seen.w, credit = copy.querySelector(".credit text");
-      for (const [name, value] of Object.entries({ x: seen.x + seen.w - 14 / k, y: seen.y + seen.h - 12 / k, "font-size": 10 / k })) credit?.setAttribute(name, value);
+      for (const [name, value] of Object.entries({ x: Mirror.end(seen, 14 / k), y: seen.y + seen.h - 12 / k, "font-size": 10 / k })) credit?.setAttribute(name, value);
       inside.push(css());
     }
     // One picture of a film: the zoom is told, and heads that stay in sight are a picture of their own.
@@ -45,7 +45,7 @@ const Saver = (() => {
       if (still.bare) copy.querySelectorAll(".page, .paper").forEach((node) => node.remove());
     }
     // Times on the lines go into the picture without their pencils.
-    copy.querySelectorAll(".times .pencil").forEach((node) => { const box = node.parentNode.querySelector(".back"); box.setAttribute("width", box.getAttribute("width") - 17); node.parentNode.parentNode.setAttribute("transform", "translate(8.5 0)"); node.remove(); });
+    copy.querySelectorAll(".times .pencil").forEach((node) => { Mirror.trim(node.parentNode.querySelector(".back"), 17, node.parentNode.parentNode); node.remove(); });
     if (all && svg.classList.contains("timed")) copy.querySelectorAll(".label, .row-words").forEach((node) => node.remove());
     if (still) copy.querySelectorAll(".legend, .credit").forEach((node) => node.remove());
     copy.removeAttribute("data-full"); page.removeAttribute("data-full");

@@ -254,54 +254,57 @@ const Film = (() => {
         if (heads) { at(Math.max(0, now.y - (free.h / 2 + 12) / now.k - first)); under.drawImage(heads, area.x, area.y, area.w, area.h); }
         under.globalAlpha = 1;
       };
+      // In a language from right to left, words begin at the right, and everything stands in the mirror.
+      const START = say.rtl ? "right" : "left", END = say.rtl ? "left" : "right", at = (x, wide = 0) => (say.rtl ? w - x - wide : x);
+      for (const one of [pen, under]) one.direction = say.rtl ? "rtl" : "ltr";
       const frame = (name) => {
         under.setTransform(sharp, 0, 0, sharp, 0, 0);
         under.fillStyle = band.back; under.fillRect(0, 0, w, top);
         under.fillStyle = c.page; under.fillRect(0, h - foot, w, foot);
         under.fillStyle = c.rim; if (!bar) under.fillRect(0, top - 1.5, w, 1.5); under.fillRect(0, h - foot, w, 1.5);
         const flip = bar ? { ink: "page", page: "ink" } : {};
-        if (own) { const k = Math.min(38 / own.naturalWidth, 38 / own.naturalHeight); under.drawImage(own, 39 - own.naturalWidth * k / 2, 30 - own.naturalHeight * k / 2, own.naturalWidth * k, own.naturalHeight * k); }
+        if (own) { const k = Math.min(38 / own.naturalWidth, 38 / own.naturalHeight); under.drawImage(own, at(39) - own.naturalWidth * k / 2, 30 - own.naturalHeight * k / 2, own.naturalWidth * k, own.naturalHeight * k); }
         else for (const [colour, d, wide] of look.sign) {
-          under.save(); under.translate(20, 11); under.scale(38 / 48, 38 / 48);
+          under.save(); under.translate(at(20, 38), 11); under.scale(38 / 48, 38 / 48);
           under.fillStyle = under.strokeStyle = c[flip[colour] || colour] || band.ink; under.lineWidth = wide || 0; under.lineCap = under.lineJoin = "round";
           if (wide) under.stroke(new Path2D(d)); else under.fill(new Path2D(d));
           under.restore();
         }
         under.textBaseline = "alphabetic";
-        if (credit) { under.font = `400 10px ${look.font.text}`; under.fillStyle = c.quiet; under.textAlign = "right"; under.fillText(credit, w - 12, h - 6); }
-        under.textAlign = "left";
+        if (credit) { under.font = `400 10px ${look.font.text}`; under.fillStyle = c.quiet; under.textAlign = END; under.fillText(credit, at(w - 12), h - 6); }
+        under.textAlign = START;
         under.fillStyle = band.ink; under.font = `700 ${two ? 18 : 21}px ${look.font.title}`;
         const room = w - 72 - 20, one = lines(under, title, tall ? room : room * 0.6, 1)[0];
-        under.fillText(one, 72, two ? 28 : 37);
-        if (two) { under.font = `400 14px ${look.font.text}`; under.fillStyle = band.quiet; under.fillText(lines(under, name, room, 1)[0], 72, 48); }
-        if (!tall) { const far = 72 + under.measureText(one).width + 28; under.font = `400 16px ${look.font.text}`; under.fillStyle = band.quiet; under.textAlign = "right"; under.fillText(lines(under, name, w - 20 - far, 1)[0], w - 20, 37); }
+        under.fillText(one, at(72), two ? 28 : 37);
+        if (two) { under.font = `400 14px ${look.font.text}`; under.fillStyle = band.quiet; under.fillText(lines(under, name, room, 1)[0], at(72), 48); }
+        if (!tall) { const far = 72 + under.measureText(one).width + 28; under.font = `400 16px ${look.font.text}`; under.fillStyle = band.quiet; under.textAlign = END; under.fillText(lines(under, name, w - 20 - far, 1)[0], at(w - 20), 37); }
       };
       const words = (mark) => {
         const { say, real, rows: ways, number = "" } = marks[mark], size = 25 * Math.min(big, tall ? 1 : 1.12);
         under.setTransform(sharp, 0, 0, sharp, 0, 0);
-        under.textAlign = "left"; under.fillStyle = c.ink; under.font = `700 ${size}px ${look.font.text}`;
+        under.textAlign = START; under.fillStyle = c.ink; under.font = `700 ${size}px ${look.font.text}`;
         let left = 20;
-        const small = (y) => { under.font = `400 16px ${look.font.text}`; under.fillStyle = c.quiet; lines(under, real, w - left - 20, tall ? 2 : 1).forEach((row, i) => under.fillText(row, left, y + i * 21)); };
+        const small = (y) => { under.font = `400 16px ${look.font.text}`; under.fillStyle = c.quiet; lines(under, real, w - left - 20, tall ? 2 : 1).forEach((row, i) => under.fillText(row, at(left), y + i * 21)); };
         if (ways) {
           // Several ways at the same time: a line for each of them, with its number.
           const beside = ways.length > (tall ? 5 : 3) ? 2 : 1, rows = Math.ceil(ways.length / beside), high = Math.min(26, (foot - 58) / rows), room = (w - 40) / beside;
           ways.forEach((one, n) => {
             const x = 20 + room * Math.floor(n / rows), y = h - foot + 14 + high * (n % rows);
-            under.fillStyle = c.signal; under.beginPath(); under.roundRect(x, y, 34, high - 4, (high - 4) / 2); under.fill();
-            under.textAlign = "center"; under.fillStyle = c.on; under.font = `700 ${high * 0.52}px ${look.font.text}`; under.fillText(one.number, x + 17, y + high * 0.6);
-            under.textAlign = "left"; under.fillStyle = c.ink; under.font = `700 ${high * 0.65}px ${look.font.text}`; under.fillText(lines(under, one.say, room - 56, 1)[0], x + 42, y + high * 0.65);
+            under.fillStyle = c.signal; under.beginPath(); under.roundRect(at(x, 34), y, 34, high - 4, (high - 4) / 2); under.fill();
+            under.textAlign = "center"; under.fillStyle = c.on; under.font = `700 ${high * 0.52}px ${look.font.text}`; under.fillText(one.number, at(x + 17), y + high * 0.6);
+            under.textAlign = START; under.fillStyle = c.ink; under.font = `700 ${high * 0.65}px ${look.font.text}`; under.fillText(lines(under, one.say, room - 56, 1)[0], at(x + 42), y + high * 0.65);
           });
           return small(h - foot + 14 + high * rows + 16);
         }
         if (number) {
           const wide = Math.max(38, under.measureText(number).width + 18);
-          under.fillStyle = c.signal; under.beginPath(); under.roundRect(20, h - foot + 16, wide, 38, 19); under.fill();
-          under.fillStyle = c.on; under.textAlign = "center"; under.fillText(number, 20 + wide / 2, h - foot + 35 + size * 0.36);
-          under.textAlign = "left"; left += wide + 14;
+          under.fillStyle = c.signal; under.beginPath(); under.roundRect(at(20, wide), h - foot + 16, wide, 38, 19); under.fill();
+          under.fillStyle = c.on; under.textAlign = "center"; under.fillText(number, at(20 + wide / 2), h - foot + 35 + size * 0.36);
+          under.textAlign = START; left += wide + 14;
         }
         under.fillStyle = c.ink;
         const rows = lines(under, say, w - left - 20, tall ? 3 : 2), low = h - foot + 35 + size * (0.36 + (rows.length - 1) * 1.2) + 29;
-        rows.forEach((row, i) => under.fillText(row, left, h - foot + 35 + size * (0.36 + i * 1.2)));
+        rows.forEach((row, i) => under.fillText(row, at(left), h - foot + 35 + size * (0.36 + i * 1.2)));
         small(low);
       };
 
@@ -320,8 +323,8 @@ const Film = (() => {
         let x = 20;
         for (let i = 0; i < pieces.length; i += 1) {
           const long = (wide * pieces[i]) / total, done = i < step ? 1 : i === step ? part : 0;
-          pen.globalAlpha = 0.25; pen.fillStyle = c.ink; pen.beginPath(); pen.roundRect(x, y, long, 6, 3); pen.fill(); pen.globalAlpha = 1;
-          if (done > 0) { pen.fillStyle = c.signal; pen.beginPath(); pen.roundRect(x, y, Math.max(6, long * done), 6, 3); pen.fill(); }
+          pen.globalAlpha = 0.25; pen.fillStyle = c.ink; pen.beginPath(); pen.roundRect(at(x, long), y, long, 6, 3); pen.fill(); pen.globalAlpha = 1;
+          if (done > 0) { pen.fillStyle = c.signal; pen.beginPath(); pen.roundRect(at(x, Math.max(6, long * done)), y, Math.max(6, long * done), 6, 3); pen.fill(); }
           x += long + gap;
         }
         pen.save();

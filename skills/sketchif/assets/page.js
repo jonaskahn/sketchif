@@ -90,19 +90,24 @@
 
   /* ---------- heads that stay in sight ---------- */
   function stickAll() {
-    for (const svg of [...levels.values()].flatMap((one) => one.svgs)) {
+    for (const svg of [...levels.values()].flatMap((one) => one.svgs)) Mirror.within(svg, () => {
       const own = Views.of(svg.parentNode.dataset.view).heads?.(svg);
-      if (!own) continue;
+      if (!own) return;
       const heads = Wear.make("g", { class: "heads" });
       heads.append(...own.nodes); heads.dataset.top = own.top; heads.dataset.high = own.high;
       if (own.left !== undefined) heads.dataset.left = own.left;
       svg.append(heads);
-    }
+    });
+  }
+  /** How far heads at the side have to move, so that they stay where people begin to read. */
+  function sideways(first) {
+    const [x, , wide] = app.view.dataset.full.split(" ").map(Number);
+    return say.rtl ? Math.min(0, app.seen.x + app.seen.w - (2 * x + wide - first)) : Math.max(0, app.seen.x - first);
   }
   function stick() {
     const heads = app.view.querySelector(".heads");
     if (!heads) return;
-    const down = Math.max(0, app.seen.y - Number(heads.dataset.top)), aside = heads.dataset.left ? Math.max(0, app.seen.x - Number(heads.dataset.left)) : 0;
+    const down = Math.max(0, app.seen.y - Number(heads.dataset.top)), aside = heads.dataset.left ? sideways(Number(heads.dataset.left)) : 0;
     heads.setAttribute("transform", `translate(${aside} ${down})`);
     for (const ground of [...heads.querySelectorAll(".stuck")].slice(0, heads.dataset.left ? undefined : 1)) ground.setAttribute("opacity", down || aside ? 1 : 0);
   }
@@ -119,17 +124,18 @@
     const b = line.getBBox();
     return [{ x: b.x, y: b.y, w: b.width, h: b.height }];
   };
-  /** How much of the stage the cards cover. */
+  /** How much of the stage the cards cover. They stand at the end of a line. */
+  const END = say.rtl ? "left" : "right";
   function covered() {
     const top = $("trail").hidden ? 0 : 46;
     if (body.classList.contains("present")) return { top };
     const bottom = app.view?.parentNode.dataset.view === "map" ? 60 : 0, low = $("panel").getBoundingClientRect();
-    if (body.classList.contains("open")) return narrow.matches ? { top, bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { top, right: 324, bottom };
+    if (body.classList.contains("open")) return narrow.matches ? { top, bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { top, [END]: 324, bottom };
     if (narrow.matches) return { top, bottom: $("timing").open ? $("timing").querySelector(".menu").offsetHeight : bottom };
-    return { top, right: app.side, bottom };
+    return { top, [END]: app.side, bottom };
   }
   const camera = app.camera = Camera.create(stage, {
-    inset: covered,
+    inset: covered, rtl: say.rtl,
     twice,
     names: () => app.names,
     resized() { if (!app.goal || !mayFollow()) return false; go(); return true; },
@@ -297,6 +303,7 @@
       const li = document.createElement("li"), svg = Wear.make("svg", { viewBox: `0 0 ${wide} 22`, "aria-hidden": "true" });
       svg.style.width = `${wide}px`;
       svg.append(...draw()); li.append(svg, words);
+      if (say.rtl) for (const one of svg.childNodes) Mirror.turn(one, wide);
       return li;
     }));
     const credit = Wear.credits(app.look, own);

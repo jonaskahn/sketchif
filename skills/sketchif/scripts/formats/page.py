@@ -27,6 +27,7 @@ SCRIPTS = (
     "rules",
     "words",
     "lines",
+    "mirror",
     "buttons",
     "controls",
     "shapes",

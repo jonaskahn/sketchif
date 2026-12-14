@@ -49,7 +49,7 @@ const Views = (() => {
     },
     holds(row, part, svg) {
       const b = frame(row.querySelector(".press")), head = frame(svg.querySelector(`.part[data-part="${part}"] .box`));   // beside the number, under its part
-      return { x: head.x + head.w / 2 + 30, y: b.y + b.h / 2 };
+      return { x: head.x + head.w / 2 + 30 * Mirror.side, y: b.y + b.h / 2 };
     },
     time(row) {
       for (const text of row.querySelectorAll(".patch + text")) { text.classList.add("row-words"); text.previousElementSibling.classList.add("row-words"); }
@@ -67,11 +67,11 @@ const Views = (() => {
       const ground = make("rect", { class: "stuck", x: 0, y: -14, width: lanes.reduce((sum, lane) => sum + num(lane, "width"), 0), height: 14, fill: "var(--page)", opacity: 0 });
       return { nodes: [ground, ...copies, ...above(svg, high, ".row, .title").filter((text) => num(text, "y") > 0)], top: 0, high };
     },
-    holds(row) { const b = frame(row.querySelector(".press")); return { x: b.x + b.w - 6, y: b.y + b.h - 6 }; },
+    holds(row) { const b = frame(row.querySelector(".press")); return { x: Mirror.end(b, 6), y: b.y + b.h - 6 }; },
     time(row) {
       const texts = [...row.querySelectorAll(':scope > text[data-size="12"]:not([text-anchor=middle])')];
       texts.forEach((text) => text.classList.add("row-words"));
-      return texts.length ? [{ x: num(texts[0], "x") - 3, y: num(texts[0], "y") - 1, off: 0, left: true }] : null;
+      return texts.length ? [{ x: num(texts[0], "x") - 3 * Mirror.side, y: num(texts[0], "y") - 1, off: 0, left: true }] : null;
     },
   });
 

@@ -316,7 +316,7 @@ const Plan = (() => {
 
   /* ---------- on the page ---------- */
   const seen = new WeakMap();  // for each sheet: its lines, the row that is open, and how late it is
-  const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.flat().filter(Boolean)); return node; };
+  const make = (tag, { textContent, ...props } = {}, ...children) => { const node = Object.assign(document.createElement(tag), textContent === undefined ? {} : { textContent: say.whole(textContent) }, props); node.append(...children.flat().filter(Boolean)); return node; };
   const press = (words, icon, action, props = {}) => Buttons.set(make("button", { type: "button", onclick: action, ...props }), words, icon);
 
   /** Draw the plan again in the look of the page, with what is late now. */
@@ -352,7 +352,7 @@ const Plan = (() => {
       if (calm.matches) return;
       const how = { duration: 380, easing: "cubic-bezier(.3, 0, .2, 1)" };
       for (const [id, spot] of now.spots) {
-        const far = before.get(id).left - spot.left;
+        const far = (before.get(id).left - spot.left) * Mirror.side;
         if (far) svg.querySelector(`[data-row="${id}"] > :is(.bar, .point)`).animate?.([{ transform: `translateX(${far}px)` }, { transform: "none" }], how);
       }
       svg.querySelectorAll(".tie").forEach((node) => node.animate?.([{ opacity: 0 }, { opacity: 1 }], how));

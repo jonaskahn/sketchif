@@ -34,8 +34,8 @@
     let trip = [], turns = [], turnOfStep = [], moves = {}, flowing = "", saying = [], alone = false, turnOf = 0, timing = hooks.timing();
     let chosen = null, run = null, passed = 0, index = -1, playing = false, last = 0, seconds = [], walked = null, gear = null;
 
-    const make = (tag, props = {}, ...children) => {
-      const node = Object.assign(page.createElement(tag), props);
+    const make = (tag, { textContent, ...props } = {}, ...children) => {
+      const node = Object.assign(page.createElement(tag), textContent === undefined ? {} : { textContent: say.whole(textContent) }, props);
       node.append(...children.filter((child) => child !== null && child !== undefined));
       return node;
     };
@@ -251,9 +251,9 @@
         g.append(node);
       };
       g.setAttribute("class", "badge");
-      const wide = words.length > 3 ? 14 + words.length * 6.3 : 34, mine = words.length > 3, x = mine ? at("x") + at("width") - 22 - wide : at("x") + at("width") - 42, y = mine ? at("y") + at("height") - 14 : at("y") - 10;  // beside the sign for a drawing inside
+      const wide = words.length > 3 ? 14 + words.length * 6.3 : 34, mine = words.length > 3, far = mine ? 22 + wide : 42, x = say.rtl ? at("x") + far - wide : at("x") + at("width") - far, y = mine ? at("y") + at("height") - 14 : at("y") - 10;  // beside the sign for a drawing inside
       add("rect", { x, y, width: wide, height: 20, rx: 10 });
-      add("text", { x: x + wide / 2, y: y + 14, "text-anchor": "middle", "font-size": 12, "font-weight": 700 }, words);
+      add("text", { x: x + wide / 2, y: y + 14, "text-anchor": "middle", "font-size": 12, "font-weight": 700 }, Mirror.line(words));
       return g;
     }
 
@@ -311,7 +311,7 @@
       $("whole").value = run.seconds || "";
       $("again").checked = Boolean(run.repeat);
       retime();
-      numbers();
+      Mirror.within(svg, numbers);
       see(view);
       show(-1);
     }
@@ -691,7 +691,8 @@
         }
         said.setAttribute("x", left + 3.5 + count);
         pencil.setAttribute("transform", `translate(${left + 10.5 + count + long} -6)`);
-        if (at[0].left) at[0].x += wide / 2;
+        if (at[0].left) at[0].x += (wide / 2) * Mirror.side;
+        if (say.rtl) Mirror.turn(own, 0);
         waiting.push({ g, wide, at, link: view === "map" ? step.link : i });
         g.classList.toggle("now", turnOfStep[i] === index);
         const press = (event) => { event.stopPropagation(); event.preventDefault(); pen(i, g.querySelector(".back")); };
@@ -721,8 +722,7 @@
           // On a very short line there is no room for the pencil. The whole time is a button anyway.
           if (boxes.reduce((sum, box) => sum + hit(now.room, box), 0) > 260) {
             one.g.querySelector(".pencil").remove();
-            const back = one.g.querySelector(".back"); back.setAttribute("width", one.wide - 17);
-            one.g.querySelector(".size > g").setAttribute("transform", "translate(8.5 0)");
+            Mirror.trim(one.g.querySelector(".back"), 17, one.g.querySelector(".size > g"));
           }
           placed.push(now.room);
         }
@@ -748,7 +748,7 @@
             if (narrow && widthOf(nodes[0]) > narrow && parts.length < nodes.length) parts.push(word); else parts[parts.length - 1] = next;
           }
           nodes.forEach((node, n) => {
-            node.textContent = parts[n] || ""; node.removeAttribute("textLength");
+            node.textContent = Mirror.line(parts[n] || ""); node.removeAttribute("textLength");
             if (narrow && widthOf(node) > narrow + 2) { node.setAttribute("textLength", narrow + 2); node.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
           });
         });
@@ -952,8 +952,7 @@
       if (event.target.closest?.("input, select, textarea, button, summary, dialog")) return;
       if (event.key === "/") { event.preventDefault(); $("find").focus(); }
       if (event.key === " " && run && !$("run").hidden) { event.preventDefault(); playing ? halt() : play(); }
-      if (page.body.classList.contains("present") && event.key === "ArrowRight") step(1);
-      if (page.body.classList.contains("present") && event.key === "ArrowLeft") step(-1);
+      if (page.body.classList.contains("present") && ["ArrowRight", "ArrowLeft"].includes(event.key)) step(event.key === "ArrowRight" ? Mirror.side : -Mirror.side);
     });
     if (runs.size) {
       $("run").hidden = false;

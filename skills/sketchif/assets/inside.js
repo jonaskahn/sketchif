@@ -6,7 +6,7 @@
 const Inside = (() => {
   "use strict";
   const { under } = Nest;
-  const make = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children.filter(Boolean)); return node; };
+  const make = (tag, { textContent, ...props } = {}, ...children) => { const node = Object.assign(document.createElement(tag), textContent === undefined ? {} : { textContent: say.whole(textContent) }, props); node.append(...children.filter(Boolean)); return node; };
   const press = (text, icon, action, props = {}) => Buttons.set(make("button", { type: "button", onclick: action, ...props }), text, icon);
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const soon = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
@@ -34,7 +34,7 @@ const Inside = (() => {
       const parts = Nest.open(app.data).values(), place = [...parts].find((one) => one.id === id), view = svg.parentNode.dataset.view;
       const put = (g, x, y, part) => { const node = Wear.make("g", { class: "extra holds", "data-into": part, transform: `translate(${x} ${y})` }); node.append(...sign()); g.append(node); };
       if (view === "map") {
-        for (const g of svg.querySelectorAll(".part")) if (place.parts.get(g.dataset.part).inside) { const b = Wear.frame(g.querySelector(".box")); put(g, b.x + b.w - 5, b.y + b.h - 4, g.dataset.part); }
+        for (const g of svg.querySelectorAll(".part")) if (place.parts.get(g.dataset.part).inside) { const b = Wear.frame(g.querySelector(".box")); put(g, Mirror.end(b, 5), b.y + b.h - 4, g.dataset.part); }
         return;
       }
       const run = place.runs.get(svg.parentNode.dataset.run);
@@ -114,7 +114,8 @@ const Inside = (() => {
     }
 
     /** The arrows of the drawing around come in here and go out there. */
-    function doors(svg) {
+    const doors = (svg) => Mirror.within(svg, () => drawDoors(svg));
+    function drawDoors(svg) {
       svg.querySelectorAll(".doors").forEach((node) => node.remove());
       const place = here();
       if (!place.path) return;

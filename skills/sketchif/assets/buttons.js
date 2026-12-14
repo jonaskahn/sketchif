@@ -40,16 +40,18 @@ const Buttons = (() => {
     info: `${RING} M12 11.5v4 M12 8.5h.01`, inside: "M4 4h16v16h-16z M9 9h6v6h-6z",
     route: "M4 18c6 0 3-12 9-12h7 M17 3l3 3-3 3", person: "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6", screen: "M3 5h18v12h-18z M12 17v4 M8 21h8", drop: "M12 4c3.5 4.5 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-5.5 6-10z", part: "M4 7h16v10h-16z M7.5 12h.01 M11 12h6",
   };
+  /** These point to where people read on, so they turn with the language. */
+  const AHEAD = ["steps", "process", "plan", "back", "next", "enter", "leave", "pass", "to", "from", "together", "alone", "route", "motion"];
   /** The sign alone. It says nothing to a screen reader, because the word does. */
   function sign(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS(svg.namespaceURI, "path");
-    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "sym"); svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", AHEAD.includes(name) ? "sym ahead" : "sym"); svg.setAttribute("aria-hidden", "true");
     path.setAttribute("d", SIGNS[name]); svg.append(path);
     return svg;
   }
   /** Give a button its word and its sign. A second call changes them in place. */
   function set(button, words, name) {
-    button.replaceChildren(sign(name), ...(words ? [Object.assign(document.createElement("span"), { className: "word", textContent: words })] : []));
+    button.replaceChildren(sign(name), ...(words ? [Object.assign(document.createElement("span"), { className: "word", textContent: say.whole(words) })] : []));
     return button;
   }
   /** The buttons that the page was made with: `data-icon` has the name of the sign. */
