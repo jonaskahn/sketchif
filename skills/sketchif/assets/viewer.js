@@ -742,8 +742,8 @@
           if (!nodes.length) return;
           const { narrow } = Views.of(sheet.dataset.view), parts = [""];
           for (const node of nodes) { node.setAttribute("fill", slowest ? "var(--alarm)" : "var(--quiet)"); node.setAttribute("font-weight", slowest ? 600 : 400); }
-          for (const word of text.split(" ")) {
-            const next = parts.at(-1) ? `${parts.at(-1)} ${word}` : word;
+          for (const [word, space] of Lines.pieces(text)) {
+            const next = `${parts.at(-1)}${space}${word}`.trim();
             nodes[0].textContent = next;
             if (narrow && widthOf(nodes[0]) > narrow && parts.length < nodes.length) parts.push(word); else parts[parts.length - 1] = next;
           }

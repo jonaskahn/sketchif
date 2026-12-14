@@ -26,6 +26,7 @@ WORN = re.compile(r'<script type="application/json" id="looks">(.*?)</script>', 
 SCRIPTS = (
     "rules",
     "words",
+    "lines",
     "buttons",
     "controls",
     "shapes",

@@ -68,6 +68,11 @@ const Rules =
     "courier new", "courier", "segoe ui", "system-ui", "gill sans", "sans-serif", "serif", "monospace", "cursive"
   ],
   "times": { "ms": 1, "s": 1000, "min": 60000, "h": 3600000, "day": 86400000, "week": 604800000, "month": 2592000000, "year": 31536000000 },
+  "breaks": {
+    "east": "\\u3000-\\u30ff\\u31f0-\\u31ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff\\uff01-\\uff9f",
+    "closes": "、。，．・：；？！ー々ゝゞヽヾ〜～」』）】〉》〕］｝…‥”’,.!?:;)}%ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ",
+    "opens": "「『（【〈《〔［｛“‘({"
+  },
   "slow": 0.4,
   "speeds": { "slow": 0.6, "medium": 1, "fast": 1.5, "faster": 2.2, "fastest": 3.5 },
   "iconKb": 40,

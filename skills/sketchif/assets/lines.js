@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 jonaskahn
+ *
+ * Break a text into lines, as `text.py` does it. The page needs this for words that it writes itself,
+ * because it knows the real width of the reader's font. Chinese and Japanese have no spaces, so there
+ * a line can end after nearly every sign, and `rules.js` has the exceptions. */
+const Lines = (() => {
+  "use strict";
+  const { closes, opens } = Rules.breaks, EAST = new RegExp(`[${Rules.breaks.east}]`), FIRST = "\u2068", LAST = "\u2069";
+
+  /** Every piece that stays in one line, and what stands before it: [words, a space or nothing]. */
+  function pieces(text) {
+    return text.split(/\s+/).filter(Boolean).flatMap((whole) => {
+      const signs = [...whole], out = [["", " "]];
+      signs.forEach((sign, n) => {
+        const before = signs[n - 1], ends = n && (EAST.test(before) || EAST.test(sign)) && !opens.includes(before) && !closes.includes(sign);
+        if (ends) out.push([sign, ""]); else out.at(-1)[0] += sign;
+      });
+      return out;
+    });
+  }
+  /** Some pieces as one text again. */
+  const joined = (some) => some.map(([words, space]) => space + words).join("").trim();
+
+  /** Lines that fit into this room. `wide` measures one. A very long word is cut too. */
+  function wrap(text, room, wide) {
+    const lines = [""];
+    const put = (word, space) => {
+      const longer = `${lines.at(-1)}${space}${word}`.trim();
+      if (lines.at(-1) && wide(longer) > room) lines.push(word); else lines[lines.length - 1] = longer;
+    };
+    for (let [word, space] of pieces(text)) {
+      while (word && wide(word) > room) {
+        const signs = [...word];
+        let cut = signs.length;
+        while (cut > 1 && wide(signs.slice(0, cut).join("")) > room) cut -= 1;
+        put(signs.slice(0, cut).join(""), space);
+        word = signs.slice(cut).join(""); space = " ";
+      }
+      if (word) put(word, space);
+    }
+    return closed(lines);
+  }
+  /** Words that go their own way in a sentence can lie in two lines. Each line then has both invisible signs. */
+  function closed(lines) {
+    let inside = 0;
+    return lines.map((line) => {
+      const start = FIRST.repeat(inside);
+      inside = Math.max(0, inside + line.split(FIRST).length - line.split(LAST).length);
+      return `${start}${line}${LAST.repeat(inside)}`;
+    });
+  }
+
+  return { pieces, joined, wrap };
+})();
+if (typeof module === "object") module.exports = Lines;

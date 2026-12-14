@@ -5,6 +5,9 @@
 import re
 import unicodedata
 
+from .rules import RULES
+from .words import FIRST, LAST
+
 WIDTHS = {
     0.30: "Iijl",
     0.35: " !',.:;`t",
@@ -20,10 +23,8 @@ WIDTHS = {
 }
 # Chinese and Japanese have no spaces, so a line can end after nearly every sign. The exceptions are
 # the usual ones of Unicode's line breaking (UAX 14): what never begins a line, and never ends one.
-EAST = r"\u3000-\u30ff\u31f0-\u31ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff9f"
-CLOSES = "、。，．・：；？！ー々ゝゞヽヾ〜～」』）】〉》〕］｝…‥”’,.!?:;)}%"
-CLOSES += "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ"
-OPENS = "「『（【〈《〔［｛“‘({"
+# `lines.js` breaks the lines that the page writes itself in the same way.
+EAST, CLOSES, OPENS = (RULES["breaks"][name] for name in ("east", "closes", "opens"))
 BREAK = re.compile(rf"(?<![{OPENS}])(?:(?<=[{EAST}])(?=.)|(?=[{EAST}]))(?![{CLOSES}])")
 WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
 
@@ -46,11 +47,22 @@ def wrap(text, size, limit):
             line = word
         else:
             line = longer
-    return [*lines, line] if line else lines or [""]
+    return _closed([*lines, line] if line else lines or [""])
+
+
+def _closed(lines):
+    """Words that go their own way in a sentence can lie in two lines. Each line then has both of
+    the invisible signs around them."""
+    out, inside = [], 0
+    for line in lines:
+        start = FIRST * inside
+        inside = max(0, inside + line.count(FIRST) - line.count(LAST))
+        out.append(f"{start}{line}{LAST * inside}")
+    return out
 
 
 def _em(char):
-    if unicodedata.combining(char):
+    if unicodedata.combining(char) or char in (FIRST, LAST):
         return 0
     if char in WIDTH_OF:
         return WIDTH_OF[char]

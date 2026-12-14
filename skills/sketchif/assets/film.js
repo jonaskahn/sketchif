@@ -155,7 +155,7 @@ const Film = (() => {
         if (inside.length) {
           marks.push(run.words(i, true));
           // People read the step, and the view gets there, before the film flies on.
-          span(Math.max(1.2, 0.5 + marks.at(-1).say.split(/\s+/).length / 4.5, flight ? flight.long / 1000 : 0), (at) => add(i, [], at));
+          span(Math.max(1.2, 0.5 + Runs.wordsIn(marks.at(-1).say) / 4.5, flight ? flight.long / 1000 : 0), (at) => add(i, [], at));
           if (flight) { now = flight.where(flight.long); flight = null; }
           const mark = marks.length - 1;
           for (const one of inside) {
@@ -193,8 +193,8 @@ const Film = (() => {
   /** Words in lines that fit. The last line ends with dots when there is no room left. */
   function lines(pen, text, room, most) {
     const out = [""];
-    for (const word of text.split(/\s+/)) {
-      const next = out.at(-1) ? `${out.at(-1)} ${word}` : word;
+    for (const [word, space] of Lines.pieces(text)) {
+      const next = `${out.at(-1)}${space}${word}`.trim();
       if (pen.measureText(next).width <= room || !out.at(-1)) out[out.length - 1] = next;
       else if (out.length < most) out.push(word);
       else { out[out.length - 1] = `${out.at(-1)}…`; break; }

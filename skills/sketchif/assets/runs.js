@@ -16,6 +16,9 @@ const Runs = (() => {
     return found ? Number(found[1]) * TIMES[found[2]] : null;
   }
 
+  /** How many words people have to read. Chinese and Japanese have no spaces, and about three signs take as long as a word. */
+  const EAST = new RegExp(`[${Rules.breaks.east}]`, "g"), wordsIn = (text) => text.split(/\s+/).length + (text.match(EAST) || []).length / 3;
+
   /** A short text for a time in milliseconds. */
   function sayTime(ms) {
     const [unit, size] = Object.entries(TIMES).reverse().find(([, size]) => ms >= size) || ["ms", 1];
@@ -184,7 +187,7 @@ const Runs = (() => {
    * other steps share the rest, and a step that is slow in real life stays longer.
    */
   function share(steps, total) {
-    const reading = steps.map((step) => Math.max(SHORTEST, 1.5 + step.say.split(/\s+/).length / 3));
+    const reading = steps.map((step) => Math.max(SHORTEST, 1.5 + wordsIn(step.say) / 3));
     if (!total) return steps.map((step, i) => step.seconds || reading[i]);
     const loose = steps.map((step, i) => i).filter((i) => !steps[i].seconds);
     const fixed = steps.reduce((sum, step) => sum + (step.seconds || 0), 0);
@@ -203,7 +206,7 @@ const Runs = (() => {
     const times = SPEEDS[speed] || 1, tight = Math.min(1, SPEEDS.faster / times);
     if (times === 1) return seconds;
     return seconds.map((time, i) => (steps[i].seconds ? time : times < 1 ? time / times
-      : Math.min(time, Math.max(time / times, tight * Math.max(1, 0.5 + steps[i].say.split(/\s+/).length / 4.5, (need[i] || 0) * 0.45)))));
+      : Math.min(time, Math.max(time / times, tight * Math.max(1, 0.5 + wordsIn(steps[i].say) / 4.5, (need[i] || 0) * 0.45)))));
   }
   /** The steps of one moment as one step: it lasts as long as the longest of them. */
   const joined = (steps) => (steps.length === 1 ? steps[0] : {
@@ -344,6 +347,6 @@ const Runs = (() => {
       return [...tracks.values()];
     });
   }
-  return { TIMES, timeOf, sayTime, flat, open, moments, clock, ahead, walk, share, SPEEDS, hurry, joined, chain, route, journey };
+  return { TIMES, timeOf, sayTime, wordsIn, flat, open, moments, clock, ahead, walk, share, SPEEDS, hurry, joined, chain, route, journey };
 })();
 if (typeof module === "object") module.exports = Runs;

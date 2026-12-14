@@ -95,11 +95,7 @@ const Wear = (() => {
   function title(svg, look) {
     const g = svg.querySelector("g.title"), [left, was, across, high] = svg.dataset.full.split(" ").map(Number), low = was + high, top = Number(g.dataset.y);
     const big = look.font.size || 26, weight = look.font.weight || 700, tall = (big * 31) / 26, tile = big < 34 ? (44 * big) / 26 : 60, broad = logoWidth(look, tile), aside = broad && broad + 16, room = across - 72 - aside;
-    const lines = (words, size, bold, font) => {
-      const out = [""];
-      for (const word of words.split(" ")) { const next = `${out.at(-1)} ${word}`.trim(); if (out.at(-1) && wide(next, size, bold, font) > room) out.push(word); else out[out.length - 1] = next; }
-      return out;
-    };
+    const lines = (words, size, bold, font) => Lines.wrap(words, room, (line) => wide(line, size, bold, font));
     const names = lines(g.dataset.name, big, weight, look.font.title), asks = g.dataset.ask ? lines(g.dataset.ask, 15, 400, look.font.text) : [];
     const above = Math.round(36 + Math.max(tile, tall * names.length + 21 * asks.length) - 6 + (big > 26 ? 14 : 0)), x = left + 36, y = top - above + 36;
     g.innerHTML = bigSign(look, x, y, tile, broad)
@@ -328,7 +324,7 @@ const Wear = (() => {
     const room = bare ? b.w - 28 : b.w - (left - b.x) - (look.edge === "double" ? 18 : 15) - (tailed(about, look) ? 28 : 0), top = barred(about, look) ? Shapes.BAR : 0, middle = b.y + top + (b.h - top) / 2;
     const x = bare ? b.x + b.w / 2 : left, side = bare ? { "text-anchor": "middle" } : {};
 
-    const text = own.filter((t) => base(t) === 15).map((t) => t.textContent).join(" ");
+    const text = about.name.trim();
     const lines = wrap(text, 24, room, font), big = Math.min(24, ...lines.map((line) => (24 * room) / wide(line, 24, 700, font))), far = make("g", { class: "extra far-words" });
     lines.forEach((line, i) => far.append(make("text", { x, ...side, y: (middle + big * 0.36 + (i - (lines.length - 1) / 2) * big * 1.08).toFixed(1), "font-size": big.toFixed(1), "font-weight": 700, "font-family": font, fill: strong }, line)));
 
@@ -350,11 +346,11 @@ const Wear = (() => {
   }
 
   function wrap(text, size, room, font) {
-    const all = text.split(" ");
+    const all = Lines.pieces(text);
     if (all.length < 2 || wide(text, size, 700, font) <= room) return [text];
     let best = [text], least = Infinity;
     for (let i = 1; i < all.length; i += 1) {
-      const pair = [all.slice(0, i).join(" "), all.slice(i).join(" ")], widest = Math.max(...pair.map((line) => wide(line, size, 700, font)));
+      const pair = [all.slice(0, i), all.slice(i)].map(Lines.joined), widest = Math.max(...pair.map((line) => wide(line, size, 700, font)));
       if (widest < least) { least = widest; best = pair; }
     }
     return best;
