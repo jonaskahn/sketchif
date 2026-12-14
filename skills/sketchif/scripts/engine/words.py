@@ -20,8 +20,9 @@ FILES = {ENGLISH: FILE.with_name("words.js")}
 FILES |= {path.stem[6:]: path for path in sorted(FILE.parent.glob("words-*.js"))}
 WORDS = plain_json(FILES[ENGLISH])
 ONE_FORM = ("ja", "vi")  # languages in which a word never changes after a number
-# Two invisible signs around words that go their own way, and letters that go from left to right.
-FIRST, LAST = "\u2068", "\u2069"
+# Invisible signs around words that go their own way: FIRST lets their first letter say which way,
+# and RIGHT says it. LETTER is one that goes from left to right.
+RIGHT, FIRST, LAST = "\u2067", "\u2068", "\u2069"
 LETTER = re.compile(r"[^\W\d_\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]")
 STRONG = re.compile(r"[^\W\d_]")
 PLAIN_NUMBER = re.compile(r"\d+([.,]\d+)*")
@@ -71,7 +72,7 @@ def spoken():
     screen reader the right voice. English says nothing."""
     if language() == ENGLISH:
         return ""
-    way = 'direction="rtl" ' if is_rtl() else ""
+    way = 'direction="ltr" ' if is_rtl() else ""  # `mirror.py` says why
     return f'lang="{language()}" xml:lang="{language()}" {way}'
 
 

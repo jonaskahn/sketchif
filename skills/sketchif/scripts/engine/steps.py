@@ -11,13 +11,14 @@ from dataclasses import dataclass, field
 from .dress import edge
 from .fit import fitted
 from .legend import EDGE, WORDS, title
+from .mirror import as_read
 from .paint import BIG, RAIL, SMALL, Ground, draw_part, icons_of, inside, open_svg, rule, said_again
 from .place import Box, part_size
 from .rules import RULES
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, ahead, clock, say_time, touches, walk
 from .shapes import WAIT, fate_mark, number_on, stamp, text
 from .text import width, wrap
-from .words import in_its_words, listed, say
+from .words import listed, say
 
 STORY, ANSWER = 330, 250
 GAP, ROW, TEXT_LINE = 20, 72, 21
@@ -105,7 +106,7 @@ def _why(end):
     )
 
 
-@in_its_words
+@as_read
 def paint_steps(drawing, run, look, colours=None, id_="steps"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink, table = colours or look["day"], rows(drawing, run)

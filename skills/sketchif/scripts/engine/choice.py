@@ -10,12 +10,13 @@ from html import escape
 
 from .files import read_inside
 from .look import MOVES, complete, full_look, has_look, look_problems, with_moves
+from .mirror import as_read
 from .model import DrawingError
 from .paint import paint
 from .rules import RULES
 from .shapes import text
 from .text import width, wrap
-from .words import in_its_words, listed, say
+from .words import listed, say, spoken
 
 KEPT = "looks/chosen.json"
 MOST = 3
@@ -34,7 +35,7 @@ def options(drawing):
     return [*own, *more][:MOST]
 
 
-@in_its_words
+@as_read
 def board(drawing, sheet):
     """The picture. Wide drawings stand below each other, because their words get small."""
     looks = [full_look(look, drawing.groups) for _, look in options(drawing)]
@@ -76,7 +77,7 @@ def board(drawing, sheet):
         x += long + 16
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {full:g} {foot + 70:g}" '
-        f'width="{full:g}" height="{foot + 70:g}" font-family="{FONT}">'
+        f'width="{full:g}" height="{foot + 70:g}" {spoken()}font-family="{FONT}">'
         f'<rect width="100%" height="100%" fill="{WALL}"/>{head}{cards}{foot_words}</svg>'
     )
 

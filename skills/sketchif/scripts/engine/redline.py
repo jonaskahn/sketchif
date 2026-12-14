@@ -14,6 +14,7 @@ from .dress import credits, hand, in_sight
 from .fit import fitted
 from .legend import EDGE, LINE, WORDS, title
 from .look import has_look
+from .mirror import across, seen
 from .model import build
 from .more import TABLES
 from .paint import (
@@ -31,7 +32,7 @@ from .place import LABEL_SIZE, SIZES, Box
 from .runs import answers
 from .shapes import WAIT, text
 from .text import width, wrap
-from .words import listed, say
+from .words import is_rtl, listed, say
 
 COLUMN, MOST = 300, 9  # how wide a column of old words is, and how many of them there are
 SIGNS = (NEW, GONE, CHANGED)
@@ -85,7 +86,8 @@ def _icons(source):
 
 def redline(found, drawing, sheet, look, time="day"):
     """Draw the SVG. The differences and the picture speak the language that is spoken now."""
-    ink, frame = look[time], sheet.frame
+    ink, sheet = look[time], across(sheet) if is_rtl() else sheet
+    frame = sheet.frame
     ground = Ground(drawing, sheet, ink, look)
     counts = Counter(
         one.kind for table in (found.parts, found.links, found.runs) for one in table.values()
@@ -169,7 +171,7 @@ def redline(found, drawing, sheet, look, time="day"):
                     ring=kind == GONE or not look["fills"],
                 )
             )
-    return fitted("".join(out) + "</svg>", look["font"]["text"])
+    return seen(fitted("".join(out) + "</svg>", look["font"]["text"]))
 
 
 def _calm(look, ink):

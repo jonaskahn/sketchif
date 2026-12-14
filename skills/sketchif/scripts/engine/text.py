@@ -6,7 +6,7 @@ import re
 import unicodedata
 
 from .rules import RULES
-from .words import FIRST, LAST
+from .words import FIRST, LAST, RIGHT, is_rtl
 
 WIDTHS = {
     0.30: "Iijl",
@@ -26,6 +26,7 @@ WIDTHS = {
 # `lines.js` breaks the lines that the page writes itself in the same way.
 EAST, CLOSES, OPENS = (RULES["breaks"][name] for name in ("east", "closes", "opens"))
 BREAK = re.compile(rf"(?<![{OPENS}])(?:(?<=[{EAST}])(?=.)|(?=[{EAST}]))(?![{CLOSES}])")
+SLIM = "،؛؟ءآأؤإاةدذرزلهوىي"  # the narrow letters of Arabic
 WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
 
 
@@ -62,10 +63,12 @@ def _closed(lines):
 
 
 def _em(char):
-    if unicodedata.combining(char) or char in (FIRST, LAST):
+    if unicodedata.combining(char) or char in (FIRST, LAST, RIGHT):
         return 0
     if char in WIDTH_OF:
         return WIDTH_OF[char]
+    if "\u0600" <= char <= "\u06ff" and is_rtl():
+        return 0.50 if char in SLIM else 0.72
     return 1.05 if unicodedata.east_asian_width(char) in "WF" else 0.80
 
 

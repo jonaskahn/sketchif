@@ -28,18 +28,19 @@ from .flow_place import (
 from .lanes import _bent
 from .legend import EDGE, WORDS
 from .look import words_on
+from .mirror import as_read
 from .place import Box
 from .rules import RULES
 from .shapes import text
 from .steps import framed
 from .text import width, wrap
-from .words import in_its_words, say, small
+from .words import say, small
 
 GLYPHS = RULES["glyphs"]
 HEAD, MAIN_HEAD = 11, 12
 
 
-@in_its_words
+@as_read
 def paint_process(drawing, process, look, colours=None, id_="process"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink = colours or look["day"]

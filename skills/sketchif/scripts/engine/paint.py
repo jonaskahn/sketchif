@@ -12,6 +12,7 @@ from .fonts import faces, font_notes
 from .legend import legend, title
 from .look import words_on
 from .measure import crossings
+from .mirror import across, as_read
 from .place import (
     FACT_GAP,
     FACT_LINE,
@@ -35,7 +36,7 @@ from .place import (
 from .rules import RULES
 from .runs import WORKS, answers, fates, numbers
 from .shapes import WAIT, body, fate_mark, filled, gate, inside_mark, number_on, stamp, text
-from .words import in_its_words, listed, say, spoken
+from .words import is_rtl, listed, say, spoken
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
@@ -44,10 +45,10 @@ EDGE_TAIL = 22  # the lines at the end of a box that passes things on
 BARE = 20  # where words begin in a box without a sign
 
 
-@in_its_words
+@as_read
 def paint(drawing, sheet, look, colours=None):
     """Draw the SVG. `colours` can hold real colours for a file, or CSS variables for a page."""
-    ink = colours or look["day"]
+    ink, sheet = colours or look["day"], across(sheet) if is_rtl() else sheet
     ground, steps = Ground(drawing, sheet, ink, look), numbers(drawing)
     ends, back = fates(drawing), answers(drawing)
     pens = {key: _pen(look, ink, key in steps) for key in drawing.links}

@@ -40,6 +40,7 @@ Around that, one file has one job:
 | File in `engine/` | What it does |
 | --- | --- |
 | `model.py` | Reads the data and says what is wrong in it |
+| `mirror.py` | Turns a finished picture for people who read from right to left, so that nothing else has to know about it |
 | `views.py` | The views beside the map: how to draw each one, and where its data stands |
 | `tree.py` | Places from the top to the bottom, for `"shape": "tree"`, and arrows that part below a box |
 | `causes.py` | Causes of a fault: if the top happens, and which smallest groups of causes are enough |

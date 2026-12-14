@@ -8,13 +8,13 @@ new drawing.
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import combinations
 
 from . import counts
 from .runs import numbers
 from .text import width, wrap
-from .words import say
+from .words import is_rtl, say
 
 UNIT = 12
 NAME_SIZE, KIND_SIZE, LABEL_SIZE, TITLE_SIZE = 15, 12.5, 12.5, 14
@@ -163,7 +163,11 @@ def mean(values, otherwise):
 
 
 def keep(drawing, sizes):
-    """Keep every saved place, and find a free spot for each new part."""
+    """Keep every saved place, and find a free spot for each new part. Where people read from right
+    to left, all of this happens in the mirror, and `compose` turns the result back."""
+    if is_rtl():
+        places = {k: [-at[0] - sizes[k][0], *at[1:]] for k, at in drawing.places.items()}
+        drawing = replace(drawing, places=places)
     boxes, late = {}, []
     places = stretched(drawing, sizes)
     by_hand = {id_ for id_, place in drawing.places.items() if len(place) > 2}

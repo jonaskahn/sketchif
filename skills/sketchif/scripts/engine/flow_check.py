@@ -8,7 +8,7 @@ from itertools import combinations, pairwise
 from .flow import ALL, ASK, MOST_WAYS, STEP
 from .flow_place import SIGN_ROOM, TASK_TEXT, WHO, WORD, sheet_of
 from .text import width
-from .words import listed, say
+from .words import listed, say, speaking
 
 NEAR = 0.01  # places are no whole numbers here
 
@@ -43,7 +43,7 @@ def sheet_problems(sheet, drawing):
         *_boxes({**boxes, **words}, diamonds),
         *_lanes(sheet, names),
         *_lines(sheet, names, {**boxes, **words}),
-        *_texts(sheet, names),
+        *_texts(sheet, names, drawing.language),
     ]
 
 
@@ -159,8 +159,13 @@ def _on(point, piece):
     return min(a, c) - NEAR < x < max(a, c) + NEAR and min(b, d) - NEAR < y < max(b, d) + NEAR
 
 
-def _texts(sheet, names):
+def _texts(sheet, names, language):
     """No words are wider or higher than their room."""
+    with speaking(language):
+        return list(_too_big(sheet, names))
+
+
+def _too_big(sheet, names):
     for id_, spot in sheet.spots.items():
         if sheet.flow.nodes[id_].kind != STEP:
             continue

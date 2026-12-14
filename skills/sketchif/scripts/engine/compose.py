@@ -13,11 +13,12 @@ from string import ascii_uppercase
 from .arrange import arrangements
 from .label import put_labels
 from .measure import unrest
-from .place import GROUP_TITLE, UNIT, Box, borders_ok, group_boxes
+from .mirror import across
+from .place import GROUP_TITLE, UNIT, Box, borders_ok, group_boxes, up
 from .route import draw_lines
 from .runs import numbers, touches
 from .tree import Tree
-from .words import in_its_words
+from .words import in_its_words, is_rtl
 
 MARGIN = 36
 ROOMS, TRIES, DRAFTS, FINALS = 2, 3, 6, 3
@@ -59,7 +60,16 @@ class Sheet:
 
 @in_its_words
 def compose(drawing):
-    """The calmest drawing that shows every arrow."""
+    """The calmest drawing that shows every arrow. Where people read from right to left, a new one
+    goes that way too. Boxes that have a place already stay there."""
+    sheet = _composed(drawing)
+    if not is_rtl():
+        return sheet
+    frame, kept = sheet.frame, any(id_ in drawing.places for id_ in drawing.parts)
+    return across(sheet, 0 if kept else up(2 * frame.x + frame.w, UNIT))
+
+
+def _composed(drawing):
     if drawing.shape == "tree":
         if sheet := _as_tree(drawing):
             return sheet

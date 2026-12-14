@@ -6,6 +6,7 @@ from itertools import combinations, pairwise
 
 from .look import full_look, has_look, letters_of, looks_problems, with_moves
 from .measure import crossings
+from .mirror import across
 from .more import facts
 from .more import notes as more_notes
 from .more import problems as more_problems
@@ -16,7 +17,7 @@ from .runs import begins, fates, main_run, numbers, open_questions, touches
 from .shapes import mark_boxes
 from .taste import look_notes
 from .text import width
-from .words import in_its_words
+from .words import in_its_words, is_rtl
 
 MANY = 5  # with fewer arrows, all of them may be the way
 
@@ -239,7 +240,7 @@ def _labels(drawing, sheet):
 @in_its_words
 def _titles(drawing, sheet):
     """A mark that stands on the name of a group. People can read neither of them."""
-    ends = fates(drawing)
+    ends, sheet = fates(drawing), across(sheet) if is_rtl() else sheet
     names = {id_: title_box(box, drawing.groups[id_].name) for id_, box in sheet.borders.items()}
     return [
         f"A mark of {drawing.parts[id_].name} covers the name of {drawing.groups[group].name}."
