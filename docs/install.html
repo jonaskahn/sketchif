@@ -30,28 +30,33 @@
   <main id="main">
     <h1>Ways to install it</h1>
     <p>The skill is the folder <code>skills/sketchif/</code>. It works alone, wherever it is copied. It needs Python 3.10 or newer, and no packages.</p>
+    <h2 id="two-editions">Two editions</h2>
+    <ul><li><b>Core</b> is the skill with every feature.</li><li><b>Full</b> is core with the folder <code>extras/</code> inside: guides that the agent reads only when they fit. They make it better at one kind of drawing, at reading a big project, and at a strict second look.</li></ul>
+    <p>The page and the script are the same in both, so every drawing opens and changes with either of them. The installers give full. npx, the plugin and <code>sketchif.zip</code> give core.</p>
     <h2 id="the-installers">The installers</h2>
     <p><code>install.sh</code> (macOS and Linux) and <code>install.ps1</code> (Windows) copy the skill to the folders where your agents look. They install for every agent that they find. When they find none, they use the shared folder <code>~/.config/agents/skills</code>.</p>
-    <div class="scroll"><table><thead><tr><th scope="col"></th><th scope="col"><code>install.sh</code></th><th scope="col"><code>install.ps1</code></th></tr></thead><tbody><tr><td>Only some agents</td><td><code>--agent cursor,codex</code></td><td><code>-Agent cursor,codex</code></td></tr><tr><td>Only this project</td><td><code>--project</code></td><td><code>-Project</code></td></tr><tr><td>A project somewhere else</td><td><code>--target PATH</code></td><td><code>-Target PATH</code></td></tr><tr><td>A branch or a release</td><td><code>--branch NAME</code>, <code>--tag v0.1.0</code></td><td><code>-Branch NAME</code>, <code>-Tag v0.1.0</code></td></tr><tr><td>Show the agents</td><td><code>--list-agents</code></td><td><code>-ListAgents</code></td></tr></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th scope="col"></th><th scope="col"><code>install.sh</code></th><th scope="col"><code>install.ps1</code></th></tr></thead><tbody><tr><td>Only some agents</td><td><code>--agent cursor,codex</code></td><td><code>-Agent cursor,codex</code></td></tr><tr><td>Only this project</td><td><code>--project</code></td><td><code>-Project</code></td></tr><tr><td>A project somewhere else</td><td><code>--target PATH</code></td><td><code>-Target PATH</code></td></tr><tr><td>Only core</td><td><code>--edition core</code></td><td><code>-Edition core</code></td></tr><tr><td>A branch or a release</td><td><code>--branch NAME</code>, <code>--tag v0.1.0</code></td><td><code>-Branch NAME</code>, <code>-Tag v0.1.0</code></td></tr><tr><td>Show the agents</td><td><code>--list-agents</code></td><td><code>-ListAgents</code></td></tr></tbody></table></div>
     <p>With options, on macOS and Linux:</p>
 <div class="code"><pre tabindex="0"><code>curl -fsSL https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.sh | sh -s -- --project</code></pre><button class="copy" type="button">Copy</button></div>
     <p>On Windows:</p>
 <div class="code"><pre tabindex="0"><code>&amp; ([scriptblock]::Create((irm https://raw.githubusercontent.com/jonaskahn/sketchif/main/install.ps1))) -Project</code></pre><button class="copy" type="button">Copy</button></div>
-    <p>Run the installer again to update. It replaces the whole <code>sketchif</code> folder, so no old file stays. It touches no other folder, and it stops when a folder with this name isn't this skill.</p>
+    <p>Run the installer again to update. It replaces the whole <code>sketchif</code> folder, so no old file stays. Core over full takes the extras away, and full over core brings them back. It touches no other folder, and it stops when a folder with this name isn't this skill.</p>
     <h2 id="the-skills-cli">The Skills CLI</h2>
     <p>It knows many more agents than the installers:</p>
 <div class="code"><pre tabindex="0"><code>npx skills add jonaskahn/sketchif -g</code></pre><button class="copy" type="button">Copy</button></div>
-    <p>Leave out <code>-g</code> for this project only.</p>
+    <p>Leave out <code>-g</code> for this project only. You get core. For full, use an installer.</p>
     <h2 id="a-claude-code-plugin">A Claude Code plugin</h2>
 <div class="code"><pre tabindex="0"><code>/plugin marketplace add jonaskahn/sketchif
 /plugin install sketchif@sketchif</code></pre><button class="copy" type="button">Copy</button></div>
     <h2 id="an-upload">An upload</h2>
-    <p>Some apps take a skill as a ZIP. Download <code>sketchif.zip</code> from the <a href="https://github.com/jonaskahn/sketchif/releases/latest">latest release</a>, or make it with <code>make package</code>. Don't unpack it. The app must be able to run Python. Where it can't, the skill writes Mermaid and says that nothing was checked.</p>
+    <p>Some apps take a skill as a ZIP. Download <code>sketchif.zip</code> for core or <code>sketchif-full.zip</code> for full from the <a href="https://github.com/jonaskahn/sketchif/releases/latest">latest release</a>, or make both with <code>make package</code>. Don't unpack them. The app must be able to run Python. Where it can't, the skill writes Mermaid and says that nothing was checked.</p>
+    <h2 id="by-hand">By hand</h2>
+    <p>Copy <a href="https://github.com/jonaskahn/sketchif/tree/main/skills/sketchif"><code>skills/sketchif</code></a> into your agent's skills folder. For full, copy <a href="https://github.com/jonaskahn/sketchif/tree/main/extras"><code>extras</code></a> into it too.</p>
     <h2 id="remove-it">Remove it</h2>
     <p>Delete the <code>sketchif</code> folder in your agent's skills folder. The pages that you made still work.</p>
     
   </main>
-  <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#the-installers">The installers</a></li><li><a href="#the-skills-cli">The Skills CLI</a></li><li><a href="#a-claude-code-plugin">A Claude Code plugin</a></li><li><a href="#an-upload">An upload</a></li><li><a href="#remove-it">Remove it</a></li></ul></nav>
+  <nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#two-editions">Two editions</a></li><li><a href="#the-installers">The installers</a></li><li><a href="#the-skills-cli">The Skills CLI</a></li><li><a href="#a-claude-code-plugin">A Claude Code plugin</a></li><li><a href="#an-upload">An upload</a></li><li><a href="#by-hand">By hand</a></li><li><a href="#remove-it">Remove it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="wrap">
