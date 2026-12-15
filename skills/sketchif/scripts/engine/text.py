@@ -26,6 +26,7 @@ WIDTHS = {
 # `lines.js` breaks the lines that the page writes itself in the same way.
 EAST, CLOSES, OPENS = (RULES["breaks"][name] for name in ("east", "closes", "opens"))
 BREAK = re.compile(rf"(?<![{OPENS}])(?:(?<=[{EAST}])(?=.)|(?=[{EAST}]))(?![{CLOSES}])")
+SOFT = "\u00ad"  # a hyphen that only shows where a line ends
 SLIM = "،؛؟ءآأؤإاةدذرزلهوىي"  # the narrow letters of Arabic
 WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
 
@@ -39,7 +40,8 @@ def width(text, size):
 
 
 def wrap(text, size, limit):
-    """Cut a text into lines that fit the limit. A very long word is cut too."""
+    """Cut a text into lines that fit the limit. A very long word is cut too, at a soft hyphen
+    when it has one."""
     lines, line = [], ""
     for word, space in _words(text, size, limit):
         longer = f"{line}{space}{word}".strip()
@@ -63,7 +65,7 @@ def _closed(lines):
 
 
 def _em(char):
-    if unicodedata.combining(char) or char in (FIRST, LAST, RIGHT):
+    if unicodedata.combining(char) or char in (FIRST, LAST, RIGHT, SOFT):
         return 0
     if char in WIDTH_OF:
         return WIDTH_OF[char]
@@ -72,15 +74,24 @@ def _em(char):
     return 1.05 if unicodedata.east_asian_width(char) in "WF" else 0.80
 
 
+def _ended(piece):
+    """The first piece of a word, with a hyphen that people see."""
+    return f"{piece.rstrip(f'-{SOFT}')}-"
+
+
 def _words(text, size, limit):
     """Every piece that stays in one line, and what stands before it: a space or nothing."""
     for whole in text.split():
         space = " "
         for word in filter(None, BREAK.split(whole)):
             while width(word, size) > limit:
-                fits = (n for n in range(len(word), 1, -1) if width(word[:n], size) <= limit)
-                cut = next(fits, 1)
-                yield word[:cut], space
+                softly = (n for n in range(len(word), 0, -1) if word[n - 1] == SOFT)
+                if cut := next((n for n in softly if width(_ended(word[:n]), size) <= limit), 0):
+                    yield _ended(word[:cut]), space
+                else:
+                    fits = (n for n in range(len(word), 1, -1) if width(word[:n], size) <= limit)
+                    cut = next(fits, 1)
+                    yield word[:cut], space
                 word, space = word[cut:], " "
             if word:
                 yield word, space

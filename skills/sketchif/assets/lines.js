@@ -6,7 +6,7 @@
  * a line can end after nearly every sign, and `rules.js` has the exceptions. */
 const Lines = (() => {
   "use strict";
-  const { closes, opens } = Rules.breaks, EAST = new RegExp(`[${Rules.breaks.east}]`), FIRST = "\u2068", LAST = "\u2069";
+  const { closes, opens } = Rules.breaks, EAST = new RegExp(`[${Rules.breaks.east}]`), FIRST = "\u2068", LAST = "\u2069", SOFT = "\u00ad";
 
   /** Every piece that stays in one line, and what stands before it: [words, a space or nothing]. */
   function pieces(text) {
@@ -22,7 +22,10 @@ const Lines = (() => {
   /** Some pieces as one text again. */
   const joined = (some) => some.map(([words, space]) => space + words).join("").trim();
 
-  /** Lines that fit into this room. `wide` measures one. A very long word is cut too. */
+  /** The first piece of a word, with a hyphen that people see. */
+  const ended = (piece) => `${piece.replace(/[-\u00ad]+$/, "")}-`;
+
+  /** Lines that fit into this room. `wide` measures one. A very long word is cut too, at a soft hyphen when it has one. */
   function wrap(text, room, wide) {
     const lines = [""];
     const put = (word, space) => {
@@ -31,10 +34,11 @@ const Lines = (() => {
     };
     for (let [word, space] of pieces(text)) {
       while (word && wide(word) > room) {
-        const signs = [...word];
+        const signs = [...word], start = (n) => signs.slice(0, n).join("");
         let cut = signs.length;
-        while (cut > 1 && wide(signs.slice(0, cut).join("")) > room) cut -= 1;
-        put(signs.slice(0, cut).join(""), space);
+        while (cut && (signs[cut - 1] !== SOFT || wide(ended(start(cut))) > room)) cut -= 1;
+        if (cut) put(ended(start(cut)), space);
+        else { cut = signs.length; while (cut > 1 && wide(start(cut)) > room) cut -= 1; put(start(cut), space); }
         word = signs.slice(cut).join(""); space = " ";
       }
       if (word) put(word, space);
