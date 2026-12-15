@@ -202,7 +202,7 @@ def _stage(sheets):
     return f"""<main>
 <div id="stage" tabindex="0" aria-label="{say("stage")}">{sheets}</div>
 <nav id="trail" aria-label="{say("where_now")}" hidden></nav>
-<aside id="panel" aria-live="polite" aria-label="{say("facts")}"></aside>
+<aside id="panel" aria-live="polite" aria-label="{say("facts")}"{_unread()}></aside>
 <svg id="small" aria-hidden="true"></svg>
 <details id="signs" open><summary data-icon="info">{say("signs")}</summary><ul></ul></details>
 <div id="zoom" role="group" aria-label="{say("zoom")}">
@@ -217,6 +217,11 @@ def _stage(sheets):
 <p id="pen-why" aria-live="polite"></p></form>
 <div id="into" role="dialog" aria-labelledby="into-t" hidden></div>
 </main>"""
+
+
+def _unread():
+    """The panel says at its end when nobody who grew up with the language has read its words."""
+    return "" if words_of(language())["read"] else f' data-note="{say("unread")}"'
 
 
 def _bar():

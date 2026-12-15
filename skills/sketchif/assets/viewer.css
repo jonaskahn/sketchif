@@ -124,6 +124,7 @@ main { position: relative; min-width: 0; overflow: hidden; margin: 8px 12px 0; b
 #panel .words .sym { width: 16px; height: 16px; }
 #panel h3, dialog h3, legend { font-size: 14px; font-weight: 600; margin: 16px 0 6px; padding: 0; }
 #panel p { color: var(--quiet); margin-top: 4px; }
+#panel[data-note]::after { content: attr(data-note); display: block; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--rim); color: var(--quiet); font-size: 13px; }
 #panel dl { margin-top: 12px; display: grid; gap: 8px; }
 #panel dt { font-size: 14px; color: var(--quiet); }
 #panel dd { font-weight: 600; overflow-wrap: anywhere; }

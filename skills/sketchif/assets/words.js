@@ -6,11 +6,14 @@
  * gets the words of `words-vi.js`, `words-de.js` and so on in the place of this object.
  *
  * Words that change with a number have one text for each form, and {n} chooses: CLDR calls the forms
- * zero, one, two, few, many and other. The first lines say how the language is written. */
+ * zero, one, two, few, many and other. The first lines say how the language is written, and "read"
+ * says if somebody who grew up with it has read all of this. */
 const Words =
 {
   "language": "en",
   "direction": "ltr",
+  "read": true,
+  "unread": "Nobody who grew up with this language has read these words yet.",
   "decimal": ".",
   "thousands": ",",
   "list": ", ",
