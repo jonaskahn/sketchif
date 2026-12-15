@@ -287,8 +287,8 @@ const Wear = (() => {
   function part(g, { svg, look, source, say, order, view, ink }) {
     const b = near(g.querySelector(".box")), about = whole(source, g.dataset.part), n = order.groups.indexOf(about.group), own = Shapes.dressed(about, look, ink, order);
     const behind = view === "map" && n >= 0 ? svg.querySelector(`.group[data-group="${about.group}"] > rect`).getAttribute("fill") : "var(--page)";
-    const words = [...g.querySelectorAll(":scope > text")];
-    for (const node of [...g.children]) if (!node.matches("text, .fate, .badge, .tally, .reasons")) node.remove();
+    const words = [...g.querySelectorAll(":scope > text[data-fit]")];  // without the letters that stand for a logo
+    for (const node of [...g.children]) if (!words.includes(node) && !node.matches(".fate, .badge, .tally, .reasons")) node.remove();
     words[0].before(...nodes(Shapes.body(about, n < 0 ? null : n, b, look, own, behind)));
     // Who asks a box where it is gets the same answer, whatever its shape is.
     const now = g.querySelector(".box");
@@ -321,7 +321,7 @@ const Wear = (() => {
 
   /** From further away only the name stays, as big as the box allows. Close up, all facts are there. */
   function distances(g, b, { look, about, say, strong, quiet, bare, left }) {
-    const own = [...g.querySelectorAll(":scope > text")], font = nameFont(look);
+    const own = [...g.querySelectorAll(":scope > text[data-fit]")], font = nameFont(look);
     own.forEach((t) => t.classList.add("plain-words"));
     const room = bare ? b.w - 28 : b.w - (left - b.x) - (look.edge === "double" ? 18 : 15) - (tailed(about, look) ? 28 : 0), top = barred(about, look) ? Shapes.BAR : 0, middle = b.y + top + (b.h - top) / 2;
     const x = bare ? b.x + b.w / 2 : left, side = bare ? { "text-anchor": "middle" } : {};
