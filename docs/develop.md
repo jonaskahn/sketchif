@@ -107,7 +107,7 @@ And in `formats/`:
 | `mirror.js` | Turns a finished drawing for people who read from right to left. The twin of `mirror.py` |
 | `lines.js` | Breaks a text into lines, also in Chinese and Japanese. The twin of `text.py` |
 | `words.js` | Every word that people read on a page or in a drawing, apart from the data. The script reads it too |
-| `words-vi.js`, `words-de.js`, `words-ja.js` | The same words in other languages. A page carries only its own |
+| `words-vi.js`, `words-de.js`, `words-ja.js`, `words-ar.js` | The same words in other languages. A page carries only its own |
 
 The page works without Python, so some code is there twice: `skin.js` checks a look like `look.py` and
 `taste.py`, `rider.js` measures like `rider.py`, and `shapes.js` draws the same shapes as `shapes.py` and `dress.py`.
