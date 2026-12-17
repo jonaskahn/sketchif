@@ -36,6 +36,10 @@ One JSON object. Every table uses ids as keys, so a change can be very small.
 
 Only a name? Write the text alone, like `"app": "Customer app"`.
 
+| On top | Meaning |
+| --- | --- |
+| `language` | The language of the page and of every picture: `en` (the default), `vi`, `de`, `ja` or `ar`. Names stay as you write them: `references/language.md` |
+
 ## Parts
 
 | Field | Meaning |
