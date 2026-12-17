@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
 
-  const { TIMES, timeOf, sayTime, open, moments, clock, walk, share, hurry, joined, chain, journey } = Runs;
+  const { TIMES, timeOf, sayTime, typedTime, open, moments, clock, walk, share, hurry, joined, chain, journey } = Runs;
 
   /** Start one drawing. `hooks` are what the frame around it does, and `say` has its words.
    *  `end` takes all listeners away, so that the drawing can start again with other times. */
@@ -757,12 +757,9 @@
 
     /** "1,8 s" is fine too. It gives "" for nothing and null for what it can't read. */
     function readTime(text) {
-      const typed = text.trim().replace(/(\d),(\d)/, "$1.$2").toLowerCase();
-      if (!typed) return "";
-      const [, n, word] = /^(\d+(?:\.\d+)?)\s*(\S*?)\.?$/.exec(typed) || [];
+      if (!text.trim()) return "";
+      const [n, unit = timing === "motion" ? "s" : "ms"] = typedTime(text) || [];
       if (!(Number(n) > 0)) return null;
-      const unit = !word ? (timing === "motion" ? "s" : "ms") : Object.keys(TIMES).find((one) => word === one || word === `${one}s`);
-      if (!unit) return null;
       const kept = `${Number(n)} ${unit}${TIMES[unit] >= TIMES.day && Number(n) !== 1 ? "s" : ""}`;
       return timeOf(kept) === null ? null : kept;
     }

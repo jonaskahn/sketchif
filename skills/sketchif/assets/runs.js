@@ -25,6 +25,18 @@ const Runs = (() => {
     const count = Number((ms / size).toFixed(ms / size < 10 ? 1 : 0));
     return say(`time_${unit}`, { n: count });
   }
+  /** The other way: what people type, in the words of the page or as it stands in the data. It gives
+   *  [number, unit], without a unit when they typed none, and null for what it can't read. */
+  function typedTime(text) {
+    const plain = (words) => words.normalize("NFKC").trim().toLowerCase(), typed = plain(text).replace(/[٠-٩]/g, (one) => one.charCodeAt(0) - 0x660).replace(/(\d)[,٫](\d)/, "$1.$2");
+    const forms = Object.keys(TIMES).flatMap((unit) => [["", `{n} ${unit}`], ["", `{n} ${unit}s`], ...Object.entries(say.forms(`time_${unit}`))].map(([form, words]) => ({ unit, form, words: plain(words) })));
+    const alone = forms.find((one) => one.words === typed);  // like the Arabic word for "two days"
+    if (alone) return [alone.form === "two" ? "2" : "1", alone.unit];
+    const [, n, word] = /^(\d+(?:\.\d+)?)\s*(.*?)\.?$/.exec(typed) || [];
+    if (!n || !word) return n ? [n] : null;
+    const found = forms.find((one) => one.words.replace("{n}", "").trim() === word);
+    return found ? [n, found.unit] : null;
+  }
 
   /** The steps as they stand in the data, in the order of the rows, with their number, and with
    *  the split and the way that they belong to. Ways that go together share their numbers. */
@@ -347,6 +359,6 @@ const Runs = (() => {
       return [...tracks.values()];
     });
   }
-  return { TIMES, timeOf, sayTime, wordsIn, flat, open, moments, clock, ahead, walk, share, SPEEDS, hurry, joined, chain, route, journey };
+  return { TIMES, timeOf, sayTime, typedTime, wordsIn, flat, open, moments, clock, ahead, walk, share, SPEEDS, hurry, joined, chain, route, journey };
 })();
 if (typeof module === "object") module.exports = Runs;
