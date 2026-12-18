@@ -6,7 +6,7 @@
  * a line can end after nearly every sign, and `rules.js` has the exceptions. */
 const Lines = (() => {
   "use strict";
-  const { closes, opens } = Rules.breaks, EAST = new RegExp(`[${Rules.breaks.east}]`), FIRST = "\u2068", LAST = "\u2069", SOFT = "\u00ad";
+  const { closes, opens } = Rules.breaks, EAST = new RegExp(`[${Rules.breaks.east}]`), FIRST = "\u2068", LAST = "\u2069", GOES_ON = "\u200f", SOFT = "\u00ad";
 
   /** Every piece that stays in one line, and what stands before it: [words, a space or nothing]. */
   function pieces(text) {
@@ -43,15 +43,17 @@ const Lines = (() => {
       }
       if (word) put(word, space);
     }
-    return closed(lines);
+    return closed(lines, say.whole(text) !== text);
   }
-  /** Words that go their own way in a sentence can lie in two lines. Each line then has both invisible signs. */
-  function closed(lines) {
+  /** Words that go their own way in a sentence can lie in two lines. Each line then has both invisible signs.
+   *  And a line that begins with such words still belongs to its sentence, if the sentence isn't one of its `own` way. */
+  function closed(lines, own) {
     let inside = 0;
     return lines.map((line) => {
       const start = FIRST.repeat(inside);
       inside = Math.max(0, inside + line.split(FIRST).length - line.split(LAST).length);
-      return `${start}${line}${LAST.repeat(inside)}`;
+      const now = `${start}${line}${LAST.repeat(inside)}`;
+      return own || say.whole(now) === now ? now : `${GOES_ON}${now}`;
     });
   }
 

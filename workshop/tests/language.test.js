@@ -30,17 +30,25 @@ print(json.dumps(out))`);
 test("the page breaks lines where the script breaks them, and no line begins with a wrong sign", () => {
   const said = python(`import random
 from engine.text import _em, width, wrap
+from engine.words import speaking
 pick, texts = random.Random(5), ["", "a", "x" * 60, "Bestell-\\u00adwarte\\u00adschlange", "Das Erstattungs\\u00adsystem zahlt", "注文、在庫。「確認」", "\\u2068Shop API\\u2069 و\\u2068the Orders database\\u2069"]
 signs = "注文データベースを確認する。、「」（）ー っゃ12 AB、API x-y"
 texts += ["".join(pick.choice(signs) for _ in range(pick.randint(1, 60))) for _ in range(300)]
 texts += [" ".join(pick.choice(("Shop", "API", "a", "supercalifragilistic", "を", "確認。")) for _ in range(9)) for _ in range(60)]
-print(json.dumps([[t, room, wrap(t, 15, room)] for t in texts for room in (40, 95, 200)] + [{c: _em(c) for c in "-".join(texts)}]))`);
-  const ems = said.pop(), wide = (line) => (Math.round([...line].reduce((sum, sign) => sum + ems[sign], 0) * 100) / 100) * 15;
-  for (const [text, room, want] of said) {
-    assert.deepEqual(Lines.wrap(text, room, wide), want, `${text} in ${room}`);
-  }
+texts += [" ".join(pick.choice(("طلب", "المتجر", "API", "PayWay.", "(v2)", "\u2068Shop API\u2069", "16", "و")) for _ in range(9)) for _ in range(60)]
+out = []
+for name in ("en", "ar"):
+    with speaking(name):
+        out.append([[t, room, wrap(t, 15, room)] for t in texts for room in (40, 95, 200)] + [{c: _em(c) for c in "-\u200f".join(texts)}])
+print(json.dumps(out))`);
+  for (const [n, name] of ["en", "ar"].entries()) speaking(name, () => {
+    const ems = said[n].pop(), wide = (line) => (Math.round([...line].reduce((sum, sign) => sum + ems[sign], 0) * 100) / 100) * 15;
+    for (const [text, room, want] of said[n]) assert.deepEqual(Lines.wrap(text, room, wide), want, `${text} in ${room}`);
+  });
   const real = "お客様が「注文番号」を送信すると、サービス（本番）が受け取ります。";
   for (let room = 4; room < 20; room += 1) for (const line of Lines.wrap(real, room, (one) => one.length)) assert.doesNotMatch(line, /^[、。」）ー]|[「（]$/);
+  // In a sentence from right to left, a line that begins with a Latin name still keeps its full stop at the left.
+  speaking("ar", () => assert.deepEqual(Lines.wrap("تطلب الواجهة المبلغ من PayWay.", 12, (one) => one.length), ["تطلب الواجهة", "المبلغ من", "\u200fPayWay."]));
   // A soft hyphen only shows where a word is cut, and never beside another one.
   assert.deepEqual(Lines.wrap("Bestell-\u00adwarte\u00adschlange", 15, (one) => one.length), ["Bestell-warte-", "schlange"].map((one) => one.replace("-w", "-\u00adw")));
   assert.deepEqual(Lines.wrap("Bestell-\u00adwarteschlange", 14, (one) => one.length), ["Bestell-", "warteschlange"]);

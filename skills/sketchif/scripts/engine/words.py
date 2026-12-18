@@ -21,8 +21,9 @@ FILES |= {path.stem[6:]: path for path in sorted(FILE.parent.glob("words-*.js"))
 WORDS = plain_json(FILES[ENGLISH])
 ONE_FORM = ("ja", "vi")  # languages in which a word never changes after a number
 # Invisible signs around words that go their own way: FIRST lets their first letter say which way,
-# and RIGHT says it. LETTER is one that goes from left to right.
-RIGHT, FIRST, LAST = "\u2067", "\u2068", "\u2069"
+# and RIGHT says it. A line that begins with GOES_ON belongs to a sentence from right to left.
+# LETTER is one that goes from left to right.
+RIGHT, FIRST, LAST, GOES_ON = "\u2067", "\u2068", "\u2069", "\u200f"
 LETTER = re.compile(r"[^\W\d_\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]")
 STRONG = re.compile(r"[^\W\d_]")
 PLAIN_NUMBER = re.compile(r"\d+([.,]\d+)*")
@@ -153,7 +154,7 @@ def apart(value):
 def whole(text):
     """The same for a text that stands alone, like the name of a box: "C++" keeps its plus signs at
     the end."""
-    if not is_rtl() or FIRST in text or re.fullmatch(r"\w*", text):
+    if not is_rtl() or FIRST in text or GOES_ON in text or re.fullmatch(r"\w*", text):
         return text
     first = STRONG.search(text)
     if first and not LETTER.match(first[0]):

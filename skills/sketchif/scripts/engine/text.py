@@ -6,7 +6,7 @@ import re
 import unicodedata
 
 from .rules import RULES
-from .words import FIRST, LAST, RIGHT, is_rtl
+from .words import FIRST, GOES_ON, LAST, RIGHT, is_rtl, whole
 
 WIDTHS = {
     0.30: "Iijl",
@@ -50,22 +50,24 @@ def wrap(text, size, limit):
             line = word
         else:
             line = longer
-    return _closed([*lines, line] if line else lines or [""])
+    return _closed([*lines, line] if line else lines or [""], own=whole(text) != text)
 
 
-def _closed(lines):
+def _closed(lines, own):
     """Words that go their own way in a sentence can lie in two lines. Each line then has both of
-    the invisible signs around them."""
+    the invisible signs around them. And a line that begins with such words still belongs to its
+    sentence, if the sentence isn't one of its `own` way. So a full stop stays at the right end."""
     out, inside = [], 0
     for line in lines:
         start = FIRST * inside
         inside = max(0, inside + line.count(FIRST) - line.count(LAST))
-        out.append(f"{start}{line}{LAST * inside}")
+        line = f"{start}{line}{LAST * inside}"
+        out.append(line if own or whole(line) == line else f"{GOES_ON}{line}")
     return out
 
 
 def _em(char):
-    if unicodedata.combining(char) or char in (FIRST, LAST, RIGHT, SOFT):
+    if unicodedata.combining(char) or char in (FIRST, LAST, RIGHT, GOES_ON, SOFT):
         return 0
     if char in WIDTH_OF:
         return WIDTH_OF[char]
@@ -81,9 +83,9 @@ def _ended(piece):
 
 def _words(text, size, limit):
     """Every piece that stays in one line, and what stands before it: a space or nothing."""
-    for whole in text.split():
+    for chunk in text.split():
         space = " "
-        for word in filter(None, BREAK.split(whole)):
+        for word in filter(None, BREAK.split(chunk)):
             while width(word, size) > limit:
                 softly = (n for n in range(len(word), 0, -1) if word[n - 1] == SOFT)
                 if cut := next((n for n in softly if width(_ended(word[:n]), size) <= limit), 0):

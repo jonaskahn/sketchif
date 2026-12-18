@@ -24,6 +24,7 @@ STEP = re.compile(r"([A-DF-Za-df-z])([^A-DF-Za-df-z]*)")
 NUMBER = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?")
 MOVED = re.compile(r"translate\((\S+) (\S+)\)(?: scale\((\S+)\))?")
 GROWN = re.compile(r"scale\((\S+)\)")
+ALONE = re.compile(f"{FIRST}[^{FIRST}{LAST}]*{LAST}")  # words that go their own way, and no others
 SPOT = re.compile(r"-?[\d.]+ -?[\d.]+")
 # Small pictures on a grid of their own keep their way: how wide the grid is. All others with a
 # scale are drawn around their middle.
@@ -94,7 +95,7 @@ def mirrored(svg):
 def line(words):
     """A line of a picture, which has to say itself that it goes from right to left."""
     words = whole(words)
-    return words if words[:1] == FIRST and words.count(FIRST) == 1 else _said(words)
+    return words if ALONE.fullmatch(words) else _said(words)
 
 
 def _said(words):

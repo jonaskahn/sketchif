@@ -551,7 +551,7 @@ const say = ((all) => {
   const apart = (value) => (rtl && value && (letter.test(value) || (/\d/.test(value) && !/^\d+([.,]\d+)*$/.test(value.trim()))) ? `${FIRST}${value}${LAST}` : value);
   /** The same for a text that stands alone, like the name of a box. */
   function whole(text) {
-    if (!rtl || !text || text.includes(FIRST) || /^[\p{L}\p{N}_]*$/u.test(text)) return text;
+    if (!rtl || !text || /[\u2068\u200f]/.test(text) || /^[\p{L}\p{N}_]*$/u.test(text)) return text;
     const first = strong.exec(text)?.[0];
     return first ? (letter.test(first) ? `${FIRST}${text}${LAST}` : text) : /\d/.test(text) ? `${FIRST}${text}${LAST}` : text;
   }

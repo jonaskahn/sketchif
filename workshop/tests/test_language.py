@@ -14,13 +14,14 @@ from engine.compose import compose
 from engine.flow_check import sheet_problems
 from engine.flow_place import sheet_of
 from engine.look import full_look
-from engine.mirror import mirrored
+from engine.mirror import line, mirrored
 from engine.model import DrawingError, build
 from engine.nest import levels
 from engine.paint import paint
 from engine.plan import day_words
 from engine.rules import RULES, plain_json
 from engine.runs import say_time
+from engine.text import wrap
 from engine.views import VIEWS, things
 from engine.words import FILES, WORDS, grouped, language, listed, plural, say, speaking
 from formats.drawio import to_drawio
@@ -252,6 +253,14 @@ class RightToLeft(unittest.TestCase):
             again = mirrored(mirrored(svg))
         for one, two in zip(NUMBER.findall(svg), NUMBER.findall(again), strict=True):
             self.assertAlmostEqual(float(one), float(two), delta=0.01)
+
+    def test_a_full_stop_stands_at_the_end_of_its_sentence(self):
+        """Also when a line begins with a Latin name. A name alone keeps its own way."""
+        with speaking("ar"):
+            lines = [line(one) for one in wrap("تطلب الواجهة المبلغ من PayWay.", 15, 95)]
+            self.assertEqual(lines[-1], "\u2067\u200fPayWay.\u2069")
+            self.assertEqual(line("\u2068Shop API\u2069."), "\u2067\u2068Shop API\u2069.\u2069")
+            self.assertEqual(line("C++"), "\u2068C++\u2069")
 
     def test_a_run_begins_at_the_right(self):
         for name, sign in (("en", 1), ("ar", -1)):

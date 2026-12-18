@@ -15,7 +15,7 @@ const Mirror = (() => {
   function line(words) {
     if (!say.rtl) return words;
     const own = say.whole(words);
-    return /^[\p{L}\p{N}_]*$/u.test(own) || /^\u2068[^\u2068]*$/.test(own) ? own : `\u2067${own}\u2069`;
+    return /^[\p{L}\p{N}_]*$/u.test(own) || /^\u2068[^\u2068\u2069]*\u2069$/.test(own) ? own : `\u2067${own}\u2069`;
   }
   /** The words alone again, as a look needs them. */
   const bare = (words) => words.replace(/^\u2067([^]*)\u2069$/, "$1").replace(/^\u2068([^\u2068\u2069]*)\u2069$/, "$1");
