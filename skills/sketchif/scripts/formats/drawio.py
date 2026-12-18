@@ -15,10 +15,12 @@ import re
 
 from engine.found import line
 from engine.place import FACT_GAP
+from engine.words import in_its_words
 
 from .cells import Arrow, levels_of
 
 
+@in_its_words
 def to_drawio(drawing, sheet, look, inside=None, bare=False):
     """Write the drawing as an uncompressed draw.io file, by day. `inside` has the smaller ones:
     {id: (drawing, sheet)}. A `bare` file has no copy of the data, no facts and no sources."""

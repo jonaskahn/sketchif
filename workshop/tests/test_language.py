@@ -2,6 +2,7 @@
 # Copyright (C) 2026 jonaskahn
 """The words of a drawing and its page follow the language of the drawing."""
 
+import json
 import os
 import re
 import unittest
@@ -25,6 +26,7 @@ from engine.text import wrap
 from engine.views import VIEWS, things
 from engine.words import FILES, WORDS, grouped, language, listed, plural, say, speaking
 from formats.drawio import to_drawio
+from formats.excalidraw import to_excalidraw
 from formats.mermaid import to_mermaid
 from formats.page import to_page
 from tests.support import LOOK, drawing, example, random_nested, random_system
@@ -219,7 +221,8 @@ class Written(unittest.TestCase):
             full = in_language(example("shop"), name)
             look = full_look(full.look, full.groups)
             ElementTree.fromstring(to_drawio(full, compose(full), look))
-            self.assertTrue(to_mermaid(full, look, full.inner).startswith("flowchart"))
+            json.loads(to_excalidraw(full, compose(full), look))
+            self.assertIn("flowchart", to_mermaid(full, look))
 
 
 class RightToLeft(unittest.TestCase):

@@ -18,6 +18,7 @@ import math
 import re
 
 from engine.place import FACT_GAP, FACT_LINE, KIND_LINE, NAME_LINE, Box
+from engine.words import in_its_words
 
 from .cells import Arrow, levels_of, whole
 from .worn import picture
@@ -34,6 +35,7 @@ HAND = re.compile(
 NATIVE = ("line", "none", "shadow", "block", "hand")
 
 
+@in_its_words
 def to_excalidraw(drawing, sheet, look, inside=None, bare=False):
     """Write the drawing by day. `inside` has the smaller ones: {id: (drawing, sheet)}. A `bare`
     file has no copy of the data and no fields of ours."""

@@ -9,7 +9,7 @@ own. Ids are the ones of the data, so a new part changes no other line.
 import re
 
 from engine.runs import answers, numbers
-from engine.words import say
+from engine.words import in_its_words, say
 
 from .scene import words
 from .worn import Worn
@@ -31,6 +31,7 @@ KEPT = re.compile(
 )
 
 
+@in_its_words
 def to_mermaid(drawing, look=None):
     """One level as a Mermaid flowchart, in the colours of a full look."""
     names, out = _names(drawing), [*_theme(look), "flowchart LR"]
@@ -71,6 +72,7 @@ def to_markdown(drawings, look=None):
     return "\n".join(out) + "\n"
 
 
+@in_its_words
 def _block(drawing, look):
     return f"```mermaid\n{to_mermaid(drawing, look)}```"
 
