@@ -33,7 +33,8 @@ test.unit: ## the Python tests, side by side
 test.viewer: ## the page's own code (needs Node)
 	node --test workshop/tests/*.test.js
 test.wide: ## 200 made-up systems, each with a random look, which takes minutes
-	cd workshop && SYSTEMS=0:200 $(PYTHON) -m unittest tests.test_drawing tests.test_looks tests.test_flow tests.test_bring
+	cd workshop && SYSTEMS=0:200 $(PYTHON) -m unittest tests.test_drawing tests.test_looks tests.test_flow \
+		tests.test_bring tests.test_language
 	SYSTEMS=0:200 node --test workshop/tests/doors.test.js
 
 examples: ## draw the pictures of the guide again
