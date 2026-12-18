@@ -18,7 +18,7 @@ from .rules import RULES
 from .runs import CHANGED, NEVER, UNKNOWN, WORKS, ahead, clock, say_time, touches, walk
 from .shapes import WAIT, fate_mark, number_on, stamp, text
 from .text import width, wrap
-from .words import listed, say
+from .words import listed, say, sentences
 
 STORY, ANSWER = 330, 250
 GAP, ROW, TEXT_LINE = 20, 72, 21
@@ -165,7 +165,7 @@ def paint_steps(drawing, run, look, colours=None, id_="steps"):
     foot = [f'<path d="M0 {y + 28}H{wide:g}" stroke="{ink["rim"]}" stroke-width="1.5"/>']
     notes = [say("draw_small_head")] if any(row.back for row in table) else []
     notes += [say("draw_dashed")] if any(not row.waits for row in table) else []
-    note = " ".join([*notes, say("draw_numbers"), times_from(drawing)]).strip()
+    note = sentences([*notes, say("draw_numbers"), times_from(drawing)])
     foot.append(text(0, y + 60, WORDS, 400, ink["quiet"], note, fit=("note", wide)))
     frame = Box(-EDGE, -EDGE, round(wide) + 2 * EDGE, y + 60 + 20 + 2 * EDGE)
     picture = "".join(
@@ -197,7 +197,7 @@ def framed(drawing, run, frame, look, ink, picture, id_, page, view, shown=()):
     of the words for it, and `shown` are the parts that have a box here."""
     name = say("draw_view", x=run.name, y=say(view))
     head, above = title(drawing.title, name, frame.x, frame.y, frame.w, look, ink)
-    said = " ".join(f"{step.number}. {step.say}" for step in run.steps)
+    said = sentences(f"{step.number}. {step.say}" for step in run.steps)
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
     whole = (
         open_svg(
@@ -307,7 +307,7 @@ def _row(row, y, high, middle, answer, wide, why, look, ink, back):
 def _joined(split, top, bottom, wide, ink):
     """A bar beside the steps of a split, and one sentence about how they go."""
     kind = say("draw_together" if split.kind == "together" else "draw_in_turn")
-    said = f"{kind} {say('draw_first' if split.wait == 'first' else 'draw_all')}"
+    said = sentences([kind, say("draw_first" if split.wait == "first" else "draw_all")])
     return (
         f'<g class="split"><path d="M4 {top + 6}V{bottom - 6}" fill="none" stroke="{ink["signal"]}" stroke-width="4" stroke-linecap="round"/>'
         + text(18, top + CAPTION / 2 + 6, 14, 700, ink["ink"], said, fit=("split", wide - 30))

@@ -310,7 +310,7 @@ def _task_words(node, drawing, lane, wide):
     """The words of a step, and who does it when the lane doesn't say it."""
     room = wide - SIGN_ROOM - TASK_PAD
     who = drawing.parts[node.part].name
-    lines = wrap(node.say.rstrip("."), TASK_TEXT, room)
+    lines = wrap(node.say.rstrip(".。"), TASK_TEXT, room)
     return lines, wrap(who, WHO, room) if who != lane else []
 
 

@@ -54,7 +54,7 @@ const Timing = (() => {
     const origin = !own.times ? "" : own.times.trim().toLowerCase() === "made up" ? say("times_made") : say("times_from", { x: own.times });
     function show() {
       for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
-      $("kind-why").textContent = kind === "real" ? `${say("d_real")} ${origin}`.trim() : say("d_motion");
+      $("kind-why").textContent = kind === "real" ? say.sentences([say("d_real"), origin]) : say("d_motion");
       for (const button of speeds) button.setAttribute("aria-pressed", String(button.dataset.speed === (manual ? "manual" : speed)));
       document.body.classList.toggle("manual", manual);
       const name = say(`sp_${speed}`);

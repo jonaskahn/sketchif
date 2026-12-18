@@ -34,7 +34,7 @@ from .rules import RULES
 from .shapes import text
 from .steps import framed
 from .text import width, wrap
-from .words import say, small
+from .words import say, sentences, small
 
 GLYPHS = RULES["glyphs"]
 HEAD, MAIN_HEAD = 11, 12
@@ -350,7 +350,7 @@ def _foot(sheet, drawing, process, look, ink):
         x += round(long + 26)
     y += 34
     what = say(f"draw_{sheet.what}") if sheet.what in ("group", "part") else small(sheet.what)
-    note = " ".join([say("draw_lane", x=what), say("flow_bpmn")])
+    note = sentences([say("draw_lane", x=what), say("flow_bpmn")])
     lines = wrap(note, WORDS, room)
     out += [
         text(0, y + 18 * n, WORDS, 400, ink["quiet"], line, fit=("note", room))

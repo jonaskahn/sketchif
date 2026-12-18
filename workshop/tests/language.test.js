@@ -47,6 +47,8 @@ print(json.dumps(out))`);
   });
   const real = "お客様が「注文番号」を送信すると、サービス（本番）が受け取ります。";
   for (let room = 4; room < 20; room += 1) for (const line of Lines.wrap(real, room, (one) => one.length)) assert.doesNotMatch(line, /^[、。」）ー]|[「（]$/);
+  // The end of a verb is never alone in the last line.
+  assert.deepEqual(Lines.wrap("案件を記録します。", 7, (one) => one.length), ["案件を記録し", "ます。"]);
   // In a sentence from right to left, a line that begins with a Latin name still keeps its full stop at the left.
   speaking("ar", () => assert.deepEqual(Lines.wrap("تطلب الواجهة المبلغ من PayWay.", 12, (one) => one.length), ["تطلب الواجهة", "المبلغ من", "\u200fPayWay."]));
   // A soft hyphen only shows where a word is cut, and never beside another one.

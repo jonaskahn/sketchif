@@ -404,7 +404,7 @@ const Plan = (() => {
         buttons.forEach((button, n) => button.setAttribute("aria-pressed", String(units[n][0] === unit)));
         late(number ? [row.id, [number, unit]] : null);
         const { own, broken, end } = outcome(now.plan, row.id, now.late?.[1]);
-        answer.textContent = [own, ...broken, end].filter(Boolean).join(" ");
+        answer.textContent = say.sentences([own, ...broken, end]);
         back.hidden = !number;
       };
       field.addEventListener("change", tell); field.addEventListener("input", tell);

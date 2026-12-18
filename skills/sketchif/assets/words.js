@@ -18,6 +18,7 @@ const Words =
   "thousands": ",",
   "list": ", ",
   "long_list": "; ",
+  "between": " ",
   "time_ms": "{n} ms",
   "time_s": "{n} s",
   "time_min": "{n} min",
@@ -284,6 +285,7 @@ const Words =
   "no_wait": "It sends this and doesn't wait for an answer.",
   "a_to_b": "{a} to {b}",
   "unknown": "not known",
+  "unknown_sign": "?",
   "from": "from {x}",
   "found_in": "found in {x}, line {n}",
   "icon_from": "Icon from {x}.",
@@ -564,6 +566,8 @@ const say = ((all) => {
     language: all.language, rtl, apart, whole, forms: (key) => (typeof all[key] === "object" ? all[key] : { other: all[key] }),
     /** A big number as people write it, like 6,444 or 6.444. */
     grouped: (n) => String(n).replace(/[.]/, all.decimal).replace(/^\d+/, (one) => one.replace(/\B(?=(\d{3})+$)/g, all.thousands)),
+    /** Some sentences behind each other. */
+    sentences: (items) => items.filter(Boolean).join(all.between),
     /** Some things behind each other. `long` ones have commas inside. */
     list: (items, long = false) => items.map((one) => apart(String(one))).join(all[long ? "long_list" : "list"]),
   });

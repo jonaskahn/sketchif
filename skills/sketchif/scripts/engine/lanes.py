@@ -11,7 +11,7 @@ from .place import LABEL_SIZE, Box
 from .shapes import frame, number_on, stamp, text
 from .steps import framed, rows, times_from
 from .text import wrap
-from .words import say, small
+from .words import say, sentences, small
 
 LANE, BOX, PAD, BETWEEN, CLOSE = 232, 204, 14, 40, 7
 SAY, TEXT_LINE = 15, 18.5
@@ -118,7 +118,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
     )
     what = say(f"draw_{what}") if what in ("group", "part") else small(what)
     beside = [say("draw_beside")] if _beside(run) else []
-    note = " ".join([say("draw_lane", x=what), *beside, times_from(drawing)]).strip()
+    note = sentences([say("draw_lane", x=what), *beside, times_from(drawing)])
     lines = wrap(note, WORDS, max(wide, 300))
     out += [
         text(

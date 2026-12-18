@@ -307,7 +307,7 @@ class _Web:
 
 def _key(step):
     """What makes two steps the same one: the same place and the same words."""
-    words = " ".join(step.say.lower().split()).rstrip(".")
+    words = " ".join(step.say.lower().split()).rstrip(".。")
     return step.link or step.part, step.back, words
 
 

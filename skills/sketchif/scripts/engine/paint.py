@@ -36,7 +36,7 @@ from .place import (
 from .rules import RULES
 from .runs import WORKS, answers, fates, numbers
 from .shapes import WAIT, body, fate_mark, filled, gate, inside_mark, number_on, stamp, text
-from .words import is_rtl, listed, say, spoken
+from .words import is_rtl, listed, say, sentences, spoken
 
 BIG, NORMAL = 15, 13  # how long the head of an arrow is, in the main run and in the others
 RAIL = 2.2  # how much wider the main run is as a rail
@@ -142,7 +142,7 @@ def describe(drawing):
         for link in drawing.links.values()
     ]
     parts = say("draw_parts", n=len(names), x=listed(names.values()))
-    return f"{parts} {say('draw_links', n=len(links), x=listed(links, long=True))}"
+    return sentences([parts, say("draw_links", n=len(links), x=listed(links, long=True))])
 
 
 class Ground:

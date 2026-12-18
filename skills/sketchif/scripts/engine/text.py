@@ -26,6 +26,7 @@ WIDTHS = {
 # `lines.js` breaks the lines that the page writes itself in the same way.
 EAST, CLOSES, OPENS = (RULES["breaks"][name] for name in ("east", "closes", "opens"))
 BREAK = re.compile(rf"(?<![{OPENS}])(?:(?<=[{EAST}])(?=.)|(?=[{EAST}]))(?![{CLOSES}])")
+FEW = 3  # a line has at least so many signs
 SOFT = "\u00ad"  # a hyphen that only shows where a line ends
 SLIM = "،؛؟ءآأؤإاةدذرزلهوىي"  # the narrow letters of Arabic
 WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
@@ -42,15 +43,30 @@ def width(text, size):
 def wrap(text, size, limit):
     """Cut a text into lines that fit the limit. A very long word is cut too, at a soft hyphen
     when it has one."""
-    lines, line = [], ""
+    lines, line, cut = [], "", ""
     for word, space in _words(text, size, limit):
         longer = f"{line}{space}{word}".strip()
         if line and width(longer, size) > limit:
             lines.append(line)
-            line = word
+            line, cut = word, space
         else:
             line = longer
+    if lines and not cut:
+        lines[-1], line = _fuller(lines[-1], line, size, limit)
     return _closed([*lines, line] if line else lines or [""], own=whole(text) != text)
+
+
+def _fuller(before, last, size, limit):
+    """One or two signs alone in the last line look lost, like the end of a Japanese verb. So some
+    signs of the line before come along."""
+    both = before + last
+    if len(last) >= FEW:
+        return before, last
+    ends = (one.start() for one in BREAK.finditer(before) if len(both) - one.start() >= FEW)
+    cut = max(ends, default=0)
+    if cut < FEW or width(both[cut:], size) > limit:
+        return before, last
+    return both[:cut], both[cut:]
 
 
 def _closed(lines, own):

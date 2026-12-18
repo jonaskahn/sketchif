@@ -130,6 +130,11 @@ def listed(items, long=False):
     return words_of(language())["long_list" if long else "list"].join(apart(str(i)) for i in items)
 
 
+def sentences(items):
+    """Some sentences behind each other. Japanese has no space between them."""
+    return words_of(language())["between"].join(filter(None, items))
+
+
 def small(name):
     """A name in the middle of a sentence. Only English and Vietnamese write it small there."""
     return name.lower() if language() in (ENGLISH, "vi") else name

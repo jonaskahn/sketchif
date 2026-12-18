@@ -103,7 +103,7 @@ const Export = (() => {
       const all = app.drawing.run ? app.arrivals() : [], how = app.dives(), count = (answer) => all.filter((one) => one.answer === answer).length;
       $("film-inside").hidden = !all.length;
       const said = say.list([["film_in", count("go")], ["film_by", count("pass")]].filter(([, n]) => n).map(([word, n]) => say(word, { n })));
-      const own = [said && say("film_own", { x: said }), count(null) && say("film_none", { n: count(null) })].filter(Boolean).join(" ");
+      const own = say.sentences([said && say("film_own", { x: said }), count(null) && say("film_none", { n: count(null) })]);
       $("film-inside").textContent = typeof how === "object" ? own : say({ ask: "film_ask", always: "film_go", pass: "film_pass" }[how]);
     }
 
@@ -148,7 +148,7 @@ const Export = (() => {
           return;
         }
         Saver.give(kind === "film" ? film.blob : kind === "png" ? await Saver.png(picture()) : new Blob([text], { type: kind === "svg" ? "image/svg+xml" : "text/plain" }), file);
-        $("saved").textContent = `${say("saved", { x: file })} ${framed ? say("maybe_not") : ""}`.trim();
+        $("saved").textContent = say.sentences([say("saved", { x: file }), framed && say("maybe_not")]);
       } catch { $("saved").textContent = say("save_failed"); }
     }
 

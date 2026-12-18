@@ -24,7 +24,7 @@ from .plan import chain, day_words, finish, later, length_words, month_words, pl
 from .shapes import text
 from .steps import HIDDEN, times_from
 from .text import wrap
-from .words import say
+from .words import say, sentences
 
 PAD, NAMES, STARTS, ENDS = 16, 268, 372, 470  # where the words of a row stand
 LEFT, CHART = 504, 780  # where the days begin, and how wide they are
@@ -61,7 +61,7 @@ def paint_plan(drawing, plan, look, colours=None, id_="plan"):
     full = Box(frame.x, frame.y - above, frame.w, frame.h + above)
     kept = f" data-words='{_kept(words)}'" if page else ""
     where = placed(plan)
-    said = " ".join(
+    said = sentences(
         say("plan_said", x=row.name, t=span_words(row, where[row.id]))
         if row.id in where
         else say("plan_said", x=row.name, t=say("plan_open"))
@@ -97,7 +97,7 @@ def _words(drawing, plan, page):
         "title": wrap(plan.name, NAME, NAMES - PAD) if page else [],
         "rows": rows,
         "ask": [say("plan_ask")] if page else [],
-        "note": wrap(" ".join(filter(None, notes)), WORDS, WIDE - 2 * PAD),
+        "note": wrap(sentences(notes), WORDS, WIDE - 2 * PAD),
     }
 
 

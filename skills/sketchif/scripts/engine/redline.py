@@ -32,7 +32,7 @@ from .place import LABEL_SIZE, SIZES, Box
 from .runs import answers
 from .shapes import WAIT, text
 from .text import width, wrap
-from .words import is_rtl, listed, say
+from .words import is_rtl, listed, say, sentences
 
 COLUMN, MOST = 300, 9  # how wide a column of old words is, and how many of them there are
 SIGNS = (NEW, GONE, CHANGED)
@@ -111,7 +111,7 @@ def redline(found, drawing, sheet, look, time="day"):
             look,
             "changes",
             drawing.title,
-            " ".join(differences(found)),
+            sentences(differences(found)),
             ink,
             icons_of(drawing),
         ),

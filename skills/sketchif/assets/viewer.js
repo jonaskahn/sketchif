@@ -81,7 +81,7 @@
     function iconNote(part) {
       const icon = source.look?.icons?.[source.parts[part.id].icon];
       if (!icon?.copy) return null;
-      return make("p", { className: "note", textContent: [say("icon_from", { x: icon.from }), icon.rule && say(icon.read ? "icon_rule_read" : "icon_rule", { x: icon.rule, d: icon.read })].filter(Boolean).join(" ") });
+      return make("p", { className: "note", textContent: say.sentences([say("icon_from", { x: icon.from }), icon.rule && say(icon.read ? "icon_rule_read" : "icon_rule", { x: icon.rule, d: icon.read })]) });
     }
 
     function touching(id) {
@@ -471,7 +471,7 @@
       if (!ms) return real;
       const ratio = (longOf(m) * 1000) / ms;
       const speed = ratio >= 1.05 ? say("slower", { n: round(ratio) }) : ratio <= 0.95 ? say("faster", { n: round(1 / ratio) }) : say("same_speed");
-      return `${real} ${speed}`;
+      return say.sentences([real, speed]);
     }
 
     const round = (n) => (n < 10 ? Number(n.toFixed(1)) : Math.round(n));
@@ -652,7 +652,7 @@
       into.append(node);
       return node;
     };
-    const timeWords = (i) => (timing === "motion" ? sayTime(Math.round(longOf(turnOfStep[i]) * 10) * 100) : run.steps[i].ms === null ? "?" : sayTime(run.steps[i].ms));
+    const timeWords = (i) => (timing === "motion" ? sayTime(Math.round(longOf(turnOfStep[i]) * 10) * 100) : run.steps[i].ms === null ? say("unknown_sign") : sayTime(run.steps[i].ms));
 
     /** With Timing open, every line of the run shows its time in place of its words. */
     function times(kind = timing) {

@@ -12,6 +12,7 @@ from .look import letters_of
 from .place import SCREEN_BAR, TILE, Box
 from .rules import RULES
 from .runs import STOPS, UNKNOWN, WORKS
+from .words import say
 
 GLYPHS = RULES["glyphs"]
 DASH, WAIT = (f' stroke-dasharray="{RULES["dash"][name]}"' for name in ("outside", "wait"))
@@ -220,7 +221,7 @@ def fate_mark(x, y, result, ink):
         )
     if result == UNKNOWN:
         ring = f'<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{rim}" stroke-width="2"/>'
-        return out + ring + text(x, y + 5, 14, 700, rim, "?", "middle") + "</g>"
+        return out + ring + text(x, y + 5, 14, 700, rim, say("unknown_sign"), "middle") + "</g>"
     return (
         f'{out}<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{ink["ink"]}" stroke-width="2"/>'
         f'<path d="M{x - 3} {y - 4.5}L{x + 5} {y}L{x - 3} {y + 4.5}Z" fill="{ink["ink"]}"/></g>'
