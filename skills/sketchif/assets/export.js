@@ -135,9 +135,11 @@ const Export = (() => {
       }
       return Others[kind](levels, { ...app.look, icons: app.data.look?.icons || {} }, colours());
     }
+    /** The entry that people see in a view with a table of its own, like one of two plans. */
+    const shownItem = (about) => new Map(about.items).get(about.view);
     async function save(kind) {
       const about = app.drawing.about(), tool = { drawio: "drawio", excalidraw: "excalidraw", mmd: "mermaid" }[kind], all = tool || ["json", "look"].includes(kind);
-      const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending, mmd: $("levels-too").hidden ? "mmd" : "md" }[kind] || kind}`;
+      const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${shownItem(about) ?? about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending, mmd: $("levels-too").hidden ? "mmd" : "md" }[kind] || kind}`;
       const text = {
         svg: picture, json: data, look: () => JSON.stringify(app.raw, null, 2),
       }[kind]?.() ?? (tool && others(tool));
