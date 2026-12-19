@@ -99,8 +99,9 @@ icons/icons.json      # which logo came from where, and what its owner allows
 
 ## More
 
-- **See it:** [twenty live drawings](https://jonaskahn.github.io/sketchif/showcase.html) · [the data of eleven examples](examples)
+- **See it:** [twenty live drawings](https://jonaskahn.github.io/sketchif/showcase.html) · [the data of fifteen examples](examples)
 - **Learn it:** [the guide](docs/guide.md) · [choose a look](https://jonaskahn.github.io/sketchif/docs/looks.html) · [the idea](docs/idea.md)
 - **Work on it:** [develop](docs/develop.md) · [milestones](docs/milestones.md) · [changelog](CHANGELOG.md)
 
 [GPL-3.0-only](LICENSE), also for the viewer inside each page. Your own data and words stay yours.
+The line icons in the examples are from [Lucide](https://lucide.dev), and [its notice](examples/LUCIDE-LICENSE.txt) goes with them.
