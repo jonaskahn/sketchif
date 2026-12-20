@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.13.0
+
+- **Processes.** Several runs become one process: a lane for each role, a question where two ways part, and a loop when a
+  way comes back. The new view **Process** draws them with the basic symbols of BPMN 2.0.2. "What if this stops?" shows
+  which ways stop, and where.
+- **Plans over weeks or years.** Real dates, what waits for what, and the longest chain as the strong line. Press a task
+  and say how late it is, and the page shows what moves. `late FILE ROW TIME` says the same.
+- **Trees and counts.** How many are left at each step and why the others left, causes of a fault, decisions, and who
+  owns what. The script finds numbers that don't add up. `causes FILE PART` lists the smallest groups of causes that are
+  enough.
+- **To draw.io and Excalidraw, and back.** A drawing goes there in its whole look, with every smaller drawing inside.
+  Change it there, and `import` brings your changes back. Facts and sources stay. `import` also makes a new drawing
+  from a file that was made there, and `--dry` only says what would change. Nobody has tried it with a file saved by
+  hand in the real programs yet.
+- **Mermaid** has the colours of the look and a block for each smaller drawing. `export FILE svg --all` writes every
+  smaller drawing, and `--bare` leaves out facts and sources for people who shouldn't read them.
+- **Vietnamese, German, Japanese and Arabic.** The page, the pictures, dates, numbers and times follow `"language"` in
+  the data. Arabic goes from right to left. Nobody who grew up with these languages has read them yet, and the page
+  says so.
+- **Better looks.** The legend names the shapes of a look. A screen has a plain bar, without the dots of a window. No
+  mark stands on the name of a group any more. New warnings: cream with clay in any font, a main run that has every
+  arrow, a font that most people don't have, and icons that all stand in a small dark shape.
+- **Four new examples:** the day in 2017 when GitLab.com lost its database, and three drafts from other fields: a travel
+  approval, a study, and a two-year plan. Argo CD and OpenTelemetry have real waits and an answer for every part.
+- Times can be in years. Japanese and Chinese lines break where readers expect it.
+- `check` says when a field does nothing, so a typing mistake no longer looks like an answer.
+- The icons of the examples are from Lucide, and its notice is beside them now.
+- For developers: the page can place boxes, find ways for arrows and change the data by itself. Nothing uses that yet.
+  It's for an editor in the page. The Python tests run side by side, in about a minute.
+- Old files work as before. Their legends say more, and Mermaid and draw.io files look new.
+
 ## 0.12.0
 
 - **There is no default look any more.** The old one was a Bauhaus poster: black and red, with a font like Futura. Now
