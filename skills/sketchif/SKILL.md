@@ -1,6 +1,6 @@
 ---
 name: sketchif
-description: Draws, updates and questions diagrams of systems and the work around them. From one small data file it makes an offline page that people can press and run, plus SVG, PNG, a video of a run, draw.io and Mermaid. Use when someone wants to see what connects to what, follow what happens step by step, see who does what, compare two versions, or ask what still works when a part stops ("draw our checkout", "what if the queue is down?", "add a cache to this diagram"). Do NOT use for charts from numbers, app screens, logos or decoration.
+description: Draws, updates and questions diagrams of systems and the work around them. From one small data file it makes an offline page that people can press and run, plus SVG, PNG, a video, draw.io, Excalidraw and Mermaid, and it brings an edited draw.io or Excalidraw file back. Use when someone wants to see what connects to what, follow what happens step by step, see who does what and who decides, plan a project over time, count who is left at each step, find what can cause a fault, compare two versions, or ask what still works when a part stops ("draw our checkout", "what if the queue is down?", "add a cache to this diagram", "how does an approval go?"). Do NOT use for charts from numbers, app screens, logos or decoration.
 ---
 
 # sketchif
@@ -40,7 +40,7 @@ Before you draw or check, see **Extras**.
 7. You can see pictures: export the SVG and look at it before the user does, as "The last look" in
    `references/look.md` says.
 8. Give the page. For a README or a document, export the SVG and put that in. Say in one line what isn't
-   known, and offer the other formats once. A PNG and a video of the run come from the page's Export
+   known, and offer the other formats once: SVG, draw.io, Excalidraw and Mermaid. A PNG and a video of the run come from the page's Export
    button, and a picture for a phone from `S export FILE svg --tall`.
 
 One box has steps of its own that matter? It can hold a smaller drawing: `references/inside.md`.
@@ -48,6 +48,15 @@ One box has steps of its own that matter? It can hold a smaller drawing: `refere
 The page shows each run on the map, as steps and in lanes. A sequence diagram or "who does
 what" is a good run and `S export FILE svg --view steps` or `--view lanes`. `--run ID` takes another run
 than the first one.
+
+Other kinds of drawing have a guide of their own. Read it before you write the data:
+
+| What people ask for | Guide |
+| --- | --- |
+| One process with several ways: yes, no, and back again | `references/flow.md` |
+| Dates over weeks or years, and what waits for what | `references/plan.md` |
+| How many are left at each step, causes of a fault, decisions, who owns what | `references/trees.md` |
+| Words in Vietnamese, German, Japanese or Arabic | `references/language.md` |
 
 ## Update
 
@@ -58,6 +67,7 @@ than the first one.
    with the same name are one drawing: whichever you change, the other one follows. A part in a smaller
    drawing is `sched/filter`, and `references/inside.md` says how to change it.
 3. Tell the user what the command said has changed.
+4. Somebody changed it in draw.io or Excalidraw, or has a file from there? `references/import.md`.
 
 ## Question
 
@@ -69,6 +79,8 @@ than the first one.
   `git show HEAD~5:drawing.html > /tmp/old.html`. Tell the user the "Without ..." lines first.
 - "What if this stops?": `S without FILE ID`. "Not known" is a real answer. Look in the code first,
   then ask who knows it.
+- "What if this is late?" in a plan: `S late FILE ROW "2 weeks"`.
+- "What can cause this?" in a tree of causes: `S causes FILE PART` lists the smallest groups that are enough.
 
 ## Extras
 
