@@ -63,6 +63,36 @@ point again. Say "the first one is enough" for two ways that race, like a cache 
 Press **Timing** to see every time on its line, and change it there. Under **Motion time** you choose how fast
 the run goes: Slow, Medium, Fast, Faster or Fastest, also while it runs. **Manual** is for your own times.
 
+## See one process with all its ways
+
+```text
+draw how we approve a trip: yes, no, and what happens when something is missing
+```
+
+**Process** lays the ways on top of each other, with a lane for each role. Where two ways part, there's the question. A way
+that comes back is a loop. The symbols are the basic ones of BPMN, so people who know it can read it at once.
+
+## Plan over weeks and years
+
+```text
+draw our move to the new system: design takes 6 weeks, then building 5 months, and we go live in June
+```
+
+**Plan** shows real dates, and what waits for what. The strong line is the longest chain. It has the least room
+before the end moves. Press a task and choose how late it is. The page shows what moves, and if the end moves too.
+
+## Count, and find causes
+
+```text
+draw how many people were left at each step of our study
+what is enough to make the cold room warm?
+```
+
+- **How many are left:** every step has its number, and the reasons why the others left. The script says when they don't add up.
+- **Causes of a fault:** press "What if this happens?" at a cause, and see if the top happens. This is for talking and
+  teaching. Nobody may rely on it for safety.
+- **Decisions, and who owns what,** work in the same way.
+
 ## Go inside a box
 
 ```text
@@ -139,6 +169,27 @@ Your icons stay in the page:
   then on, every new icon goes into it by itself. On a later visit, the browser may ask for your yes once more.
 - **Safari, Firefox, phones, and a page on the web:** no page may write into its own file there. The browser remembers
   your icon, and **Save a copy** gives you the page with the icon inside.
+
+## In your language
+
+```text
+draw it in Vietnamese
+```
+
+The whole page follows: buttons, dates, numbers and pictures. There are English, Vietnamese, German, Japanese and Arabic, and
+Arabic goes from right to left. Nobody who grew up with the four new ones has read them yet. Something sounds wrong? Please say so.
+
+## Change it in draw.io or Excalidraw
+
+Press **Export** and take the file for draw.io or Excalidraw. Move, rename, add or delete there, also in the smaller
+drawings, and save the file.
+
+```text
+I changed the drawing in draw.io, bring it back
+```
+
+Your changes come in, and every fact and source stays. The agent first says what would change. A file that somebody
+else made there can become a new drawing too.
 
 ## Show it to others
 

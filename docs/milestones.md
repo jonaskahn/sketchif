@@ -23,11 +23,11 @@ examples are our own.
 | E9 | **A look from the context**: no theme comes with the skill, and a script checks each look | 200 random looks are readable, and no list of themes travels with the skill |
 
 - [x] E1: since 0.1.0
-- [ ] E2: not started
-- [ ] E3: lanes since 0.5.0, ways that split since 0.8.0. Missing: the BPMN symbols, a process with five roles, and the check
-- [ ] E4: the sequence since 0.5.0, a guide for incidents since 0.10.0. Missing: plans, and times in years
-- [ ] E5: not started
-- [ ] E6: not started
+- [ ] E2: built in 0.13.0, for draw.io and Excalidraw. Missing: one file from each that a person changed and saved there
+- [x] E3: lanes since 0.5.0, ways that split since 0.8.0, processes with the BPMN symbols since 0.13.0
+- [x] E4: the sequence since 0.5.0, a guide for incidents since 0.10.0, plans since 0.13.0
+- [x] E5: since 0.13.0
+- [ ] E6: Vietnamese, German, Japanese and Arabic are built in 0.13.0. Missing: a native speaker who reads each one
 - [x] E7: facts since 0.3.0, versions since 0.4.0
 - [x] E8: since 0.9.0
 - [x] E9: free looks since 0.7.0, no default one since 0.12.0
@@ -55,8 +55,8 @@ work where a mistake can hurt someone.
 | --- | --- | --- | --- | --- | --- |
 | K | Telecommunications, programming, consultancy, computing infrastructure | System map, network, data flow, AI agent flow, database tables, use cases | the payment company, the database, one region | C4, UML 2.5.1, BPMN 2.0.2 | E1, E3, E4 |
 
-- [ ] K: eleven examples. Missing: real times, an answer for every part that can stop, a check by someone from
-  the field, the named guides, and the limits
+- [ ] K: twelve examples. Argo CD, OpenTelemetry and the outage of GitLab.com have real times, an answer for every part
+  that can stop, their guide and their limit. Missing: a check by someone from the field
 
 ### Wave 2: IT's friends
 
@@ -72,7 +72,7 @@ work where a mistake can hurt someone.
 - [ ] L
 - [ ] G
 - [ ] H
-- [ ] O
+- [ ] O: one draft, a travel approval after BPMN 2.0.2. Missing: two more examples, and a check by someone from the field
 
 ### Wave 3: work with many people and papers
 
@@ -86,7 +86,8 @@ work where a mistake can hurt someone.
 | M | Real estate | From offer to keys, repairs in a building | the bank, the notary | To find for each country | E3, E4 |
 
 - [ ] C
-- [ ] N
+- [ ] N: two drafts, a study after CONSORT 2025 and a two-year plan. Missing: one more example, and a check by someone from
+  the field
 - [ ] P
 - [ ] Q
 - [ ] I
