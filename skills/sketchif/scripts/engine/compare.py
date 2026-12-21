@@ -319,6 +319,18 @@ def _with_new_ids(before, after):
     data["places"] = {ids.get(id_, id_): at for id_, at in (data.get("places") or {}).items()}
     for run in (data.get("runs") or {}).values():
         run["steps"] = [step(raw) for raw in run["steps"]]
+    for process in (data.get("processes") or {}).values():
+        asks = (process.get("asks") or {}).items()
+        process["asks"] = {
+            " ".join([ids.get(id_, id_), *n]): one
+            for key, one in asks
+            for id_, *n in [key.split(" ", 1)]
+        }
+    for plan in (data.get("plans") or {}).values():
+        for row in plan["rows"].values():
+            for name in ("by", "part") if isinstance(row, dict) else ():
+                if row.get(name) in ids:
+                    row[name] = ids[row[name]]
     found = plain(data)
     found.inner, found.look = before.inner, before.look
     sum_times(found)

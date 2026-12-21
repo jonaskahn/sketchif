@@ -69,6 +69,20 @@ class Compare(unittest.TestCase):
         }
         self.assertTrue(compare(build(data), build(new)).same)
 
+    def test_a_new_id_in_a_process_and_a_plan(self):
+        def drawn(id_):
+            return build(
+                {
+                    "parts": {id_: "Clerk", "b": "B"},
+                    "links": {f"{id_} > b": "asks"},
+                    "runs": {"day": {"steps": [{"on": f"{id_} > b", "say": "The clerk asks."}]}},
+                    "processes": {"p": {"runs": ["day"], "asks": {f"{id_} #2": "Fine?"}}},
+                    "plans": {"m": {"rows": {"x": {"by": id_, "on": "2027-01-04"}}}},
+                }
+            )
+
+        self.assertTrue(compare(drawn("old"), drawn("new")).same)
+
     def test_two_parts_with_one_name_stay_apart(self):
         old = {"parts": {"a": "App", "x1": "Worker", "x2": "Worker"}}
         new = {"parts": {"a": "App", "y1": "Worker"}}
