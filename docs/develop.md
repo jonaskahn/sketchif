@@ -46,6 +46,7 @@ Around that, one file has one job:
 | `causes.py` | Causes of a fault: if the top happens, and which smallest groups of causes are enough |
 | `questions.py` | Decisions: a part that `is` a question, and its answers |
 | `counts.py` | How many are left at each step, why the others left, and who owns how much |
+| `kinds.py` | Says it when a value is of the wrong kind, like a number where a list belongs |
 | `more.py` | The tables and fields that a kind of drawing adds. `change`, `show`, `compare` and `check` know them from here |
 | `rules.py`, `words.py` | Read `rules.js` and `words.js`: what the script and the page both have to know, and to say |
 | `place.py`, `text.py`, `fit.py` | How big a box is, how wide words are, and smaller words for a wide font |

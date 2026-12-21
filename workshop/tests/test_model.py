@@ -84,6 +84,40 @@ class Problems(unittest.TestCase):
         with self.assertRaises(DrawingError):
             build(data)
 
+    def test_a_value_of_the_wrong_kind_is_one_clear_line(self):
+        steps = {"steps": [{"on": "a", "say": "It works.", "without": 5}]}
+        for more, said in (
+            ({"runs": {"day": {"steps": 5}}}, '"steps" must be a list'),
+            ({"runs": {"day": steps}}, '"without" must be an object'),
+            ({"groups": {"g": {"in": ["x"]}}}, '"in" must be a text'),
+            ({"plans": 5}, '"plans" must be an object'),
+            ({"plans": {"p": {"rows": {"x": {"by": []}}}}}, '"by" must be a text'),
+            ({"plans": {"p": {"rows": {"x": {"after": [["y"]]}}}}}, '"after" is a list of rows'),
+            ({"title": "half a sign \ud800"}, "a sign that a file can't keep"),
+        ):
+            with self.assertRaises(DrawingError) as error:
+                build(small(**more))
+            (line,) = error.exception.problems
+            self.assertIn(said, line)
+
+    def test_a_number_in_place_of_a_name_becomes_a_text(self):
+        data = small(title=2027)
+        data["parts"]["a"] = {"name": 2027}
+        build(data)
+        self.assertEqual((data["title"], data["parts"]["a"]["name"]), ("2027", "2027"))
+
+    def test_an_id_cannot_end_a_piece_of_the_page(self):
+        bad = '"><img src=x>'
+        steps = [{"on": "a", "say": "It works."}]
+        for more in (
+            {"groups": {bad: "G"}},
+            {"runs": {bad: {"steps": steps}}},
+            {"runs": {"day": {"steps": steps}}, "processes": {bad: {"runs": ["day"]}}},
+        ):
+            with self.assertRaisesRegex(DrawingError, "may not hold quotes"):
+                build(small(**more))
+        build(small(runs={"a day, v1.2": {"steps": steps}}))
+
     def test_groups_cannot_be_inside_themselves(self):
         with self.assertRaises(DrawingError):
             build(small(groups={"x": {"in": "y"}, "y": {"in": "x"}}))

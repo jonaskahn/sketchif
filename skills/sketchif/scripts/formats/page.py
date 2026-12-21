@@ -136,8 +136,8 @@ def _sheets(drawing, sheet, look):
 
 def _which(view, id_, one):
     if view.table == "runs":
-        return f'data-run="{id_}"'
-    return f'data-item="{id_}" data-name="{escape(one.name)}"'
+        return f'data-run="{escape(id_)}"'
+    return f'data-item="{escape(id_)}" data-name="{escape(one.name)}"'
 
 
 def _level(id_, drawing, sheet, look):

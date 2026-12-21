@@ -10,11 +10,13 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from .kinds import misfits
 from .rules import RULES
 from .words import ENGLISH, FILES, listed, speaking
 
 FORMAT = 1
 PART_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+PLAIN_ID = re.compile(r"[^\x00-\x1f\x7f\"'<>&\\`]+")  # it stands in the code of the page
 LINK_KEY = re.compile(r"^(\S+) > (\S+?)(?: #(\S+))?$")
 STEP_ON = re.compile(r"^(\S+) ([<>]) (\S+?)(?: #(\S+))?$")
 WITHOUT = re.compile(r"^(stop|go on)(?::\s*(.+))?$", re.S)
@@ -212,7 +214,8 @@ def plain(data):
 
     if not isinstance(data, dict):
         raise DrawingError(["The drawing must be one JSON object."])
-    problems = []
+    if problems := misfits(data):
+        raise DrawingError(problems)
     if data.get("format", FORMAT) != FORMAT:
         problems.append(
             f"This file has format {data['format']}, and this version reads format {FORMAT}."
@@ -393,6 +396,7 @@ def _facts(entry, where, problems):
 def _groups(table, problems):
     groups = {}
     for id_, value in table.items():
+        plain_id("Group", id_, problems)
         entry = _entry(value, f'Group "{id_}"', problems)
         groups[id_] = Group(id_, str(entry.get("name") or id_), entry.get("in"))
     for group in groups.values():
@@ -438,6 +442,12 @@ def _parts(table, groups, problems):
             fields(entry, PART, f'Part "{id_}"', problems),
         )
     return parts
+
+
+def plain_id(what, id_, problems):
+    """The id of a group, a run or an entry of a table: no sign in it may end a piece of code."""
+    if not PLAIN_ID.fullmatch(id_):
+        problems.append(f"{what} id {id_!r} may not hold quotes, <, >, & or a backslash.")
 
 
 def _word(entry, name):
@@ -492,6 +502,7 @@ def _links(table, parts, problems):
 def _runs(table, parts, links, problems):
     runs = {}
     for id_, value in table.items():
+        plain_id("Run", id_, problems)
         entry = _entry(value, f'Run "{id_}"', problems)
         steps, splits = _steps(entry.get("steps") or [], f'Run "{id_}"', parts, links, problems)
         if not steps:

@@ -11,6 +11,7 @@ draws the symbols of BPMN 2.0.2.
 import re
 from dataclasses import dataclass, field
 
+from .model import plain_id
 from .runs import touches
 from .words import say
 
@@ -77,6 +78,7 @@ class Flow:
 def read_process(id_, entry, drawing, problems):
     """One entry of "processes"."""
     where, entry = f'Process "{id_}"', entry if isinstance(entry, dict) else {}
+    plain_id("Process", id_, problems)
     runs = entry.get("runs")
     if not _is_list(runs):
         problems.append(f'{where} needs "runs": a list of run ids, the main one first.')
@@ -88,6 +90,7 @@ def read_process(id_, entry, drawing, problems):
         for run in runs
         if run not in drawing.runs
     ]
+    problems += [f'{where}: the run id "{run}" may not have a space.' for run in runs if " " in run]
     asks = entry.get("asks") or {}
     if not isinstance(asks, dict):
         problems.append(f'{where}: "asks" must be an object with a question for each part.')
