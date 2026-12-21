@@ -49,7 +49,9 @@ class Tree:
             key: label_width(link.words, len(steps.get(key, ())))
             for key, link in drawing.links.items()
         }
-        causes = causes_of(drawing)  # these stand below what they lead to
+        causes = set(causes_of(drawing))  # these stand below what they lead to
+        while more := {one.end for one in drawing.links.values() if one.start in causes} - causes:
+            causes |= more | {one.start for one in drawing.links.values() if one.end in more}
         self.ends = {
             key: (link.end, link.start) if link.end in causes else (link.start, link.end)
             for key, link in drawing.links.items()
@@ -405,6 +407,14 @@ class Tree:
             sets.append(frozenset(free))
         lines = {k: li if self._first(k) else li[::-1] for k, li in lines.items()}
         return lines, [one for one in sets if len(one) > 1]
+
+    def joined(self, lines):
+        """The arrows into each box with a sign: all of them come together under it."""
+        return [
+            frozenset(key for key in lines if self.drawing.links[key].end == part.id)
+            for part in self.drawing.parts.values()
+            if "needs" in part.more
+        ]
 
     def _first(self, key):
         """True when the arrow points down, away from the top."""

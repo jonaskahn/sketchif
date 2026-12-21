@@ -400,6 +400,21 @@ class Causes(unittest.TestCase):
                 drawing = build({**random_causes(seed), "shape": shape})
                 self.assertEqual(problems(drawing, compose(drawing)), [], f"{shape} {seed}")
 
+    def test_a_shared_cause_ends_at_the_sign(self):
+        """An arrow into the box itself says that this cause alone is enough."""
+        for seed in range(FIRST, LAST):
+            tree = build(random_causes(seed))
+            sheet = compose(tree)
+            signs = {id_ for id_, part in tree.parts.items() if "needs" in part.more}
+            for key, line in sheet.lines.items():
+                if tree.links[key].end in signs:
+                    box = sheet.boxes[tree.links[key].end]
+                    self.assertEqual(line[-1], (int(box.middle[0]), box.bottom), (seed, key))
+            key = next(key for key in tree.links if tree.links[key].end in signs)
+            box = sheet.boxes[tree.links[key].end]
+            sheet.lines[key] = [*sheet.lines[key][:-1], (box.x, int(box.middle[1]))]
+            self.assertIn("doesn't end at the sign", " ".join(problems(tree, sheet)))
+
     def test_what_nobody_said_is_never_guessed(self):
         parts = {**SHUTDOWN["parts"], "blind": "No signal"}
         links = {**SHUTDOWN["links"]}

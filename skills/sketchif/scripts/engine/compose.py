@@ -98,6 +98,7 @@ def _as_tree(drawing):
         borders = tree.borders(group_boxes(drawing, boxes))
         ways, bundles = tree.ways(boxes, borders)
         lines = draw_lines(drawing, boxes, borders, fixed=ways)
+        bundles += tree.joined(lines)
         sheet = Sheet(boxes, borders, lines, bundles=bundles, wish=tree.spots(ways))
         sheet.labels = put_labels(drawing, boxes, borders, lines, wish=sheet.wish)
         missing = 10 * (len(drawing.links) - len(lines)) + len(_silent(drawing, sheet))

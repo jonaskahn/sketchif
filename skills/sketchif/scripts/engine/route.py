@@ -27,13 +27,17 @@ def draw_lines(drawing, boxes, borders, first=(), draft=False, fixed=None):
     """Find a line for every link: {link key: [(x, y), ...]}. The last point is the arrow's tip.
 
     The links in `first` choose their way before the others, so they get the clearest one. The lines
-    in `fixed` are there already, and the others go around them.
+    in `fixed` are there already, as in a tree, and the others go around them.
     """
-    fixed = fixed or {}
+    tree, fixed = fixed is not None, fixed or {}
     if len(fixed) == len(drawing.links):
         return fixed
     board = _Board(drawing, boxes, borders)
     board.there = [[board.cell(x // UNIT, y // UNIT) for x, y in li] for li in fixed.values()]
+    if tree:
+        board.feet = {id_: [] for id_ in board.signs}
+        for key, line in zip(fixed, board.there, strict=True):
+            board.feet.get(drawing.links[key].end, []).append(line)
     links = sorted(
         (link for link in drawing.links.values() if link.key not in fixed),
         key=lambda link: (link.key not in first, _distance(boxes[link.start], boxes[link.end])),
@@ -75,6 +79,7 @@ class _Board:
         self.price = [STEP] * size, [STEP] * size
         self.room = [WORDS_REACH + 1] * size
         self.there = []
+        self.feet = {}  # in a tree: the lines into a box with a sign, which come together there
         self._walls(range(self.wide), (0, self.high - 1), exact=True)
         self._walls((0, self.wide - 1), range(self.high), exact=True)
         for left, top, right, bottom in every:
@@ -157,6 +162,7 @@ class _Taken:
         self.room = board.room[:]
         self.used = bytearray(len(self.room))
         self.beside = bytearray(len(self.room)), bytearray(len(self.room))
+        self.feet = {id_: lines[:] for id_, lines in board.feet.items()}
         for line in dict.fromkeys(pair for one in board.there for pair in pairwise(one)):
             self.add(line)
 
@@ -200,6 +206,7 @@ def _route_all(board, links, wanted):
             if line:
                 lines[link.key] = [board.point(cell) for cell in line]
                 taken.add(line)
+                taken.feet.get(link.end, []).append(line)
             else:
                 failed.append(link)
         if len(lines) > len(best):
@@ -213,11 +220,16 @@ def _route_all(board, links, wanted):
 def _search(board, taken, link, wanted):
     """The cheapest way for one link, as the cells where it starts, turns and ends."""
     wide, moves, price, used, room = board.wide, board.moves, taken.price, taken.used, taken.room
-    arrivals = {}
-    for port, out, extra in board.ports(link.end, wanted.get((link.key, "end"))):
-        gate = _gate(board, taken, port, out)
-        if gate:
-            arrivals.setdefault(gate, []).append((out ^ 1, extra, port))
+    arrivals, tails = {}, {}
+    if link.end in taken.feet:
+        for gate, inward, extra, tail in _joins(board, taken, link.end):
+            arrivals.setdefault(gate, []).append((inward, extra, tail[0]))
+            tails[tail[0]] = tail[1:]
+    else:
+        for port, out, extra in board.ports(link.end, wanted.get((link.key, "end"))):
+            gate = _gate(board, taken, port, out)
+            if gate:
+                arrivals.setdefault(gate, []).append((out ^ 1, extra, port))
     if not arrivals:
         return None
     ahead_x, ahead_y = _guesses(board, link.end)
@@ -256,7 +268,36 @@ def _search(board, taken, link, wanted):
             if now < cost[state_ahead]:
                 cost[state_ahead], before[state_ahead] = now, state
                 heappush(queue, (now + ahead_x[ahead % wide] + ahead_y[ahead // wide], state_ahead))
-    return _trace(before, *end) if end else None
+    return [*_trace(before, *end), *tails.get(end[1], [])] if end else None
+
+
+def _joins(board, taken, id_):
+    """Where a line can come to the sign under a box: at its foot, or into a line that goes there
+    already. An arrow into the box itself would say that this cause alone is enough."""
+    left, _, right, bottom = board.sides[id_]
+    lines, middle = taken.feet[id_], (left + right) // 2
+    if not lines:
+        gate = board.cell(middle, math.ceil(board.signs[id_].bottom / UNIT) + STUB)
+        if board.price[1][gate] and not taken.used[gate]:
+            yield gate, WAYS["up"], 0, [board.cell(middle, bottom)]
+        return
+    foot = math.ceil(board.signs[id_].bottom / UNIT)
+    for line in lines:
+        for index, (one, two) in enumerate(pairwise(line)):
+            flat = board.point(one)[1] == board.point(two)[1]
+            step = 1 if flat else board.wide
+            for cell in range(min(one, two), max(one, two) + step, step):
+                if board.point(cell)[1] <= foot:
+                    continue
+                for out in WAYS.values():
+                    if gate := _gate(board, taken, cell, out, join=True):
+                        rest = line[index + 1 :] if cell != two else line[index + 2 :]
+                        yield (
+                            gate,
+                            out ^ 1,
+                            0 if flat or cell in (one, two) else BEND,
+                            [cell, *rest],
+                        )
 
 
 def _guesses(board, id_):
@@ -279,10 +320,12 @@ def _trace(before, state, port, inward):
     return [-state, *reversed(line)]
 
 
-def _gate(board, taken, port, out):
+def _gate(board, taken, port, out, join=False):
     step = board.moves[out]
     gate = port + STUB * step
-    if taken.used[port] or taken.used[port + step] or taken.used[gate] or not board.price[0][gate]:
+    if taken.used[port] and not join:
+        return None
+    if taken.used[port + step] or taken.used[gate] or not board.price[0][gate]:
         return None
     return gate
 

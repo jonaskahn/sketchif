@@ -4,6 +4,7 @@
 
 from itertools import combinations, pairwise
 
+from .causes import sign_box
 from .look import full_look, has_look, letters_of, looks_problems, with_moves
 from .measure import crossings
 from .mirror import across
@@ -200,6 +201,9 @@ def _lines(drawing, sheet):
         for id_, point in ((link.start, line[0]), (link.end, line[-1])):
             if not _on_edge(sheet.boxes[id_], point):
                 found.append(f'The arrow "{key}" doesn\'t touch {drawing.parts[id_].name}.')
+        end, box = drawing.parts[link.end], sheet.boxes[link.end]
+        if sheet.bundles and sign_box(end, box) and line[-1] != (int(box.middle[0]), box.bottom):
+            found.append(f'The arrow "{key}" doesn\'t end at the sign under {end.name}.')
         for id_, box in sheet.boxes.items():
             if any(_enters(box, a, b) for a, b in pieces[key]):
                 found.append(f'The arrow "{key}" goes through {drawing.parts[id_].name}.')
