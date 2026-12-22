@@ -22,10 +22,12 @@ from .model import DEEPEST, PART_ID, DrawingError, build
 from .nest import places
 from .place import SIZES, UNIT, part_size
 from .runs import numbers
-from .words import say
+from .words import listed, say, speaking, words_of
 
 YOU = "you said"
 GONE = object()
+# What a copy of the data does that somebody broke by hand.
+BROKEN = (AttributeError, KeyError, TypeError, ValueError, OverflowError, re.error)
 LONGEST = 160
 NUMBERS = re.compile(r"^\d+[a-z]?(, \d+[a-z]?)*(: |$)")
 
@@ -72,7 +74,7 @@ def bring(found, target=None, name="Untitled", source=None):
         compared = _Compared(found, build(copy.deepcopy(base)), base, target)
     except Refused:
         raise
-    except (DrawingError, AttributeError, KeyError, TypeError, ValueError) as error:
+    except (*BROKEN, DrawingError) as error:
         raise DrawingError(
             ["The copy of the data in this file is broken, so nothing comes back."]
         ) from error
@@ -82,7 +84,7 @@ def bring(found, target=None, name="Untitled", source=None):
     brought.data = brought.data or copy.deepcopy(base)
     for id_, about in found.copy["levels"].items():
         # A new file has no page that knows the places.
-        one = brought.data["inner"].get(id_) if id_ else brought.data
+        one = (brought.data.get("inner") or {}).get(id_) if id_ else brought.data
         if one and "places" not in one:
             there = about["places"].items()
             one["places"] = {part: at for part, at in there if part in one["parts"]}
@@ -106,7 +108,7 @@ class _Compared:
     """The file next to the copy that it carries, level by level."""
 
     def __init__(self, found, drawing, base, target):
-        self.found, self.drawing, self.base = found, drawing, base
+        self.found, self.drawing, self.base, self.target = found, drawing, base, target
         self.levels, self.says = (
             found.copy["levels"],
             {**words_of_facts(), **(found.copy.get("says") or {})},
@@ -243,6 +245,7 @@ class _Level:
         self.path = _stands(own)
         self.where = f' (in "{self.was.title}")' if own or whole.root else ""
         self.parts, self.groups = {}, {}  # the id of each shape in the file
+        self.again = set()  # new shapes that an earlier import of this file brought already
 
     def add(self, path, old, new, says):
         self.whole.add((*self.path, *path), old, new, says)
@@ -276,10 +279,13 @@ class _Level:
         taken = self.whole.ids[self.own]["groups"]
         shown = {id_ for id_ in self.was.groups if self._used(id_)}
         for key, one in self.level.groups.items():
-            self.groups[key] = one.own if one.own in shown else _id(_name(one), taken, "group")
+            known = one.own if one.own in shown else self._there("groups", _name(one), taken)
+            self.groups[key] = known or _id(_name(one), taken, "group")
         for key, one in self.level.groups.items():
             id_, name = self.groups[key], _name(one)
             up = self.groups.get(one.group)
+            if id_ in self.again:
+                continue
             if one.own not in shown:
                 entry = {"name": name, **({"in": up} if up else {})}
                 self.add(("groups", id_), GONE, entry, f'New group{self.where}: "{name}".')
@@ -294,6 +300,18 @@ class _Level:
             entry = self.data["groups"][id_]
             says = f'The group "{self.was.groups[id_].name}"{self.where} is gone.'
             self.add(("groups", id_), entry, GONE, says)
+
+    def _there(self, table, name, taken, ends=""):
+        """The id of something new in the file that the drawing has already: it came with an earlier
+        import of the same file, so it isn't new a second time."""
+        now = _get(self.whole.target or {}, self.whole.at((*self.path, table)))
+        for id_, entry in now.items() if isinstance(now, dict) else ():
+            new = id_ not in (self.data.get(table) or {}) and id_ not in self.again
+            same = _full(entry).get("name", "" if table == "links" else id_) == name
+            if new and same and (not ends or id_.split(" #")[0] == ends):
+                self.again.add(id_)
+                return id_
+        return None
 
     def _used(self, group):
         """Only a group with something in it was in the file."""
@@ -320,12 +338,13 @@ class _Level:
         taken = self.whole.ids[self.own]["parts"]
         for key, one in self.level.things.items():
             known = one.own in self.was.parts and one.home in (None, self.own)
-            self.parts[key] = one.own if known else _id(_name(one), taken, "part")
+            known = one.own if known else self._there("parts", _name(one), taken)
+            self.parts[key] = known or _id(_name(one), taken, "part")
         for key, one in self.level.things.items():
             id_ = self.parts[key]
             if id_ in self.was.parts:
                 self._part(self.was.parts[id_], one)
-            else:
+            elif id_ not in self.again:
                 self._new_part(id_, one)
         for id_ in self.was.parts.keys() - set(self.parts.values()):
             says = f"{self.was.parts[id_].name}{self.where} is gone."
@@ -464,6 +483,8 @@ class _Level:
                 self._link(old, one, steps.get(old.key, ()))
                 continue
             entry, name = self._arrow_entry(old, one, steps)
+            if not old and self._there("links", name, used, " > ".join(ends)):
+                continue
             key, n = " > ".join(ends), 2
             while key in used:
                 key, n = f"{' > '.join(ends)} #{n}", n + 1
@@ -494,15 +515,17 @@ class _Level:
 
     def _name_of(self, old, one, steps):
         """The new name of an arrow, without the numbers before it and after it. None: the same."""
-        was = ": ".join(filter(None, (", ".join(steps), line(old.words))))
+        with speaking(self.was.language):
+            was = ": ".join(filter(None, (", ".join(steps), line(old.words))))
+            tags, comma = line(listed(old.tags)), words_of(self.was.language)["list"]
         if one.label == line(was):
             return None
         now = NUMBERS.sub("", one.label) if steps else one.label
-        tags = ", ".join(old.tags)
         if tags and now.endswith(tags):
-            now = now[: -len(tags)].rstrip(", ")
+            now = now[: -len(tags)].rstrip().removesuffix(comma.strip()).rstrip()
         elif tags:
             self.whole.left["changed number on an arrow"] += 1
+        now = re.sub("[\u2067-\u2069\u200f]", "", now)
         return None if now == line(old.name) else now[:LONGEST]
 
     def _link(self, old, one, steps):
@@ -555,12 +578,13 @@ class _Level:
         if run and (now := line(words.get("run", ""))) and now != line(run.name):
             self._field("runs", run.id, "name", run.name, now, f'The run is now called "{now}".')
         for id_, part in self.was.parts.items():
-            rows = counts.rows(part)
-            was = {
-                "count": [str(part.tally)] if part.tally else [],
-                "why": [n for n, _ in rows if n],
-                "reasons": [text for _, text in rows],
-            }
+            with speaking(self.was.language):
+                rows = counts.rows(part)
+                was = {
+                    "count": [str(part.tally)] if part.tally else [],
+                    "why": [n for n, _ in rows if n],
+                    "reasons": [text for _, text in rows],
+                }
             for kind, lines in was.items():
                 if f"{kind}:{id_}" in words and words[f"{kind}:{id_}"].split("\n") != [
                     line(one) for one in lines

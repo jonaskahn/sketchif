@@ -125,7 +125,7 @@ const Export = (() => {
     function others(kind) {
       const scenes = JSON.parse($("scenes").textContent), { id: here } = app.places.get(app.at), below = [];
       const down = (one) => { for (const { inside } of Object.values(one.parts)) if (inside && !below.includes(inside)) { below.push(inside); down(app.data.inner[inside]); } };
-      const source = here === null ? app.data : { format: 1, title: app.places.get(app.at).name, ...app.data.inner[here], times: app.data.times, audience: app.data.audience };
+      const source = here === null ? app.data : { format: 1, title: app.places.get(app.at).name, ...app.data.inner[here], times: app.data.times, audience: app.data.audience, language: app.data.language };
       down(source);
       const inner = Object.fromEntries(Object.keys(app.data.inner || {}).filter((id) => below.includes(id)).map((id) => [id, app.data.inner[id]]));
       const levels = [{ id: null, source: below.length ? { ...source, inner } : source, scene: { ...scenes[here ?? ""], doors: [] } }];

@@ -7,6 +7,7 @@ to a thing before the file went out, and None for everything that people added t
 """
 
 import json
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -159,7 +160,9 @@ def _sound(level):
     """What the copy says about one drawing: where it began, and each box with its place."""
 
     def spot(value):
-        numbers = isinstance(value, list) and all(isinstance(one, int | float) for one in value)
+        numbers = isinstance(value, list) and all(
+            isinstance(one, int | float) and math.isfinite(one) for one in value
+        )
         return numbers and len(value) == 2
 
     return (

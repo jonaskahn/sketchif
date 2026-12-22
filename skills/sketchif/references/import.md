@@ -19,8 +19,8 @@ The Export card of the page writes the same files.
 1. Run it with `--dry` first. Something is gone, or a line starts with `Ask the user:`? Show them the lines and wait. If
    not, run it without `--dry`.
 2. Tell the user what the command said, also the line "Left out".
-3. They want to go on in the other tool? Export again first. A file knows only the drawing that it came from, and
-   with an old one the same changes become questions.
+3. They want to go on in the other tool? Export again first. A file knows only the drawing that it came from. When
+   an old one comes in again, what was changed in both places since then becomes a question.
 
 What was moved, renamed, added or deleted comes in. Ids, facts and runs stay, and steps on a deleted part go with it. A new
 box has no facts yet, so ask for them. A fact that somebody changed there has "you said" as its source.

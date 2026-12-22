@@ -119,6 +119,8 @@ class ThereAndBack:
                     one = brought.data["inner"][level] if level else brought.data
                     self.assertEqual(one["places"][id_], [*at, "you"], id_)
                 build(brought.data)
+                again = self.back(hands.text(), brought.data)
+                self.assertEqual([again.data, again.asks, again.said], [None, [], []])
 
     def edit(self, hands, drawing, pick):
         """Some edits on every level, as (the patch that they mean, the new places)."""
@@ -359,6 +361,22 @@ class ThereAndBack:
             for id_, one in data["parts"].items():
                 counts = [each.get("count") for each in map(as_entry, (alone["parts"][id_], one))]
                 self.assertEqual(*counts)
+
+    def test_no_language_changes_anything_on_the_way(self):
+        data = copied(next(case for case in cases() if case[0].title == "Kubernetes")[0].source)
+        one = next(iter(data["links"]))
+        link = data["links"][one]
+        data["links"][one] = {
+            **(link if isinstance(link, dict) else {}),
+            "name": "go2",
+            "share": "33.3 %",
+        }
+        for language in ("vi", "de", "ja", "ar"):
+            drawing = build({**data, "look": LOOK, "language": language})
+            brought = self.back(self.out(drawing), drawing.source)
+            self.assertEqual(
+                [brought.data, brought.asks, dict(brought.left)], [None, [], {}], language
+            )
 
     def test_a_script_in_a_name_is_only_a_name(self):
         def edit(file):

@@ -442,6 +442,8 @@ def _import(asked):
     if brought.data is None:
         print("\n".join([*copied, "Nothing changed.", *told]))
         return 0
+    if unsafe := secrets(brought.data):
+        return _fail(_hushed(unsafe))
     after = _open(path, json.dumps(brought.data))
     said = [*copied, *brought.said, *told]
     return _keep(path, before, after, brought.data, brought.patch, said, asked.dry)
@@ -473,6 +475,11 @@ def _came_from(path, found):
     )
 
 
+def _hushed(unsafe):
+    """New ids come from the words in the file, so a place could repeat the secret."""
+    return [*dict.fromkeys(f"A text in this file{x[x.index(' looks like') :]}" for x in unsafe)]
+
+
 def _import_new(asked, found):
     out = asked.out or asked.file.with_suffix(".json")
     brought = bring(found, name=asked.file.stem, source=asked.file.name)
@@ -482,7 +489,7 @@ def _import_new(asked, found):
         return _fail([f"{there[0]} is there already. Name another file with -o."])
     for data in files.values():
         if unsafe := secrets(data):
-            return _fail(unsafe)
+            return _fail(_hushed(unsafe))
         build(data)
     said = [*map(_much, files.values()), *brought.said, *brought.notes, *_left(brought)]
     if not asked.dry:
