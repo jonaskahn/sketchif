@@ -7,7 +7,8 @@ A change is a piece of the drawing: null removes something.
 
 import copy
 
-from .model import LINK_KEY, STEP_ON, flat, split_of
+from .kinds import misfits
+from .model import LINK_KEY, STEP_ON, DrawingError, flat, split_of
 from .more import TABLES as MORE
 
 TABLES = ("parts", "links", "groups", "runs", "looks")
@@ -16,6 +17,9 @@ TABLES = ("parts", "links", "groups", "runs", "looks")
 def change(data, patch):
     """Change the short form. Returns the new data and one line for each thing that changed."""
     before, after = data, _merge(copy.deepcopy(data), patch)
+    inner = after.get("inner") if isinstance(after.get("inner"), dict) else {}
+    if wrong := [line for one in (after, *inner.values()) for line in misfits(one)]:
+        raise DrawingError(wrong)
     said = _tidy(before, after, patch)
     if not isinstance(after.get("inner"), dict):
         return after, said
@@ -121,6 +125,7 @@ def _tidy(before, after, patch):
         was = _count(old.get("steps") or []) if isinstance(old, dict) else 0
         if was > _count(steps):
             said.append(f'run "{id_}": it had {was} steps, and now it has {_count(steps)}')
+    _named(before, after, gone)
     for table in (*TABLES, *MORE):
         old, new = before.get(table) or {}, after.get(table) or {}
         said += [f"{table}: added {k}" for k in new if k not in old]
@@ -141,6 +146,36 @@ def _tidy(before, after, patch):
         if before.get(k) != after.get(k) and k in patch
     ]
     return said
+
+
+def _named(before, after, gone):
+    """A process and a plan let go of the parts and runs that aren't there any more."""
+    runs, groups = (
+        set(before.get(name) or {}) - set(after.get(name) or {}) for name in ("runs", "groups")
+    )
+    processes, plans = (_dicts(after.get(name)) for name in ("processes", "plans"))
+    for id_, one in processes.items():
+        if isinstance(one.get("runs"), list):
+            one["runs"] = [run for run in one["runs"] if run not in runs]
+            if not one["runs"]:
+                del after["processes"][id_]
+        asks = _dicts(one.get("asks"))
+        for key in [key for key in one.get("asks") or {} if key.split(" ")[0] in gone]:
+            del one["asks"][key]
+        for ask in asks.values():
+            for run in runs & set(ask.get("ways") or {}):
+                del ask["ways"][run]
+    for plan in plans.values():
+        for row in _dicts(plan.get("rows")).values():
+            for name in ("by", "part"):
+                if row.get(name) in gone | groups:
+                    del row[name]
+
+
+def _dicts(table):
+    """The entries of a table that are objects."""
+    table = table if isinstance(table, dict) else {}
+    return {id_: one for id_, one in table.items() if isinstance(one, dict)}
 
 
 def piece(data, id_=None):

@@ -58,6 +58,44 @@ class Changes(unittest.TestCase):
         self.assertIsNone(build(after).parts["api"].facts[0].value)
 
 
+class Named(unittest.TestCase):
+    """What a process and a plan name goes with the part, the group or the run."""
+
+    def test_they_let_go_of_what_is_gone(self):
+        steps = [{"on": "a", "say": "It works."}, {"on": "b", "say": "It checks."}]
+        data = {
+            "groups": {"g": "Team"},
+            "parts": {"a": {"name": "A", "in": "g"}, "b": "B"},
+            "links": {"a > b": "asks"},
+            "runs": {"yes": {"steps": steps}, "no": {"steps": steps[:1]}},
+            "processes": {
+                "p": {
+                    "runs": ["yes", "no"],
+                    "asks": {
+                        "a": {"say": "Fine?", "ways": {"yes": "y", "no": "n"}},
+                        "b": "And now?",
+                    },
+                },
+                "q": {"runs": ["no"]},
+            },
+            "plans": {
+                "m": {
+                    "rows": {"x": {"by": "g", "part": "b", "from": "2027-01-04", "takes": "1 week"}}
+                }
+            },
+        }
+        patch = {"parts": {"b": None}, "runs": {"no": None}, "groups": {"g": None}}
+        after, _ = change(data, {**patch, "parts": {"b": None, "a": {"in": None}}})
+        self.assertEqual(
+            after["processes"],
+            {"p": {"runs": ["yes"], "asks": {"a": {"say": "Fine?", "ways": {"yes": "y"}}}}},
+        )
+        self.assertEqual(
+            after["plans"]["m"]["rows"]["x"], {"from": "2027-01-04", "takes": "1 week"}
+        )
+        build(after)
+
+
 class Pieces(unittest.TestCase):
     def test_a_part_comes_with_its_links(self):
         self.assertEqual(set(piece(SHOP, "queue")["links"]), {"api > queue", "queue > mail"})
