@@ -39,6 +39,18 @@ class LookUp(unittest.TestCase):
         self.assertEqual(self.check("orders_db", "README.md"), (FOUND, 5))
         self.assertEqual(self.check("8080", "deploy/Dockerfile"), (FOUND, 1))
 
+    def test_a_date_is_found_as_people_write_it(self):
+        ways = (
+            *("2027-01-11", "11 January 2027", "11th Jan. 2027", "January 11, 2027", "11.01.2027"),
+            *("11. Januar 2027", "2027年1月11日", "11 tháng 1, 2027"),
+        )
+        for way in ways:
+            (self.folder / "plan.md").write_text(f"# Plan\n\nWe move on {way}.\n", encoding="utf-8")
+            self.assertEqual(self.check("2027-01-11", "plan.md"), (FOUND, 3), way)
+        for other in ("12 January 2027", "11 June 2027", "111.01.2027", "01/11/2027"):
+            (self.folder / "plan.md").write_text(f"We move on {other}.\n", encoding="utf-8")
+            self.assertEqual(self.check("2027-01-11", "plan.md")[0], NOT_THERE, other)
+
     def test_a_wrong_line_is_said(self):
         self.assertEqual(self.check("Shop team", "README.md:1"), (ELSEWHERE, 3))
         self.assertEqual(self.check("Shop team", "README.md:999"), (ELSEWHERE, 3))

@@ -102,14 +102,34 @@ def _proof(where, fact, files):
     return answer(ELSEWHERE, named["file"], min(hits, key=lambda line: abs(line - first)))
 
 
+DAY = re.compile(r"(\d{4})-(\d\d)-(\d\d)$", re.ASCII)
+MONTHS = "jan feb mar|mär apr may|mai jun jul aug sep oct|okt nov dec|dez".split()  # noqa: SIM905
+
+
 def _hits(value, lines):
     """The numbers of the lines that hold the value as whole words, whatever is around it. A file
     may write 6444 as 6,444."""
     said = re.escape(_plain(value))
     if value.isdecimal():
         said = "[,.\u00a0\u202f]?".join(f"{int(value):,}".split(","))
+    if day := DAY.match(value):
+        said = _day(said, *map(int, day.groups()))
     words = re.compile(rf"(?<!\w){said}(?!\w)")
     return [number for number, line in enumerate(lines, 1) if words.search(_plain(line))]
+
+
+def _day(said, year, month, day):
+    """A date as people write it: 2027-01-11, 11 January 2027, Jan 11, 2027 or 11.01.2027. One like
+    01/11/2027 can be two days, so it counts only when the day is over 12."""
+    ways = [said, rf"0?{day}\. ?0?{month}\. ?{year}", rf"{year}年0?{month}月0?{day}日"]
+    if 0 < month <= 12:
+        name = rf"(?:{MONTHS[month - 1]})\w*\.?"
+        number = rf"0?{day}(?:st|nd|rd|th|\.)?"
+        ways += [rf"{number} {name},? {year}", rf"{name} {number},? {year}"]
+        ways.append(rf"0?{day} tháng 0?{month},? (?:năm )?{year}")
+    if day > 12:
+        ways += [rf"0?{day}/0?{month}/{year}", rf"0?{month}/{day}/{year}"]
+    return f"(?:{'|'.join(ways)})"
 
 
 def _plain(text):
