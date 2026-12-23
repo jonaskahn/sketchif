@@ -68,7 +68,11 @@ def rows(drawing, run):
         if step.moment and total:
             so_far = listed((so_far, say("row_sure" if sure else "row_least", x=say_time(total))))
         end = walk(run, drawing, {ends[-1]})
-        slowest = len(known) > 1 and not late[index] and step.takes == max(counts, default=0)
+        slowest = (
+            len(known) == len(run.steps) > 1
+            and not late[index]
+            and step.takes == max(counts, default=0)
+        )
         slowest = slowest and step.takes > SLOW * ends_at[-1][0]
         out.append(
             Row(

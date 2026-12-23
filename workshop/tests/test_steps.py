@@ -25,6 +25,13 @@ def picture(data, run=None):
 
 
 class Rows(unittest.TestCase):
+    def test_nobody_is_the_slowest_while_a_time_is_missing(self):
+        shop = example("shop")
+        steps = next(iter(shop["runs"].values()))["steps"]
+        del steps[0]["takes"]
+        shop = build(shop)
+        self.assertFalse(any(row.slowest for row in rows(shop, main_run(shop))))
+
     def test_a_row_for_each_step(self):
         shop = build(example("shop"))
         table = rows(shop, main_run(shop))

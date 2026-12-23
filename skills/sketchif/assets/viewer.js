@@ -735,7 +735,7 @@
       const known = run.steps.map((step) => step.ms).filter((ms) => ms !== null), most = Math.max(...run.steps.map((step, i) => (late(i) ? 0 : step.ms || 0)));
       for (const sheet of sheets.filter((one) => one.dataset.run === run.id)) {
         run.steps.forEach((step, i) => {
-          const { ms: sum, sure } = ends[i], slowest = known.length > 1 && !late(i) && step.ms === most && most > Rules.slow * ends.total;
+          const { ms: sum, sure } = ends[i], slowest = known.length === run.steps.length && known.length > 1 && !late(i) && step.ms === most && most > Rules.slow * ends.total;
           const first = step.number === "1" || step.split === 0 && !step.at && run.steps[0].split === 0, own = slowest ? say("row_slow", { x: sayTime(step.ms) }) : step.ms === null ? say("row_none") : sayTime(step.ms);
           const text = sum && !first ? say.list([own, say(sure ? "row_sure" : "row_least", { x: sayTime(sum) })]) : own;
           const nodes = [...sheet.querySelectorAll(`[data-step="${i}"] > text[data-size="12"]:not([text-anchor=middle])`)];
