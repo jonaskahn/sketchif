@@ -100,6 +100,14 @@ class Problems(unittest.TestCase):
             (line,) = error.exception.problems
             self.assertIn(said, line)
 
+    def test_ids_keep_their_order_on_the_page(self):
+        step = {"steps": [{"on": "a", "say": "It works."}]}
+        with self.assertRaisesRegex(DrawingError, "change their order"):
+            build(small(runs={"2": step, "1": step}))
+        with self.assertRaisesRegex(DrawingError, "change their order"):
+            build(small(runs={"main": step, "7": step}))
+        build(small(runs={"1": step, "2": step, "last": step}))
+
     def test_a_number_in_place_of_a_name_becomes_a_text(self):
         data = small(title=2027)
         data["parts"]["a"] = {"name": 2027}

@@ -7,6 +7,7 @@ from itertools import combinations, pairwise
 
 from .flow import ALL, ASK, MOST_WAYS, STEP
 from .flow_place import SIGN_ROOM, TASK_TEXT, WHO, WORD, sheet_of
+from .runs import touches
 from .text import width
 from .words import listed, say, speaking
 
@@ -187,6 +188,11 @@ def flow_notes(drawing, processes):
     found = []
     for process in processes.values():
         flow, name = sheet_of(process, drawing).flow, process.name
+        if process.strange:
+            found.append(
+                f"{name}: The script doesn't know these fields, so they do nothing: "
+                f"{', '.join(process.strange)}."
+            )
         for node in flow.nodes.values():
             if node.kind == ASK and not node.say:
                 ways = [arrow.name for arrow in flow.arrows if arrow.start == node.id]
@@ -205,7 +211,21 @@ def flow_notes(drawing, processes):
                 "enough. So the drawing says it in words."
             )
         found += _strangers(flow, drawing, name)
+        found += _silent(process, flow, drawing, name)
     return found
+
+
+def _silent(process, flow, drawing, name):
+    """Someone outside who only gets something has no step, and so no frame in the drawing."""
+    steps = [step for run in process.runs for step in drawing.runs[run].steps]
+    met = {id_ for step in steps for id_ in touches(step, drawing)}
+    drawn = {node.part for node in flow.nodes.values()}
+    return [
+        f"{name}: {part.name} does no step, so the drawing leaves it out. "
+        "Write what it does, if people should see it."
+        for part in drawing.parts.values()
+        if part.outside and part.id in met - drawn
+    ]
 
 
 def _strangers(flow, drawing, name):

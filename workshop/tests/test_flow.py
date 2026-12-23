@@ -309,6 +309,18 @@ class Reading(unittest.TestCase):
         self.assertIn("nobody said what is asked at Credit clerk", said)
         self.assertIn('a question for "buyer", but the runs don\'t part there', said)
 
+    def test_someone_outside_who_does_no_step_is_named(self):
+        data = small({"a": words("x", "y")}).source
+        data["parts"]["bank"] = {"name": "Bank", "outside": True}
+        data["links"]["q > bank"] = "tells"
+        data["runs"]["a"]["steps"].append({"on": "q > bank", "say": "Q tells the bank."})
+        self.assertIn("Bank does no step", " ".join(notes_of(build(data))))
+
+    def test_a_typing_mistake_is_named(self):
+        data = order()
+        next(iter(data["processes"].values()))["ask"] = {}
+        self.assertIn("do nothing: ask.", " ".join(notes_of(build(data))))
+
     def test_a_message_needs_a_step_at_each_end(self):
         runs = {"a": words("x", "y"), "b": words("x", "n")}
         data = small(runs, runs).source

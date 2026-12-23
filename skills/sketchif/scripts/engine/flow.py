@@ -37,6 +37,7 @@ class Process:
     name: str
     runs: list[str]
     asks: dict[str, Ask] = field(default_factory=dict)
+    strange: list[str] = field(default_factory=list)  # the fields that nothing reads
     sheet: object = None
 
 
@@ -96,7 +97,8 @@ def read_process(id_, entry, drawing, problems):
         problems.append(f'{where}: "asks" must be an object with a question for each part.')
         asks = {}
     read = {key: _ask(key, one, runs, drawing, where, problems) for key, one in asks.items()}
-    return Process(id_, str(entry.get("name") or id_), list(runs), read)
+    strange = [one for one in entry if one not in ("name", "runs", "asks")]
+    return Process(id_, str(entry.get("name") or id_), list(runs), read, strange)
 
 
 def _is_list(runs):

@@ -30,12 +30,14 @@ def misfits(data):
         if data.get(table) and not isinstance(data[table], dict)
     ]
     for table, names in TEXTS.items():
+        found += _order(table, data.get(table))
         for id_, entry in _dicts(data.get(table)):
             where = f'{table}, "{id_}"'
             found += _texts(entry, names, where)
             if table == "runs":
                 found += _run(entry.get("steps"), where)
             if table == "plans":
+                found += _order(f"plans, {id_}", entry.get("rows"))
                 for row, one in _dicts(entry.get("rows")):
                     own = f'{where}, row "{row}"'
                     found += _texts(one, ("name", "by", "part"), own)
@@ -43,6 +45,18 @@ def misfits(data):
                     if isinstance(after, list) and not all(isinstance(id_, str) for id_ in after):
                         found.append(f'{own}: "after" is a list of rows, like ["design"].')
     return found
+
+
+def _order(table, entries):
+    """A page puts ids that are only a number first, and the smallest of them on top."""
+    ids = [*entries] if _is(entries, dict) and table not in ("groups", "parts", "links") else []
+    numbers = [id_ for id_ in ids if re.fullmatch("0|[1-9][0-9]{0,8}", id_)]
+    if ids[: len(numbers)] == sorted(numbers, key=int):
+        return []
+    return [
+        f"{table}: the ids {', '.join(numbers)} are only numbers, and the page would change their "
+        f'order. Write a letter before them, like "r{numbers[0]}".'
+    ]
 
 
 def _dicts(table):
