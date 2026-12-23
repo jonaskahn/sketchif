@@ -48,7 +48,7 @@
   const way = document.querySelector(".way");
   if (!way) return;
 
-  /* one line through the page: it meets the plates where --in and --out say, and a red point runs on it */
+  /* one line through the page: it meets the plates where --in and --out say, and a blue point runs on it */
   const SVG = "http://www.w3.org/2000/svg", track = document.createElementNS(SVG, "svg"), point = document.createElement("i");
   track.setAttribute("class", "track"); track.setAttribute("aria-hidden", "true"); point.className = "point";
   way.append(track, point);
@@ -57,7 +57,7 @@
 
   const word = (style, name) => style.getPropertyValue(name).trim();
   /* where the line leaves or meets a side: a share of its length, or "rail", the place of the buttons on a phone */
-  const share = (value, box, style) => value === "rail" ? box.x + box.w - parseFloat(getComputedStyle(way).getPropertyValue("--press") || 88) / 2 - 14 : box.x + box.w * parseFloat(value || 0.5);
+  const share = (value, box, style) => value === "rail" ? box.x + box.w - parseFloat(getComputedStyle(way).getPropertyValue("--press") || 104) / 2 - 14 : box.x + box.w * parseFloat(value || 0.5);
 
   /* corners between two places, always straight or square */
   const corners = (from, to, side) => {
