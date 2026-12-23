@@ -75,10 +75,10 @@ const Causes = (() => {
   }
 
   /* ---------- counts and shares ---------- */
-  const percent = (n, say) => say("share_of", { n: Number(n.toFixed(1)) });
+  const percent = (n, say) => say("share_of", { n: Math.round(Number(`${n.toFixed(9)}e1`)) / 10 });
   /** A number as a fact: what people read, its source, and how it is written in that source. */
   const count = (value, say) => { const [n, from] = pair(value); return n === undefined ? [] : [say.grouped(n), from, String(n)]; };
-  const share = (value, say) => { const [n, from] = pair(value); return n === undefined ? [] : [percent(Number.parseFloat(n), say), from, `${Number(Number.parseFloat(n).toFixed(1))} %`]; };
+  const share = (value, say) => { const [n, from] = pair(value); return n === undefined ? [] : [percent(Number.parseFloat(n), say), from, `${Number(Number(n.toString().replace("%", "")).toPrecision(6))} %`]; };
 
   /** What the fields of a link say, for its facts. */
   function ofLink(source, key, say) {

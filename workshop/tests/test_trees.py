@@ -17,6 +17,7 @@ from engine.causes import NO, OPEN, YES, causes_of, follow, smallest, tell
 from engine.check import notes, problems
 from engine.compare import compare, say
 from engine.compose import compose
+from engine.counts import share_facts
 from engine.look import full_look
 from engine.measure import crossings
 from engine.model import DrawingError, build
@@ -558,6 +559,12 @@ class Shares(unittest.TestCase):
         drawing = made(self.PARTS, {"a > c": {"share": "60 %"}, "b > c": {"share": 45}})
         self.assertEqual(wrong(drawing), ["The shares of Shop add up to 105 %."])
         self.assertEqual(drawing.links["a > c"].words, "60 %")
+
+    def test_half_goes_up_and_the_whole_number_is_looked_up(self):
+        drawing = made(self.PARTS, {"a > c": {"share": ["6.25 %", "register"]}})
+        self.assertEqual(drawing.links["a > c"].words, "6.3 %")
+        [fact] = share_facts(drawing.links["a > c"].more["share"])
+        self.assertEqual(fact.value, "6.25 %")
 
     def test_the_rest_is_not_known(self):
         drawing = made(self.PARTS, {"a > c": {"share": ["60 %", "register"]}, "b > c": "sells"})

@@ -9,6 +9,7 @@ of it is known.
 
 import re
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 
 from .model import Fact
 from .text import width, wrap
@@ -17,7 +18,7 @@ from .words import grouped, listed, say
 SIZE, REASON_SIZE, REASON_LINE = 18, 12.5, 18
 EDGE, GAP, BETWEEN = 16, 16, 8  # beside the number, above the reasons, and from number to reason
 REASON_LIMIT = 190
-SHARE = re.compile(r"^(\d+(?:\.\d+)?)\s*%?$")
+SHARE = re.compile(r"^(\d+(?:\.\d+)?)\s*%?$", re.ASCII)
 NEARLY = 0.5  # shares are often rounded, like three times 33.3 %
 
 
@@ -70,7 +71,11 @@ def read_share(value, where, problems):
 
 def percent(number):
     """A share as people read it, like "33.3 %"."""
-    return say("unknown") if number is None else say("share_of", n=float(round(number, 1)))
+    if number is None:
+        return say("unknown")
+    # Half goes up, as people do it and as the page does it.
+    rounded = Decimal(f"{number:.9f}").quantize(Decimal("0.1"), ROUND_HALF_UP)
+    return say("share_of", n=float(rounded))
 
 
 def say_why(value):
@@ -90,9 +95,9 @@ def why_facts(value):
 
 
 def share_facts(value):
-    """A share as a fact."""
+    """A share as a fact, with the whole number, because it is looked up like that."""
     known = value.number is not None
-    return [Fact(say("share"), percent(value.number) if known else None, value.source)]
+    return [Fact(say("share"), f"{value.number:g} %" if known else None, value.source)]
 
 
 def _fact(name, one):
