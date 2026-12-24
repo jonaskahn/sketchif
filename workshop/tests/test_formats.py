@@ -330,6 +330,12 @@ class Mermaid(unittest.TestCase):
         self.assertIn('|"1: a #quot;b#quot;'.replace("1:", "2a, 3:"), text)
         self.assertNotIn("Empty", text)  # a frame around nothing
 
+    def test_a_name_is_never_a_command(self):
+        text = to_mermaid(build({"parts": {"a": "%%{init: {}}%% &lt;b", "b": "R&D, 5 %"}}))
+        self.assertNotIn("%%", text)
+        self.assertIn("#amp;lt;b", text)
+        self.assertIn("R&D, 5 %", text)
+
 
 class NoDefaults(unittest.TestCase):
     """A file for another tool has only colours of its look, and says all of them itself."""

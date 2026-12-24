@@ -34,6 +34,7 @@ SHAPES = ("rectangle", "diamond", "ellipse", "image", "text", "stickynote", "emb
 FRAMES, LINES = ("frame", "magicframe"), ("line", "draw", "freedraw")
 BOXES = ("part:", "group:")
 # Our cells that only draw something on a box. A copy of the box has copies of them.
+WORDS = {"name", "question", "kind", "fact"}  # what the words in a shape are
 SIGNS = {"mark", "shadow", "icon", "count", "why", "reasons", "gate", "holds"}
 NEAR = 12  # how far an arrow that isn't bound can end from its box
 
@@ -84,7 +85,11 @@ class _Element:
         # The level that it came from, and what it was there, like "part:api". Its words are "name",
         # "kind" and so on.
         self.level = (said[2] or "") if said else None
-        self.cell, _, self.words = (said[3] or "").partition("/") if said else (None, "", "")
+        cell = said[3] or "" if said else None
+        # The number of a second arrow can have a "/" too, as in "a > b #read/write".
+        head, _, tail = (cell or "").rpartition("/")
+        named = self.kind == "text" and tail in WORDS
+        self.cell, self.words = (head, tail) if named else (cell, "")
         self.first = False  # the old one of this name, and no copy of it
 
     def has(self, x, y, near=0):

@@ -362,6 +362,12 @@ class ThereAndBack:
                 counts = [each.get("count") for each in map(as_entry, (alone["parts"][id_], one))]
                 self.assertEqual(*counts)
 
+    def test_a_second_arrow_with_a_slash_in_its_number(self):
+        links = {"a > b": "reads", "a > b #r/w": "writes", "a > b #x/name": "asks"}
+        drawing = build({"parts": {"a": "A", "b": "B"}, "links": links, "look": LOOK})
+        brought = self.back(self.out(drawing), drawing.source)
+        self.assertEqual([brought.data, brought.asks], [None, []])
+
     def test_no_language_changes_anything_on_the_way(self):
         data = copied(next(case for case in cases() if case[0].title == "Kubernetes")[0].source)
         one = next(iter(data["links"]))

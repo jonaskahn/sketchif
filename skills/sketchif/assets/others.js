@@ -65,7 +65,7 @@ const Others = (() => {
   /* ---------- Mermaid ---------- */
   const SHAPES = { work: ['["', '"]'], screen: ['[/"', '"/]'], door: ['{{"', '"}}'], queue: ['[["', '"]]'], store: ['[("', '")]'], person: ['(["', '"])'], question: ['{"', '"}'] };
   const KEPT = /^(end|graph|flowchart|subgraph|style|linkstyle|classdef|class|click|call|href|direction|default|interpolate|accdescr|acctitle)\b/i;
-  const safe = (text) => [...line(text)].map((char) => ({ "#": "#35;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;" }[char] || char)).join("");
+  const safe = (text) => [...line(text)].map((char) => ({ "#": "#35;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;" }[char] || char)).join("").replaceAll("%%", "%#37;").replace(/&(?=\w+;|#35;)/g, "#amp;");
   function flowchart(one, look, c) {
     const names = new Map(), taken = new Set(), name = (id) => names.get(id), wear = worn(one, look, c), full = new Set(), out = [];
     for (const key of [...one.order.parts, ...one.order.groups.map((id) => `group ${id}`)]) {

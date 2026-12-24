@@ -24,6 +24,7 @@ SHAPES = {
     "question": ('{"', '"}'),
 }
 # Words that Mermaid reads as its own, wherever they begin an id.
+SIGNS = {"#": "#35;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;"}
 KEPT = re.compile(
     r"^(end|graph|flowchart|subgraph|style|linkstyle|classdef|class|click|call|href|direction|"
     r"default|interpolate|accdescr|acctitle)\b",
@@ -66,9 +67,9 @@ def to_markdown(drawings, look=None):
     """Every level with its title, for a README: a block for each drawing. `drawings` begins with
     the big one."""
     first, *rest = drawings
-    out = [f"## {_plain(first.title)}", "", _block(first, look)]
+    out = [f"## {_title(first.title)}", "", _block(first, look)]
     for one in rest:
-        out += ["", f"### {_plain(one.title)}", "", _block(one, look)]
+        out += ["", f"### {_title(one.title)}", "", _block(one, look)]
     return "\n".join(out) + "\n"
 
 
@@ -165,9 +166,14 @@ def _lines(drawing, part):
 
 
 def _safe(text):
-    text = _plain(text)
-    codes = {"#": "#35;", '"': "#quot;", "<": "#lt;", ">": "#gt;", "`": "#96;"}
-    return "".join(codes.get(char, char) for char in text)
+    text = "".join(SIGNS.get(char, char) for char in _plain(text))
+    # `%%{init}%%` in a name would be a command, and `&lt;` would be another sign.
+    return re.sub(r"&(?=\w+;|#35;)", "#amp;", text.replace("%%", "%#37;"))
+
+
+def _title(text):
+    """A title in Markdown, where a sign like `<` or `*` would do something."""
+    return re.sub(r"([\\`*_\[\]<>#|])", r"\\\1", _plain(text))
 
 
 def _plain(text):
