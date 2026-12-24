@@ -40,7 +40,7 @@ Each step shows how long it really takes, from milliseconds to years. Slow steps
 screen. The first run is also on the map itself, in the strong colour of the look, with step numbers.
 
 The buttons on top switch the view: **Map**, **Steps** and **Lanes**. Steps show who talks to whom.
-Lanes show who does what.
+Lanes show who does what. **Process** and **Plan** are there too when the drawing has one.
 
 <p align="center">
   <img src="diagrams/steps.svg" alt="How Jellyfin starts a film that the TV can't play, in eight steps: each row has the sentence, the arrow between two parts, and what happens without the part that it reaches." width="820" />
@@ -220,8 +220,8 @@ Both versions are on one picture. New, gone and changed parts stand out. Under i
 give me this for draw.io, and a narrow picture for my phone
 ```
 
-SVG, PNG, video, draw.io, Mermaid and JSON come from the same data. In draw.io, a smaller drawing is a page
-of its own, and its box is a link to it. Mermaid draws it inside the box.
+SVG, PNG, video, draw.io, Excalidraw, Mermaid and JSON come from the same data. A smaller drawing is a page
+of its own in draw.io and a frame of its own in Excalidraw, and its box is a link to it. In Mermaid it is a block of its own.
 
 ## See the products that you use
 

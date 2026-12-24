@@ -29,7 +29,8 @@ Give each part a fact for its team. The lanes then follow the teams.
 
 ## View
 
-**Lanes,** with one lane for each team. Every arrow that changes the lane is a hand-over, so count them.
+**Process,** when there is more than one way through it, like a yes and a no: `references/flow.md` of the skill says how.
+**Lanes** for a single way, with one lane for each team. Every arrow that changes the lane is a hand-over, so count them.
 
 ## Usual mistakes
 

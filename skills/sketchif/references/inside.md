@@ -38,7 +38,7 @@ More than that is a page of its own.
 | `inside` | on top | What a run does there: `"ask"` (the default), `"always"` or `"pass"`. Or `"go"` or `"pass"` for single places, with one of the first three as `"*"` for the others: `{ "*": "ask", "sched": "go", "sched/filter": "pass" }`. Without `"*"`, the page asks once at each other box and remembers |
 
 Every run that comes to such a part needs a step on the part itself, or else it never goes inside.
-Leave out `takes` there: the step takes as long as the steps inside. `look`, `looks`, `audience`, `times`,
+Leave out `takes` there: the step takes as long as the steps inside, when each of them has a time. `look`, `looks`, `language`, `audience`, `times`,
 `speed`, `inside`, `inner` and `format` stand once, on top of the file. The script refuses them in a smaller drawing.
 
 A stop goes through all levels. When the run inside stops, the step around it stops too, but not when its

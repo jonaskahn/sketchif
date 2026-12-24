@@ -13,7 +13,7 @@ The symbols are the basic ones of BPMN 2.0.2, the usual language for this.
 
 ## Ask for the ways
 
-Ask these in one message, in the user's own words. Look in their files first.
+Look in their files first. Ask only what is still open, at most three in one message:
 
 1. "What happens when all goes well, from the first step to the last?" That's the first run.
 2. "Where can it go another way? Who decides there, and what's the question?" Each other way is a run of its own.
@@ -29,6 +29,7 @@ Ask these in one message, in the user's own words. Look in their files first.
   "shop":  { "name": "Web shop", "facts": { "Owner": ["Sales", "you said"] } },
   "clerk": { "name": "Credit clerk", "is": "person", "facts": { "Owner": ["Finance", "you said"] } }
 },
+"links": { "buyer > shop": "order", "clerk > shop": "decision", "clerk > buyer": "question" },
 "runs": {
   "paid":    { "name": "The order is paid", "steps": [
     { "on": "buyer > shop", "say": "The customer sends an order." },
@@ -64,8 +65,8 @@ Ask these in one message, in the user's own words. Look in their files first.
 
 - **The same step** has the same `on` and the same words in `say`. Copy it from run to run, letter by letter. One other
   word makes another box, and then the runs part too early.
-- **Who does it** begins the sentence, because the box stands in the lane of the first part in `on`: "The clerk says no", and
-  not "The customer hears a no".
+- **Who does it** begins the sentence, because the box stands in the lane of the one who does it: "The clerk says no", and
+  not "The customer hears a no". `references/data.md` says which part of `on` that is.
 - **A way back** ends with the step that it comes back to, written once more. The script draws a loop, and the
   other runs say what happens after it.
 - **Two questions at one part?** The second one is `"clerk #2"`, in the order of the steps.
@@ -78,7 +79,7 @@ Ask these in one message, in the user's own words. Look in their files first.
 | Symbol | It comes from |
 | --- | --- |
 | Lane | The owner or the group |
-| A frame of its own, with dashed arrows | A part with `outside`. The arrow is a message |
+| A frame of its own, with dashed arrows | A part with `outside` that does a step of its own. The arrow is a message |
 | Thin and thick circle | Where a run begins, and where it ends |
 | Box with a person or with a gear | A step of a part with `"is": "person"`, or of any other part |
 | X | The runs part here, and only one way goes on |

@@ -11,8 +11,8 @@ drawings work as always. `"shape": "tree"` on top places them from the top to th
 | "Who owns what?" | Shares | `share` |
 
 Boxes in a tree are equally wide, and the order is the one of the data. Groups work when they hold whole rows, like
-"Screening", or whole branches. When they cut through the tree, the script says so and draws a normal map. Many
-boxes and no icons? Take a look with `"side": "none"`, so the words have the page for themselves.
+"Screening", or whole branches. When they cut through the tree, the script says so and draws a normal map. Take a
+look with `"side": "none"` when the boxes are only counts, or have no icons. Then the words have the box for themselves.
 
 A box can hang below several others. Then some arrows may cross. More than about 25 boxes: put a branch
 into a smaller drawing, as `references/inside.md` says.

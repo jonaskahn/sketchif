@@ -25,6 +25,9 @@ An agent skill that draws how a system works. Your team can press each part, run
 | You want to see the whole system | “draw what docker-compose.yml describes” | A **map**, with the source of every fact |
 | You want to follow one thing | “show what happens when a customer orders” | The run in **steps**, with real times |
 | You want to know who does what | “who does what until a patch is released?” | **Lanes**, one for each person or team |
+| A process has more than one way | “how does a travel request get approved?” | The **process**: lanes, questions, and ways back |
+| Work takes weeks or months | “what happens if the ethics approval is late?” | A **plan** with dates, and what moves |
+| Something can go wrong | “what can cause this, and what is enough for it?” | A **tree** of causes |
 | Two versions are different | “what is different from last month?” | **What changed**, both versions in one picture |
 | Something could break | “what if the card company is down?” | What still works, what stops, and where |
 | A drawing is old | “is this drawing still right?” | Every fact, looked up in its source |

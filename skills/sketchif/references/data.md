@@ -90,7 +90,7 @@ the answer wherever there is one.
 `without` is about parts that the step needs. The part that begins the run needs no answer.
 
 The first run is the main one. The map always shows it, as a thick line with the step
-numbers. So put the run that answers the question first.
+numbers. A step on one part alone has its number only in the other views. So put the run that answers the question first.
 
 A run goes from start to end, without a loop, and it can't branch on a decision. Yes and no are two runs with the same first steps.
 For something that repeats, write one round, and say in the step how often: "at most 8 times".
@@ -135,8 +135,8 @@ that waits there from the start, like a settings file. Or else a step is missing
 
 In a change, `steps` is one list: send all of it, also the steps that stay the same.
 
-A lane is a fact that parts share, like an owner, or else their group. The first part of `on`
-does the step.
+A lane is a fact that parts share, like an owner, or else their group. The part where the
+arrow begins does the step: `a` in `"a > b"`, and `b` in the answer `"a < b"`. So begin the sentence with that part.
 
 `"times"` on top says where the real times come from, like `"logs of last week"` or `"you said"`, and the page
 says it too. Never make a time up. Only an example that the user asks for may have such times, and then
