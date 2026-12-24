@@ -196,7 +196,7 @@ def main(words=None):
         return _fail(error.problems)
     except BrokenPipeError:
         raise  # nobody reads the rest, and that is no problem of the file
-    except (OSError, UnicodeDecodeError) as error:
+    except (OSError, UnicodeError) as error:
         return _fail([f"Can't use this file: {error}"])
 
 
@@ -770,7 +770,8 @@ def _load(path, text=None, new=False):
     drawing, said = _read(path, text)
     if found := secrets(drawing.source):
         raise DrawingError(found)
-    said += remembered(drawing, folders) if new else []
+    more = remembered(drawing, folders)  # so an export of the data looks like its page
+    said += more if new else []
     said += bring_icons(drawing, folders)
     if drawing.look.get("fonts"):
         drawing.look, more = bring_fonts(drawing.look, folders)

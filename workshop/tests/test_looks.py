@@ -235,6 +235,15 @@ class Choose(unittest.TestCase):
         Path("own.json").write_text(json.dumps(own), encoding="utf-8")
         self.assertNotIn(KEPT, run("make", "own.json")[1])
 
+    def test_an_export_of_the_data_wears_the_chosen_look_too(self):
+        run("choose", self.file, 2)
+        Path("bare.json").write_text(json.dumps({"format": 1, "parts": {"a": "A"}}), "utf-8")
+        for words in (("export", "bare.json", "svg"), ("check", "bare.json")):
+            code, said = run(*words)
+            self.assertEqual(code, 0, said)
+            self.assertNotIn("no look yet", said)
+        self.assertIn('fill="#', Path("bare.svg").read_text("utf-8"))
+
     def test_wrong_numbers_and_one_look_are_refused(self):
         self.assertIn("There is no look 7", run("choose", self.file, 7)[1])
         one = {"format": 1, "parts": {"a": "A"}, "look": LOOK}

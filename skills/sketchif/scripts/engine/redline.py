@@ -182,7 +182,8 @@ def _calm(look, ink):
     calm["case"] = ""
     calm |= {name: ink["quiet"] for name in ink if name.startswith("tile")}
     edge = "line" if look["edge"] in ("block", "double", "shadow", "none") else look["edge"]
-    return calm, {**look, "side": "open", "edge": edge, "line": min(look["line"], 1.25)}
+    side = look["side"] if look["side"] in ("badge", "plain", "none") else "open"
+    return calm, {**look, "side": side, "edge": edge, "line": min(look["line"], 1.25)}
 
 
 def _stroke(way, ink, wide, dash=""):
