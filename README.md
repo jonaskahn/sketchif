@@ -27,5 +27,5 @@ main branch. The other ten have it inside the page: press Export there to save i
 the boxes of the smaller drawings.
 
 Most signs beside the titles are our own and aren't logos. Four are: the Git logo by Jason Long (CC BY 3.0), Klipper
-(GPL-3.0), OpenTripPlanner by Kate Chanba (LGPL-3.0) and evcc (MIT). Most icons in the ten new drawings are from Lucide (ISC).
+(GPL-3.0), OpenTripPlanner by Kate Chanba (LGPL-3.0) and evcc (MIT). Almost all other icons are from Lucide (ISC), and its notice is inside each page.
 The fonts are open, under the SIL Open Font License.
