@@ -201,7 +201,7 @@
     },
     {
      "on": "traveller > risk",
-     "say": "The approved form tells the risk team about the trip.",
+     "say": "The traveller sends the approved form to the risk team.",
      "without": {
       "risk": "go on: the trip is booked, but nobody at the university follows it"
      }
