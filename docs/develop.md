@@ -123,7 +123,9 @@ It isn't in the page yet. These files work without a picture, and each one does 
 | File in `assets/` | What it does |
 | --- | --- |
 | `text.js` | How wide a text is, and where its lines break |
+| `model.js`, `counts.js` | A drawing with all that it needs to be drawn, and the numbers on its boxes |
 | `place.js` | How big a box is, and the border of a group |
+| `tree.js` | Places and arrows from the top to the bottom. The twin of `tree.py` |
 | `route.js`, `label.js` | The arrows between boxes, and where their words stand |
 | `sheet.js` | All of that together. And what lies on what, and where the nearest free place is |
 | `change.js` | A small change to the data, like `S change` makes it, and the change between two states |

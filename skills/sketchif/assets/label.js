@@ -13,18 +13,20 @@ const Label = (() => {
   const rim = ({ x, y, right, bottom }) => pairs([[x, y], [right, y], [right, bottom], [x, bottom], [x, y]]).map(strip);
 
   /** Find a free spot for every label: a Map from the link's key to its box. No free spot: the label
-   *  isn't in it. A link in `short` shows only one letter. */
-  function put(drawing, boxes, borders, lines, short = new Set()) {
+   *  isn't in it. A link in `short` shows only one letter. A label tries its `wish` first, which is a middle. */
+  function put(drawing, boxes, borders, lines, short = new Set(), wish = new Map()) {
     const solid = [...boxes.values()].map((one) => grow(one, 3)), free = new Map();
     for (const [id, border] of borders) solid.push(box(border.x + GROUP_PAD - 6, border.y + 8, Math.trunc(Place.titleWidth(drawing.groups.get(id).name)) + 12, 22));
     for (const line of lines.values()) solid.push(tip(line));
+    for (const [id, one] of boxes) { const sign = Route.signBox(drawing.parts.get(id), one); if (sign) solid.push(sign); }
     const pieces = new Map([...lines].map(([key, line]) => [key, pairs(line).map(strip)])), rims = [...borders.values()].flatMap(rim);
     for (const [key, line] of lines) {
       const count = drawing.numbers.get(key)?.length || 0;
-      const wide = short.has(key) ? LETTER + (count ? NUMBER * count + 14 : 0) : Place.labelWidth(drawing.links.get(key).name, count);
+      const wide = short.has(key) ? LETTER + (count ? NUMBER * count + 14 : 0) : Place.labelWidth(drawing.links.get(key).words, count);
       if (!wide) continue;
       const others = [...pieces].flatMap(([owner, all]) => (owner === key ? [] : all)), small = drawing.answers.has(key) ? [tip([...line].reverse())] : [];
-      free.set(key, spots(line, wide, [...solid, ...others], rims, small));
+      const found = spots(line, wide, [...solid, ...others], rims, small), [x, y] = wish.get(key) || [], first = wish.has(key) && box(Math.trunc(x - wide / 2), Math.trunc(y - TALL / 2), wide, TALL);
+      free.set(key, first && ![...solid, ...others].some((one) => hits(first, one)) ? [first, ...found] : found);
     }
     return choose(free);
   }

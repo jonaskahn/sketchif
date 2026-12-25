@@ -6,7 +6,7 @@
  * may cross, but they never share a piece of line, and no arrow goes through a box. */
 const Route = (() => {
   "use strict";
-  const { UNIT, GROUP_PAD } = Place;
+  const { UNIT, GROUP_PAD } = Place, SIGN = [36, 30];
   // Every price is ten times bigger than it reads, so all of them are whole numbers.
   const STEP = 10, BEND = 90, CROSS = 70, ALONG_BORDER = 30, TOO_CLOSE = 20, OFF_CENTRE = 20, HURRY = 11;
   const STUB = 2, WORDS_REACH = 8, AROUND = 9, FAR = 2 ** 40, WAYS = { right: 0, left: 1, down: 2, up: 3 };
@@ -14,20 +14,27 @@ const Route = (() => {
 
   /** Find a line for every link: a Map from the link's key to [[x, y], ...]. The last point is the
    *  arrow's tip. A link without a way isn't in it. The links in `first` choose before the others.
-   *  With `draft`, nobody tidies the ends: that is enough while somebody drags. */
-  function lines(drawing, boxes, borders, first = new Set(), draft = false) {
+   *  With `draft`, nobody tidies the ends: that is enough while somebody drags. The lines in `fixed`
+   *  are there already, as in a tree, and the others go around them. */
+  function lines(drawing, boxes, borders, first = new Set(), draft = false, fixed = null) {
+    if (fixed && fixed.size === drawing.links.size) return fixed;
     const board = new Board(drawing, boxes, borders), far = new Map();
+    board.there = [...fixed || []].map(([, line]) => line.map(([x, y]) => board.cell(cells(x), cells(y))));
+    if (fixed) {
+      board.feet = new Map([...board.signs.keys()].map((id) => [id, []]));
+      [...fixed.keys()].forEach((key, i) => board.feet.get(drawing.links.get(key).end)?.push(board.there[i]));
+    }
     for (const link of drawing.links.values()) {
       const [a, b] = [boxes.get(link.start).middle, boxes.get(link.end).middle];
       far.set(link, Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]));
     }
-    const links = [...drawing.links.values()].sort((a, b) => first.has(b.key) - first.has(a.key) || far.get(a) - far.get(b));
+    const links = [...drawing.links.values()].filter((link) => !fixed?.has(link.key)).sort((a, b) => first.has(b.key) - first.has(a.key) || far.get(a) - far.get(b));
     let chosen = routeAll(board, links, new Map());
     if (!draft) {
       const final = routeAll(board, links, spread(chosen, links, boxes));
       if (final.size >= chosen.size) chosen = final;
     }
-    return new Map([...chosen].map(([key, line]) => [key, line.map(([x, y]) => [x * UNIT, y * UNIT])]));
+    return new Map([...fixed || [], ...[...chosen].map(([key, line]) => [key, line.map(([x, y]) => [x * UNIT, y * UNIT])])]);
   }
 
   /** The grid as flat lists. A cell is one number, and a rim of walls keeps lines inside. `price[0]` is
@@ -35,9 +42,9 @@ const Route = (() => {
   class Board {
     constructor(drawing, boxes, borders) {
       this.sides = new Map([...boxes].map(([id, one]) => [id, [one.x, one.y, one.right, one.bottom].map(cells)]));
-      this.marked = drawing.marked;
+      this.marked = drawing.fates;
       this.words = new Map([...drawing.links.values()].map((link) => {
-        const wide = Place.labelWidth(link.name, drawing.numbers.get(link.key)?.length);
+        const wide = Place.labelWidth(link.words, drawing.numbers.get(link.key)?.length);
         return [link.key, wide ? 1 + Math.ceil((wide / 2 + 3) / UNIT) : 0];
       }));
       const edge = Place.around([...[...boxes.values()].map((one) => Place.grow(one, AROUND * UNIT)), ...[...borders.values()].map((one) => Place.grow(one, 4 * UNIT))]);
@@ -54,6 +61,10 @@ const Route = (() => {
         this.walls(l - 1, r + 2, t - 1, b + 2);
         for (let y = t; y <= b; y += 1) this.leaveRoom(this.room, l, r, y);
       }
+      // A box that needs causes has its sign below. In a tree, the lines into it come together there.
+      this.signs = new Map([...boxes].map(([id, one]) => [id, signBox(drawing.parts.get(id), one)]).filter(([, sign]) => sign));
+      for (const sign of this.signs.values()) this.walls(cells(sign.x), cells(sign.x) + cells(sign.w) + 1, cells(sign.y), Math.ceil(sign.bottom / UNIT) + 1);
+      this.there = []; this.feet = new Map();
       for (const [id, border] of borders) this.border(border, Place.titleWidth(drawing.groups.get(id).name));
     }
 
@@ -89,6 +100,8 @@ const Route = (() => {
       const sides = { right: along(top, bottom, (y) => [right, y]), left: along(top, bottom, (y) => [left, y]), down: along(left, right, (x) => [x, bottom]), up: along(left, right, (x) => [x, top]) };
       // The mark of the main run sits on the upper right corner.
       if (this.marked.has(id)) { sides.right.shift(); sides.up.pop(); }
+      // Its sign hangs in the middle of the lower side.
+      if (this.signs.has(id)) sides.down = sides.down.filter((_, i) => Math.abs(left + 1 + i - (left + right) / 2) > 2);
       for (const [side, spots] of Object.entries(sides)) {
         const best = wanted?.[0] === side ? wanted[1] : (spots.length - 1) / 2, away = !wanted || wanted[0] === side ? 0 : BEND;
         spots.forEach((spot, i) => out.push([spot, WAYS[side], away + Math.trunc(Math.abs(i - best) * OFF_CENTRE)]));
@@ -105,6 +118,13 @@ const Route = (() => {
       this.room = board.room.slice();
       this.used = new Uint8Array(this.room.length);
       this.beside = [new Uint8Array(this.room.length), new Uint8Array(this.room.length)];
+      this.feet = new Map([...board.feet].map(([id, all]) => [id, [...all]]));
+      const seen = new Set();
+      for (const line of board.there) for (let i = 1; i < line.length; i += 1) {
+        const key = `${line[i - 1]} ${line[i]}`;
+        if (!seen.has(key)) this.add([line[i - 1], line[i]]);
+        seen.add(key);
+      }
     }
 
     /** Take the cells of one line. `line` has the cells where it starts, turns and ends. */
@@ -126,9 +146,9 @@ const Route = (() => {
     }
 
     /** The cell where a line can begin to turn, or -1 when somebody is in the way. */
-    gate(port, out) {
+    gate(port, out, join = false) {
       const step = this.board.moves[out], gate = port + STUB * step;
-      return this.used[port] || this.used[port + step] || this.used[gate] || !this.board.price[0][gate] ? -1 : gate;
+      return (this.used[port] && !join) || this.used[port + step] || this.used[gate] || !this.board.price[0][gate] ? -1 : gate;
     }
   }
 
@@ -166,6 +186,7 @@ const Route = (() => {
         if (!line) { failed.add(link); continue; }
         found.set(link.key, line.map((cell) => board.point(cell)));
         taken.add(line);
+        taken.feet.get(link.end)?.push(line);
       }
       if (found.size > best.size) best = found;
       if (!failed.size) break;
@@ -174,14 +195,38 @@ const Route = (() => {
     return best;
   }
 
+  /** Where the sign of a box that needs causes stands. */
+  const signBox = (part, one) => (part.needs === null ? null : Place.box(Math.trunc(one.middle[0] - SIGN[0] / 2), one.bottom, ...SIGN));
+
+  /** Where a line can come to the sign under a box: at its foot, or into a line that goes there already. An
+   *  arrow into the box itself would say that this cause alone is enough: [gate, inward, extra price, the rest of the way]. */
+  function joins(board, taken, id) {
+    const [left, , right, bottom] = board.sides.get(id), lines = taken.feet.get(id), middle = Math.floor((left + right) / 2), foot = Math.ceil(board.signs.get(id).bottom / UNIT), out = [];
+    if (!lines.length) {
+      const gate = board.cell(middle, foot + STUB);
+      return board.price[1][gate] && !taken.used[gate] ? [[gate, WAYS.up, 0, [board.cell(middle, bottom)]]] : [];
+    }
+    for (const line of lines) for (let i = 1; i < line.length; i += 1) {
+      const one = line[i - 1], two = line[i], flat = board.point(one)[1] === board.point(two)[1], step = flat ? 1 : board.wide;
+      for (let cell = Math.min(one, two); cell <= Math.max(one, two); cell += step) {
+        if (board.point(cell)[1] <= foot) continue;
+        for (const way of Object.values(WAYS)) {
+          const gate = taken.gate(cell, way, true);
+          if (gate > 0) out.push([gate, way ^ 1, flat || cell === one || cell === two ? 0 : BEND, [cell, ...line.slice(cell === two ? i + 1 : i)]]);
+        }
+      }
+    }
+    return out;
+  }
+
   /** The cheapest way for one link, as the cells where it starts, turns and ends. */
   function search(board, taken, link, wanted) {
-    const { wide, moves } = board, { price, used, room } = taken, arrivals = new Map();
-    for (const [port, out, extra] of board.ports(link.end, wanted.get(`${link.key} end`))) {
+    const { wide, moves } = board, { price, used, room } = taken, arrivals = new Map(), tails = new Map();
+    const arrive = (gate, ...how) => { if (!arrivals.has(gate)) arrivals.set(gate, []); arrivals.get(gate).push(how); };
+    if (taken.feet.has(link.end)) for (const [gate, inward, extra, [cell, ...tail]] of joins(board, taken, link.end)) { arrive(gate, inward, extra, cell); tails.set(cell, tail); }
+    else for (const [port, out, extra] of board.ports(link.end, wanted.get(`${link.key} end`))) {
       const gate = taken.gate(port, out);
-      if (gate < 0) continue;
-      if (!arrivals.has(gate)) arrivals.set(gate, []);
-      arrivals.get(gate).push([out ^ 1, extra, port]);
+      if (gate >= 0) arrive(gate, out ^ 1, extra, port);
     }
     if (!arrivals.size) return null;
     const guess = guesses(board, link.end), cost = new Float64Array(4 * used.length).fill(FAR), before = new Int32Array(4 * used.length), queue = new Queue();
@@ -213,7 +258,7 @@ const Route = (() => {
         queue.push(now + guess(ahead), next);
       }
     }
-    return end && trace(before, ...end);
+    return end && [...trace(before, ...end), ...tails.get(end[1]) || []];
   }
 
   /** What the rest of the way costs at least, from any cell. */
@@ -256,6 +301,6 @@ const Route = (() => {
   /** Two lists in order: the first value that isn't the same decides. */
   const inOrder = (a, b) => { const i = a.findIndex((value, n) => value !== b[n]); return i < 0 ? 0 : a[i] < b[i] ? -1 : 1; };
 
-  return { lines, inOrder };
+  return { lines, inOrder, signBox };
 })();
 if (typeof module === "object") module.exports = Route;

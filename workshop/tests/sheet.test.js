@@ -5,36 +5,39 @@
 const assert = require("node:assert");
 const { test } = require("node:test");
 const fs = require("node:fs");
-const path = require("node:path");
-const { execFileSync } = require("node:child_process");
-const ASSETS = path.join(__dirname, "../../skills/sketchif/assets"), ROOT = path.join(__dirname, "../..");
-global.Rules = require(`${ASSETS}/rules.js`);
-global.say = require(`${ASSETS}/words.js`);
-for (const name of ["Runs", "Text", "Place", "Route", "Label", "Sheet"]) global[name] = require(`${ASSETS}/${name.toLowerCase()}.js`);
+const { ROOT, ASSETS, load, python, systems } = require("./code.js");
 
-// `make test.wide` checks more of them.
-const [first, last] = (process.env.SYSTEMS || "0:18").split(":").map(Number);
-const python = (code, ...args) => JSON.parse(execFileSync("python3", ["-B", "-c", `import json, sys\nsys.path[:0] = sys.argv[1:3]\n${code}`, path.join(ROOT, "skills/sketchif/scripts"), path.join(ROOT, "workshop"), ...args], { encoding: "utf8", maxBuffer: 1e9 }));
+const [first, last] = systems("0:18");
 
-// Every real drawing with its places, and made-up ones in which somebody has moved some boxes.
+// Every real drawing with its places, and made-up ones in which somebody has moved some boxes. Some of
+// them are trees with counts and causes, and some are for people who read from right to left.
 const SHEETS = `
 import random
+from dataclasses import replace
 from pathlib import Path
 from engine.arrange import arrangements
-from engine.compose import TRIES, _fill, _with_letters
+from engine.compose import compose
 from engine.model import build
 from engine.nest import levels
-from engine.place import Box, borders_ok
+from engine.place import SIZES, Box, borders_ok
+from engine.tree import Tree
+from engine.words import speaking
 from tests.support import random_nested, random_system
-root, first, last = Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
-box = lambda b: [b.x, b.y, b.w, b.h]
+from tests.test_trees import random_causes, random_tree
+root, first, last, language = Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
+flat = lambda b: [b.x, b.y, b.w, b.h]
 out = []
 def add(name, one, boxes):
-    lost, sheet = _fill(one, boxes, TRIES)
-    sheet = _with_letters(one, sheet)
-    out.append({"name": name, "source": {**one.source, "places": {k: [b.x, b.y] for k, b in boxes.items()}},
-        "boxes": {k: box(b) for k, b in boxes.items()}, "borders": [[k, box(b)] for k, b in sheet.borders.items()],
-        "lines": sheet.lines, "labels": {k: box(b) for k, b in sheet.labels.items()}, "keys": sheet.keys})
+    places = {k: [b.x, b.y] for k, b in boxes.items()}
+    sheet = compose(replace(one, places=places, sizes=SIZES))
+    fresh = None
+    if one.shape == "tree" and language == "en":
+        found = Tree(replace(one, places={})).boxes()
+        fresh = found and {k: flat(b) for k, b in found.items()}
+    out.append({"name": name, "source": {**one.source, "places": places, "sizes": SIZES}, "fresh": fresh, "tree": one.shape == "tree",
+        "boxes": {k: flat(b) for k, b in sheet.boxes.items()}, "borders": [[k, flat(b)] for k, b in sheet.borders.items()],
+        "lines": sheet.lines, "labels": {k: flat(b) for k, b in sheet.labels.items()}, "keys": sheet.keys,
+        "bundles": [sorted(b) for b in sheet.bundles], "frame": flat(sheet.frame)})
 def moved(one, boxes, pick):
     for _ in range(6):
         id_ = pick.choice(list(boxes))
@@ -44,36 +47,74 @@ def moved(one, boxes, pick):
         if not any(now.grow(24).hits(o) for k, o in boxes.items() if k != id_) and borders_ok(one, after):
             boxes = after
     return boxes
-for path in [*sorted(root.glob("examples/*.json")), *sorted(root.glob("workshop/tests/drawings/*.json")), *sorted(root.glob("workshop/tests/small/*.json"))]:
-    data = json.loads(path.read_text("utf-8"))
-    for i, one in enumerate(levels(build(data))):
-        if one.shape != "tree":
-            add(f"{path.name} {i}", one, arrangements(one, 0, 1)[0])
-for seed in range(first, last):
-    for one in levels(build(random_nested(seed) if seed % 3 == 0 else random_system(seed))):
-        add(f"system {seed}", one, moved(one, arrangements(one, 1, 1)[0], random.Random(seed)))
+with speaking(language):
+    for path in [*sorted(root.glob("examples/*.json")), *sorted(root.glob("workshop/tests/drawings/*.json")), *sorted(root.glob("workshop/tests/small/*.json"))]:
+        data = json.loads(path.read_text("utf-8"))
+        if data.get("language", "en") != language:
+            continue
+        for i, one in enumerate(levels(build(data))):
+            add(f"{path.name} {i}", one, compose(one).boxes)
+    for seed in range(first, last):
+        for one in levels(build({**(random_nested(seed) if seed % 3 == 0 else random_system(seed)), "language": language})):
+            add(f"system {seed}", one, moved(one, arrangements(one, 1, 1)[0], random.Random(seed)))
+        data = {**(random_causes(seed) if seed % 4 > 1 else random_tree(seed, seed % 3)), "language": language}
+        level = Tree(build(data)).level
+        if seed % 5 > 2:  # groups that take whole rows, or only the lower part of a branch
+            data["groups"] = {"up": "Upper", "low": "Lower part of it"}
+            for id_, n in level.items():
+                data["parts"][id_]["in"] = "up" if n < 2 else "low"
+        elif seed % 5 == 2:
+            data["groups"] = {"own": "A group of its own"}
+            end = max(level, key=level.get)
+            for id_ in [end, *(key.split(" > ")[0] for key in data["links"] if key.endswith(f"> {end}"))][: seed % 2 + 1]:
+                data["parts"][id_]["in"] = "own"
+        one = build(data)
+        if seed % 2:
+            add(f"system {seed} as a tree", one, moved(one, compose(one).boxes, random.Random(seed)))
+        else:
+            add(f"system {seed} as a tree", one, compose(one).boxes)
 print(json.dumps(out))`;
-const sheets = python(SHEETS, ROOT, first, last);
-const plain = (map) => Object.fromEntries(map), flat = ({ x, y, w, h }) => [x, y, w, h];
+load();
+const sheets = python(SHEETS, { args: [ROOT, first, last, "en"] });
+const plain = (map) => Object.fromEntries(map), flat = ({ x, y, w, h }) => [x, y, w, h], table = (map) => plain([...map].map(([id, one]) => [id, flat(one)]));
+
+function same(one) {
+  const drawing = Sheet.open(one.source), boxes = Sheet.boxes(drawing), sheet = Sheet.fill(drawing, boxes);
+  assert.deepEqual(table(boxes), one.boxes, `the boxes of ${one.name}`);
+  assert.deepEqual([...sheet.borders].map(([id, b]) => [id, flat(b)]), one.borders, `the borders of ${one.name}`);
+  assert.deepEqual(plain(sheet.lines), one.lines, `the arrows of ${one.name}`);
+  assert.deepEqual(table(sheet.labels), one.labels, `the words of ${one.name}`);
+  assert.deepEqual(plain(sheet.keys), one.keys, `the letters of ${one.name}`);
+  assert.deepEqual(sheet.bundles.map((keys) => [...keys].sort()), one.bundles, `the bundles of ${one.name}`);
+  assert.deepEqual(flat(Sheet.frame(sheet)), one.frame, `the paper of ${one.name}`);
+  return sheet;
+}
 
 test("the page places every arrow and every word exactly like the script", () => {
   let words = 0, moved = 0;
-  for (const one of sheets) {
-    const drawing = Sheet.open(one.source), boxes = Sheet.boxes(drawing), sheet = Sheet.fill(drawing, boxes);
-    assert.deepEqual(plain([...boxes].map(([id, b]) => [id, flat(b)])), one.boxes, `the boxes of ${one.name}`);
-    assert.deepEqual([...sheet.borders].map(([id, b]) => [id, flat(b)]), one.borders, `the borders of ${one.name}`);
-    assert.deepEqual(plain(sheet.lines), one.lines, `the arrows of ${one.name}`);
-    assert.deepEqual(plain([...sheet.labels].map(([key, b]) => [key, flat(b)])), one.labels, `the words of ${one.name}`);
-    assert.deepEqual(plain(sheet.keys), one.keys, `the letters of ${one.name}`);
-    words += sheet.labels.size; moved += one.name.startsWith("system");
-  }
+  for (const one of sheets) { words += same(one).labels.size; moved += one.name.startsWith("system"); }
   assert.ok(words > 200 && moved > 20, `${words} words, ${moved} made-up drawings`);
 });
 
+test("a tree without places gets the same ones in the page", () => {
+  const trees = sheets.filter((one) => one.tree);
+  assert.ok(trees.length > 5, `${trees.length} trees`);
+  for (const { source, fresh, name } of trees) {
+    const found = Sheet.fresh(Sheet.open({ ...source, places: {} }));
+    assert.deepEqual(found && table(found), fresh, name);
+  }
+});
+
+test("it is the same for people who read from right to left", () => {
+  load("ar");
+  for (const one of python(SHEETS, { args: [ROOT, 0, Math.min(last, 8), "ar"] })) same(one);
+  load();
+});
+
 test("a quick sheet has every box and arrows that go through none of them", () => {
-  for (const { source, name } of sheets) {
+  for (const { source, name, lines: all } of sheets) {
     const drawing = Sheet.open(source), boxes = Sheet.boxes(drawing), { lines } = Sheet.fill(drawing, boxes, { quick: true });
-    assert.ok(lines.size >= drawing.links.size * 0.8, name);
+    assert.ok(lines.size >= Object.keys(all).length * 0.8, name);
     for (const line of lines.values()) for (let i = 1; i < line.length; i += 1) {
       const [a, b] = [line[i - 1], line[i]], piece = Place.around([Place.box(...a, 0, 0), Place.box(...b, 0, 0)]);
       for (const box of boxes.values()) assert.ok(!Place.hits(Place.grow(box, -1), Place.grow(piece, 0.5)), name);

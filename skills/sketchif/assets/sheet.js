@@ -5,44 +5,49 @@
  * `compose.py`. And it knows what lies on what, and where the nearest free place is. */
 const Sheet = (() => {
   "use strict";
-  const { UNIT } = Place, TRIES = 3, NEAR = 24, NEAR_GROUP = 12, FARTHEST = 60;
+  const { UNIT } = Place, TRIES = 3, NEAR = 24, NEAR_GROUP = 12, FARTHEST = 60, MARGIN = 36;
 
-  /** One drawing as the files beside this one need it. `source` is its short form: the big one, or a
-   *  smaller one inside. */
-  function open(source) {
-    const { parts, links, runs } = Runs.open(source), groups = new Map();
-    for (const [id, value] of Object.entries(source.groups || {})) groups.set(id, { id, name: (typeof value === "string" ? value : value?.name) || id, group: value?.in ?? null });
-    for (const part of parts.values()) Object.assign(part, { name: String(part.name || part.id), kind: String(part.kind || ""), mark: part.is || "work", group: part.in ?? null });
-    for (const link of links.values()) link.name = String(link.name || "");
-    const main = runs.values().next().value, numbers = new Map(), answers = new Set();
-    for (const step of main?.steps || []) if (step.link) numbers.set(step.link, [...(numbers.get(step.link) || []), step.number]);
-    for (const link of links.values()) if (link.answer) answers.add(link.key);
-    for (const run of runs.values()) for (const step of run.steps) if (step.back) answers.add(step.link);
-    return { source, parts, links, groups, runs, numbers, answers, marked: marked(main), show: String(source.show || "") };
-  }
-  /** The parts with a mark that says how the main run ends without them. */
-  function marked(run) {
-    if (!run?.steps.some((step) => Object.keys(step.without).length)) return new Set();
-    return new Set(run.steps.flatMap((step) => step.needs).filter((id) => Runs.walk(run, new Set([id])).say !== null));
-  }
+  const open = Model.open;
 
+  /* Where people read from right to left, the script draws in the mirror and turns the result. So the
+   * page does the same, and everybody else sees only places as people see them. */
+  const turned = (one) => (say.rtl ? Place.box(-one.x - one.w, one.y, one.w, one.h) : one), turnedAll = (all) => (say.rtl ? new Map([...all].map(([id, one]) => [id, turned(one)])) : all);
+  const turnedLine = (line) => (say.rtl ? line.map(([x, y]) => [-x || 0, y]) : line);
+
+  /** The tree of a drawing, when it has that shape and its groups don't cut through it. */
+  function treeOf(drawing) {
+    if (drawing.shape !== "tree") return null;
+    if (drawing.tree === undefined) { const tree = Tree.open(drawing); drawing.tree = Tree.fresh(tree) ? tree : null; }
+    return drawing.tree;
+  }
+  /** How big one box is. In a tree, the boxes of a row are equally high and all of them equally wide. */
+  const size = (drawing, id) => treeOf(drawing)?.sizes.get(id) || Place.size(drawing.parts.get(id), drawing.show);
   /** The box of every part that has a saved place, on the grid. */
   function boxes(drawing) {
     const out = new Map();
-    for (const part of drawing.parts.values()) {
-      const at = drawing.source.places?.[part.id];
-      if (at) out.set(part.id, Place.box(Place.snap(at[0]), Place.snap(at[1]), ...Place.size(part, drawing.show)));
-    }
+    for (const id of drawing.parts.keys()) { const at = drawing.places.get(id); if (at) out.set(id, Place.box(Place.snap(at[0]), Place.snap(at[1]), ...size(drawing, id))); }
     return out;
+  }
+  /** The places of a tree as the script would draw it new, and null for any other drawing. */
+  function fresh(drawing) { const tree = treeOf(drawing), all = tree && Tree.fresh(tree); return all && turnedAll(all); }
+  /** The border of every group. */
+  function borders(drawing, all) {
+    const tree = treeOf(drawing), found = Place.borders(drawing, turnedAll(all));
+    return turnedAll(tree ? Tree.borders(tree, found) : found);
   }
 
   /** Every line and every label for these boxes. Words that fit nowhere have a letter in `keys`, or
    *  none, and stand below. `quick` is for the moment while somebody drags. */
   function fill(drawing, all, { quick = false } = {}) {
-    const borders = Place.borders(drawing, all), first = new Set(drawing.numbers.keys());
+    const mine = turnedAll(all), sheet = treeOf(drawing) ? hung(drawing, mine) : routed(drawing, mine, quick);
+    if (!say.rtl) return { ...sheet, boxes: all };
+    return { ...sheet, boxes: all, borders: turnedAll(sheet.borders), labels: turnedAll(sheet.labels), lines: new Map([...sheet.lines].map(([key, line]) => [key, turnedLine(line)])) };
+  }
+  function routed(drawing, all, quick) {
+    const frames = Place.borders(drawing, all), first = new Set(drawing.numbers.keys());
     let best = null;
     for (let n = 0; n < (quick ? 1 : TRIES); n += 1) {
-      const lines = Route.lines(drawing, all, borders, first, quick), sheet = { boxes: all, borders, lines, labels: Label.put(drawing, all, borders, lines) };
+      const lines = Route.lines(drawing, all, frames, first, quick), sheet = { boxes: all, borders: frames, lines, labels: Label.put(drawing, all, frames, lines), bundles: [] };
       const lost = [...drawing.links.keys()].filter((key) => !lines.has(key)), quiet = silent(drawing, sheet), missing = 10 * lost.length + quiet.length;
       if (!best || missing < best.missing) best = { missing, sheet };
       if (!missing || [...quiet, ...lost].every((key) => first.has(key))) break;
@@ -50,20 +55,28 @@ const Sheet = (() => {
     }
     return letters(drawing, best.sheet);
   }
-  const silent = (drawing, { lines, labels }) => [...lines.keys()].filter((key) => (drawing.links.get(key).name || drawing.numbers.has(key)) && !labels.has(key));
+  /** The same for a tree: the arrows that have a simple way go straight down. */
+  function hung(drawing, all) {
+    const tree = treeOf(drawing), frames = Tree.borders(tree, Place.borders(drawing, all)), { ways, bundles } = Tree.ways(tree, all, frames), lines = Route.lines(drawing, all, frames, new Set(), false, ways), wish = Tree.spots(tree, ways);
+    return letters(drawing, { boxes: all, borders: frames, lines, labels: Label.put(drawing, all, frames, lines, new Set(), wish), wish, bundles: [...bundles, ...Tree.joined(drawing, lines)] });
+  }
+  const silent = (drawing, { lines, labels }) => [...lines.keys()].filter((key) => (drawing.links.get(key).words || drawing.numbers.has(key)) && !labels.has(key));
 
   /** Words that have no room on their arrow become a letter. Not even that: no label at all. */
   function letters(drawing, sheet) {
     const short = new Set();
     for (let more = silent(drawing, sheet); more.length; more = silent(drawing, sheet).filter((key) => !short.has(key))) {
       more.forEach((key) => short.add(key));
-      sheet.labels = Label.put(drawing, sheet.boxes, sheet.borders, sheet.lines, short);
+      sheet.labels = Label.put(drawing, sheet.boxes, sheet.borders, sheet.lines, short, sheet.wish);
     }
-    const seen = [...short].filter((key) => sheet.labels.has(key) && drawing.links.get(key).name);
+    const seen = [...short].filter((key) => sheet.labels.has(key) && drawing.links.get(key).words);
     sheet.keys = new Map([...short].map((key) => [key, ""]));
     seen.forEach((key, i) => sheet.keys.set(key, String.fromCharCode(65 + i % 26).repeat(Math.floor(i / 26) + 1)));
     return sheet;
   }
+
+  /** The smallest box around everything, with a margin. */
+  const frame = ({ boxes, borders, lines, labels }) => Place.grow(Place.around([...boxes.values(), ...borders.values(), ...labels.values(), ...[...lines.values()].flat().map(([x, y]) => Place.box(x, y, 0, 0))]), MARGIN);
 
   /** The groups around a part or a group, the nearest one first. */
   function around(drawing, group) {
@@ -75,15 +88,15 @@ const Sheet = (() => {
   /** What lies on what, or too close to it: a Set of lines like "on api db". A stranger is never inside
    *  the border of a group, and two groups are apart when none of them holds the other one. */
   function clashes(drawing, all) {
-    const found = new Set(), ids = [...all.keys()], borders = [...Place.borders(drawing, all)];
+    const found = new Set(), ids = [...all.keys()], frames = [...borders(drawing, all)];
     const look = (a, b, one, other, room) => { if (Place.hits(Place.grow(one, room - 1), other)) found.add(`${Place.hits(one, other) ? "on" : "near"} ${a} ${b}`); };
     ids.forEach((a, i) => {
       const own = around(drawing, drawing.parts.get(a).group);
       for (const b of ids.slice(i + 1)) look(a, b, all.get(a), all.get(b), NEAR);
-      for (const [group, border] of borders) if (!own.includes(group)) look(a, `group ${group}`, all.get(a), border, NEAR_GROUP);
+      for (const [group, border] of frames) if (!own.includes(group)) look(a, `group ${group}`, all.get(a), border, NEAR_GROUP);
     });
-    borders.forEach(([a, border], i) => {
-      for (const [b, other] of borders.slice(i + 1)) if (!around(drawing, a).includes(b) && !around(drawing, b).includes(a)) look(`group ${a}`, `group ${b}`, border, other, NEAR_GROUP);
+    frames.forEach(([a, border], i) => {
+      for (const [b, other] of frames.slice(i + 1)) if (!around(drawing, a).includes(b) && !around(drawing, b).includes(a)) look(`group ${a}`, `group ${b}`, border, other, NEAR_GROUP);
     });
     return found;
   }
@@ -107,6 +120,6 @@ const Sheet = (() => {
     return null;
   }
 
-  return { open, boxes, fill, around, clashes, free };
+  return { open, size, boxes, borders, fresh, fill, frame, around, clashes, free };
 })();
 if (typeof module === "object") module.exports = Sheet;

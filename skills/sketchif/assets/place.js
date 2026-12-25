@@ -5,7 +5,7 @@
  * place already: a new drawing is laid out by the script. */
 const Place = (() => {
   "use strict";
-  const UNIT = 12, SIZES = 2, GROUP_PAD = 24, GROUP_TITLE = 36, NUMBER = 22;
+  const UNIT = 12, SIZES = 2, GROUP_PAD = 24, GROUP_TITLE = 36, NUMBER = 22, TITLE_TOP = 9, TITLE_HIGH = 15;
   const NAME_SIZE = 15, KIND_SIZE = 12.5, LABEL_SIZE = 12.5, TITLE_SIZE = 14, NAME_LINE = 18, KIND_LINE = 16;
   const MARK_ROOM = 60, PAD = 14, SCREEN_BAR = 12, MORE_ROOM = { queue: 24, person: 12 };
   const FACT_SIZE = 12, FACT_LINE = 16, FACT_GAP = 6, FACT_LINES = 2, TEXT_LIMIT = 150, FACT_LIMIT = 175;
@@ -33,27 +33,33 @@ const Place = (() => {
     return { names: Text.wrap(part.name, NAME_SIZE, TEXT_LIMIT), kinds: part.kind ? Text.wrap(part.kind, KIND_SIZE, TEXT_LIMIT) : [], fact: factOf(part, show) };
   }
   function factOf(part, show) {
-    const found = show ? part.facts?.[show] : undefined;
-    if (found === undefined) return [];
-    const value = Array.isArray(found) ? found[0] : found, known = value !== null && value !== undefined && value !== "";
-    const lines = Text.wrap(known ? String(value) : say("draw_fact", { x: show }), FACT_SIZE, FACT_LIMIT);
+    const found = show && part.facts.find((one) => one.name === show);
+    if (!found) return [];
+    const lines = Text.wrap(found.value || say("draw_fact", { x: show }), FACT_SIZE, FACT_LIMIT);
     if (lines.length <= FACT_LINES) return lines;
     let last = [...lines[FACT_LINES - 1]];
     while (Text.width(`${last.join("")}…`, FACT_SIZE) > FACT_LIMIT) last = [...last.slice(0, -1).join("").trimEnd()];
     return [...lines.slice(0, FACT_LINES - 1), `${last.join("")}…`];
   }
 
+  /** How high the words of a part are, with the free space around them. Reasons stand below. */
+  function high(part, show, { names, kinds, fact } = words(part, show)) {
+    const tall = 2 * PAD + names.length * NAME_LINE + kinds.length * KIND_LINE + (fact.length ? FACT_GAP + fact.length * FACT_LINE : 0) + (part.mark === "screen" ? SCREEN_BAR : 0);
+    return up(Math.max(72, tall), 24);
+  }
   /** The size that a part needs for its text. */
   function size(part, show = "") {
-    const { names, kinds, fact } = words(part, show);
+    const all = words(part, show), { names, kinds, fact } = all, [right, below] = Counts.room(part);
     const text = Math.max(...names.map((line) => Text.width(line, NAME_SIZE)), ...kinds.map((line) => Text.width(line, KIND_SIZE)), ...fact.map((line) => Text.width(line, FACT_SIZE)));
-    const tall = 2 * PAD + names.length * NAME_LINE + kinds.length * KIND_LINE + (fact.length ? FACT_GAP + fact.length * FACT_LINE : 0) + (part.mark === "screen" ? SCREEN_BAR : 0);
-    return [up(Math.max(168, MARK_ROOM + text + PAD + (MORE_ROOM[part.mark] || 0)), 24), up(Math.max(72, tall), 24)];
+    return [up(Math.max(168, MARK_ROOM + Math.max(text + right, Counts.wide(part)) + PAD + (MORE_ROOM[part.mark] || 0)), 24), up(high(part, show, all) + below, 24)];
   }
   /** The room for the words on an arrow, with a number for each step of the main run. */
   const labelWidth = (name, steps = 0) => (name || steps ? Math.trunc(Text.width(name, LABEL_SIZE)) + 20 + NUMBER * steps : 0);
   /** The room that a group's name needs, with the little square before it. */
   const titleWidth = (name) => 19 + Text.width(name, TITLE_SIZE);
+
+  /** Where the name of a group stands. A long one gets smaller, so it never leaves the group. */
+  const titleBox = (border, name) => box(border.x + GROUP_PAD, border.y + TITLE_TOP, Math.min(titleWidth(name), border.right - 5 - border.x - GROUP_PAD), TITLE_HIGH);
 
   /** The border of every group that has parts, outermost first. */
   function borders({ parts, groups }, boxes) {
@@ -71,6 +77,6 @@ const Place = (() => {
     return new Map([...found].sort(([, a], [, b]) => b.w * b.h - a.w * a.h));
   }
 
-  return { UNIT, SIZES, GROUP_PAD, NUMBER, box, grow, hits, shift, around, up, round, snap, words, size, labelWidth, titleWidth, borders };
+  return { UNIT, SIZES, GROUP_PAD, GROUP_TITLE, NUMBER, box, grow, hits, shift, around, up, round, snap, words, high, size, labelWidth, titleWidth, titleBox, borders };
 })();
 if (typeof module === "object") module.exports = Place;

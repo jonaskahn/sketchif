@@ -4,18 +4,15 @@
 
 const assert = require("node:assert");
 const { test } = require("node:test");
-const path = require("node:path");
-const { execFileSync } = require("node:child_process");
-const Text = require("../../skills/sketchif/assets/text.js");
+const { load, python } = require("./code.js");
 
-const SCRIPTS = path.join(__dirname, "../../skills/sketchif/scripts");
-const python = (code, ...args) => JSON.parse(execFileSync("python3", ["-B", "-c", `import json, sys\nsys.path.insert(0, sys.argv[1])\n${code}`, SCRIPTS, ...args], { encoding: "utf8", maxBuffer: 1e8 }));
+load();
 
 test("text is as wide in the page as in the script, in every writing", () => {
   const lines = ["Customer mobile app", "Größe ändern", "Đặt hàng thành công", "顧客のスマートフォンアプリ、注文「確認」。", "請求書を送る API v2", "สั่งซื้อสำเร็จแล้ว", "ऑर्डर पूरा हुआ", "주문 완료", "الطلب مكتمل", "Zażółć gęślą jaźń", "☂ 🚀 ⚡ ok", "https://example.org/a-very-long-address-that-fits-nowhere?x=1", "  two   spaces\tand a tab ", ""];
   const said = python(`
 from engine.text import width, wrap
-print(json.dumps([[width(line, 15), wrap(line, 15, 150), wrap(line, 12.5, 60)] for line in json.loads(sys.argv[2])]))`, JSON.stringify(lines));
+print(json.dumps([[width(line, 15), wrap(line, 15, 150), wrap(line, 12.5, 60)] for line in json.loads(sys.argv[3])]))`, { args: [JSON.stringify(lines)] });
   lines.forEach((line, i) => assert.deepEqual([Text.width(line, 15), Text.wrap(line, 15, 150), Text.wrap(line, 12.5, 60)], said[i], line));
 });
 

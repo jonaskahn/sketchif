@@ -4,30 +4,27 @@
 
 const assert = require("node:assert");
 const { test } = require("node:test");
-const path = require("node:path");
 const { createHash } = require("node:crypto");
-const { execFileSync } = require("node:child_process");
-const ASSETS = path.join(__dirname, "../../skills/sketchif/assets"), ROOT = path.join(__dirname, "../..");
-global.Rules = require(`${ASSETS}/rules.js`);
-global.say = require(`${ASSETS}/words.js`);
-for (const name of ["Runs", "Text", "Place", "Route", "Label", "Sheet", "Change", "Guard", "Acts"]) global[name] = require(`${ASSETS}/${name.toLowerCase()}.js`);
+const { load, python, systems: range } = require("./code.js");
 
-// `make test.wide` checks more of them.
-const [first, last] = (process.env.SYSTEMS || "0:16").split(":").map(Number), EDITS = Number(process.env.EDITS || 40);
-const python = (code, input) => JSON.parse(execFileSync("python3", ["-B", "-c", `import hashlib, json, sys\nsys.path[:0] = sys.argv[1:3]\n${code}`, path.join(ROOT, "skills/sketchif/scripts"), path.join(ROOT, "workshop"), String(first), String(last)], { encoding: "utf8", maxBuffer: 1e9, input }));
+const [first, last] = range("0:16"), EDITS = Number(process.env.EDITS || 40);
+load();
 const systems = python(`
 from engine.arrange import arrangements
 from engine.model import build
+from engine.compose import compose
+from engine.place import SIZES
 from tests.support import random_nested, random_system
+from tests.test_trees import random_causes, random_tree
 out = []
 for seed in range(int(sys.argv[3]), int(sys.argv[4])):
-    data = random_nested(seed) if seed % 2 else random_system(seed)
+    data = random_nested(seed) if seed % 2 else random_system(seed) if seed % 4 else random_causes(seed) if seed % 8 else random_tree(seed, seed % 3)
     big = build(data)
     for one, short in [(big, data), *((big.inner[k], v) for k, v in (data.get("inner") or {}).items())]:
-        short["places"] = {k: [b.x, b.y] for k, b in arrangements(one, 1, 1)[0].items()}
-        short["sizes"] = 2
+        short["places"] = {k: [b.x, b.y] for k, b in (compose(one).boxes if one.shape == "tree" else arrangements(one, 1, 1)[0]).items()}
+        short["sizes"] = SIZES
     out.append(data)
-print(json.dumps(out))`);
+print(json.dumps(out))`, { args: [first, last] });
 const sorted = (value) => JSON.stringify(value, (key, one) => (one && typeof one === "object" && !Array.isArray(one) ? Object.fromEntries(Object.keys(one).sort().map((k) => [k, one[k]])) : one));
 const digest = (value) => createHash("sha256").update(sorted(value)).digest("hex");
 
@@ -91,6 +88,7 @@ test("after any edit the script takes the drawing, makes the same change, and on
     all.push({ start, patches, digests, names });
   });
   const wrong = python(`
+import hashlib
 from engine.change import change
 from engine.model import DrawingError, build
 out = []
@@ -107,7 +105,7 @@ for one in json.load(sys.stdin):
         if hashlib.sha256(text.encode()).hexdigest() != wish:
             out.append([name, "not the same data"])
             break
-print(json.dumps(out))`, JSON.stringify(all));
+print(json.dumps(out))`, { input: JSON.stringify(all) });
   if (process.env.EDITS) console.log(Object.fromEntries(done), "\nnot:", Object.fromEntries(no), "\nsaid:", [...said].join(" "));
   assert.deepEqual(wrong.slice(0, 5), [], `${wrong.length} of ${all.length}`);
   assert.ok(Acts.NAMES.filter((name) => name !== "rename").every((name) => done.has(name)), `never done: ${Acts.NAMES.filter((name) => !done.has(name))}`);

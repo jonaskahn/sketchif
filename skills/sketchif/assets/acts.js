@@ -10,6 +10,7 @@ const Acts = (() => {
   const DEEPEST = 2, BESIDE = 48, YOU = "you", SAID = "you said", PART = /^[a-z0-9][a-z0-9_-]*$/;
   const FIELDS = { parts: ["name", "kind", "is", "outside", "icon"], groups: ["name"], links: ["name", "answer", "waits", "enters", "leaves"] };
   const STILL = ["link", "turn", "title", "look", "source", "step", "step set", "step move"];
+  const PLACED = ["move", "align", "spread", "tidy"];
   const USUAL = { is: "work", outside: false, waits: true };
 
   /** Something can't be done. `key` is the line that says why. */
@@ -24,8 +25,9 @@ const Acts = (() => {
   function run(name, data, path = [], picked = {}, more = {}) {
     const old = { parts: [], groups: [], links: [], steps: [], ...picked }, next = copy(data);
     try {
-      const level = new Level(next, path), known = level.source && !STILL.includes(name) ? level.known() : null, done = ACTS[name](level, old, more) || {};
+      const level = new Level(next, path), known = level.source && !STILL.includes(name) ? level.known() : null, tree = grown(level), done = ACTS[name](level, old, more) || {};
       if (known) mend(new Level(next, path), known);
+      if (tree && !PLACED.includes(name)) regrow(new Level(next, path), tree, known);
       sweepTables(data, next);
       const wish = Change.between(data, next);
       if (!wish) return { data, patch: null, back: null, picked: old, said: done.said || null };
@@ -48,6 +50,26 @@ const Acts = (() => {
       const group = clash.split("group ").at(-1);
       try { level.settle(level.members(group), known); } catch (error) { if (!(error instanceof No)) throw error; }
     }
+  }
+
+  /** A tree grows again after each edit, as long as nobody moved a box in it: then it stands where the script
+   *  would put it. This is how far it is from there: [dx, dy], `true` when somebody moved a box, or null for no tree. */
+  function grown({ source }) {
+    if (source?.shape !== "tree") return null;
+    const all = Sheet.fresh(Sheet.open(source)), ways = [...all || []].map(([id, one]) => [snap(source.places?.[id]?.[0]) - one.x, snap(source.places?.[id]?.[1]) - one.y]);
+    return all && ways.every(([x, y]) => x === ways[0][0] && y === ways[0][1]) ? ways[0] : true;
+  }
+  function regrow(level, tree, known) {
+    if (!level.source) return;
+    const stand = (by) => { const all = Sheet.fresh(Sheet.open(level.source)); for (const [id, one] of all || []) level.places[id] = [one.x + by[0], one.y + by[1]]; return Boolean(all); };
+    if (tree !== true && stand(tree)) return;
+    // A longer name makes a whole row of a tree wider. When nobody finds room then, the tree stands new.
+    const before = known || new Set(), fresh = () => [...level.known()].filter((one) => !before.has(one) && one.startsWith("on"));
+    for (let turn = 0; turn < 3 && fresh().length; turn += 1) for (const clash of fresh()) {
+      const [, one, two] = clash.split(" "), ids = one === "group" || two === "group" ? level.members(clash.split("group ").at(-1)) : [two];
+      try { level.settle(ids, before); } catch (error) { if (!(error instanceof No)) throw error; }
+    }
+    if (fresh().length) stand([0, 0]);
   }
 
   /** An empty table that wasn't there before isn't worth writing. */
@@ -108,7 +130,7 @@ const Acts = (() => {
     sweep(before) { for (const id of before) if (this.groups[id] && !this.members(id).length) for (const one of this.family(id)) delete this.groups[one]; }
     get filled() { return Object.keys(this.groups).filter((id) => this.members(id).length); }
 
-    sheet() { const drawing = Sheet.open(this.source), boxes = Sheet.boxes(drawing); return { drawing, boxes, borders: Place.borders(drawing, boxes) }; }
+    sheet() { const drawing = Sheet.open(this.source), boxes = Sheet.boxes(drawing); return { drawing, boxes, borders: Sheet.borders(drawing, boxes) }; }
     known() { const { drawing, boxes } = this.sheet(); return Sheet.clashes(drawing, boxes); }
     shift(ids, dx, dy) { for (const id of ids) { const [x, y] = this.places[id]; this.places[id] = [snap(x) + dx, snap(y) + dy, YOU]; } }
     /** Bring some parts to the nearest free place, all together. True when they had to move. */
@@ -155,7 +177,7 @@ const Acts = (() => {
     level.begin();
     const known = level.known(), id = freeId(level.parts, idFrom(name, "part")), group = "in" in fields ? fields.in : level.home(level.sheet(), at);
     level.put("parts", id, { name: name || id, kind: fields.kind, is: fields.is, outside: fields.outside, icon: fields.icon, in: group });
-    const [w, h] = Place.size(Sheet.open(level.source).parts.get(id), level.source.show);
+    const [w, h] = Sheet.size(Sheet.open(level.source), id);
     level.places[id] = [snap(at[0] - w / 2), snap(at[1] - h / 2), YOU];
     if (from) level.links[freeLink(level.links, from, id)] = "";
     level.settle([id], known);
@@ -262,7 +284,7 @@ const Acts = (() => {
     const { drawing, boxes: now } = level.sheet();
     // The side that makes the group grow least.
     const ways = sides.map((from) => Sheet.free(drawing, now, ids, { from: from.map(snap), known })).filter(Boolean).map((by) => {
-      const moved = new Map([...now].map(([id, box]) => [id, ids.includes(id) ? Place.shift(box, ...by) : box])), border = home && Place.borders(drawing, moved).get(home);
+      const moved = new Map([...now].map(([id, box]) => [id, ids.includes(id) ? Place.shift(box, ...by) : box])), border = home && Sheet.borders(drawing, moved).get(home);
       return { by, cost: border ? border.w * border.h : Math.abs(by[0]) + Math.abs(by[1]) };
     }).sort((a, b) => a.cost - b.cost);
     if (!ways.length) throw new No("edit_no_room");
@@ -330,6 +352,12 @@ const Acts = (() => {
 
   /** What stands almost in line comes exactly in line. Without a choice, it is for the whole drawing. */
   function tidy(level, picked) {
+    const tree = picked.parts.length || picked.groups.length ? null : Sheet.fresh(Sheet.open(level.source));
+    if (tree) {
+      const same = Array.isArray(grown(level));
+      for (const [id, one] of tree) level.places[id] = [one.x, one.y];
+      return { said: { key: same ? "edit_there_already" : "edit_tidy" } };
+    }
     const chosen = idsOf(units(level, picked)), ids = chosen.length > 1 ? chosen : Object.keys(level.parts), known = level.known(), { drawing, boxes } = level.sheet();
     for (const [axis, size] of [["x", "w"], ["y", "h"]]) {
       const middle = (id) => boxes.get(id)[axis] + boxes.get(id)[size] / 2, rows = [];
@@ -423,7 +451,7 @@ const Acts = (() => {
     for (const one of groups) delete level.groups[one];
     for (const one of ids) { delete level.parts[one]; delete level.places[one]; }
     level.put("parts", id, { name: name || id, in: up, inside: key });
-    const [w, h] = Place.size(Sheet.open(level.source).parts.get(id), level.source.show);
+    const [w, h] = Sheet.size(Sheet.open(level.source), id);
     level.places[id] = [snap(middle[0] - w / 2), snap(middle[1] - h / 2), YOU];
     level.sweep(before);
     level.settle([id], known);

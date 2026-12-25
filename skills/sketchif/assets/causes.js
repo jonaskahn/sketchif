@@ -12,7 +12,8 @@ const Causes = (() => {
   const pair = (value) => { const [known, from] = Array.isArray(value) ? value : [value]; return [known === "" ? undefined : known ?? undefined, from]; };
 
   function links(source) {
-    return Object.entries(source.links || {}).map(([key, one]) => { const [start, end] = key.split(" #")[0].split(" > "); return { key, start, end, ...about(one) }; });
+    return Object.entries(source.links || {}).map(([key, one]) => { const [start, end] = key.split(" #")[0].split(" > "); return { key, start, end, ...about(one) }; })
+      .filter(({ start, end }) => start in source.parts && end in source.parts);  // while somebody edits, an end can be gone
   }
 
   /** The trees of causes: { needs: {id: ...}, causes: Map of id to its causes }. */
