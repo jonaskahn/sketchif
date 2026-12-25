@@ -22,6 +22,7 @@ from engine.look import full_look
 from engine.measure import crossings
 from engine.model import DrawingError, build
 from engine.paint import paint
+from engine.place import SIZES
 from engine.redline import redline, together
 from engine.sources import FOUND, look_up
 from engine.tree import Tree
@@ -225,6 +226,7 @@ class Placing(unittest.TestCase):
             data = random_tree(seed)
             before = compose(build(data)).boxes
             data["places"] = {id_: [box.x, box.y] for id_, box in before.items()}
+            data["sizes"] = SIZES  # as in a page, whose places are never stretched
             data["parts"]["new"] = {"name": "Something with a very long name", "kind": "store"}
             data["links"]["p1 > new"] = "perhaps"
             drawing = build(data)
