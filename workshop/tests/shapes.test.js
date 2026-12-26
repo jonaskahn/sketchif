@@ -24,7 +24,7 @@ const cases = Array.from({ length: 600 }, () => {
   const side = any(CHOICES.side), shape = Rules.strips.includes(side) ? "round" : any(CHOICES.shape);
   return {
     look: { side, shape, edge: any(CHOICES.edge), number: any(CHOICES.number), run: any(CHOICES.run), logos: any(CHOICES.logos), colour: any(CHOICES.colour), corner: some(0, 28), line: any([0, 0.8, 1, 1.5, 2, 3, 4]), bend: some(0, 24), head: any([0.6, 0.8, 1, 1.2]), fills: any([[], ["#FFE100"], ["#114488", "#FF8800", "#00AA77"]]), groups: any([[], ["#AA3300", "#0077AA"]]) },
-    part: { mark: any(Rules.roles), outside: any([false, false, true]), group: any([null, "one", "two"]), icon: any([null, "gear", "own", "two words", "short"]), icons: any([[], ["own", "gear"]]) },
+    part: { mark: any(Rules.roles), outside: any([false, false, true]), group: any([null, "one", "two"]), icon: any([null, "gear", "own", "two words", "short"]), icons: any([[], ["own", "gear"]]), colour: any([null, null, 0, 1, 5]) },
     box: { x: any([0, -40, 17, 230]), y: any([0, 12, 310]), w: any([128, 176, 231]), h: any([48, 64, 72, 110]) },
     way: any([[[0, 0], [90, 0]], [[0, 0], [0, 50], [120, 50], [120, 200]], [[40, 80], [40, 60], [30, 60], [30, 9]]]), main: any([true, false]), back: any([true, false]),
   };
@@ -44,7 +44,7 @@ for one in value["cases"]:
     part = one["part"]
     drawing = build({"groups": {"one": "One", "two": "Two"}, "look": {"icons": value["icons"]}, "parts": {"a": "A", "p": {
         "name": "P", **({"is": part["mark"]}), "outside": part["outside"],
-        **({"in": part["group"]} if part["group"] else {}), **({"icon": part["icon"]} if part["icon"] else {}), "icons": part["icons"]}}})
+        **({"in": part["group"]} if part["group"] else {}), **({"icon": part["icon"]} if part["icon"] else {}), "icons": part["icons"], "colour": part["colour"]}}})
     look = full_look({**value["look"], **one["look"], "icons": value["icons"]}, drawing.groups)
     ink, box = {name: f"[{name}]" for name in look["day"]}, Box(**one["box"])
     own, number = dressed(drawing, drawing.parts["p"], look, ink), {"one": 0, "two": 1}.get(part["group"])

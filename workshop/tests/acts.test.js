@@ -5,26 +5,32 @@
 const assert = require("node:assert");
 const { test } = require("node:test");
 const { createHash } = require("node:crypto");
-const { load, python, systems: range } = require("./code.js");
+const { ROOT, load, python, systems: range } = require("./code.js");
 
-const [first, last] = range("0:16"), EDITS = Number(process.env.EDITS || 40);
+const [first, last] = range("0:20"), EDITS = Number(process.env.EDITS || 60);
 load();
 const systems = python(`
 from engine.arrange import arrangements
 from engine.model import build
 from engine.compose import compose
 from engine.place import SIZES
+from pathlib import Path
 from tests.support import random_nested, random_system
+from tests.test_flow import random_process
 from tests.test_trees import random_causes, random_tree
 out = []
-for seed in range(int(sys.argv[3]), int(sys.argv[4])):
-    data = random_nested(seed) if seed % 2 else random_system(seed) if seed % 4 else random_causes(seed) if seed % 8 else random_tree(seed, seed % 3)
+def give(data):
     big = build(data)
     for one, short in [(big, data), *((big.inner[k], v) for k, v in (data.get("inner") or {}).items())]:
-        short["places"] = {k: [b.x, b.y] for k, b in (compose(one).boxes if one.shape == "tree" else arrangements(one, 1, 1)[0]).items()}
+        short["places"] = {k: [b.x, b.y] for k, b in (compose(one).boxes if one.shape == "tree" or one.places else arrangements(one, 1, 1)[0]).items()}
         short["sizes"] = SIZES
     out.append(data)
-print(json.dumps(out))`, { args: [first, last] });
+for name in ("travel-approval", "course-move", "kubernetes"):
+    give(json.loads((Path(sys.argv[5]) / "examples" / f"{name}.json").read_text("utf-8")))
+for seed in range(int(sys.argv[3]), int(sys.argv[4])):
+    data = random_process(seed) if seed % 7 == 6 else random_nested(seed) if seed % 2 else random_system(seed) if seed % 4 else random_causes(seed) if seed % 8 else random_tree(seed, seed % 3)
+    give(data)
+print(json.dumps(out))`, { args: [first, last, ROOT] });
 const sorted = (value) => JSON.stringify(value, (key, one) => (one && typeof one === "object" && !Array.isArray(one) ? Object.fromEntries(Object.keys(one).sort().map((k) => [k, one[k]])) : one));
 const digest = (value) => createHash("sha256").update(sorted(value)).digest("hex");
 
@@ -47,14 +53,14 @@ function edit(data, { upTo, pick, some }, clip) {
   return pick([
     ["add", way, {}, { name: pick(WORDS), at, from: upTo(2) ? pick(parts) : undefined, kind: upTo(2) ? "store" : "" }],
     ["add", [...way, nameless], {}, { name: pick(WORDS), at }],
-    ["set", way, pick([part, link, group]), { name: pick(WORDS), kind: pick(["", "Postgres"]), is: pick(["work", "store", "person"]), waits: Boolean(upTo(2)), outside: Boolean(upTo(2)) }],
+    ["set", way, pick([part, link, group]), { name: pick(WORDS), kind: pick(["", "Postgres"]), is: pick(["work", "store", "person"]), waits: Boolean(upTo(2)), outside: Boolean(upTo(2)), size: pick(["", "wide", "large"]), colour: pick([null, 0, 3]) }],
     ["remove", way, pick([part, many, link, group, step])], ["remove", way, part],
     ["link", way, {}, { from: pick(parts), to: pick(parts), name: pick(WORDS) }], ["turn", way, link],
     ["group", way, many, { name: pick(WORDS) }], ["ungroup", way, group], ["into", way, many, { group: pick(groups.length ? groups : ["x"]) }], ["out", way, many],
     ["move", way, pick([part, many, group]), { dx: upTo(900) - 450, dy: upTo(900) - 450 }], ["move", way, part, { dx: upTo(300) - 150, dy: upTo(300) - 150 }],
     ["align", way, many, { how: pick(["left", "middle", "right", "top", "centre", "bottom"]) }], ["spread", way, many, { how: pick(["across", "down"]) }], ["tidy", way, upTo(2) ? many : {}],
     ["duplicate", way, many], ["paste", way, {}, { clip, dx: 24, dy: 24 }], ["nest", way, many, { name: pick(WORDS) }], ["hollow", way, part], ["own", way, part],
-    ["fact", way, pick([part, link]), { name: "speed", value: pick(["12 ms", "", null]) }], ["source", way, part, { name: "speed", source: pick(["app.yml:12", ""]) }],
+    ["fact", way, pick([part, link]), { name: "speed", value: pick(["12 ms", "", null]) }], ["source", way, { parts: [parts.find((id) => one.parts[id]?.facts?.speed) || parts[0]] }, { name: "speed", source: pick(["app.yml:12", ""]) }],
     ["title", way, {}, { name: pick(WORDS) }], ["look", way, {}, { effect: pick(["ink", null]) }],
     ["step", way, {}, { run: upTo(3) ? run : undefined, on: links.length && upTo(3) ? pick(links).replace(" > ", pick([" > ", " < "])) : pick(parts), say: pick(WORDS), takes: "5 ms" }],
     ["step set", way, step, { say: pick(WORDS), takes: pick(["3 s", "", "soon"]), without: upTo(2) ? { [pick(parts)]: pick(["stop: nobody can work", "go on", ""]) } : undefined }],
@@ -120,7 +126,7 @@ const START = {
   inner: { box: { parts: { x: "X", y: "Y" }, links: { "x > y": "" }, places: { x: [0, 0], y: [240, 0] }, sizes: 2, runs: { in: { name: "In", steps: [{ on: "x > y", say: "X tells Y" }] } } } },
   runs: { main: { name: "Main", steps: [
     { on: "a > b", say: "one", takes: "2 ms", without: { b: "stop: nothing works", c: "go on" } }, { on: "b > c", say: "two" }, { on: "c > d", say: "three" },
-    { together: [[{ on: "c < d", say: "four a" }], [{ on: "b > e", say: "four b", run: "in" }]] }, { on: "a", say: "five" },
+    { together: [[{ on: "c < d", say: "four a" }], [{ on: "e", say: "four b", run: "in" }]] }, { on: "a", say: "five" },
   ] } },
 };
 const act = (data, name, path, picked, more) => { const out = Acts.run(name, data, path, picked, more); assert.ok(out.patch, `${name}: ${JSON.stringify(out.said)}`); return out; };
@@ -174,7 +180,7 @@ test("what is inside goes with its last part, and a copy is a drawing of its own
 });
 
 test("an arrow turns with its steps, a fact gets its source, and a run goes with its last step", () => {
-  const turned = act(START, "turn", [], { links: ["b > e"] }).data; assert.deepEqual(turned.links["e > b"], { name: "sends", leaves: "x" }); assert.equal(Change.plain(turned.runs.main.steps)[4].on, "e > b");
+  const turned = act(START, "turn", [], { links: ["b > e"] }).data; assert.deepEqual(turned.links["e > b"], { name: "sends", leaves: "x" }); assert.equal(Change.plain(act(START, "turn", [], { links: ["a > b"] }).data.runs.main.steps)[0].on, "b > a");
   assert.deepEqual(act(START, "fact", [], { parts: ["a"] }, { name: "speed", value: "12 ms" }).data.parts.a, { name: "A", facts: { speed: ["12 ms", "you said"] } });
   const one = act(START, "step", [], {}, { on: "a > b", name: "Night job" }); assert.deepEqual([one.data.runs["night-job"].steps, one.picked.steps], [[{ on: "a > b", say: "asks" }], [{ run: "night-job", at: 0 }]]);
   assert.deepEqual(Object.keys(act(one.data, "remove", [], { steps: one.picked.steps }).data.runs), ["main"]);

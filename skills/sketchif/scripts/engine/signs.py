@@ -27,7 +27,7 @@ from .flow_place import (
 )
 from .lanes import _bent
 from .legend import EDGE, WORDS
-from .look import words_on
+from .look import spread, words_on
 from .mirror import as_read
 from .place import Box
 from .rules import RULES
@@ -44,7 +44,7 @@ HEAD, MAIN_HEAD = 11, 12
 def paint_process(drawing, process, look, colours=None, id_="process"):
     """Draw the SVG. `colours` are CSS variables for a page, as in `paint`."""
     ink = colours or look["day"]
-    ink = {**ink, "sign": ink["page" if look["fills"] else "box"]}
+    ink = {**ink, "sign": ink["page" if spread(look) else "box"]}
     if _zoned(look):
         ink["line"] = words_on(look["zones"][0], ink)
     sheet = sheet_of(process, drawing)
@@ -138,9 +138,9 @@ def _symbol(id_, sheet, drawing, look, ink):
 
 def _tones(n, look, ink):
     """The colours of a step. A look with colours for the boxes gives each lane its own."""
-    if not look["fills"]:
+    if not (fills := spread(look)):
         return ink
-    n %= len(look["fills"])
+    n %= len(fills)
     return {**ink, "box": ink[f"fill{n}"], "ink": ink[f"word{n}"], "quiet": ink[f"hush{n}"]}
 
 

@@ -24,12 +24,13 @@ def change(data, patch):
     if not isinstance(after.get("inner"), dict):
         return after, said
     old = before.get("inner") or {}
-    lost = {id_: set() for id_ in after["inner"]}
+    lost, ended = ({id_: set() for id_ in after["inner"]} for _ in range(2))
     for id_, one in after["inner"].items():
         if id_ in old and isinstance(one, dict) and isinstance(old[id_], dict):
             lost[id_] = set(old[id_].get("parts") or {}) - set(one.get("parts") or {})
             more = (patch.get("inner") or {}).get(id_) or {}
             said += [f"inner {id_}: {line}" for line in _tidy(old[id_], one, more)]
+            ended[id_] = set(old[id_].get("runs") or {}) - set(one.get("runs") or {})
     # A drawing goes with the last box that holds it, and a door goes with its part.
     all_ = [after, *(one for one in after["inner"].values() if isinstance(one, dict))]
     for one in all_:
@@ -38,7 +39,7 @@ def change(data, patch):
         (after, before),
         *((after["inner"][id_], old[id_]) for id_ in lost if id_ in old),
     ):
-        _emptied(one, _holds(was).keys() - _holds(one).keys())
+        _emptied(one, _holds(was).keys() - _holds(one).keys(), ended)
     while loose := set(after["inner"]) & set(old) - {h for one in all_ for h in _held(one)}:
         for id_ in sorted(loose):
             all_.remove(after["inner"].pop(id_))
@@ -70,8 +71,10 @@ def _doors(one, lost):
                 del link[door]
 
 
-def _emptied(one, boxes):
-    """A box that holds no drawing any more has no doors, and no run inside for its steps."""
+def _emptied(one, boxes, ended):
+    """A box that holds no drawing any more has no doors, and no run inside for its steps. And no
+    step opens a run that isn't there any more: `ended` has those of each drawing inside."""
+    held = _holds(one)
     for key, link in (one.get("links") or {}).items():
         ends = LINK_KEY.match(key)
         for door, end in (("leaves", 1), ("enters", 2)) if ends and isinstance(link, dict) else ():
@@ -79,7 +82,8 @@ def _emptied(one, boxes):
                 link.pop(door, None)
     for run in (one.get("runs") or {}).values():
         for step, *_ in flat(run.get("steps") or [] if isinstance(run, dict) else []):
-            if step.get("on") in boxes:
+            on = step.get("on")
+            if on in boxes or step.get("run") in ended.get(held.get(on), ()):
                 step.pop("run", None)
 
 

@@ -31,7 +31,7 @@ const Skin = (() => {
       bad.forEach((name) => add("l_colour", { t: time, x: name }));
       if (bad.length) continue;
       for (const [front, back, least] of Rules.contrast) {
-        if (back === "box" && look.fills?.length) continue;
+        if (back === "box" && look.colour !== "own" && look.fills?.length) continue;
         const now = contrast(c[front], c[back]);
         if (now < least) add("l_weak", { t: time, a: front, b: back, n: now.toFixed(1), m: least });
       }
@@ -141,7 +141,7 @@ const Skin = (() => {
   /** One colour is new. The others follow it where people couldn't read them any more. Returns the
    *  whole set and the names of the colours that had to change. */
   function steady(look, time, changes) {
-    const c = { ...look[time], ...changes }, own = Object.keys(changes), changed = new Set(), filled = look.fills.length > 0;
+    const c = { ...look[time], ...changes }, own = Object.keys(changes), changed = new Set(), filled = Shapes.spread(look).length > 0;
     const put = (name, value) => { if (c[name] !== value && !own.includes(name)) { c[name] = value; changed.add(name); } };
     const end = contrast(c.page, "#000000") > contrast(c.page, "#FFFFFF") ? "#000000" : "#FFFFFF";
     const until = (one, backs, least) => {
@@ -209,7 +209,7 @@ const Skin = (() => {
       // Too much light on the picture: a strong page has to get paler before words can win.
       if (place.wash && time === "day") for (const name of ["page", "zone", "box"]) { const own = c[name]; for (let part = 0.05; washed("#000000", c[name], place.wash) < 5.1 && part <= 1; part += 0.05) c[name] = mix(own, "#FFFFFF", part); }
       // With a colour for each box, the words on it follow from that colour.
-      const under = look.fills.length ? ["page", "zone"] : ["page", "zone", "box"];
+      const under = Shapes.spread(look).length ? ["page", "zone"] : ["page", "zone", "box"];
       push("ink", under, place.words || 4.5);
       push("quiet", under, place.words || 4.5);
       push("line", ["page", "zone"], place.lines || 3);

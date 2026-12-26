@@ -84,7 +84,7 @@ const Card = (() => {
     }
 
     function colours() {
-      const { raw } = app, { time } = state, rows = [["page", say("i_page")], ...(raw.fills.length ? [] : [["box", say("i_box")]]), ["ink", say("i_ink")], ["signal", say("i_signal")]];
+      const { raw } = app, { time } = state, rows = [["page", say("i_page")], ...(Shapes.spread(raw).length ? [] : [["box", say("i_box")]]), ["ink", say("i_ink")], ["signal", say("i_signal")]];
       const list = [...rows.map(([name, text]) => [text, raw[time][name], (value) => {
         const next = Skin.steady(raw, time, { [name]: value });
         $("inks-why").textContent = next.changed.length ? say("i_moved", { x: say.list(next.changed.map((one) => say(`n_${one}`))) }) : say("i_same");

@@ -11,7 +11,7 @@ const Rules =
     ["ink", "zone", 4.5], ["quiet", "zone", 4.5], ["line", "page", 3]
   ],
   "choices": {
-    "colour": ["role", "group", "part"],
+    "colour": ["role", "group", "part", "own"],
     "shape": ["round", "cut", "leaf", "scoop", "pill"],
     "edge": ["line", "double", "block", "none", "shadow", "corners", "hand", "offset", "under"],
     "side": ["solid", "soft", "open", "badge", "plain", "none"],
@@ -34,6 +34,7 @@ const Rules =
   "mostShapes": 6,
   "mostRiders": 8,
   "mostFills": 6,
+  "bigger": { "wide": [72, 0], "large": [72, 48] },
   "balanced": 0.9,
   "told": ["person", "screen", "door", "queue", "store", "question"],
   "roles": ["work", "screen", "door", "store", "queue", "person", "question"],

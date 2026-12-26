@@ -41,15 +41,17 @@ const Change = (() => {
     const after = merge(copy(before), patch);
     tidy(before, after);
     if (!table(after.inner)) return after;
-    const old = before.inner || {}, lost = {};
+    const old = before.inner || {}, lost = {}, ended = {};
     for (const [id, one] of Object.entries(after.inner)) {
       if (!old[id]) continue;
       lost[id] = Object.keys(old[id].parts || {}).filter((part) => !(part in (one.parts || {})));
       tidy(old[id], one);
+      ended[id] = Object.keys(old[id].runs || {}).filter((run) => !(run in (one.runs || {})));
     }
     // A drawing goes with the last box that holds it, and a door goes with its part.
     const all = () => [after, ...Object.values(after.inner)];
     for (const one of all()) doors(one, lost);
+    for (const [one, was] of [[after, before], ...Object.keys(after.inner).filter((id) => old[id]).map((id) => [after.inner[id], old[id]])]) emptied(one, Object.keys(holds(was)).filter((id) => !(id in holds(one))), ended);
     for (let loose = [null]; loose.length;) {
       const held = new Set(all().flatMap((one) => Object.values(holds(one))));
       loose = Object.keys(after.inner).filter((id) => id in old && !held.has(id));
@@ -71,6 +73,17 @@ const Change = (() => {
     }
   }
 
+  /** A box that holds no drawing any more has no doors, and no run inside for its steps. And no step opens a run
+   *  that isn't there any more: `ended` has those of each drawing inside. */
+  function emptied(one, boxes, ended) {
+    const held = holds(one);
+    for (const [key, link] of Object.entries(one.links || {})) {
+      const [, start, end] = LINK.exec(key) || [];
+      if (start && table(link)) for (const [door, id] of [["leaves", start], ["enters", end]]) if (boxes.includes(id)) delete link[door];
+    }
+    for (const run of Object.values(one.runs || {})) for (const step of plain(run.steps)) if (boxes.includes(step.on) || ended[held[step.on]]?.includes(step.run)) delete step.run;
+  }
+
   /** One drawing after a change: places, arrows and steps go with their part. */
   function tidy(before, after) {
     const gone = Object.keys(before.parts || {}).filter((id) => !(id in (after.parts || {}))), was = Object.keys(before.links || {});
@@ -90,6 +103,19 @@ const Change = (() => {
       run.steps = kept;
       if (!kept.length) delete after.runs[id];
     }
+    named(before, after, gone);
+  }
+  /** A process and a plan let go of the parts and runs that aren't there any more. */
+  function named(before, after, gone) {
+    const [runs, groups] = ["runs", "groups"].map((name) => Object.keys(before[name] || {}).filter((id) => !(id in (after[name] || {}))));
+    for (const [id, one] of Object.entries(after.processes || {})) {
+      if (Array.isArray(one.runs)) { one.runs = one.runs.filter((run) => !runs.includes(run)); if (!one.runs.length) delete after.processes[id]; }
+      for (const [key, ask] of Object.entries(one.asks || {})) {
+        if (gone.includes(key.split(" ")[0])) delete one.asks[key];
+        else for (const run of runs) if (table(ask)) delete ask.ways?.[run];
+      }
+    }
+    for (const plan of Object.values(after.plans || {})) for (const row of Object.values(plan.rows || {})) for (const name of ["by", "part"]) if (gone.includes(row[name]) || groups.includes(row[name])) delete row[name];
   }
   /** The steps that are still possible. A split with one way left is a plain list again. */
   function left(steps, good) {

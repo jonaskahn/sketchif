@@ -32,7 +32,7 @@ const Flow = (() => {
 
   /** Everything but the steps: the lanes, the arrows, the other symbols and the words. */
   function ground({ svg, look, flat, zones }) {
-    const zoned = zones && !flat, line = zoned ? "var(--say0)" : "var(--line)", sign = look.fills.length ? "var(--page)" : "var(--box)";
+    const zoned = zones && !flat, line = zoned ? "var(--say0)" : "var(--line)", sign = Shapes.spread(look).length ? "var(--page)" : "var(--box)";
     const all = (query, action) => svg.querySelectorAll(query).forEach(action), tone = (node, usual) => (zoned ? `var(--say${node.closest("[data-lane]").dataset.lane % 6})` : usual);
     all("rect.lane", (lane, n) => set(lane, { fill: flat ? "var(--page)" : zoned ? `var(--lane${n % 6})` : n % 2 ? "var(--page)" : "var(--zone)" }));
     all("rect.stuck", (copy) => set(copy, { fill: svg.querySelectorAll("rect.lane")[copy.dataset.n].getAttribute("fill") }));
@@ -55,7 +55,7 @@ const Flow = (() => {
 
   /** One step: its box and its words. A look with colours for the boxes gives each lane its own. */
   function row(node, { look, ink }) {
-    const n = node.dataset.lane % (look.fills.length || 1), own = look.fills.length ? { ...ink, box: `var(--fill${n})`, ink: `var(--word${n})`, quiet: `var(--hush${n})` } : ink;
+    const n = node.dataset.lane % (Shapes.spread(look).length || 1), own = Shapes.spread(look).length ? { ...ink, box: `var(--fill${n})`, ink: `var(--word${n})`, quiet: `var(--hush${n})` } : ink;
     const sign = node.querySelector(".does"), press = node.querySelector(".press"), holds = node.querySelector(".holds");
     while (sign.previousSibling) sign.previousSibling.remove();
     sign.before(...Wear.nodes(task(Wear.frame(press), look, own)));

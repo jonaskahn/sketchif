@@ -4,7 +4,7 @@
 
 from .dress import block, second_line
 from .legend import EDGE, WORDS
-from .look import words_on
+from .look import spread, words_on
 from .mirror import as_read
 from .paint import rule
 from .place import LABEL_SIZE, Box
@@ -66,8 +66,8 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
         lows = level[moved.moment]
         x = left[lane[row.start]] + (LANE - BOX) / 2
         own = plain
-        if look["fills"]:
-            n = names.index(lane[row.start]) % len(look["fills"])
+        if fills := spread(look):
+            n = names.index(lane[row.start]) % len(fills)
             own = {**ink, "box": ink[f"fill{n}"], "ink": ink[f"word{n}"], "quiet": ink[f"hush{n}"]}
             own |= {"alarm": own["ink"], "edge": own["ink"], "case": ""}
         mine = lane[row.start]

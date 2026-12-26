@@ -143,7 +143,7 @@ be the main run. Is anything louder, or hard to read? Make it quieter, and look 
 | `name`, `from` | One to three words, and the real things that it comes from |
 | `why` | Only on the look or the running icon that you recommend: the reason, at most 160 characters |
 | `day`, `night` | The colours. Night is the same idea in the dark, not only black |
-| `fills` | One to six colours for the boxes. `"colour": "role"` gives them out in this order: work, screen, door, store, queue, person, question. `"group"` and `"part"` go through the groups or the parts. A short list begins again |
+| `fills` | One to six colours for the boxes. `"colour": "role"` gives them out in this order: work, screen, door, store, queue, person, question. `"group"` and `"part"` go through the groups or the parts, and with `"own"` only parts with a `colour` have one. A short list begins again |
 | `zones` | Colours for the groups and the lanes, one after another |
 | `groups` | Your own colours for the groups and the sides of their boxes, or only `"colour": "group"` for calm ones |
 | `font` | One for all, or `{"title": "...", "text": "...", "size": 26, "weight": 700}`. The title has 20 to 60, and 300 to 900. `"names": "title"` puts the title font on the boxes too. End each one with a common font |

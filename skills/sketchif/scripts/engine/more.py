@@ -13,6 +13,7 @@ from . import causes, counts, plan, questions, tree
 from .flow import read_process
 from .flow_check import flow_differs, flow_notes, flow_problems
 from .model import split_of
+from .rules import RULES
 from .words import called, say
 
 
@@ -60,7 +61,27 @@ TABLES: dict[str, Table] = {
     "processes": Table(read_process, flow_problems, flow_notes, flow_differs),
     "plans": Table(plan.read_plan, plan.problems, plan.notes, plan.differs, plan.facts),
 }
+
+
+def _read_size(value, where, problems):
+    """A box can be bigger than its words need: `"wide"` or `"large"`."""
+    if value in RULES["bigger"]:
+        return value
+    problems.append(f'{where}: "size" is {" or ".join(RULES["bigger"])}, or missing.')
+    return None
+
+
+def _read_colour(value, where, problems):
+    """The number of one of the `fills` of the look, for this box alone. The first one is 0."""
+    if type(value) is int and 0 <= value < RULES["mostFills"]:
+        return value
+    problems.append(f'{where}: "colour" is a number from 0 to {RULES["mostFills"] - 1}.')
+    return None
+
+
 PART: dict[str, Field] = {
+    "size": Field(_read_size),
+    "colour": Field(_read_colour, lambda n: say("i_fill", n=n + 1)),
     "needs": Field(causes.read_needs, causes.say_needs),
     "count": Field(counts.read_count, facts=counts.count_facts),
 }
@@ -80,7 +101,7 @@ KNOWN = {
     "top": {
         *("format", "title", "question", "language", "show", "times", "shape", "speed"),
         "audience",
-        *("groups", "parts", "links", "runs", "inside", "inner"),
+        *("groups", "parts", "links", "runs", "inside", "inner", "edit"),
         *("look", "looks", "places", "sizes", "checked"),
     },
     "groups": {"name", "in"},

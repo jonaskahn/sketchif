@@ -91,6 +91,12 @@ def full_look(look, groups=()):
     return look
 
 
+def spread(look):
+    """The colours that a look gives out to all boxes. With `"own"`, only parts that ask for one
+    have a colour."""
+    return [] if look["colour"] == "own" else look["fills"]
+
+
 def words_on(ground, ink):
     """The colour of the words on a strong colour: the first one that people read with ease."""
     deep = mix(ink["page"], "#000000", 0.72)
@@ -234,7 +240,7 @@ def look_problems(look):
     found = [
         line
         for time in ("day", "night")
-        for line in _colour_problems(time, look[time], bool(look["fills"]))
+        for line in _colour_problems(time, look[time], bool(spread(look)))
     ]
     font = look["font"] if isinstance(look["font"], dict) else {"font": look["font"]}
     for name, plain in (("size", 26), ("weight", 700)):

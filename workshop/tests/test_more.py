@@ -107,8 +107,8 @@ class Unknown(unittest.TestCase):
         step = {"on": "a > db", "say": "x", "tkaes": "1 s"}
         runs = {"r": {"steps": [step, {"together": [{**step}, [{**step}]], "wiat": "all"}]}}
         data = small(plan={}, runs=runs)
-        data["parts"]["db"]["colour"] = "red"
-        want = ["plan", "parts.db.colour", "runs.r, entry 1: tkaes"]
+        data["parts"]["db"]["weight"] = "red"
+        want = ["plan", "parts.db.weight", "runs.r, entry 1: tkaes"]
         self.assertEqual(unknown(data)[:3], want)
         self.assertEqual(len(unknown(data)), 6)
         drawing = build(data)

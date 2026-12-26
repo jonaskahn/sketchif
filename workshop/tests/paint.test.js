@@ -58,7 +58,7 @@ with speaking(language):
         pick, parts, links = random.Random(seed), made.get("parts", {}), made.get("links", {})
         for id_ in parts:
             if pick.random() < 0.5:
-                parts[id_] = {**(parts[id_] if isinstance(parts[id_], dict) else {"name": parts[id_]}), "is": pick.choice(["work", "store", "person", "screen", "queue", "door", "question"]), "outside": pick.random() < 0.2, "facts": {"owner": pick.choice(["Ann", "Bo", ""]), "speed": [pick.choice(["3 ms", "a long text about how fast it is on a good day"]), "x"]}}
+                parts[id_] = {**(parts[id_] if isinstance(parts[id_], dict) else {"name": parts[id_]}), "is": pick.choice(["work", "store", "person", "screen", "queue", "door", "question"]), "outside": pick.random() < 0.2, **pick.choice([{}, {"size": "wide"}, {"size": "large"}]), "facts": {"owner": pick.choice(["Ann", "Bo", ""]), "speed": [pick.choice(["3 ms", "a long text about how fast it is on a good day"]), "x"]}}
         if links and "runs" not in made and seed % 5 < 2:
             made["show"] = pick.choice(["owner", "speed"])
             keys = pick.sample(list(links), min(6, len(links)))

@@ -12,6 +12,7 @@ from dataclasses import dataclass, replace
 from itertools import combinations
 
 from . import counts
+from .rules import RULES
 from .runs import numbers
 from .text import width, wrap
 from .words import is_rtl, say
@@ -106,7 +107,8 @@ def part_size(part, show=""):
     right, below = counts.room(part)
     wide = MARK_ROOM + max(text + right, counts.reasons_width(part)) + PAD
     wide += MORE_ROOM.get(part.mark, 0)
-    return up(max(168, wide), 24), up(words_high(part, show) + below, 24)
+    across, down = RULES["bigger"].get(part.more.get("size"), (0, 0))
+    return up(max(168, wide), 24) + across, up(words_high(part, show) + below, 24) + down
 
 
 def label_width(name, steps=0):

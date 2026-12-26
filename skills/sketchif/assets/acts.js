@@ -8,7 +8,7 @@ const Acts = (() => {
   "use strict";
   const { copy, plain, kindOf, waysOf } = Change, { UNIT, snap } = Place;
   const DEEPEST = 2, BESIDE = 48, YOU = "you", SAID = "you said", PART = /^[a-z0-9][a-z0-9_-]*$/;
-  const FIELDS = { parts: ["name", "kind", "is", "outside", "icon"], groups: ["name"], links: ["name", "answer", "waits", "enters", "leaves"] };
+  const FIELDS = { parts: ["name", "kind", "is", "outside", "icon", "size", "colour"], groups: ["name"], links: ["name", "answer", "waits", "enters", "leaves"] };
   const STILL = ["link", "turn", "title", "look", "source", "step", "step set", "step move"];
   const PLACED = ["move", "align", "spread", "tidy"];
   const USUAL = { is: "work", outside: false, waits: true };
@@ -31,7 +31,7 @@ const Acts = (() => {
       sweepTables(data, next);
       const wish = Change.between(data, next);
       if (!wish) return { data, patch: null, back: null, picked: old, said: done.said || null };
-      const after = loose(Change.apply(data, wish)), patch = Change.between(data, after);
+      const after = Change.apply(data, wish), patch = Change.between(data, after);
       const seen = new Set(Guard.find(data).map((one) => one.path)), secret = Guard.find(patch).find((one) => !seen.has(one.path));
       if (secret) throw new No("edit_secret", { x: secret.path });
       const said = typeof done.said === "function" ? done.said(new Level(after, path)) : done.said;
@@ -77,14 +77,6 @@ const Acts = (() => {
     const clean = (was, now) => { for (const key of ["groups", "links", "runs", "places", "inner"]) if (now[key] && !Object.keys(now[key]).length && !was?.[key]) delete now[key]; };
     for (const [id, one] of Object.entries(after.inner || {})) clean(before.inner?.[id], one);
     clean(before, after);
-  }
-
-  /** A step can't open a run inside that isn't there any more. */
-  function loose(data) {
-    for (const one of [data, ...Object.values(data.inner || {})]) for (const { steps } of Object.values(one.runs || {})) for (const step of plain(steps)) {
-      if (step.run && !data.inner?.[full(one.parts[step.on]).inside]?.runs?.[step.run]) delete step.run;
-    }
-    return data;
   }
 
   const full = (value) => (typeof value === "string" ? { name: value } : { ...value });

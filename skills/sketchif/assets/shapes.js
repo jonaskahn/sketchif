@@ -191,11 +191,13 @@ const Shapes = (() => {
     return out;
   }
 
-  /** The colours of one part, when the look has a colour for each role, group or part. */
+  /** The colours that a look gives out to all boxes. With `"own"`, only parts that ask for one have a colour. */
+  const spread = (look) => (look.colour === "own" ? [] : look.fills);
+  /** The colours of one part, when the look has a colour for each role, group or part, or when this part has one of its own. */
   function dressed(part, look, ink, order) {
-    if (!look.fills.length || part.outside) return ink;
-    const list = { role: Rules.roles, group: [...order.groups, null], part: order.parts }[look.colour];
-    const n = list.indexOf({ role: part.mark, group: part.group ?? null, part: part.id }[look.colour]) % look.fills.length;
+    const mine = part.colour ?? null, list = { role: Rules.roles, group: [...order.groups, null], part: order.parts }[look.colour];
+    if (!look.fills.length || part.outside || (mine === null && !list)) return ink;
+    const n = (mine ?? list.indexOf({ role: part.mark, group: part.group ?? null, part: part.id }[look.colour])) % look.fills.length;
     return { ...ink, edge: ink.ink, box: ink[`fill${n}`], ink: ink[`word${n}`], quiet: ink[`hush${n}`], alarm: ink[`word${n}`] };
   }
   /** A store is one dark block, so its words need light colours. In other looks it isn't. */
@@ -256,6 +258,6 @@ const Shapes = (() => {
   /** The line of an area that has a line and no colour: a group, a row or a lane. */
   const rule = (look) => (look.ground === "fill" || look.ground === "none" ? "" : ` stroke="var(--rim)" stroke-width="1.25"${look.ground === "dash" ? ' stroke-dasharray="3 5" stroke-linecap="round"' : ""}`);
 
-  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, shadow, frame, second, told, small, stamp, mark, body, bent, holds, gate, dressed, filled, arrow, hidden, rule };
+  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, shadow, frame, second, told, small, stamp, mark, body, bent, holds, gate, spread, dressed, filled, arrow, hidden, rule };
 })();
 if (typeof module === "object") module.exports = Shapes;

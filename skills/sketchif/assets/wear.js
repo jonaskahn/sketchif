@@ -244,7 +244,7 @@ const Wear = (() => {
   /** The number of a step stands in a circle or in a square. */
   function stamps(svg, look) {
     // On a card of its own colour, the number needs no dark edge.
-    const own = look.fills.length && Views.of(svg.parentNode.dataset.view).coloured, ink = { signal: "var(--signal)", case: own ? "" : "var(--case)" };
+    const own = Shapes.spread(look).length && Views.of(svg.parentNode.dataset.view).coloured, ink = { signal: "var(--signal)", case: own ? "" : "var(--case)" };
     for (const g of svg.querySelectorAll(".num, .row")) {
       const words = [...g.querySelectorAll(":scope > text")].find((t) => t.getAttribute("fill") === "var(--on)");
       if (!words) continue;
@@ -256,8 +256,8 @@ const Wear = (() => {
 
   /** The card of one step in a lane. */
   function card(row, { look, ink }) {
-    const press = row.querySelector(".press"), b = frame(press), n = row.dataset.lane % (look.fills.length || 1), word = `var(--word${n})`;
-    const own = look.fills.length ? { ...ink, box: `var(--fill${n})`, ink: word, quiet: `var(--hush${n})`, alarm: word } : ink, edge = row.dataset.slow ? own.alarm : own.ink;
+    const press = row.querySelector(".press"), b = frame(press), n = row.dataset.lane % (Shapes.spread(look).length || 1), word = `var(--word${n})`;
+    const own = Shapes.spread(look).length ? { ...ink, box: `var(--fill${n})`, ink: word, quiet: `var(--hush${n})`, alarm: word } : ink, edge = row.dataset.slow ? own.alarm : own.ink;
     let [under, over] = Shapes.frame(b, look.corner, own.box, edge, look, undefined, "", "card");
     if (look.edge === "block") under = Shapes.block(b, look.corner, edge, look.shape) + under;
     else if (look.edge === "double") over = Shapes.second(b, look.corner, 0, own.rim, look.shape);

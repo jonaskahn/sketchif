@@ -353,16 +353,20 @@ def draw_label(link, box, ink, ground, letter, steps, look):
 
 
 def dressed(drawing, part, look, ink):
-    """The colours of one part, when the look has a colour for each role, group or part."""
+    """The colours of one part, when the look has a colour for each role, group or part, or when this
+    part has one of its own."""
     if not look["fills"] or part.outside:
         return ink
     order = {
         "role": RULES["roles"],
         "group": [*drawing.groups, None],
         "part": list(drawing.parts),
-    }[look["colour"]]
-    own = {"role": part.mark, "group": part.group, "part": part.id}[look["colour"]]
-    n = order.index(own) % len(look["fills"])
+    }.get(look["colour"])
+    own = {"role": part.mark, "group": part.group, "part": part.id}.get(look["colour"])
+    n = part.more.get("colour")
+    if n is None and look["colour"] == "own":
+        return ink
+    n = (order.index(own) if n is None else n) % len(look["fills"])
     box, word, hush = (ink[f"{name}{n}"] for name in ("fill", "word", "hush"))
     return {**ink, "edge": ink["ink"], "box": box, "ink": word, "quiet": hush, "alarm": word}
 

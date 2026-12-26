@@ -220,7 +220,9 @@ def fate_mark(x, y, result, ink):
             f'<rect x="{x - 4:g}" y="{y - 4:g}" width="8" height="8" fill="{ink["on"]}"/></g>'
         )
     if result == UNKNOWN:
-        ring = f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{page}" stroke="{rim}" stroke-width="2"/>'
+        ring = (
+            f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{page}" stroke="{rim}" stroke-width="2"/>'
+        )
         return out + ring + text(x, y + 5, 14, 700, rim, say("unknown_sign"), "middle") + "</g>"
     return (
         f'{out}<circle cx="{x:g}" cy="{y:g}" r="10" fill="{page}" stroke="{ink["ink"]}" stroke-width="2"/>'

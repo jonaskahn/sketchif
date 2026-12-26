@@ -51,7 +51,7 @@ const Place = (() => {
   function size(part, show = "") {
     const all = words(part, show), { names, kinds, fact } = all, [right, below] = Counts.room(part);
     const text = Math.max(...names.map((line) => Text.width(line, NAME_SIZE)), ...kinds.map((line) => Text.width(line, KIND_SIZE)), ...fact.map((line) => Text.width(line, FACT_SIZE)));
-    return [up(Math.max(168, MARK_ROOM + Math.max(text + right, Counts.wide(part)) + PAD + (MORE_ROOM[part.mark] || 0)), 24), up(high(part, show, all) + below, 24)];
+    return [up(Math.max(168, MARK_ROOM + Math.max(text + right, Counts.wide(part)) + PAD + (MORE_ROOM[part.mark] || 0)), 24), up(high(part, show, all) + below, 24)].map((n, i) => n + (Rules.bigger[part.size]?.[i] || 0));
   }
   /** The room for the words on an arrow, with a number for each step of the main run. */
   const labelWidth = (name, steps = 0) => (name || steps ? Math.trunc(Text.width(name, LABEL_SIZE)) + 20 + NUMBER * steps : 0);
