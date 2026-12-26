@@ -314,6 +314,19 @@ const Plan = (() => {
     return { svg: `<path d="M0 ${g(y + 12)}H${g(wide)}" stroke="${ink.rim}" stroke-width="1.5"/>${out.join("")}`, high: y + 38 + FOOT * (lines.length - 1) + 8 };
   }
 
+  /** The whole picture, after somebody changed the drawing in the page. Nobody changes the rows there. So `old` has the
+   *  lines that the script measured and the words for people who can't see it, and only the names are new. */
+  function paint(drawing, id, old) {
+    const plan = read(drawing.source.plans[id], old.words.order, id), look = Paint.bare(), name = say("draw_view", { x: plan.name, y: say("draw_view_plan") }), rows = {};
+    for (const [one, [lines]] of Object.entries(old.words.rows)) {
+      const row = plan.rows.get(one), who = row.by ? (drawing.parts.get(row.by) || drawing.groups.get(row.by)).name : "", long = row.takes?.[0] ? lengthWords(row.takes) : "", both = who && long ? say("plan_who", { a: who, b: long }) : who || long;
+      rows[one] = [lines, both ? Text.wrap(both, WHO, NAMES - PAD) : []];
+    }
+    const words = { ...old.words, rows, note: Text.wrap(say.sentences([say("plan_chain"), say("plan_last"), Steps.timesFrom(drawing.times)]), NOTE, WIDE - 2 * PAD) }, { svg, wide, high } = chart(plan, words, look, Paint.ink);
+    const frame = Place.box(-EDGE, -EDGE, wide + 2 * EDGE, high + 2 * EDGE), [head, above] = Paint.title(drawing.title, name, frame, look), full = Place.box(frame.x, frame.y - above, frame.w, frame.h + above);
+    return `${Paint.start(frame, full, look, `plan-${id}`, name, old.said, [])}<g class="title" display="none"${Paint.again(drawing.title, name, frame)}>${head}</g><g class="plan" data-words='${Shapes.safe(JSON.stringify(words))}'>${svg}</g></svg>`;
+  }
+
   /* ---------- on the page ---------- */
   const seen = new WeakMap();  // for each sheet: its lines, the row that is open, and how late it is
   const make = (tag, { textContent, ...props } = {}, ...children) => { const node = Object.assign(document.createElement(tag), textContent === undefined ? {} : { textContent: say.whole(textContent) }, props); node.append(...children.flat().filter(Boolean)); return node; };
@@ -428,6 +441,6 @@ const Plan = (() => {
 
   Views.add("plan", { ground, open });
 
-  return { read, placed, later, finish, chain, room, chart, lateWords, dayFrom };
+  return { read, placed, later, finish, chain, room, chart, paint, lateWords, dayFrom };
 })();
 if (typeof module === "object") module.exports = Plan;
