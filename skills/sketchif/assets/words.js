@@ -566,6 +566,8 @@ const say = ((all) => {
     language: all.language, rtl, apart, whole, forms: (key) => (typeof all[key] === "object" ? all[key] : { other: all[key] }),
     /** A big number as people write it, like 6,444 or 6.444. */
     grouped: (n) => String(n).replace(/[.]/, all.decimal).replace(/^\d+/, (one) => one.replace(/\B(?=(\d{3})+$)/g, all.thousands)),
+    /** A name in the middle of a sentence. Only English and Vietnamese write it small there. */
+    small: (name) => (["en", "vi"].includes(all.language) ? name.toLowerCase() : name),
     /** Some sentences behind each other. */
     sentences: (items) => items.filter(Boolean).join(all.between),
     /** Some things behind each other. `long` ones have commas inside. */

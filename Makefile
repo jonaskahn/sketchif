@@ -35,7 +35,7 @@ test.viewer: ## the page's own code (needs Node)
 test.wide: ## 200 made-up systems, each with a random look, which takes minutes
 	cd workshop && SYSTEMS=0:200 $(PYTHON) -m unittest tests.test_drawing tests.test_looks tests.test_flow \
 		tests.test_bring tests.test_language
-	SYSTEMS=0:200 node --test workshop/tests/doors.test.js workshop/tests/sheet.test.js workshop/tests/acts.test.js
+	SYSTEMS=0:200 node --test workshop/tests/doors.test.js workshop/tests/sheet.test.js workshop/tests/acts.test.js workshop/tests/paint.test.js
 
 examples: ## draw the pictures of the guide again
 	$(SKETCHIF) looks examples/jitsi.json -o docs/diagrams/looks.svg

@@ -22,10 +22,10 @@ const Sheet = (() => {
   }
   /** How big one box is. In a tree, the boxes of a row are equally high and all of them equally wide. */
   const size = (drawing, id) => treeOf(drawing)?.sizes.get(id) || Place.size(drawing.parts.get(id), drawing.show);
-  /** The box of every part that has a saved place, on the grid. */
+  /** The box of every part that has a saved place, on the grid. The ones that people moved come first, as in `place.py`. */
   function boxes(drawing) {
     const out = new Map();
-    for (const id of drawing.parts.keys()) { const at = drawing.places.get(id); if (at) out.set(id, Place.box(Place.snap(at[0]), Place.snap(at[1]), ...size(drawing, id))); }
+    for (const [id, at] of [...drawing.places].sort(([, a], [, b]) => (b.length > 2) - (a.length > 2))) out.set(id, Place.box(Place.snap(at[0]), Place.snap(at[1]), ...size(drawing, id)));
     return out;
   }
   /** The places of a tree as the script would draw it new, and null for any other drawing. */

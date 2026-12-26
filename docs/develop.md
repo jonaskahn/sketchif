@@ -118,7 +118,7 @@ the answers letter by letter.
 ## The editor
 
 It isn't in the page yet. These files work without a picture, and each one does the same as its twin in `engine/`.
-`text.test.js`, `sheet.test.js`, `guard.test.js` and `acts.test.js` ask both sides.
+`text.test.js`, `sheet.test.js`, `paint.test.js`, `guard.test.js` and `acts.test.js` ask both sides.
 
 | File in `assets/` | What it does |
 | --- | --- |
@@ -128,6 +128,9 @@ It isn't in the page yet. These files work without a picture, and each one does 
 | `tree.js` | Places and arrows from the top to the bottom. The twin of `tree.py` |
 | `route.js`, `label.js` | The arrows between boxes, and where their words stand |
 | `sheet.js` | All of that together. And what lies on what, and where the nearest free place is |
+| `paint.js`, `steps.js`, `lanes.js` | The map, and a run as a list and in lanes, letter by letter the same as from the script |
+| `weave.js`, `process.js` | A process: what `flow.py` and `flow_place.py` say, and its picture |
+| `scene.js` | What a map shows, for `others.js`. The script puts the same into a page |
 | `change.js` | A small change to the data, like `S change` makes it, and the change between two states |
 | `guard.js` | Secrets that somebody types, found before they are in the drawing |
 | `acts.js` | Everything that people do: add, move, group, copy, put inside, and so on. In goes the data, and out comes a change |

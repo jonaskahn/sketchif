@@ -134,6 +134,6 @@ const Flow = (() => {
   }
 
   Views.add("process", { ground, row, heads, trace });
-  return { task, arrow, stepsOf, reach };
+  return { task, arrow, wideOf, stepsOf, reach };
 })();
 if (typeof module === "object") module.exports = Flow;

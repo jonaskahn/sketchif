@@ -213,18 +213,18 @@ def fate_mark(x, y, result, ink):
     """What the main run does without a part: it stops, it goes on but changes, or nobody knows."""
     red, page = ink["signal"], ink["page"]
     rim = ink["tip"]
-    out = f'<g class="fate {result.replace(" ", "-")}"><circle cx="{x}" cy="{y}" r="13.5" fill="{page}"/>'
+    out = f'<g class="fate {result.replace(" ", "-")}"><circle cx="{x:g}" cy="{y:g}" r="13.5" fill="{page}"/>'
     if result == STOPS:
         return (
-            f'{out}<circle cx="{x}" cy="{y}" r="10.5" fill="{red}" stroke="{rim}" stroke-width="1"/>'
-            f'<rect x="{x - 4}" y="{y - 4}" width="8" height="8" fill="{ink["on"]}"/></g>'
+            f'{out}<circle cx="{x:g}" cy="{y:g}" r="10.5" fill="{red}" stroke="{rim}" stroke-width="1"/>'
+            f'<rect x="{x - 4:g}" y="{y - 4:g}" width="8" height="8" fill="{ink["on"]}"/></g>'
         )
     if result == UNKNOWN:
-        ring = f'<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{rim}" stroke-width="2"/>'
+        ring = f'<circle cx="{x:g}" cy="{y:g}" r="10" fill="{page}" stroke="{rim}" stroke-width="2"/>'
         return out + ring + text(x, y + 5, 14, 700, rim, say("unknown_sign"), "middle") + "</g>"
     return (
-        f'{out}<circle cx="{x}" cy="{y}" r="10" fill="{page}" stroke="{ink["ink"]}" stroke-width="2"/>'
-        f'<path d="M{x - 3} {y - 4.5}L{x + 5} {y}L{x - 3} {y + 4.5}Z" fill="{ink["ink"]}"/></g>'
+        f'{out}<circle cx="{x:g}" cy="{y:g}" r="10" fill="{page}" stroke="{ink["ink"]}" stroke-width="2"/>'
+        f'<path d="M{x - 3:g} {y - 4.5:g}L{x + 5:g} {y:g}L{x - 3:g} {y + 4.5:g}Z" fill="{ink["ink"]}"/></g>'
     )
 
 
@@ -232,11 +232,11 @@ def inside_mark(x, y, ink):
     """A small drawing in a drawing: this part holds one."""
     dark, page = ink["ink"], ink["page"]
     return (
-        f'<g class="extra holds"><rect x="{x - 11}" y="{y - 11}" width="22" height="22" rx="5" '
+        f'<g class="extra holds"><rect x="{x - 11:g}" y="{y - 11:g}" width="22" height="22" rx="5" '
         f'fill="{dark}" stroke="{page}" stroke-width="3" paint-order="stroke"/>'
-        f'<rect x="{x - 6.5}" y="{y - 6.5}" width="13" height="13" rx="2" fill="none" '
+        f'<rect x="{x - 6.5:g}" y="{y - 6.5:g}" width="13" height="13" rx="2" fill="none" '
         f'stroke="{page}" stroke-width="1.6"/>'
-        f'<rect x="{x - 2.6}" y="{y - 2.6}" width="5.2" height="5.2" rx="1" fill="{page}"/></g>'
+        f'<rect x="{x - 2.6:g}" y="{y - 2.6:g}" width="5.2" height="5.2" rx="1" fill="{page}"/></g>'
     )
 
 

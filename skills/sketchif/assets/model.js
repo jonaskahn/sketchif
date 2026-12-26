@@ -11,8 +11,8 @@ const Model = (() => {
   const pair = (value) => { const [known, from] = Array.isArray(value) ? value : [value]; return [none(known) ? null : known, from ? String(from) : null]; };
 
   /** `source` is the short form of one drawing: the big one, or a smaller one inside. */
-  function open(source) {
-    const { parts, links, runs } = Runs.open(source), groups = new Map();
+  function open(source, { parts, links, runs } = Runs.open(source)) {
+    const groups = new Map();
     for (const [id, value] of Object.entries(source.groups || {})) groups.set(id, { id, name: String(entry(value).name || id), group: entry(value).in ?? null });
     // In the middle of an edit, an arrow can lead to a part that is gone.
     for (const [key, { start, end }] of links) if (!parts.has(start) || !parts.has(end)) links.delete(key);
@@ -66,6 +66,13 @@ const Model = (() => {
     return new Map([...new Set(run.steps.flatMap((step) => step.needs))].map((id) => [id, Runs.walk(run, new Set([id]))]).filter(([, end]) => end.say !== null).map(([id, end]) => [id, end.result]));
   }
 
-  return { open };
+  /** One drawing of the data with what it shares with the others: its name, where the times are from, and how
+   *  long the steps take that open a smaller run. `id` is null for the big one. */
+  function of(data, id = null) {
+    const place = [...Nest.open(data).values()].find((one) => one.id === id), [holder, part] = Object.entries(data.parts).find(([, one]) => id && one.inside === id) || [];
+    return Object.assign(open(id ? data.inner[id] : data, place), { id, times: String(data.times || ""), title: String((id ? data.inner[id].title || entry(part).name || holder || id : data.title) || "Untitled") });
+  }
+
+  return { open, of };
 })();
 if (typeof module === "object") module.exports = Model;

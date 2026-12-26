@@ -9,7 +9,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "../.."), SKILL = path.join(ROOT, "skills/sketchif"), ASSETS = path.join(SKILL, "assets");
-const FILES = ["Lines", "Shapes", "Causes", "Runs", "Nest", "Text", "Counts", "Model", "Place", "Route", "Label", "Tree", "Sheet", "Change", "Guard", "Acts"];
+const FILES = ["Lines", "Shapes", "Views", "Causes", "Runs", "Nest", "Text", "Counts", "Model", "Place", "Route", "Label", "Tree", "Sheet", "Paint", "Steps", "Lanes", "Flow", "Weave", "Process", "Plan", "Doors", "Scene", "Change", "Guard", "Acts"];
 const fresh = (name) => { const file = path.join(ASSETS, `${name}.js`); delete require.cache[require.resolve(file)]; return require(file); };
 
 /** Every file as a name that the others find, with the words of this language. */

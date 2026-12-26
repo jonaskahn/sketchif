@@ -10,8 +10,8 @@ const Shapes = (() => {
 
   const g = (n) => String(Number(n.toPrecision(6)));
   const safe = (text) => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-  const text = (x, y, size, weight, colour, words, anchor = "start", font = "") =>
-    `<text x="${g(x)}" y="${g(y)}" font-size="${size}" font-weight="${weight}" fill="${colour}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}${font ? ` font-family="${safe(font)}"` : ""}>${safe(words)}</text>`;
+  const text = (x, y, size, weight, colour, words, anchor = "start", font = "", fit = null) =>
+    `<text x="${g(x)}" y="${g(y)}" font-size="${size}" font-weight="${weight}" fill="${colour}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}${font ? ` font-family="${safe(font)}"` : ""}${fit ? ` data-fit="${fit[0]} ${g(fit[1])}"` : ""}>${safe(words)}</text>`;
   const four = ({ x, y, w, h }) => [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]];
 
   /** The way around a box. Every shape stays inside the same box, so a look moves nothing. */
@@ -240,9 +240,9 @@ const Shapes = (() => {
   }
 
   /** A small drawing in a drawing: this part holds one. */
-  const holds = (x, y, ink) => `<g class="extra holds"><rect x="${x - 11}" y="${y - 11}" width="22" height="22" rx="5" fill="${ink.ink}" stroke="${ink.page}" stroke-width="3" paint-order="stroke"/>`
-    + `<rect x="${x - 6.5}" y="${y - 6.5}" width="13" height="13" rx="2" fill="none" stroke="${ink.page}" stroke-width="1.6"/>`
-    + `<rect x="${x - 2.6}" y="${y - 2.6}" width="5.2" height="5.2" rx="1" fill="${ink.page}"/></g>`;
+  const holds = (x, y, ink) => `<g class="extra holds"><rect x="${g(x - 11)}" y="${g(y - 11)}" width="22" height="22" rx="5" fill="${ink.ink}" stroke="${ink.page}" stroke-width="3" paint-order="stroke"/>`
+    + `<rect x="${g(x - 6.5)}" y="${g(y - 6.5)}" width="13" height="13" rx="2" fill="none" stroke="${ink.page}" stroke-width="1.6"/>`
+    + `<rect x="${g(x - 2.6)}" y="${g(y - 2.6)}" width="5.2" height="5.2" rx="1" fill="${ink.page}"/></g>`;
 
   /** The sign of a box that needs causes, hanging at (x, y): all together, one is enough, or a number. */
   function gate(kind, words, x, y, look, ink) {

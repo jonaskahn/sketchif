@@ -88,10 +88,10 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
             if look["zones"]:
                 fill = look["zones"][n % len(look["zones"])]
             out.append(
-                f'<rect class="lane" x="{left[name]}" y="0" width="{LANE}" height="{bottom}" fill="{fill}"/>'
+                f'<rect class="lane" x="{left[name]}" y="0" width="{LANE}" height="{bottom:g}" fill="{fill}"/>'
             )
         elif n and look["ground"] != "none":
-            out.append(f'<path d="M{left[name]} 0V{bottom}" fill="none"{rule(look, ink)}/>')
+            out.append(f'<path d="M{left[name]} 0V{bottom:g}" fill="none"{rule(look, ink)}/>')
         out += [
             text(
                 left[name] + (LANE - BOX) / 2,
@@ -111,7 +111,7 @@ def paint_lanes(drawing, run, look, colours=None, id_="lanes"):
             else ""
         )
         + (
-            f'<rect class="lane-frame" x="0" y="0" width="{wide}" height="{bottom}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
+            f'<rect class="lane-frame" x="0" y="0" width="{wide}" height="{bottom:g}" fill="none" stroke="{ink["rim"]}" stroke-width="1.5"/>'
             if look["ground"] in ("fill", "line") and not look["zones"]
             else ""
         )
@@ -161,7 +161,7 @@ def _step(drawing, row, lane, x, y, look, ink):
     out = [
         f'<g class="row" data-step="{row.index}" data-lane="{lane}"{SLOWEST if row.slowest else ""}>'
         f"{base}{over}"
-        f'<rect class="press" x="{x:g}" y="{y}" width="{BOX}" height="{high}" rx="{look["corner"]}" fill="none" pointer-events="all"/>'
+        f'<rect class="press" x="{x:g}" y="{y:g}" width="{BOX}" height="{high:g}" rx="{look["corner"]}" fill="none" pointer-events="all"/>'
         f"{stamp(x + PAD + 9, y + PAD + 8, 11, look, ink)}"
         + number_on(x + PAD + 9, y + PAD + 8, row.number, ink)
     ]

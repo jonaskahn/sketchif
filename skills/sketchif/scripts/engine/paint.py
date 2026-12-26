@@ -104,12 +104,12 @@ def open_svg(shown, full, look, id_, name, said, ink, icons):
     """The start of a picture. `full` is the part that a saved file shows, with the title."""
     style = faces(look)
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x} {shown.y} {shown.w} {shown.h}" '
-        f'width="{shown.w}" height="{shown.h}" data-full="{full.x} {full.y} {full.w} {full.h}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{shown.x:g} {shown.y:g} {shown.w:g} {shown.h:g}" '
+        f'width="{shown.w:g}" height="{shown.h:g}" data-full="{full.x:g} {full.y:g} {full.w:g} {full.h:g}" '
         f'{spoken()}role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"]["text"])}">'
         f'<title id="{id_}-t">{escape(name)}</title><desc id="{id_}-d">{escape(said)}</desc>'
         f"{font_notes(look)}{f'<style>{style}</style>' if style else ''}"
-        f'<rect class="page" x="{full.x}" y="{full.y}" width="{full.w}" height="{full.h}" fill="{ink["page"]}"/>'
+        f'<rect class="page" x="{full.x:g}" y="{full.y:g}" width="{full.w:g}" height="{full.h:g}" fill="{ink["page"]}"/>'
         + paper(look, full, id_, ink)
         + _credit(look, full, ink, icons)
     )

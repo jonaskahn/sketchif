@@ -77,6 +77,9 @@ const Place = (() => {
     return new Map([...found].sort(([, a], [, b]) => b.w * b.h - a.w * a.h));
   }
 
-  return { UNIT, SIZES, GROUP_PAD, GROUP_TITLE, NUMBER, box, grow, hits, shift, around, up, round, snap, words, high, size, labelWidth, titleWidth, titleBox, borders };
+  return {
+    UNIT, SIZES, GROUP_PAD, GROUP_TITLE, NUMBER, NAME_SIZE, KIND_SIZE, LABEL_SIZE, TITLE_SIZE, NAME_LINE, KIND_LINE, MARK_ROOM, SCREEN_BAR, FACT_SIZE, FACT_LINE, FACT_GAP, TITLE_TOP,
+    box, grow, hits, shift, around, up, round, snap, words, high, size, labelWidth, titleWidth, titleBox, borders,
+  };
 })();
 if (typeof module === "object") module.exports = Place;
