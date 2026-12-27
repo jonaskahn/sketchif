@@ -13,7 +13,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
 <link rel="preload" href="assets/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="assets/js/theme.js?v=bf428725"></script>
-<link rel="stylesheet" href="assets/css/site.css?v=6bdae22b">
+<link rel="stylesheet" href="assets/css/site.css?v=5a1f5bfd">
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to the content</a>
@@ -25,110 +25,80 @@
     <button class="icon-btn theme-btn" type="button" aria-label="Dark page" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 0 0 0 16z M12 4a8 8 0 0 1 0 16"/></svg></button>
   </div>
 </header>
-<main id="main" class="way">
-<section class="hero" aria-labelledby="top">
-  <div class="wrap">
-    <h1 id="top">A drawing<br> that you<br> can run</h1>
-    <div class="lead"><p>Ask your AI agent how something works. You get one page that your team can press, run and switch off.</p><a class="big" href="#install">Install the skill</a></div>
-    <i class="via begin" data-way></i><i class="via bend" data-way></i>
+<main id="main">
+<section class="hero wrap" aria-labelledby="top">
+  <div class="lead">
+    <h1 id="top">A drawing that you can run</h1>
+    <p>Ask your AI agent how something works. You get one page that your team can press, run and switch off.</p>
+    <p class="cta"><a class="big" href="#install">Install the skill</a> <a class="plain" href="#drawings">See ten drawings</a></p>
   </div>
+  <figure class="demo" aria-labelledby="demo-title">
+  <figcaption><b id="demo-title">How does sketchif make a drawing?</b></figcaption>
+  <div class="board"><svg viewBox="0 0 440 372" role="img" aria-label="You ask your agent. The agent writes small data. A script draws the page. Your team opens it.">
+    <path class="wire" data-wire="1" d="M196 56H244"/><path class="wire" data-wire="2" d="M332 94V148"/><path class="wire" data-wire="3" d="M244 186H196"/><path class="wire" data-wire="4" d="M108 224V278"/>
+    <g class="node" data-node="you" transform="translate(20 18)"><rect width="176" height="76" rx="14"/><text x="88" y="33">You</text><text class="sub" x="88" y="56">ask in your words</text></g><g class="node" data-node="agent" transform="translate(244 18)"><rect width="176" height="76" rx="14"/><text x="88" y="33">Your agent</text><text class="sub" x="88" y="56">reads the sources</text></g><g class="node" data-node="script" transform="translate(244 148)"><rect width="176" height="76" rx="14"/><text x="88" y="33">Script</text><text class="sub" x="88" y="56">places and checks</text></g><g class="node" data-node="page" transform="translate(20 148)"><rect width="176" height="76" rx="14"/><text x="88" y="33">One page</text><text class="sub" x="88" y="56">works offline</text></g><g class="node" data-node="team" transform="translate(20 278)"><rect width="176" height="76" rx="14"/><text x="88" y="33">Your team</text><text class="sub" x="88" y="56">presses and runs</text></g>
+    <circle class="token" r="9" cx="196" cy="56"/>
+  </svg></div>
+  <div class="demo-acts" hidden><button type="button" class="big play">Run</button><button type="button" class="off-agent" aria-pressed="false">Stop the agent</button><button type="button" class="off-script" aria-pressed="false">Stop the script</button></div>
+  <p class="say-now" role="status">Four steps, from your question to a page your team can use.</p>
+</figure>
 </section>
-<section id="drawings" class="wrap" aria-label="Ten drawings of open-source projects">
-<article class="stop full" id="jitsi" aria-labelledby="jitsi-q">
-  
-  <div class="plate" data-way style="--page:#E8EFF5;--ink:#17253A;--quiet:#4D5E75;--signal:#1D4E9E;--own:&#x27;Bricolage Grotesque&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/jitsi.html" data-title="Jitsi Meet"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Jitsi Meet</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/jitsi.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="jitsi-q">How do three people see each other in one call?</h2><p><b>Jitsi Meet.</b> Facts from the docs: <a href="https://jitsi.github.io/handbook/docs/architecture/">architecture</a>, <a href="https://github.com/jitsi/jicofo">jicofo</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Jitsi Meet"><img src="assets/img/ten/jitsi.webp" width="2250" height="1234" fetchpriority="high" alt="A map of Jitsi Meet. How do three people see each other in one call?"></div></div>
+<section id="drawings" class="wrap gallery" aria-labelledby="gal-title">
+  <h2 id="gal-title">Ten questions about real projects</h2>
+  <div class="deck">
+    <ul class="picks"><li><a href="#jitsi" style="--page:#E8EFF5;--ink:#17253A;--quiet:#4D5E75;--signal:#1D4E9E;--own:&#x27;Bricolage Grotesque&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600"><span class="name">Jitsi Meet</span><span class="q">How do three people see each other in one call?</span></a></li><li><a href="#pi-hole" style="--page:#18211E;--ink:#EDF3EF;--quiet:#B3C2BB;--signal:#FF9478;--own:&#x27;Albert Sans&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600"><span class="name">Pi-hole</span><span class="q">Why does the page load, but its ad doesn&#x27;t?</span></a></li><li><a href="#restic" style="--page:#ECEAF2;--ink:#2A2433;--quiet:#625B70;--signal:#74285C;--own:&#x27;Young Serif&#x27;, Georgia, serif;--w:400"><span class="name">restic</span><span class="q">Why doesn&#x27;t a backup every night fill the disk?</span></a></li><li><a href="#tor" style="--page:#221C28;--ink:#F1ECE2;--quiet:#BDB2C2;--signal:#E3CF72;--own:&#x27;Zilla Slab&#x27;, Rockwell, serif;--w:600"><span class="name">Tor Browser</span><span class="q">What does each relay know about your click?</span></a></li><li><a href="#mediawiki" style="--page:#EFECE6;--ink:#26221E;--quiet:#5F5850;--signal:#8C2F39;--own:&#x27;Libre Caslon Text&#x27;, Georgia, serif;--w:700"><span class="name">MediaWiki</span><span class="q">How does your Wikipedia edit reach every reader?</span></a></li><li><a href="#jellyfin" style="--page:#171D2C;--ink:#F1EEF4;--quiet:#B9BFD2;--signal:#F4A3B8;--own:&#x27;Philosopher&#x27;, &#x27;Gill Sans&#x27;, sans-serif;--w:700"><span class="name">Jellyfin</span><span class="q">Why does one film make the server work hard?</span></a></li><li><a href="#argo-cd" style="--page:#F6EDE5;--ink:#33241C;--quiet:#6E574A;--signal:#AD440C;--own:&#x27;Barlow Condensed&#x27;, &#x27;Arial Narrow&#x27;, sans-serif;--w:600"><span class="name">Argo CD</span><span class="q">What happens between a commit and the new version?</span></a></li><li><a href="#flamenco" style="--page:#251F1A;--ink:#F4ECE2;--quiet:#C6B8A8;--signal:#F0A24E;--own:&#x27;Familjen Grotesk&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600"><span class="name">Flamenco</span><span class="q">How do several computers render one film scene?</span></a></li><li><a href="#matrix" style="--page:#E9F0EA;--ink:#1D2B22;--quiet:#53645A;--signal:#23683A;--own:&#x27;Overpass Mono&#x27;, &#x27;Courier New&#x27;, monospace;--w:600"><span class="name">Matrix</span><span class="q">How does a message reach a friend on another server?</span></a></li><li><a href="#opentelemetry" style="--page:#F3F0DD;--ink:#1D2233;--quiet:#575A5E;--signal:#263C7C;--own:&#x27;Epilogue&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:700"><span class="name">OpenTelemetry</span><span class="q">A page was slow. How does its trace get to my screen?</span></a></li></ul>
+    <div class="panels"><article class="show-one" id="jitsi" aria-labelledby="jitsi-q" style="--page:#E8EFF5;--ink:#17253A;--quiet:#4D5E75;--signal:#1D4E9E;--own:&#x27;Bricolage Grotesque&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
+  <div class="ask"><h3 id="jitsi-q">How do three people see each other in one call?</h3><p><b>Jitsi Meet.</b> Facts from the docs: <a href="https://jitsi.github.io/handbook/docs/architecture/">architecture</a>, <a href="https://github.com/jitsi/jicofo">jicofo</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of Jitsi Meet"><img src="assets/img/ten/jitsi.webp" width="2250" height="1234" fetchpriority="high" alt="A map of Jitsi Meet. How do three people see each other in one call?"></div></div>
+  <p class="acts"><a class="run" href="live/jitsi.html" data-title="Jitsi Meet"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/jitsi.html">Open on its own page</a></p>
+</article><article class="show-one" id="pi-hole" aria-labelledby="pi-hole-q" style="--page:#18211E;--ink:#EDF3EF;--quiet:#B3C2BB;--signal:#FF9478;--own:&#x27;Albert Sans&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
+  <div class="ask"><h3 id="pi-hole-q">Why does the page load, but its ad doesn&#x27;t?</h3><p><b>Pi-hole.</b> Facts from the docs: <a href="https://docs.pi-hole.net/ftldns/configfile/">configfile</a>, <a href="https://docs.pi-hole.net/database/domain-database/">domain database</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of Pi-hole"><img src="assets/img/ten/pi-hole.webp" width="2268" height="1201" loading="lazy" alt="A map of Pi-hole. Why does the page load, but its ad doesn&#x27;t?"></div></div>
+  <p class="acts"><a class="run" href="live/pi-hole.html" data-title="Pi-hole"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/pi-hole.html">Open on its own page</a></p>
+</article><article class="show-one" id="restic" aria-labelledby="restic-q" style="--page:#ECEAF2;--ink:#2A2433;--quiet:#625B70;--signal:#74285C;--own:&#x27;Young Serif&#x27;, Georgia, serif;--w:400">
+  <div class="ask"><h3 id="restic-q">Why doesn&#x27;t a backup every night fill the disk?</h3><p><b>restic.</b> Facts from the docs: <a href="https://restic.readthedocs.io/en/stable/100_references.html">references</a>, <a href="https://restic.readthedocs.io/en/stable/040_backup.html">backup</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of restic"><img src="assets/img/ten/restic.webp" width="2238" height="1692" loading="lazy" alt="A map of restic. Why doesn&#x27;t a backup every night fill the disk?"></div></div>
+  <p class="acts"><a class="run" href="live/restic.html" data-title="restic"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/restic.html">Open on its own page</a></p>
+</article><article class="show-one" id="tor" aria-labelledby="tor-q" style="--page:#221C28;--ink:#F1ECE2;--quiet:#BDB2C2;--signal:#E3CF72;--own:&#x27;Zilla Slab&#x27;, Rockwell, serif;--w:600">
+  <div class="ask"><h3 id="tor-q">What does each relay know about your click?</h3><p><b>Tor Browser.</b> Facts from the docs: <a href="https://spec.torproject.org/intro/index.html">introduction</a>, <a href="https://spec.torproject.org/path-spec/path-selection-constraints.html">path selection constraints</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of Tor Browser"><img src="assets/img/ten/tor.webp" width="2288" height="1003" loading="lazy" alt="A map of Tor Browser. What does each relay know about your click?"></div></div>
+  <p class="acts"><a class="run" href="live/tor.html" data-title="Tor Browser"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/tor.html">Open on its own page</a></p>
+</article><article class="show-one" id="mediawiki" aria-labelledby="mediawiki-q" style="--page:#EFECE6;--ink:#26221E;--quiet:#5F5850;--signal:#8C2F39;--own:&#x27;Libre Caslon Text&#x27;, Georgia, serif;--w:700">
+  <div class="ask"><h3 id="mediawiki-q">How does your Wikipedia edit reach every reader?</h3><p><b>MediaWiki.</b> Facts from the docs: <a href="https://wikitech.wikimedia.org/wiki/Kafka_HTTP_purging">Kafka HTTP purging</a>, <a href="https://wikitech.wikimedia.org/wiki/CDN">CDN</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of MediaWiki"><img src="assets/img/ten/mediawiki.webp" width="2308" height="1060" loading="lazy" alt="A map of MediaWiki. How does your Wikipedia edit reach every reader?"></div></div>
+  <p class="acts"><a class="run" href="live/mediawiki.html" data-title="MediaWiki"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/mediawiki.html">Open on its own page</a></p>
+</article><article class="show-one" id="jellyfin" aria-labelledby="jellyfin-q" style="--page:#171D2C;--ink:#F1EEF4;--quiet:#B9BFD2;--signal:#F4A3B8;--own:&#x27;Philosopher&#x27;, &#x27;Gill Sans&#x27;, sans-serif;--w:700">
+  <div class="ask"><h3 id="jellyfin-q">Why does one film make the server work hard?</h3><p><b>Jellyfin.</b> Facts from the docs: <a href="https://jellyfin.org/docs/general/post-install/transcoding/">transcoding</a>, <a href="https://jellyfin.org/docs/general/server/metadata/">metadata</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of Jellyfin"><img src="assets/img/ten/jellyfin.webp" width="2266" height="1571" loading="lazy" alt="A map of Jellyfin. Why does one film make the server work hard?"></div></div>
+  <p class="acts"><a class="run" href="live/jellyfin.html" data-title="Jellyfin"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/jellyfin.html">Open on its own page</a></p>
+</article><article class="show-one" id="argo-cd" aria-labelledby="argo-cd-q" style="--page:#F6EDE5;--ink:#33241C;--quiet:#6E574A;--signal:#AD440C;--own:&#x27;Barlow Condensed&#x27;, &#x27;Arial Narrow&#x27;, sans-serif;--w:600">
+  <div class="ask"><h3 id="argo-cd-q">What happens between a commit and the new version?</h3><p><b>Argo CD.</b> Facts from the docs: <a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/architecture/">architecture</a>, <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/">auto sync</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of Argo CD"><img src="assets/img/ten/argo-cd.webp" width="2278" height="1643" loading="lazy" alt="A map of Argo CD. What happens between a commit and the new version?"></div></div>
+  <p class="acts"><a class="run" href="live/argo-cd.html" data-title="Argo CD"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/argo-cd.html">Open on its own page</a></p>
+</article><article class="show-one" id="flamenco" aria-labelledby="flamenco-q" style="--page:#251F1A;--ink:#F4ECE2;--quiet:#C6B8A8;--signal:#F0A24E;--own:&#x27;Familjen Grotesk&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
+  <div class="ask"><h3 id="flamenco-q">How do several computers render one film scene?</h3><p><b>Flamenco.</b> Facts from the docs: <a href="https://flamenco.blender.org/usage/quickstart/">quickstart</a>, <a href="https://flamenco.blender.org/usage/job-types/">job types</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of Flamenco"><img src="assets/img/ten/flamenco.webp" width="2278" height="1224" loading="lazy" alt="A map of Flamenco. How do several computers render one film scene?"></div></div>
+  <p class="acts"><a class="run" href="live/flamenco.html" data-title="Flamenco"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/flamenco.html">Open on its own page</a></p>
+</article><article class="show-one" id="matrix" aria-labelledby="matrix-q" style="--page:#E9F0EA;--ink:#1D2B22;--quiet:#53645A;--signal:#23683A;--own:&#x27;Overpass Mono&#x27;, &#x27;Courier New&#x27;, monospace;--w:600">
+  <div class="ask"><h3 id="matrix-q">How does a message reach a friend on another server?</h3><p><b>Matrix.</b> Facts from the docs: <a href="https://spec.matrix.org/latest/server-server-api/">server server api</a>, <a href="https://matrix.org/docs/matrix-concepts/end-to-end-encryption/">end to end encryption</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of Matrix"><img src="assets/img/ten/matrix.webp" width="2252" height="1417" loading="lazy" alt="A map of Matrix. How does a message reach a friend on another server?"></div></div>
+  <p class="acts"><a class="run" href="live/matrix.html" data-title="Matrix"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/matrix.html">Open on its own page</a></p>
+</article><article class="show-one" id="opentelemetry" aria-labelledby="opentelemetry-q" style="--page:#F3F0DD;--ink:#1D2233;--quiet:#575A5E;--signal:#263C7C;--own:&#x27;Epilogue&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:700">
+  <div class="ask"><h3 id="opentelemetry-q">A page was slow. How does its trace get to my screen?</h3><p><b>OpenTelemetry.</b> Facts from the docs: <a href="https://opentelemetry.io/docs/collector/architecture/">architecture</a>, <a href="https://opentelemetry.io/docs/specs/otel/overview/">overview</a></p></div>
+  <div class="screen"><div class="pic" tabindex="0" role="region" aria-label="The map of OpenTelemetry"><img src="assets/img/ten/opentelemetry.webp" width="2268" height="1168" loading="lazy" alt="A map of OpenTelemetry. A page was slow. How does its trace get to my screen?"></div></div>
+  <p class="acts"><a class="run" href="live/opentelemetry.html" data-title="OpenTelemetry"><span class="go">Run it here</span><span class="stay">Back to the picture</span></a> <a class="own" href="live/opentelemetry.html">Open on its own page</a></p>
+</article></div>
   </div>
-</article>
-<nav class="jump" aria-labelledby="jump-title"><h2 id="jump-title">Ten open-source projects on one line</h2><ul><li><a href="#pi-hole">Pi-hole</a></li><li><a href="#restic">restic</a></li><li><a href="#tor">Tor Browser</a></li><li><a href="#mediawiki">MediaWiki</a></li><li><a href="#jellyfin">Jellyfin</a></li><li><a href="#argo-cd">Argo CD</a></li><li><a href="#flamenco">Flamenco</a></li><li><a href="#matrix">Matrix</a></li><li><a href="#opentelemetry">OpenTelemetry</a></li></ul><i class="via past" data-way></i></nav>
-<i class="via lane-a" data-way></i>
-<article class="stop right" id="pi-hole" aria-labelledby="pi-hole-q">
-  <div class="ask"><h2 id="pi-hole-q">Why does the page load, but its ad doesn&#x27;t?</h2><p><b>Pi-hole.</b> Facts from the docs: <a href="https://docs.pi-hole.net/ftldns/configfile/">configfile</a>, <a href="https://docs.pi-hole.net/database/domain-database/">domain database</a></p></div>
-  <div class="plate" data-way style="--page:#18211E;--ink:#EDF3EF;--quiet:#B3C2BB;--signal:#FF9478;--own:&#x27;Albert Sans&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/pi-hole.html" data-title="Pi-hole"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Pi-hole</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/pi-hole.html">Own page</a>
-    <div class="still"><div class="pic" tabindex="0" role="region" aria-label="The map of Pi-hole"><img src="assets/img/ten/pi-hole.webp" width="2268" height="1201" loading="lazy" alt="A map of Pi-hole. Why does the page load, but its ad doesn&#x27;t?"></div></div>
-  </div>
-</article>
-<i class="via lane-b" data-way></i>
-<article class="stop left" id="restic" aria-labelledby="restic-q">
-  <div class="ask"><h2 id="restic-q">Why doesn&#x27;t a backup every night fill the disk?</h2><p><b>restic.</b> Facts from the docs: <a href="https://restic.readthedocs.io/en/stable/100_references.html">references</a>, <a href="https://restic.readthedocs.io/en/stable/040_backup.html">backup</a></p></div>
-  <div class="plate" data-way style="--page:#ECEAF2;--ink:#2A2433;--quiet:#625B70;--signal:#74285C;--own:&#x27;Young Serif&#x27;, Georgia, serif;--w:400">
-    <a class="run" href="live/restic.html" data-title="restic"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> restic</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/restic.html">Own page</a>
-    <div class="still"><div class="pic" tabindex="0" role="region" aria-label="The map of restic"><img src="assets/img/ten/restic.webp" width="2238" height="1692" loading="lazy" alt="A map of restic. Why doesn&#x27;t a backup every night fill the disk?"></div></div>
-  </div>
-</article>
-<article class="stop full" id="tor" aria-labelledby="tor-q">
-  
-  <div class="plate" data-way style="--page:#221C28;--ink:#F1ECE2;--quiet:#BDB2C2;--signal:#E3CF72;--own:&#x27;Zilla Slab&#x27;, Rockwell, serif;--w:600">
-    <a class="run" href="live/tor.html" data-title="Tor Browser"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Tor Browser</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/tor.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="tor-q">What does each relay know about your click?</h2><p><b>Tor Browser.</b> Facts from the docs: <a href="https://spec.torproject.org/intro/index.html">introduction</a>, <a href="https://spec.torproject.org/path-spec/path-selection-constraints.html">path selection constraints</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Tor Browser"><img src="assets/img/ten/tor.webp" width="2288" height="1003" loading="lazy" alt="A map of Tor Browser. What does each relay know about your click?"></div></div>
-  </div>
-</article>
-<div class="six">
-<article class="stop small" style="--wide:960px" id="mediawiki" aria-labelledby="mediawiki-q">
-  
-  <div class="plate" data-way style="--page:#EFECE6;--ink:#26221E;--quiet:#5F5850;--signal:#8C2F39;--own:&#x27;Libre Caslon Text&#x27;, Georgia, serif;--w:700">
-    <a class="run" href="live/mediawiki.html" data-title="MediaWiki"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> MediaWiki</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/mediawiki.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="mediawiki-q">How does your Wikipedia edit reach every reader?</h2><p><b>MediaWiki.</b> Facts from the docs: <a href="https://wikitech.wikimedia.org/wiki/Kafka_HTTP_purging">Kafka HTTP purging</a>, <a href="https://wikitech.wikimedia.org/wiki/CDN">CDN</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of MediaWiki"><img src="assets/img/ten/mediawiki.webp" width="2308" height="1060" loading="lazy" alt="A map of MediaWiki. How does your Wikipedia edit reach every reader?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="jellyfin" aria-labelledby="jellyfin-q">
-  
-  <div class="plate" data-way style="--page:#171D2C;--ink:#F1EEF4;--quiet:#B9BFD2;--signal:#F4A3B8;--own:&#x27;Philosopher&#x27;, &#x27;Gill Sans&#x27;, sans-serif;--w:700">
-    <a class="run" href="live/jellyfin.html" data-title="Jellyfin"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Jellyfin</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/jellyfin.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="jellyfin-q">Why does one film make the server work hard?</h2><p><b>Jellyfin.</b> Facts from the docs: <a href="https://jellyfin.org/docs/general/post-install/transcoding/">transcoding</a>, <a href="https://jellyfin.org/docs/general/server/metadata/">metadata</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Jellyfin"><img src="assets/img/ten/jellyfin.webp" width="2266" height="1571" loading="lazy" alt="A map of Jellyfin. Why does one film make the server work hard?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="argo-cd" aria-labelledby="argo-cd-q">
-  
-  <div class="plate" data-way style="--page:#F6EDE5;--ink:#33241C;--quiet:#6E574A;--signal:#AD440C;--own:&#x27;Barlow Condensed&#x27;, &#x27;Arial Narrow&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/argo-cd.html" data-title="Argo CD"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Argo CD</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/argo-cd.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="argo-cd-q">What happens between a commit and the new version?</h2><p><b>Argo CD.</b> Facts from the docs: <a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/architecture/">architecture</a>, <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/">auto sync</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Argo CD"><img src="assets/img/ten/argo-cd.webp" width="2278" height="1643" loading="lazy" alt="A map of Argo CD. What happens between a commit and the new version?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="flamenco" aria-labelledby="flamenco-q">
-  
-  <div class="plate" data-way style="--page:#251F1A;--ink:#F4ECE2;--quiet:#C6B8A8;--signal:#F0A24E;--own:&#x27;Familjen Grotesk&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/flamenco.html" data-title="Flamenco"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Flamenco</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/flamenco.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="flamenco-q">How do several computers render one film scene?</h2><p><b>Flamenco.</b> Facts from the docs: <a href="https://flamenco.blender.org/usage/quickstart/">quickstart</a>, <a href="https://flamenco.blender.org/usage/job-types/">job types</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Flamenco"><img src="assets/img/ten/flamenco.webp" width="2278" height="1224" loading="lazy" alt="A map of Flamenco. How do several computers render one film scene?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="matrix" aria-labelledby="matrix-q">
-  
-  <div class="plate" data-way style="--page:#E9F0EA;--ink:#1D2B22;--quiet:#53645A;--signal:#23683A;--own:&#x27;Overpass Mono&#x27;, &#x27;Courier New&#x27;, monospace;--w:600">
-    <a class="run" href="live/matrix.html" data-title="Matrix"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Matrix</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/matrix.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="matrix-q">How does a message reach a friend on another server?</h2><p><b>Matrix.</b> Facts from the docs: <a href="https://spec.matrix.org/latest/server-server-api/">server server api</a>, <a href="https://matrix.org/docs/matrix-concepts/end-to-end-encryption/">end to end encryption</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Matrix"><img src="assets/img/ten/matrix.webp" width="2252" height="1417" loading="lazy" alt="A map of Matrix. How does a message reach a friend on another server?"></div></div>
-  </div>
-</article>
-<article class="stop small" style="--wide:960px" id="opentelemetry" aria-labelledby="opentelemetry-q">
-  
-  <div class="plate" data-way style="--page:#F3F0DD;--ink:#1D2233;--quiet:#575A5E;--signal:#263C7C;--own:&#x27;Epilogue&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:700">
-    <a class="run" href="live/opentelemetry.html" data-title="OpenTelemetry"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> OpenTelemetry</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/opentelemetry.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="opentelemetry-q">A page was slow. How does its trace get to my screen?</h2><p><b>OpenTelemetry.</b> Facts from the docs: <a href="https://opentelemetry.io/docs/collector/architecture/">architecture</a>, <a href="https://opentelemetry.io/docs/specs/otel/overview/">overview</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of OpenTelemetry"><img src="assets/img/ten/opentelemetry.webp" width="2268" height="1168" loading="lazy" alt="A map of OpenTelemetry. A page was slow. How does its trace get to my screen?"></div></div>
-  </div>
-</article>
-</div>
+  <p class="more"><a href="showcase.html">See all twenty in the showcase</a></p>
 </section>
 <section class="wrap ways" aria-labelledby="ways-title">
   <div class="words"><h2 id="ways-title">Read it your way</h2><p>The map shows what connects to what. The steps show the order. The lanes show who does what, and when.</p></div>
-  <div class="plate" id="ways" data-way style="--page:#EFECE6;--ink:#26221E;--signal:#8C2F39">
+  <div class="plate" id="ways" style="--page:#EFECE6;--ink:#26221E;--signal:#8C2F39">
     <div class="views" role="group" aria-label="How do you want to read it?"><button type="button" data-view="map" aria-pressed="true">Map</button><button type="button" data-view="steps" aria-pressed="false">Steps</button><button type="button" data-view="lanes" aria-pressed="false">Lanes</button></div>
     <div class="still sheet" tabindex="0" role="region" aria-label="The drawing"><img id="view" src="assets/img/ways/map.webp" width="2000" height="1148" data-sizes="2000x1148 2000x812 2000x3881" loading="lazy" alt="A map of how a Wikipedia edit reaches every reader"></div>
   </div>
 </section>
 <section class="wrap side-line right-line" aria-labelledby="ask-title">
-  <i class="via in" data-way></i>
   <h2 id="ask-title">Say it in your own words</h2>
   <table class="say">
     <thead><tr><th scope="col">You say</th><th scope="col">You get</th></tr></thead>
@@ -143,15 +113,13 @@
     </tbody>
   </table>
   <p><a href="docs/guide.html">Everything that you can ask</a></p>
-  <i class="via out" data-way></i>
 </section>
 <section class="wrap looks-part" aria-labelledby="calm-title">
   <div class="words"><h2 id="calm-title">Quiet paper, one strong colour</h2>
   <p>There is no list of themes. The agent makes three calm looks from the things of your business and recommends one. A script checks each look for words that are hard to read, for too much colour and for habits of AI. <a href="docs/looks.html">How to choose a look</a></p></div>
-  <div class="plate" id="looks" data-way><div class="still" tabindex="0" role="region" aria-label="Three looks"><img class="wide" src="assets/img/docs/looks.webp" width="1840" height="949" loading="lazy" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended."></div></div>
+  <div class="plate" id="looks"><div class="still" tabindex="0" role="region" aria-label="Three looks"><img class="wide" src="assets/img/docs/looks.webp" width="1840" height="949" loading="lazy" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended."></div></div>
 </section>
 <section class="wrap side-line left-line" aria-labelledby="trust-title">
-  <i class="via in" data-way></i>
   <h2 id="trust-title">It doesn't guess</h2>
   <dl>
     <div><dt>Every fact names its source</dt><dd>Press a part and you see where the fact comes from, like <code>README.md:12</code>. Later, one question checks them all again.</dd></div>
@@ -159,10 +127,9 @@
     <div><dt>You can change it yourself</dt><dd>Press <b>Edit</b> on any page: add boxes and arrows, move a group, or draw inside a box. Your agent keeps what you changed. <a href="docs/guide.html#edit-it-yourself">How to edit</a></dd></div>
     <div><dt>Nothing leaves your computer</dt><dd>The page is one file that works offline. The script looks for passwords and keys, and stops when it finds one. It can't find all of them, so look yourself before you send a drawing around.</dd></div>
   </dl>
-  <i class="via out" data-way></i>
 </section>
 <section class="wrap" id="install" aria-labelledby="install-title">
-  <div class="plate end" data-way>
+  <div class="plate end">
     <h2 id="install-title">Install it once</h2>
     <p>It needs Python 3.10 or newer, and no packages.</p>
     <div class="tabs">
@@ -182,6 +149,6 @@
     <p><a href="docs/index.html">Docs</a> <a href="https://github.com/jonaskahn/sketchif">Code</a> <a href="https://github.com/jonaskahn/sketchif/blob/main/CHANGELOG.md">What is new</a> <a href="https://github.com/jonaskahn/sketchif/issues">Report a problem</a></p>
   </div>
 </footer>
-<script src="assets/js/site.js?v=7984c82f"></script>
+<script src="assets/js/site.js?v=94981be5"></script>
 </body>
 </html>

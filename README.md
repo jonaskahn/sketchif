@@ -4,12 +4,12 @@ The page and the docs of [sketchif](https://github.com/jonaskahn/sketchif), serv
 Plain HTML, CSS and JavaScript. Nothing is loaded from another server.
 
 ```text
-index.html           the first page: ten drawings on one line, and each one runs
+index.html           the first page: a small board to run, then ten drawings to pick from
 showcase.html        twenty drawings as cards, with two filters
 docs/                how to start, what you can ask, looks, installing
 live/                the twenty drawings as finished sketchif pages
 assets/css/site.css  one stylesheet, light and dark
-assets/js/           theme.js and site.js, which draws the line
+assets/js/           theme.js and site.js, which runs the board and the drawings
 assets/img/          the logo and the pictures of the drawings
 assets/fonts/        open fonts with their licences
 stamp.py             writes the version of each style and script file into the links
