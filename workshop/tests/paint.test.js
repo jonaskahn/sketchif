@@ -119,3 +119,68 @@ for (const language of ["ar", "ja"]) test(`it does so in this language, too: ${l
   load(language);
   check(python(VIEWS, { args: [ROOT, 0, 0, language] }));
 });
+
+test("a whole page is drawn again as the script wrote it", () => {
+  load();
+  const pages = python(`
+import re
+from pathlib import Path
+from engine.compose import compose
+from engine.look import look_for_page
+from engine.model import build
+from engine.nest import levels
+from engine.place import SIZES
+from formats.page import to_page
+out = []
+for name in ("kubernetes", "course-move", "travel-approval", "argo-cd"):
+    drawing = build(json.loads(Path(sys.argv[3], "examples", f"{name}.json").read_text("utf-8")))
+    for one in levels(drawing):
+        one.source["places"], one.source["sizes"] = {id_: [box.x, box.y] for id_, box in compose(one).boxes.items()}, SIZES
+    drawing = build(drawing.source)
+    page = to_page(drawing, compose(drawing), [compose(one) for one in drawing.inner.values()])
+    stage, _, rest = page.partition("</main>")
+    stage = stage.partition('id="stage"')[2].partition(">")[2].partition('<nav id="trail"')[0]
+    cut = lambda text: re.findall(r'<div data-view="(\\w+)"(?: data-(?:run|item)="([^"]*)")?[^>]*>(<svg.*?</svg>)</div>', text, re.S)
+    inner = {id_: cut(text) for id_, text in re.findall(r'<div data-drawing="([^"]+)">(.*?</svg></div>)</div>', rest, re.S)}
+    out.append([name, drawing.source, {"": cut(stage), **inner}])
+print(json.dumps(out))`, { args: [ROOT] });
+  const plain = (text) => text.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  for (const [name, data, levels] of pages) for (const [id, theirs] of Object.entries(levels)) {
+    const old = new Map(theirs.filter(([view]) => view === "plan").map(([, item, svg]) => [item, { words: JSON.parse(plain(/ data-words='([^']*)'/.exec(svg)[1])), said: plain(/<desc [^>]*>([^<]*)</.exec(svg)[1]) }]));
+    const { sheets } = Redraw.level(data, id || null, old);
+    assert.deepEqual(sheets.map((one) => [one.view, one.item || ""]), theirs.map(([view, item]) => [view, item]), `${name} ${id}`);
+    sheets.forEach((one, n) => assert.equal(apart(one.svg, theirs[n][2]), "", `${name} ${id} ${one.view}`));
+  }
+});
+
+test("the looks of a page are the same from the script and in the page", () => {
+  load();
+  global.Skin = require("../../skills/sketchif/assets/skin.js");
+  const all = python(`
+import random
+from pathlib import Path
+from engine.model import build
+from formats.page import _looks
+out = []
+for path in sorted(Path(sys.argv[3], "examples").glob("*.json")):
+    data = json.loads(path.read_text("utf-8"))
+    for n in range(6):
+        pick, look = random.Random(f"{path.stem} {n}"), dict(data["look"])
+        if n:
+            look.pop("groups", None)
+            look["colour"] = pick.choice(["role", "group", "own"])
+            look["day"] = {k: f"#{pick.randrange(1 << 24):06X}" for k in pick.choice([("page", "ink", "signal"), ("page", "ink", "signal", "box"), ("page", "ink", "signal", "line", "quiet")])}
+            look["night"] = pick.choice([None, {}, {"page": "#101214"}, {"page": "#101214", "ink": "#EEEEEE", "signal": "#FF9900"}])
+            if not look["night"]:
+                look.pop("night")
+            for name in pick.sample(["corner", "line", "bend", "fills", "zones", "paper", "rider"], 3):
+                look.pop(name, None)
+        source = {**data, "look": look}
+        try:
+            out.append([source, _looks(build(source))["looks"]])
+        except Exception:
+            continue
+print(json.dumps(out))`, { args: [ROOT] });
+  assert.ok(all.length > 60, String(all.length));
+  for (const [data, looks] of all) assert.deepEqual(JSON.parse(JSON.stringify(Redraw.looks(data))), looks, data.title);
+});

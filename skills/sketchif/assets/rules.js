@@ -27,6 +27,12 @@ const Rules =
   "paper": { "size": [8, 200], "wide": [0.3, 8], "strong": [0.02, 0.2] },
   "pen": [1, 4],
   "dot": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z",
+  "plain": {
+    "corner": 8, "line": 1.25, "shape": "round", "edge": "line", "side": "plain", "ground": "fill", "run": "line",
+    "number": "round", "bend": 10, "head": 0.8, "fills": [], "zones": [], "bar": "page", "paper": null, "sign": [],
+    "rider": { "name": "Dot", "path": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z", "turn": false }, "riders": [],
+    "pace": 750, "colour": "role", "logos": "real", "why": "", "groups": []
+  },
   "noFont": "system-ui, 'Segoe UI', Arial, sans-serif",
   "grids": { "sign": 48, "rider": 24, "paper": 400, "icon": 24 },
   "longest": 1500,

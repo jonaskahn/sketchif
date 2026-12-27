@@ -299,6 +299,47 @@ const Skin = (() => {
     return { words, blind: blind(c), grey: apart(c.signal, c.line, "grey") };
   }
 
-  return { problems, colours, contrast, mix, wordsOn, steady, suit, habits, measured, PLACES };
+  /** The colours of the groups when a look has none: the same ones as in `look.py`. They share the circle of hues. */
+  const hues = (count) => Array.from({ length: count }, (_, n) => oklch(0.55, 0.1, 70 + 250 * (count > 1 ? n / (count - 1) : 0.6)));
+  function oklch(light, chroma, hue) {
+    const turn = (hue * Math.PI) / 180, a = chroma * Math.cos(turn), b = chroma * Math.sin(turn);
+    const x = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3, y = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3, z = (light - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return `#${[4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z, -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z, -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z]
+      .map((part) => Math.round(255 * Math.min(1, Math.max(0, part <= 0.0031308 ? 12.92 * part : 1.055 * part ** (1 / 2.4) - 0.055))).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+  }
+
+  /** A look with every field, as the script puts it into a page (`look_for_page`). `count` is how many groups
+   *  the drawing has. */
+  function full(given, count) {
+    const look = { ...Rules.plain, name: "Own look", from: [], font: { title: Rules.noFont, text: Rules.noFont } }, known = [...Object.keys(look), "day", "night"];
+    for (const [key, value] of Object.entries(given || {})) if (known.includes(key) && value !== null && value !== undefined) look[key] = value;
+    look.font = typeof look.font === "string" ? { title: look.font, text: look.font } : { title: Rules.noFont, text: Rules.noFont, ...look.font };
+    const day = allEight(given?.day || {}), night = allEight({ ...afterDark(day), ...given?.night }), only = (c) => Object.fromEntries(Rules.colours.map((name) => [name, c[name]]));
+    if (look.colour === "group" && !look.groups.length) look.groups = hues(count);
+    return { ...look, day: only(day), night: only(night) };
+  }
+  const READY = ["page", "ink", "signal"], ready = (c) => READY.every((name) => HEX.test(String(c[name])));
+  /** Paper, ink and signal are enough. The other five lie between the paper and the ink. */
+  function allEight(own) {
+    if (!ready(own)) return own;
+    const { page, ink } = own, light = contrast(page, "#000000") > contrast(page, "#FFFFFF");
+    const done = { zone: mix(page, ink, 0.06), box: mix(page, "#FFFFFF", light ? 0.7 : 0.07), rim: mix(ink, page, 0.6), ...own }, grounds = ["page", "zone", "box"].map((name) => done[name]).filter((one) => HEX.test(String(one)));
+    for (const [name, least, most, where] of [["quiet", 4.6, 0.35, grounds], ["line", 3.2, 0.5, [page]]]) {
+      if (name in done) continue;
+      done[name] = ink;
+      for (let step = 0; step <= Math.round(most * 40); step += 1) { const tone = mix(ink, page, most - step / 40); if (where.every((back) => contrast(tone, back) >= least)) { done[name] = tone; break; } }
+    }
+    return done;
+  }
+  /** The same idea in the dark: the ink becomes the paper, and the signal gets lighter. */
+  function afterDark(day) {
+    if (!ready(day)) return {};
+    const { page, ink } = day;
+    if (contrast(page, "#FFFFFF") > contrast(page, "#000000")) return day;
+    const dark = mix(ink, "#000000", 0.5), signal = Array.from({ length: 20 }, (_, step) => mix(day.signal, "#FFFFFF", step / 20)).find((one) => contrast(one, dark) >= 5.5) || ink;
+    return { page: dark, ink: mix(page, "#FFFFFF", 0.3), signal };
+  }
+
+  return { problems, hues, full, colours, contrast, mix, wordsOn, steady, suit, habits, measured, PLACES };
 })();
 if (typeof module === "object") module.exports = Skin;

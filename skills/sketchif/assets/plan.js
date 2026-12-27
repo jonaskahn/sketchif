@@ -441,6 +441,9 @@ const Plan = (() => {
 
   Views.add("plan", { ground, open });
 
-  return { read, placed, later, finish, chain, room, chart, paint, lateWords, dayFrom };
+  /** The words that only the script knows: the names of the rows in lines. A new picture needs them again. */
+  const wordsOf = (svg) => seen.get(svg)?.words || JSON.parse(svg.querySelector("g.plan").dataset.words);
+
+  return { wordsOf, read, placed, later, finish, chain, room, chart, paint, lateWords, dayFrom };
 })();
 if (typeof module === "object") module.exports = Plan;

@@ -62,6 +62,6 @@ const Scene = (() => {
     return tags.map((tag, n) => ({ ...tag, at: [Place.round(spots[n].x), Place.round(spots[n].y), Math.ceil(spots[n].w), spots[n].h] }));
   }
 
-  return { of };
+  return { of, doors };
 })();
 if (typeof module === "object") module.exports = Scene;

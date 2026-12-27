@@ -14,33 +14,9 @@ from .picture import copy_problem
 from .rules import RULES, says
 
 # What isn't a matter of taste, or has a quiet middle. There are no colours, no sign and no name
-# here: those come from the context of each drawing, and a drawing without them isn't drawn.
-BASE = {
-    "corner": 8,
-    "line": 1.25,
-    "shape": "round",
-    "edge": "line",
-    "side": "plain",
-    "ground": "fill",
-    "run": "line",
-    "number": "round",
-    "bend": 10,
-    "head": 0.8,
-    "fills": [],
-    "zones": [],
-    "bar": "page",
-    "paper": None,
-    "sign": [],
-    "rider": {"name": "Dot", "path": RULES["dot"], "turn": False},
-    "riders": [],
-    "pace": 750,
-    "colour": "role",
-    "logos": "real",
-    "why": "",
-    "groups": [],
-    "icons": {},
-    "fonts": {},
-}
+# here: those come from the context of each drawing, and a drawing without them isn't drawn. The
+# page reads the same table in `rules.js`.
+BASE = {**RULES["plain"], "icons": {}, "fonts": {}}
 PRINT = {"title": RULES["noFont"], "text": RULES["noFont"]}
 FIELDS = {*BASE, "name", "from", "day", "night", "font"}
 NEEDED_INKS = ("page", "ink", "signal")
