@@ -29,7 +29,7 @@ OWN_MODULES = {"engine", "formats"}
 
 # What AI apps accept when somebody uploads a skill or a plugin.
 LONGEST_DESCRIPTION = 1024
-MOST_FILES = 150
+MOST_FILES = 170
 LONGEST_GUIDE = 28 * 1024
 FILE_TYPES = {".md", ".py", ".js", ".css", ""}
 
