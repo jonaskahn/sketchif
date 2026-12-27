@@ -25,6 +25,15 @@ const Inside = (() => {
   /** The sign: a small drawing in a drawing. It stands on the corner under the mark for a stop. */
   const sign = () => [...Wear.nodes(Shapes.holds(0, 0, { ink: "var(--ink)", page: "var(--page)" }))[0].childNodes];
 
+  /** The tag of one arrow that comes in from outside, or goes out. */
+  function tag({ words, way, at: [x, y, w, h] }) {
+    const g = Wear.make("g", { class: "door", transform: `translate(${x} ${y})` });
+    g.append(Wear.make("rect", { x: 0, y: 0, width: w, height: h, rx: 11, fill: "var(--page)", stroke: "var(--line)", "stroke-width": 1.25, "stroke-dasharray": "4 3", "data-at": JSON.stringify({ x, y, w, h }) }),
+      Wear.make("path", { d: way === "both" ? "M7 11h10M10 7.5L6.500 11l3.500 3.500M14 7.5l3.500 3.500-3.500 3.500" : "M7 11h10M13 7l4 4-4 4", fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      Wear.make("text", { x: 22, y: 15.2, "font-size": 11.5, "font-weight": 600, fill: "var(--ink)" }, words));
+    return g;
+  }
+
   /** Things that the page needs before the first drawing opens. */
   function prepare(app) {
     app.off = new Set();
@@ -130,11 +139,8 @@ const Inside = (() => {
       for (const one of tags) { one.words = say(one.in && one.out ? "door_both" : one.in ? "from" : "door_out", { x: one.other }); one.w = 26 + one.words.length * 6.4; one.box = boxOf.get(one.door); }
       const spots = Doors.place(tags, room(svg, [...boxOf.values()]));
       tags.forEach((one, n) => {
-        const at = spots[n], g = Wear.make("g", { class: "door", transform: `translate(${at.x} ${at.y})` });
-        g.append(Wear.make("rect", { x: 0, y: 0, width: at.w, height: at.h, rx: 11, fill: "var(--page)", stroke: "var(--line)", "stroke-width": 1.25, "stroke-dasharray": "4 3", "data-at": JSON.stringify(at) }),
-          Wear.make("path", { d: one.in && one.out ? "M7 11h10M10 7.5L6.500 11l3.500 3.500M14 7.5l3.500 3.500-3.500 3.500" : "M7 11h10M13 7l4 4-4 4", fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round" }),
-          Wear.make("text", { x: 22, y: 15.2, "font-size": 11.5, "font-weight": 600, fill: "var(--ink)" }, one.words));
-        layer.append(g);
+        const { x, y, w, h } = spots[n];
+        layer.append(tag({ words: one.words, way: one.in && one.out ? "both" : "", at: [x, y, w, h] }));
       });
       svg.querySelector(".parts").before(layer);
     }
@@ -359,7 +365,7 @@ const Inside = (() => {
       doors(app.levels.get(here().id).svgs[0]);
       hooks.seen(app.view, app.drawing.about().view);
     };
-    app.spotOf = spotOf; app.nameOf = nameOf;
+    app.spotOf = spotOf; app.nameOf = nameOf; app.here = () => { crumbs(); choice(); };
     /** The boxes that a film goes into in one moment of the open run. */
     app.insides = (m) => app.arrivals().filter((one) => one.answer === "go" && under(app.at, one.part) === one.path && app.drawing.momentOf(one.i) === m);
     /** What a saved file and a video take over from here. */
@@ -395,6 +401,6 @@ const Inside = (() => {
     app.inside = { get trips() { return trips; }, get asking() { return asking; }, get flying() { return flying; }, set dive(how) { dive = how; choice(); }, answers, decide, get dive() { return dive; } };
   }
 
-  return { start, prepare, lens };
+  return { start, prepare, lens, tag };
 })();
 if (typeof module === "object") module.exports = Inside;

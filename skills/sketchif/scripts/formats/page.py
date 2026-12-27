@@ -56,6 +56,17 @@ SCRIPTS = (
     "export",
     "page",
 )
+# The editor draws every view again in the page, so it needs the page's own copy of the drawing code.
+# They stand behind the file that they are named with, and `"edit": false` leaves all of them out.
+EDITOR = {
+    "nest": ("text", "counts"),
+    "doors": (
+        *("model", "place", "route", "label", "tree", "sheet", "paint", "steps", "lanes"),
+        *("weave", "process"),
+    ),
+    "motion": ("scene", "redraw", "change", "guard", "acts"),
+    "export": ("edit", "credits", "keys", "editcard", "rail", "hands"),
+}
 # The page draws on this first, and `wear.js` puts the look of the drawing on it before anybody sees
 # it. So nothing here is a choice: it's what `wear.js` counts from.
 BARE = {
@@ -75,13 +86,17 @@ def to_page(drawing, sheet, inside=()):
     """Write the page. `inside` has the sheets of the smaller drawings. The SVG uses the page's
     colours, and the page puts the rest of the look on it, because people can choose another one
     there."""
+    edit = may_edit(drawing)
     first = full_look({**BARE, "icons": drawing.look.get("icons") or {}}, drawing.groups)
     sheets, levels = _sheets(drawing, sheet, first), ""
     if drawing.inner:
         small = zip(drawing.inner.items(), inside, strict=True)
         waiting = "".join(_level(id_, one, its, first) for (id_, one), its in small)
         levels = f'<div id="levels" hidden>{waiting}</div>'
-    scripts = "\n".join(_script(name) for name in SCRIPTS)
+    names = [one for name in SCRIPTS for one in (name, *(EDITOR.get(name, ()) if edit else ()))]
+    scripts = "\n".join(_script(name) for name in names)
+    styles = ("viewer", "edit") if edit else ("viewer",)
+    css = "".join((ASSETS / f"{name}.css").read_text(encoding="utf-8") for name in styles)
     return f"""<!doctype html>
 <html lang="{language()}"{' dir="rtl"' if is_rtl() else ""} data-time="day">
 <head>
@@ -89,7 +104,7 @@ def to_page(drawing, sheet, inside=()):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{escape(drawing.title)}</title>
 <style>
-{(ASSETS / "viewer.css").read_text(encoding="utf-8")}</style>
+{css}</style>
 </head>
 <body>
 {_head(drawing)}
@@ -97,7 +112,7 @@ def to_page(drawing, sheet, inside=()):
 {_bar()}
 <div id="tip" role="tooltip" hidden></div>
 {_card(drawing)}
-{_exporter()}
+{_exporter()}{'<section id="editor" hidden></section>' if edit else ""}
 <noscript>{say("no_script")}</noscript>
 <script type="application/json" id="drawing">{_json(drawing.source)}</script>
 <script type="application/json" id="looks">{_json(_looks(drawing))}</script>
@@ -108,6 +123,10 @@ def to_page(drawing, sheet, inside=()):
 </body>
 </html>
 """
+
+
+def may_edit(drawing):
+    return drawing.source.get("edit", True) is not False
 
 
 def _script(name):
@@ -170,15 +189,17 @@ def _scenes(drawing, sheet, inside):
 
 
 def _head(drawing):
-    views = ""
-    if there := views_of(drawing):
+    views, edit = "", may_edit(drawing)
+    # After an edit, a drawing can have its first run. So its buttons are there, and wait.
+    if there := views_of(drawing) or edit:
+        there = VIEWS if edit else there
         views = "".join(
             f'<button type="button" data-view="{view}" data-icon="{view}" '
             f'aria-pressed="false">{say(f"view_{view}")}</button>'
             for view in ("map", *there)
         )
         views = f'<div id="views" role="group" aria-label="{say("view")}">{views}</div>'
-        views += '<select id="items"></select>' if several(drawing) else ""
+        views += '<select id="items"></select>' if edit or several(drawing) else ""
     question = f"<p data-clip>{escape(drawing.question)}</p>" if drawing.question else ""
     return f"""<header id="head">
 <svg id="sign" viewBox="0 0 48 48" aria-hidden="true"></svg>
@@ -187,15 +208,17 @@ def _head(drawing):
 <div class="tools">
 <div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="{say("find")}" aria-label="{say("find")}"></div>
 <button type="button" id="light" data-icon="night">{say("night")}</button>
-{_present() if drawing.runs else ""}
+{_present(not drawing.runs) if drawing.runs or edit else ""}
+{f'<button type="button" id="edit" data-icon="pencil">{say("edit")}</button>' if edit else ""}
 <button type="button" id="theme" data-icon="theme" aria-expanded="false" aria-controls="card">{say("theme")}</button>
 <button type="button" id="export" data-icon="export">{say("export")}</button>
 </div>
 </header>"""
 
 
-def _present():
-    return f'<button type="button" id="show" data-icon="show">{say("present")}</button>'
+def _present(hidden):
+    wait = " hidden" if hidden else ""
+    return f'<button type="button" id="show" data-icon="show"{wait}>{say("present")}</button>'
 
 
 def _stage(sheets):
@@ -260,6 +283,7 @@ def _card(drawing):
             for value in AUDIENCE[name]
         )
 
+    shapes = '<div id="shapes"></div>' if may_edit(drawing) else ""
     return f"""<dialog id="card" class="side" aria-labelledby="card-t">
 <form method="dialog"><h2 id="card-t" tabindex="-1" autofocus>{say("theme")}</h2><button class="x" data-icon="close">{say("close")}</button></form>
 <div class="pair">
@@ -277,6 +301,7 @@ def _card(drawing):
 <div class="pair"><div id="mix"><label for="palette">{say("mix_of")}</label><select id="palette"></select></div></div>
 <div id="inks" role="group" aria-label="{say("colours")}"></div>
 <p id="inks-why" class="soft" role="status"></p>
+{shapes}
 <h3>{say("icons")}</h3>
 <div class="pair"><div><label for="stand">{say("stand")}</label><select id="stand"></select></div></div>
 <fieldset id="logos" hidden><legend>{say("style")}</legend>

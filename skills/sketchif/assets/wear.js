@@ -388,6 +388,9 @@ const Wear = (() => {
   Views.add("steps", { ground: bands, row: step });
   Views.add("lanes", { ground: lanes, row: card });
 
-  return { wear, whole, use, make, nodes, turned, frame, outline, sign, stamps, logoOf, logoWidth, credits };
+  /** One arrow that got another way while people pull a box. */
+  function rerouted(g, svg, look) { for (const old of g.querySelectorAll(".extra")) old.remove(); link(g, { svg, look }); }
+
+  return { wear, rerouted, whole, use, make, nodes, turned, frame, outline, sign, stamps, logoOf, logoWidth, credits };
 })();
 if (typeof module === "object") module.exports = Wear;

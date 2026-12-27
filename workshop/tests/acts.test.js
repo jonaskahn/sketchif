@@ -19,7 +19,10 @@ from tests.support import random_nested, random_system
 from tests.test_flow import random_process
 from tests.test_trees import random_causes, random_tree
 out = []
+LOOK = {key: value for key, value in json.loads((Path(sys.argv[5]) / "examples" / "kubernetes.json").read_text("utf-8"))["look"].items() if key != "icons"}
 def give(data):
+    data["look"] = {**LOOK, **data.get("look", {})}
+    data["looks"] = {"night": {**LOOK, "name": "Another one"}}
     big = build(data)
     for one, short in [(big, data), *((big.inner[k], v) for k, v in (data.get("inner") or {}).items())]:
         short["places"] = {k: [b.x, b.y] for k, b in (compose(one).boxes if one.shape == "tree" or one.places else arrangements(one, 1, 1)[0]).items()}
@@ -42,6 +45,7 @@ function dice(seed) {
 }
 const level = (data, way) => way.reduce((one, id) => data.inner?.[one?.parts[id]?.inside], data);
 const ways = (data) => { const out = [[]]; for (const way of out) for (const id of Object.keys(level(data, way)?.parts || {})) if (level(data, way).parts[id]?.inside) out.push([...way, id]); return out; };
+const DOT = { name: "Dot", why: "Small", path: "M6 12h12" }, ICONS = [{ box: 24, paths: ["M3 3h18"] }, "M4 4h16v16H4z"];
 const WORDS = ["Order book", "Größe", "注文を受ける", "API", "", "A much longer name than anybody would like to read in a box"];
 
 /** One made-up edit: [name, path, picked, more]. Some of them can't be done, and that is fine. */
@@ -64,7 +68,9 @@ function edit(data, { upTo, pick, some }, clip) {
     ["title", way, {}, { name: pick(WORDS) }], ["look", way, {}, { effect: pick(["ink", null]) }],
     ["step", way, {}, { run: upTo(3) ? run : undefined, on: links.length && upTo(3) ? pick(links).replace(" > ", pick([" > ", " < "])) : pick(parts), say: pick(WORDS), takes: "5 ms" }],
     ["step set", way, step, { say: pick(WORDS), takes: pick(["3 s", "", "soon"]), without: upTo(2) ? { [pick(parts)]: pick(["stop: nobody can work", "go on", ""]) } : undefined }],
-    ["step move", way, step, { by: pick([1, -1]) }],
+    ["step move", way, step, { by: pick([1, -1]) }], ["run", way, {}, { run: run || "x", name: pick(WORDS) }],
+    ["choose", way, {}, { theme: pick(["night", "x"]) }], ["rider", way, {}, { rider: pick([DOT, { ...DOT, name: "Other" }]), riders: [DOT] }], ["dye", way, part, { colour: pick([null, 0, 2]), fills: upTo(2) ? ["#CDE7F0", "#F5E1C8", "#DDEBCF"] : undefined }],
+    ["wear", way, part, { icon: pick(ICONS) }], ["pack", way, {}, { pack: pick(["first", "second"]) }],
   ]);
 }
 const clashes = (data) => ways(data).flatMap((way) => { const one = level(data, way), drawing = Sheet.open(one), boxes = Sheet.boxes(drawing); assert.equal(boxes.size, drawing.parts.size, `a part without a place in ${way}`); return [...Sheet.clashes(drawing, boxes)].filter((clash) => clash.startsWith("on")).map((clash) => `${way} ${clash}`); });

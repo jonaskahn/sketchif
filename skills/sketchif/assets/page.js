@@ -10,11 +10,14 @@
   const $ = (id) => document.getElementById(id), root = document.documentElement, body = document.body;
   const read = (id) => JSON.parse($(id).textContent);
   const stage = $("stage"), narrow = matchMedia("(max-width: 820px)");
+  /** What people see now. It's the same object for everybody, also after an edit. */
   const data = read("drawing"), about = read("looks"), levels = new Map(), changes = Keep.recall();
   Keep.apply(changes, data, about);
   Wear.use(data.look?.icons);
   // Every drawing has its sheets. Only the one that people see stands on the stage, and the others wait.
-  const level = (id, source, box) => { const divs = [...box.children].filter((node) => node.dataset.view); levels.set(id, { id, source, divs, svgs: divs.map((div) => div.querySelector("svg")), box, worn: 0 }); };
+  const level = (id, source, box, divs = [...box.children].filter((node) => node.dataset.view)) => { const one = { id, source, divs, svgs: divs.map((div) => div.querySelector("svg")), box, worn: 0 }; levels.set(id, one); return one; };
+  /** Every group needs a colour, and a look has at least three. */
+  const countOf = (one) => Math.max(3, ...[one, ...Object.values(one.inner || {})].map((each) => Object.keys(each.groups || {}).length));
   level(null, data, stage);
   for (const box of $("levels")?.children || []) level(box.dataset.drawing, Object.assign(data.inner[box.dataset.drawing], {}), box);
   let { source: own, svgs: sheets } = levels.get(null), look1 = 1;
@@ -28,7 +31,7 @@
     $, narrow, say, sheets, name: about.file,
     looks: about.looks, fonts: {}, edited: {},
     state: { theme: about.looks[0].id, time: "day", ...about.audience },
-    source: own, first: structuredClone(own.parts), count: Math.max(3, ...[...levels.values()].map((one) => Object.keys(one.source.groups || {}).length)),
+    source: own, first: structuredClone(own.parts), count: countOf(data), newest: data,
     data, levels, at: "", changes,
     look: null, suited: null, view: null, seen: null, camera: null, drawing: null,
     side: 0, running: false, following: true,
@@ -68,10 +71,12 @@
     const other = say(state.time === "night" ? "day" : "night");
     Buttons.set($("light"), other, state.time === "night" ? "day" : "night");
     app.worn?.();
+    app.edit?.wear();
   };
   /** The same look on the drawing itself. */
   app.dress = () => {
     look1 += 1;
+    if (app.edit?.on) return;   // it gets dressed when people come back from the editor
     const id = app.places ? app.places.get(app.at).id : null;
     app.wearLevel(id);
     if (app.drawing) signs();
@@ -89,8 +94,8 @@
   on("light", "click", () => app.light(app.state.time === "night" ? "day" : "night"));
 
   /* ---------- heads that stay in sight ---------- */
-  function stickAll() {
-    for (const svg of [...levels.values()].flatMap((one) => one.svgs)) Mirror.within(svg, () => {
+  function stickOne(svg) {
+    Mirror.within(svg, () => {
       const own = Views.of(svg.parentNode.dataset.view).heads?.(svg);
       if (!own) return;
       const heads = Wear.make("g", { class: "heads" });
@@ -382,6 +387,44 @@
   /* ---------- begin ---------- */
   /** Start the drawing, or start it again with other times. */
   /** Put another drawing on the stage. `ghost` is a sheet that stays for the flight. */
+  app.take = (next, path = "") => {
+    const before = { ...data }, inner = (one) => Object.keys(one.inner || {}), mine = (one, id) => (id === null ? { ...one, inner: 0, look: 0, looks: 0 } : one.inner?.[id]), icons = Change.same(before.look?.icons, next.look?.icons);
+    app.drawing.end();
+    if (app.at) app.level("", null);
+    for (const key of Object.keys(data)) delete data[key];
+    Object.assign(data, structuredClone(next));
+    const fresh = new Set([null, ...inner(data)].filter((id) => !icons || !levels.has(id) || !Change.same(mine(before, id), mine(data, id)))), held = (id) => Object.values(Change.holds(id === null ? data : data.inner[id]));
+    // A drawing shows how its smaller ones end, and a smaller one shows the names around it.
+    for (let more = true; more;) { more = false; for (const id of [null, ...inner(data)]) if (!fresh.has(id) && held(id).some((one) => fresh.has(one))) { fresh.add(id); more = true; } }
+    for (const id of [null, ...inner(data)]) if (fresh.has(id)) held(id).forEach((one) => fresh.add(one));
+    const shelf = $("levels") || body.appendChild(Object.assign(document.createElement("div"), { id: "levels", hidden: true }));
+    for (const [id, one] of levels) if (id !== null && !(id in (data.inner || {}))) { one.box.remove(); levels.delete(id); }
+    const scenes = JSON.parse($("scenes").textContent);
+    for (const id of fresh) {
+      const old = levels.get(id), { sheets: now, scene } = Redraw.level(data, id, old ? Redraw.planned(old.divs) : new Map()), divs = Redraw.divs(now);
+      const home = old?.box || shelf.appendChild(Object.assign(document.createElement("div"), { className: "level" }));
+      home.dataset.drawing = id ?? "";
+      for (const div of old?.divs || []) div.remove();
+      if (id === null) stage.prepend(...divs); else home.append(...divs);
+      const { svgs } = level(id, null, home, divs);
+      svgs.forEach(stickOne);
+      scenes[id ?? ""] = scene;
+    }
+    for (const id of Object.keys(scenes)) if (id && !levels.has(id)) delete scenes[id];
+    $("scenes").textContent = JSON.stringify(scenes);
+    for (const [id, one] of levels) one.source = id === null ? data : data.inner[id];
+    ({ source: own, svgs: sheets } = levels.get(null));
+    for (const one of app.off || []) if (!Nest.open(data).has(one.split("/").slice(0, -1).join("/"))) app.off.delete(one);
+    app.places = Nest.open(data); app.at = ""; app.newest = data;
+    app.count = countOf(data); app.restyle(data); Wear.use(data.look?.icons);
+    document.title = data.title || ""; document.querySelector("#head h1").textContent = data.title || "";
+    if ($("show")) $("show").hidden = !Object.keys(data.runs || {}).length;
+    app.wear(); app.dress();
+    app.show(app.places.has(path) ? path : "", { view: "map" }); app.here();
+    camera.fit(true);
+  };
+  /** The looks as people can choose them, from data that may be newer than the page. */
+  app.restyle = (from) => { app.looks = Redraw.looks(from); app.edited = {}; if (!app.looks.some((one) => one.id === app.state.theme)) app.state.theme = app.looks[0].id; };
   app.level = (path, ghost) => {
     const next = levels.get(app.places.get(path).id), was = levels.get(app.places.get(app.at).id);
     if (next !== was) {
@@ -408,9 +451,10 @@
   app.places = Nest.open(data);
   Tips.start();
   Inside.prepare(app); Keep.start(app, whole);
-  app.wear(); app.dress(); stickAll();
+  app.wear(); app.dress(); [...levels.values()].flatMap((one) => one.svgs).forEach(stickOne);
   Card.start(app); Timing.start(app); Export.start(app);
   Inside.start(app);
+  if ($("editor")) { Credits.start(app); Edit.start(app); }
   app.open();
   if (!app.running) camera.fit(true);
   // Words get their real width when the fonts are there.

@@ -32,7 +32,7 @@ test("every word that the page asks for is there", () => {
   const script = ["engine", "formats"].flatMap((folder) => fs.readdirSync(path.join(ASSETS, "../scripts", folder)).filter((name) => name.endsWith(".py")).map((name) => read(`../scripts/${folder}/${name}`))).join("");
   for (const [, key] of script.matchAll(/\bsay\("(\w+)"/g)) assert.ok(known(key), key);
   const all = files.filter((name) => name !== "words.js").map(read).join("") + script;
-  for (const [, key] of words.matchAll(/^  "(\w+)": "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dgnpw]|sp|view|who|where|draw|time|role|field|needs|diff|red|board)_/.test(key), `nobody says ${key}`);
+  for (const [, key] of words.matchAll(/^  "(\w+)": "/gm)) assert.ok(all.includes(`"${key}"`) || /^([dgnpw]|sp|act|edit_(new|in)|view|who|where|draw|time|role|field|needs|diff|red|board)_/.test(key), `nobody says ${key}`);
   // The words that the script says too: `skin.js` or the script has to use each of them.
   const both = read("skin.js") + ["look", "taste", "rider"].map((name) => read(`../scripts/engine/${name}.py`)).join("");
   for (const key of Object.keys(Rules.says)) assert.ok(both.includes(`"${key}"`) || /^l_(size|weight)$/.test(key), `nobody says ${key}`);
@@ -59,7 +59,7 @@ test("every button of the page has a sign, and every sign is there", () => {
   for (const [, name] of code.matchAll(/press\((?:say\([^()]*(?:\([^()]*\))?[^()]*\)|[\w.()[\]]+), "(\w+)"/g)) assert.ok(SIGNS[name], name);
   for (const [name, d] of Object.entries(SIGNS)) {
     assert.match(d, /^M[\d\s.a-zA-Z-]+$/, name);
-    assert.ok(code.includes(`"${name}"`) || page.includes(`data-icon="${name}"`) || ["map", "steps", "lanes"].includes(name), `nobody uses ${name}`);
+    assert.ok(code.includes(`"${name}"`) || page.includes(`data-icon="${name}"`) || ["map", "steps", "lanes"].includes(name) || /^role-/.test(name), `nobody uses ${name}`);
   }
 });
 

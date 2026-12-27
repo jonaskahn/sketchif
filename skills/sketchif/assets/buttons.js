@@ -40,8 +40,21 @@ const Buttons = (() => {
     info: `${RING} M12 11.5v4 M12 8.5h.01`, inside: "M4 4h16v16h-16z M9 9h6v6h-6z",
     route: "M4 18c6 0 3-12 9-12h7 M17 3l3 3-3 3", person: "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6", screen: "M3 5h18v12h-18z M12 17v4 M8 21h8", drop: "M12 4c3.5 4.5 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-5.5 6-10z", part: "M4 7h16v10h-16z M7.5 12h.01 M11 12h6",
   };
+  /** The signs of the editor. Those of the roles are the ones on the boxes. */
+  Object.assign(SIGNS, {
+    select: "M6 4l12.500 7.500-5.600 1.400L10 18.500z", box: "M4 7h16v10h-16z", arrow: "M4.500 12h14.500 M13.500 6.500L19 12l-5.500 5.500", walk: "M6 15.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5z M18 3.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5z M8.500 18h5a3 3 0 0 0 0-6h-3a3 3 0 0 1 0-6h5",
+    group: "M4 8v-2.500a1.500 1.500 0 0 1 1.500-1.500h2.500 M16 4h2.500a1.500 1.500 0 0 1 1.500 1.500v2.500 M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500h-2.500 M8 20h-2.500a1.500 1.500 0 0 1-1.500-1.500v-2.500 M9 9h6v6h-6z",
+    back1: "M9 6L4.500 10.500 9 15 M4.500 10.500h9.500a5 5 0 0 1 0 10h-3", redo: "M15 6l4.500 4.500L15 15 M19.500 10.500h-9.500a5 5 0 0 0 0 10h3", bin: "M5 7h14 M9.500 7v-2.500h5v2.500 M7 7l.8 12.500h8.400l.8-12.500",
+    up: "M14.500 6l-6 6 6 6", ahead: "M9.500 6l6 6-6 6", find: "M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13z M15.300 15.300L20 20", look: "M4 8h8 M18 8h2 M15 5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M4 16h2 M12 16h8 M9 13a3 3 0 1 0 0 6a3 3 0 1 0 0-6z",
+    left: "M4 4v16 M8 6.500h12v4h-12z M8 13.500h7v4h-7z", middle: "M12 4v2.500 M12 10.500v3 M12 17.500v2.500 M5 6.500h14v4h-14z M8 13.500h8v4h-8z", right: "M20 4v16 M4 6.500h12v4h-12z M9 13.500h7v4h-7z",
+    top: "M4 4h16 M6.500 8h4v12h-4z M13.500 8h4v7h-4z", centre: "M4 12h2.500 M10.500 12h3 M17.500 12h2.500 M6.500 5h4v14h-4z M13.500 8h4v8h-4z", bottom: "M4 20h16 M6.500 4h4v12h-4z M13.500 9h4v7h-4z",
+    across: "M4 4v16 M20 4v16 M9.500 7h5v10h-5z", down: "M4 4h16 M4 20h16 M7 9.500h10v5h-10z", tidy: "M4 4h6v6h-6z M14 4h6v6h-6z M4 14h6v6h-6z M14 14h6v6h-6z",
+    twice: "M9 9h11v11h-11z M15 9v-5h-11v11h5", ungroup: "M4 8v-4h4 M16 4h4v4 M20 16v4h-4 M8 20h-4v-4", turn: "M4 8h15 M15 4l4 4-4 4 M20 16h-15 M9 12l-4 4 4 4",
+    pick: "M4 8v-2.500a1.500 1.500 0 0 1 1.500-1.500h2.500 M16 4h2.500a1.500 1.500 0 0 1 1.500 1.500v2.500 M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500h-2.500 M8 20h-2.500a1.500 1.500 0 0 1-1.500-1.500v-2.500 M12 8.500v7 M8.500 12h7", "up-way": "M6 14.500l6-6 6 6", "down-way": "M6 9.500l6 6 6-6",
+    ...Object.fromEntries(Object.entries(Rules.glyphs).map(([role, d]) => [`role-${role}`, d])),
+  });
   /** These point to where people read on, so they turn with the language. */
-  const AHEAD = ["steps", "process", "plan", "back", "next", "enter", "leave", "pass", "to", "from", "together", "alone", "route", "motion"];
+  const AHEAD = ["steps", "process", "plan", "back", "next", "enter", "leave", "pass", "to", "from", "together", "alone", "route", "motion", "arrow", "back1", "redo", "up", "ahead"];
   /** The sign alone. It says nothing to a screen reader, because the word does. */
   function sign(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS(svg.namespaceURI, "path");

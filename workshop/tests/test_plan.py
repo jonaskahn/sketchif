@@ -393,7 +393,7 @@ class Everywhere(unittest.TestCase):
         self.assertIn('<select id="items">', page)
 
     def test_old_drawings_have_no_plan(self):
-        full = build(example("shop"))
+        full = build({**example("shop"), "edit": False})
         self.assertEqual(full.more["plans"], {})
         self.assertNotIn('data-view="plan"', to_page(full, compose(full)))
 

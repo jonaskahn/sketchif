@@ -9,7 +9,7 @@ const Acts = (() => {
   const { copy, plain, kindOf, waysOf } = Change, { UNIT, snap } = Place;
   const DEEPEST = 2, BESIDE = 48, YOU = "you", SAID = "you said", PART = /^[a-z0-9][a-z0-9_-]*$/;
   const FIELDS = { parts: ["name", "kind", "is", "outside", "icon", "size", "colour"], groups: ["name"], links: ["name", "answer", "waits", "enters", "leaves"] };
-  const STILL = ["link", "turn", "title", "look", "source", "step", "step set", "step move"];
+  const STILL = ["link", "turn", "title", "look", "choose", "rider", "dye", "wear", "pack", "source", "run", "step", "step set", "step move"];
   const PLACED = ["move", "align", "spread", "tidy"];
   const USUAL = { is: "work", outside: false, waits: true };
 
@@ -133,10 +133,9 @@ const Acts = (() => {
       return Boolean(by[0] - (from?.[0] || 0) || by[1] - (from?.[1] || 0));
     }
     /** The smallest group at a point. The groups in `skip` don't count. */
-    home({ borders }, [x, y], skip = []) {
-      return [...borders].filter(([id, one]) => !skip.includes(id) && x > one.x - BESIDE && x < one.right + BESIDE && y > one.y - BESIDE && y < one.bottom + BESIDE).at(-1)?.[0];
-    }
+    home({ borders }, point, skip) { return home(borders, point, skip); }
   }
+  const home = (borders, [x, y], skip = []) => [...borders].filter(([id, one]) => !skip.includes(id) && x > one.x - BESIDE && x < one.right + BESIDE && y > one.y - BESIDE && y < one.bottom + BESIDE).at(-1)?.[0];
 
   const freeId = (table, word) => { let id = word; for (let n = 2; id in table; n += 1) id = `${word}${n}`; return id; };
   /** An id from a name, as an agent would write it. It never changes again. */
@@ -543,11 +542,63 @@ const Acts = (() => {
     if (!level.holder) { level.data.title = name; return {}; }
     return set(new Level(level.data, level.path.slice(0, -1)), { parts: [level.holder.id], groups: [], links: [] }, { name });
   }
-  function look(level, _, fields) {
-    const next = { ...level.data.look, ...copy(fields) };
+  /** New values for the look, or for another one of the drawing (`theme`). */
+  function look({ data }, _, { theme, ...fields }) {
+    const other = theme && data.looks?.[theme], next = { ...(other || data.look), ...copy(fields) };
     for (const [key, value] of Object.entries(next)) if (value === null) delete next[key];
-    level.data.look = next;
+    if (other) data.looks[theme] = next; else data.look = next;
     return {};
+  }
+  /** Another look becomes the one of the drawing, and the old one waits in its place. Icons and what moves stay. */
+  const STAY = ["icons", "packs", "fonts", "rider", "riders"];
+  function choose({ data }, _, { theme }) {
+    const other = data.looks?.[theme], split = (one) => [0, 1].map((n) => Object.fromEntries(Object.entries(one || {}).filter(([key]) => STAY.includes(key) === Boolean(n))));
+    if (!other) throw new No("edit_not_there");
+    const [old, kept] = split(data.look), [next, own] = split(other);
+    data.look = { ...next, ...own, ...kept }; data.looks[theme] = old;
+    return {};
+  }
+  /** What runs on the arrows. Every look of the drawing takes it. */
+  function rider({ data }, _, { rider: one, riders }) {
+    data.look = { ...data.look, rider: copy(one), riders: copy(riders) };
+    for (const other of Object.values(data.looks || {})) other.rider = copy(one);
+    return {};
+  }
+  /** One box in a colour of its own. `fills` are for a look that has no such colours: then only boxes that ask have one. */
+  function dye(level, { parts: [id] }, { colour, fills }) {
+    if (!(id in level.parts)) throw new No("edit_pick_first");
+    if (fills) level.data.look = { ...level.data.look, fills: copy(fills), colour: "own" };
+    level.change("parts", id, { colour });
+    return {};
+  }
+  /** One box wears an icon. `icon` is a new one, and it gets a name of its own. */
+  const OWN = "own-";
+  function wear(level, { parts: [id] }, { icon, name, icons }) {
+    if (!(id in level.parts)) throw new No("edit_pick_first");
+    let called = name;
+    if (icon) {
+      const all = { ...level.data.look?.icons };
+      called = Object.keys(all).find((one) => one.startsWith(OWN) && Change.same(all[one], icon));
+      if (!called) { let n = 1; while (`${OWN}${n}` in all) n += 1; called = `${OWN}${n}`; }
+      level.data.look = { ...level.data.look, icons: { ...all, [called]: copy(icon) } };
+    }
+    const more = icons && icons.filter((one) => one !== called);
+    level.change("parts", id, { icon: called, ...(more ? { icons: more.length ? more : undefined } : {}) });
+    return {};
+  }
+  /** All line icons come from another pack that the drawing has. An icon that isn't there goes back to the sign of
+   *  its role, and the answer says how many those are. */
+  function pack({ data }, _, { pack: to }) {
+    const icons = data.look?.icons || {}, lost = new Set(), packs = data.look?.packs || {};
+    if (!(to in packs)) throw new No("edit_not_there");
+    for (const one of [data, ...Object.values(data.inner || {})]) for (const [id, value] of Object.entries(one.parts || {})) {
+      const [from, name] = String(full(value).icon || "").split("/");
+      if (!name || from === to || !(from in packs)) continue;
+      const now = { ...value };
+      if (`${to}/${name}` in icons) now.icon = `${to}/${name}`; else { delete now.icon; lost.add(name); }
+      one.parts[id] = now;
+    }
+    return { said: lost.size ? { key: "edit_pack_lost", n: lost.size, x: [...lost].slice(0, 4).join(", ") } : null };
   }
 
   /* ---------- runs ---------- */
@@ -622,10 +673,18 @@ const Acts = (() => {
     return { picked: { steps: [{ run, at: stepsOf(level, run).findIndex((row) => row.step === one) }] } };
   }
 
+  /** Another name for a run. */
+  function rerun(level, _, { run, name }) {
+    if (!(run in level.runs)) throw new No("edit_not_there");
+    if (!name) throw new No("edit_needs_name");
+    level.runs[run].name = name;
+    return {};
+  }
+
   const ACTS = {
     add, set, rename: (level, picked, { name }) => set(level, picked, { name }), remove, link, turn, group, ungroup, into, out, move, align, spread, tidy, paste, duplicate, nest, hollow, own,
-    fact, source, title, look, step, "step set": stepSet, "step move": stepMove,
+    fact, source, title, look, choose, rider, dye, wear, pack, run: rerun, step, "step set": stepSet, "step move": stepMove,
   };
-  return { run, clip, NAMES: Object.keys(ACTS) };
+  return { run, clip, home, NAMES: Object.keys(ACTS) };
 })();
 if (typeof module === "object") module.exports = Acts;

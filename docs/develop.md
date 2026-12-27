@@ -117,8 +117,8 @@ the answers letter by letter.
 
 ## The editor
 
-It isn't in the page yet. These files work without a picture, and each one does the same as its twin in `engine/`.
-`text.test.js`, `sheet.test.js`, `paint.test.js`, `guard.test.js` and `acts.test.js` ask both sides.
+**Edit** opens it on every page, and `"edit": false` leaves it out. Each of the first files below does the same as its twin
+in `engine/`. `text.test.js`, `sheet.test.js`, `paint.test.js`, `guard.test.js` and `acts.test.js` ask both sides.
 
 | File in `assets/` | What it does |
 | --- | --- |
@@ -134,6 +134,16 @@ It isn't in the page yet. These files work without a picture, and each one does 
 | `change.js` | A small change to the data, like `S change` makes it, and the change between two states |
 | `guard.js` | Secrets that somebody types, found before they are in the drawing |
 | `acts.js` | Everything that people do: add, move, group, copy, put inside, and so on. In goes the data, and out comes a change |
+| `redraw.js` | All views of a level from new data, the same as the script puts into a page |
+| `edit.js`, `edit.css` | The screen of the editor: the canvas, the bars, back and again, and the way in and out |
+| `hands.js` | Mouse, finger and pen: pick, pull, move the paper, and the handles around a box |
+| `keys.js` | Every action once: its key, when it works, and what it does. The menu and the list of all actions |
+| `editcard.js` | The card of what is picked |
+| `rail.js` | A run as one line, to add and change its steps |
+| `credits.js` | Whose icons, logos and fonts a drawing has, with their notices |
+
+Every change goes through `acts.js`, and nothing else touches the data. The screen draws the real map again after each one, so
+what people see in the editor is what the page shows later.
 
 ## A few rules
 

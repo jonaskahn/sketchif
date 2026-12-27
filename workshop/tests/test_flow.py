@@ -437,7 +437,7 @@ class Picture(unittest.TestCase):
             self.assertEqual(shapes(**more, side="plain"), plain)
 
     def test_a_drawing_without_a_process_stays_as_it_is(self):
-        drawing = build(example("shop"))
+        drawing = build({**example("shop"), "edit": False})
         self.assertEqual(views_of(drawing), ["steps", "lanes"])
         self.assertNotIn('data-view="process"', to_page(drawing, compose(drawing)))
 

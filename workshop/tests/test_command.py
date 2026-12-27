@@ -273,7 +273,7 @@ class Command(unittest.TestCase):
                 self.assertEqual(page.count(f'data-view="{view}" data-run="{run}"'), 1)
         ids = re.findall(r'<(?:title|desc) id="([^"]+)"', page)
         self.assertEqual(len(ids), len(set(ids)), "Two pictures on one page need their own ids.")
-        self.assertNotIn('id="views"', self.page_of({"parts": {"a": "A"}}))
+        self.assertNotIn('id="views"', self.page_of({"parts": {"a": "A"}, "edit": False}))
 
     def test_the_page_works_offline_and_alone(self):
         page = self.page.read_text(encoding="utf-8")
@@ -299,7 +299,7 @@ class Command(unittest.TestCase):
         self.assertEqual(looks(audience={"where": "wall"})["audience"]["where"], "wall")
 
     def test_a_drawing_without_a_run_has_nothing_to_present(self):
-        page = self.page_of({"parts": {"a": "A"}})
+        page = self.page_of({"parts": {"a": "A"}, "edit": False})
         self.assertNotIn('id="show"', page)
         self.assertIn('id="export"', page)
 

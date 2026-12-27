@@ -71,7 +71,7 @@ class OwnTable(unittest.TestCase):
         self.shop = example("shop")
 
     def test_one_entry_needs_no_choice(self):
-        text = page({**self.shop, "plans": {"move": {"name": "The <move>"}}})
+        text = page({**self.shop, "edit": False, "plans": {"move": {"name": "The <move>"}}})
         self.assertIn(
             f'data-view="plan" data-icon="plan" aria-pressed="false">{say("view_plan")}<', text
         )

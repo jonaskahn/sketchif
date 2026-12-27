@@ -27,7 +27,7 @@ const Card = (() => {
       }));
       card.querySelector(`input[name="light"][value="${state.time}"]`).checked = true;
       $("place-why").textContent = say(`d_${state.where}`);
-      colours(); places(); runners();
+      colours(); places(); shapes(); runners();
       checks();
     };
 
@@ -50,8 +50,11 @@ const Card = (() => {
     }
 
     /* ---------- colours and icons of one's own ---------- */
-    /** The chosen look with something else in it. The one from the file stays as it was. */
+    /** The chosen look with something else in it. The one from the file stays as it was. While people edit, it's a
+     *  change of the drawing like every other one. */
+    const editing = () => app.edit?.on;
     function other(more) {
+      if (editing()) { app.edit.do("look", { theme: state.theme, ...more }, { keep: true }); return; }
       app.edited[state.theme] = { ...app.raw, ...more };
       app.wear(); app.dress();
     }
@@ -68,6 +71,28 @@ const Card = (() => {
     $("stand").addEventListener("change", () => other({ side: $("stand").value }));
     for (const one of card.querySelectorAll('input[name="logos"]')) one.addEventListener("change", () => other({ logos: one.value }));
     $("own-back").addEventListener("click", () => { delete app.edited[state.theme]; $("inks-why").textContent = ""; choose(state.theme); $("card-t").focus(); });
+
+    /** Lines, corners, how arrows turn, the paper, and which boxes have a colour. The editor has these, because they
+     *  change the drawing for everybody. */
+    const GRID = 48, PAPERS = { plain: null, dots: { size: GRID, path: "M24 24h.01", wide: 4, strong: 0.14 }, grid: { size: GRID, path: "M24 0v48M0 24h48", wide: 1, strong: 0.08 } };
+    const SHAPES = [["edit_lines", "line", [[1, "edit_thin"], [1.75, "edit_medium"], [2.75, "edit_thick"]]], ["edit_corners", "corner", [[2, "edit_sharp"], [9, "edit_soft"], [18, "edit_round"]]], ["edit_bends", "bend", [[0, "edit_sharp"], [12, "edit_soft"], [24, "edit_round"]]]];
+    function shapes() {
+      const box = $("shapes");
+      if (!box) return;
+      box.hidden = !editing();
+      if (!editing()) return box.replaceChildren();
+      const { raw } = app, held = document.activeElement?.dataset?.shape, near = (list, now) => list.reduce((best, [value]) => (Math.abs(value - now) < Math.abs(best - now) ? value : best), list[0][0]);
+      const row = (word, name, list, now, take) => {
+        const buttons = element("div", { className: "choose-one" }, ...list.map(([value, text]) => { const button = element("button", { type: "button", textContent: say(text), onclick: () => take(value) }); button.dataset.shape = `${name} ${value}`; button.setAttribute("aria-pressed", String(value === now)); return button; }));
+        buttons.setAttribute("role", "group"); buttons.setAttribute("aria-label", say(word));
+        return [element("h3", { textContent: say(word) }), buttons];
+      };
+      const paper = Object.keys(PAPERS).find((name) => JSON.stringify(PAPERS[name]) === JSON.stringify(raw.paper || null)), fills = raw.fills.length ? raw.fills : EditCard.dyes(raw);
+      box.replaceChildren(...SHAPES.flatMap(([word, name, list]) => row(word, name, list, near(list, raw[name]), (value) => other({ [name]: value }))),
+        ...row("edit_paper", "paper", Object.keys(PAPERS).map((name) => [name, `edit_${name}`]), paper, (name) => other({ paper: PAPERS[name] })),
+        ...row("edit_boxes", "colour", [["own", "edit_plain"], ["role", "edit_by_role"], ["group", "edit_by_group"]], raw.fills.length ? raw.colour : "own", (colour) => other({ colour, fills })));
+      return box.querySelector(`[data-shape="${held}"]`)?.focus();
+    }
 
     const option = (value, text, chosen) => element("option", { value, textContent: text, selected: chosen });
     function places() {
@@ -191,6 +216,7 @@ const Card = (() => {
       $("rider-turns").hidden = !own || even; $("rider-turns").firstChild.checked = Boolean(now.turn);
     }
     function run(rider) {
+      if (editing()) { app.edit.do("rider", { rider, riders: Keep.choices(app.looks[0].look, { riders: changes.riders }).filter((one) => !Keep.same(one, rider)).slice(-Rules.mostRiders) }, { keep: true }); return; }
       changes.rider = rider;
       app.changed(); app.wear(); app.dress();
     }
@@ -215,6 +241,8 @@ const Card = (() => {
 
     /* ---------- choose ---------- */
     function choose(id) {
+      // In the editor, a theme becomes the one of the drawing.
+      if (editing() && id !== "#first") { app.edit.do("choose", { theme: id }, { keep: true }); return; }
       state.theme = id;
       $("json").value = asText(app.raw);
       $("wrong").replaceChildren();
@@ -251,6 +279,7 @@ const Card = (() => {
       try { next = JSON.parse($("json").value); wrong = Skin.problems(next).map(([key, values]) => say(key, values)); } catch { wrong = [say("no_json")]; }
       $("wrong").replaceChildren(...wrong.map((text) => element("li", { textContent: text })));
       if (wrong.length) return;
+      if (editing()) { other(next); return; }
       app.edited[state.theme] = next;
       if (changes.rider) changes.rider = next.rider;
       app.wear(); app.dress();
@@ -262,12 +291,14 @@ const Card = (() => {
     function open(on) {
       if (on === card.open) return;
       app.keeping(() => {
-        if (on) { app.drawing.choose(null, true); if ($("timing")) $("timing").open = false; data.close(); card.style.setProperty("--top", `${Math.round($("stage").getBoundingClientRect().top + 12)}px`); card.show(); } else card.close();
+        const top = editing() ? 76 : Math.round($("stage").getBoundingClientRect().top + 12);
+        if (on) { if (!editing()) app.drawing.choose(null, true); if ($("timing")) $("timing").open = false; data.close(); card.style.setProperty("--top", `${top}px`); card.show(); } else card.close();
         app.side = on ? 404 : $("timing")?.open ? 292 : 0;
         $("theme").setAttribute("aria-expanded", String(on));
         body.classList.toggle("beside", on);
       });
     }
+    app.openCard = open; app.cardOpen = () => card.open;
     app.closeCard = () => { data.close(); open(false); };
     $("theme").addEventListener("click", () => open(!card.open));
     for (const dialog of [card, data]) dialog.querySelector(".x").addEventListener("click", (event) => { event.preventDefault(); if (dialog === card) open(false); else dialog.close(); });
