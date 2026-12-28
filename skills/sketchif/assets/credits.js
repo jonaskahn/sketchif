@@ -5,6 +5,12 @@
  * in the editor, and a press shows all. The page works offline, so for another pack it writes the words for the AI. */
 const Credits = (() => {
   "use strict";
+  function make(tag, { attributes = {}, ...props } = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    node.append(...children.flat().filter(Boolean));
+    return node;
+  }
   const icons = (data) => [data, ...Object.values(data.inner || {})].flatMap((one) => Object.values(one.parts || {})).flatMap((part) => [part?.icon, ...(part?.icons || [])]).filter(Boolean);
   const packOf = (name) => String(name).split("/").slice(0, -1).join("/");
 
@@ -21,7 +27,7 @@ const Credits = (() => {
   const line = (data) => { const all = of(data), packs = all.filter((one) => one.kind === "icons"); return packs.length ? say("credit_icons", { x: say.list(packs.map((one) => one.name)) }) : say("credits"); };
 
   function start(app) {
-    const { say } = app, { make } = Edit, box = make("dialog", { id: "credits", className: "side", attributes: { "aria-labelledby": "credits-t" } });
+    const { say } = app, box = make("dialog", { id: "credits", className: "side", attributes: { "aria-labelledby": "credits-t" } });
     document.body.append(box);
     const close = () => { if (box.open) box.close(); };
     box.addEventListener("click", (event) => { if (event.target === box) close(); });
@@ -43,6 +49,9 @@ const Credits = (() => {
     };
   }
 
+  /** In the list of signs on the page: one quiet line that opens all of it. */
+  const entry = (app) => (some(app.data) ? make("li", { className: "credit" }, make("button", { type: "button", textContent: line(app.data), onclick: () => app.openCredits() })) : null);
+
   /** In the card of a box: the packs that the file has, and a field for another one. */
   function packs(ed) {
     const { make, press, app } = ed, { say } = app, all = Object.entries(ed.data.look?.packs || {}), used = new Set(icons(ed.data).map(packOf)), now = all.find(([id]) => used.has(id));
@@ -52,6 +61,6 @@ const Credits = (() => {
       make("textarea", { f: "pack", rows: 1, className: "quiet-field new-field", value: "", spellcheck: false, autocomplete: "off", placeholder: say("edit_other_pack"), attributes: { "aria-label": say("edit_other_pack"), "data-was": "" } }));
   }
 
-  return { of, some, line, start, packs, packOf };
+  return { of, some, line, entry, start, packs, packOf };
 })();
 if (typeof module === "object") module.exports = Credits;

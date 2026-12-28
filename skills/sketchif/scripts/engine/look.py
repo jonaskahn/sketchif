@@ -10,13 +10,15 @@ import re
 
 from .colour import HEX, contrast, mix, oklch
 from .fonts import font_problems
+from .pack import SHAPE
 from .picture import copy_problem
 from .rules import RULES, says
 
 # What isn't a matter of taste, or has a quiet middle. There are no colours, no sign and no name
 # here: those come from the context of each drawing, and a drawing without them isn't drawn. The
 # page reads the same table in `rules.js`.
-BASE = {**RULES["plain"], "icons": {}, "fonts": {}}
+BASE = {**RULES["plain"], "icons": {}, "packs": {}, "fonts": {}}
+OF_THE_DRAWING = ("icons", "packs", "fonts")  # the same in every look of a drawing
 PRINT = {"title": RULES["noFont"], "text": RULES["noFont"]}
 FIELDS = {*BASE, "name", "from", "day", "night", "font"}
 NEEDED_INKS = ("page", "ink", "signal")
@@ -93,7 +95,7 @@ def look_for_page(look, groups):
     full = full_look(look, groups)
     for time in ("day", "night"):
         full[time] = {name: full[time][name] for name in RULES["colours"]}
-    return {name: value for name, value in full.items() if name not in ("icons", "fonts")}
+    return {name: value for name, value in full.items() if name not in OF_THE_DRAWING}
 
 
 def _soft(ink, own):
@@ -247,6 +249,9 @@ def look_problems(look):
         if not all(HEX.match(str(one)) for one in _list(look[name])):
             found.append(says("l_list", x=name))
     found += [*_shape_problems(look), *font_problems(look)]
+    for id_, pack in look["packs"].items():
+        if not isinstance(pack, dict) or not all(isinstance(one, str) for one in pack.values()):
+            found.append(f'The pack "{id_}" has only words in it: "name", "licence" and so on.')
     for name, icon in look["icons"].items():
         if isinstance(icon, dict):
             found += [f'Icon "{name}" {why}' for why in _product_problems(icon)]
@@ -333,6 +338,9 @@ def _rider_problems(look):
 def _path_problems(what, path, kind, longest=RULES["longest"]):
     """What is wrong with one path, said once: it's no path, it's too long, or it's too big."""
     grid = RULES["grids"][kind]
+    if kind == "icon" and isinstance(path, str) and (own := SHAPE.match(path)):
+        # An icon of a pack can have a grid of its own, and nobody draws there by hand.
+        path, longest, grid = own[7], RULES["longestShape"], 4 * max(float(own[4]), float(own[5]))
     if not isinstance(path, str) or not PATH.match(path.lstrip()):
         return [says("l_path", x=what)]
     if len(path) > longest:

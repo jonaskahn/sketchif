@@ -16,7 +16,7 @@
    "kind": "any device at home",
    "is": "screen",
    "in": "home",
-   "icon": "laptop",
+   "icon": "lucide/laptop",
    "facts": {
     "Needs": [
      "No plugin and no extra app",
@@ -29,7 +29,7 @@
    "kind": "gives out settings",
    "is": "door",
    "in": "home",
-   "icon": "router",
+   "icon": "lucide/router",
    "facts": {
     "Tells devices": [
      "Use Pi-hole for every name",
@@ -41,7 +41,7 @@
    "name": "DNS server",
    "kind": "pihole-FTL",
    "in": "hole",
-   "icon": "signpost",
+   "icon": "lucide/signpost",
    "facts": {
     "Looks first": [
      "In its cache, then on the blocklist",
@@ -58,7 +58,7 @@
    "kind": "called gravity",
    "is": "store",
    "in": "hole",
-   "icon": "shield-ban",
+   "icon": "lucide/shield-ban",
    "facts": {
     "Holds": [
      "All subscribed lists, merged into one",
@@ -75,7 +75,7 @@
    "kind": "allow or deny",
    "is": "store",
    "in": "hole",
-   "icon": "list-checks",
+   "icon": "lucide/list-checks",
    "facts": {
     "Who wins": [
      "A name that you allow beats every blocklist",
@@ -88,7 +88,7 @@
    "kind": "answers it knows",
    "is": "store",
    "in": "hole",
-   "icon": "zap",
+   "icon": "lucide/zap",
    "facts": {
     "Size": [
      "10,000 names, if you change nothing",
@@ -101,7 +101,7 @@
    "kind": "SQLite file",
    "is": "store",
    "in": "hole",
-   "icon": "scroll-text",
+   "icon": "lucide/scroll-text",
    "facts": {
     "Keeps": [
      "91 days, if you change nothing",
@@ -117,7 +117,7 @@
    "name": "List update",
    "kind": "pihole -g",
    "in": "hole",
-   "icon": "calendar-sync",
+   "icon": "lucide/calendar-sync",
    "facts": {
     "Runs": [
      "Every week, or when you start it",
@@ -130,7 +130,7 @@
    "kind": "you choose which",
    "outside": true,
    "in": "net",
-   "icon": "book-open",
+   "icon": "lucide/book-open",
    "facts": {
     "If you set none": [
      "Pi-hole answers only names of your home network",
@@ -147,21 +147,21 @@
    "kind": "sends the page",
    "outside": true,
    "in": "net",
-   "icon": "newspaper"
+   "icon": "lucide/newspaper"
   },
   "ads": {
    "name": "Ad server",
    "kind": "sends the ad",
    "outside": true,
    "in": "net",
-   "icon": "megaphone"
+   "icon": "lucide/megaphone"
   },
   "lists": {
    "name": "List makers",
    "kind": "publish blocklists",
    "outside": true,
    "in": "net",
-   "icon": "globe"
+   "icon": "lucide/globe"
   }
  },
  "links": {
@@ -364,18 +364,18 @@
    {"name": "Network plug", "path": "M2 9L5.5 9L5.5 5L17 5L17 19L5.5 19L5.5 15L2 15zM17 8L21.6 8M17 12L21.6 12M17 16L21.6 16", "line": true, "turn": true}
   ],
   "icons": {
-   "calendar-sync": "M11 10v4h4 M11 14l1.535-1.605a5 5 0 0 1 8 1.5 M16 2v3 M21 18l-1.535 1.605a5 5 0 0 1-8-1.5 M21 22v-4h-4 M21 8.517V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.517 M3 9h4 M8 2v3",
-   "signpost": "M12 13v8 M12 3v3 M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z",
-   "book-open": "M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
-   "newspaper": "M15 18h-5 M18 14h-8 M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2 M11 6h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z",
-   "globe": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20",
-   "list-checks": "M13 5h8 M13 12h8 M13 19h8 M3 17l2 2 4-4 M3 7l2 2 4-4",
-   "router": "M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6.01 18H6 M10.01 18H10 M15 10v4 M17.84 7.17a4 4 0 0 0-5.66 0 M20.66 4.34a8 8 0 0 0-11.31 0",
-   "megaphone": "M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14 M8 6v8",
-   "laptop": "M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z M20.054 15.987H3.946",
-   "shield-ban": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z M4.243 5.21l14.39 12.472",
-   "scroll-text": "M15 12h-5 M15 8h-5 M19 17V5a2 2 0 0 0-2-2H4 M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3",
-   "zap": "M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"
-  }
+   "lucide/calendar-sync": "M11 10v4h4 M11 14l1.535-1.605a5 5 0 0 1 8 1.5 M16 2v3 M21 18l-1.535 1.605a5 5 0 0 1-8-1.5 M21 22v-4h-4 M21 8.517V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.517 M3 9h4 M8 2v3",
+   "lucide/signpost": "M12 13v8 M12 3v3 M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z",
+   "lucide/book-open": "M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
+   "lucide/newspaper": "M15 18h-5 M18 14h-8 M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2 M11 6h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z",
+   "lucide/globe": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20",
+   "lucide/list-checks": "M13 5h8 M13 12h8 M13 19h8 M3 17l2 2 4-4 M3 7l2 2 4-4",
+   "lucide/router": "M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6.01 18H6 M10.01 18H10 M15 10v4 M17.84 7.17a4 4 0 0 0-5.66 0 M20.66 4.34a8 8 0 0 0-11.31 0",
+   "lucide/megaphone": "M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14 M8 6v8",
+   "lucide/laptop": "M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z M20.054 15.987H3.946",
+   "lucide/shield-ban": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z M4.243 5.21l14.39 12.472",
+   "lucide/scroll-text": "M15 12h-5 M15 8h-5 M19 17V5a2 2 0 0 0-2-2H4 M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3",
+   "lucide/zap": "M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"
+  }, "packs": { "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC, and MIT for icons from Feather", "from": "https://lucide.dev", "notice": "LUCIDE-LICENSE.txt", "read": "2026-12-31" } }
  }
 }

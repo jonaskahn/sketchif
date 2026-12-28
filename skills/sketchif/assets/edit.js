@@ -228,7 +228,7 @@ const Edit = (() => {
       const mine = { ...own, runs: { [now]: own.runs[now], ...own.runs } };
       return id ? { ...data, inner: { ...data.inner, [id]: mine } } : mine;
     }
-    function wear() { Wear.use(ed.data.look?.icons); Wear.wear(svg, app.look, { ...ed.source, look: { icons: ed.data.look?.icons } }, { unknown: say("unknown") }); }
+    function wear() { Wear.use(ed.data.look); Wear.wear(svg, app.look, { ...ed.source, look: { icons: ed.data.look?.icons } }, { unknown: say("unknown") }); }
     /** What only the editor has: signs on boxes that hold something, tags for what comes from outside, and
      *  more room around each arrow for a hand. */
     function extras() {

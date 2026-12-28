@@ -12,12 +12,13 @@ https://www.drawio.com/docs/reference/file-format/ and of mxGraph.
 
 import json
 import re
+from html import escape
 
 from engine.found import line
 from engine.place import FACT_GAP
 from engine.words import in_its_words
 
-from .cells import Arrow, levels_of
+from .cells import Arrow, levels_of, thanks
 
 
 @in_its_words
@@ -26,7 +27,9 @@ def to_drawio(drawing, sheet, look, inside=None, bare=False):
     {id: (drawing, sheet)}. A `bare` file has no copy of the data, no facts and no sources."""
     levels, copy = levels_of(drawing, sheet, look, inside, bare)
     pages = "".join(_page(level, copy, bare) for level in levels)
-    return f'<mxfile host="sketchif">\n{pages}</mxfile>\n'
+    said = thanks(drawing, look)
+    credits = f' credits="{escape(said).replace(chr(10), "&#10;")}"' if said else ""
+    return f'<mxfile host="sketchif"{credits}>\n{pages}</mxfile>\n'
 
 
 def _page(level, copy, bare):

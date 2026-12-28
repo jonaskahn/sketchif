@@ -12,7 +12,7 @@
    "name": "Encryption",
    "kind": "locks each blob",
    "in": "tool",
-   "icon": "lock-keyhole",
+   "icon": "lucide/lock-keyhole",
    "facts": {
     "Method": [
      "AES-256, with a check against changes",
@@ -25,7 +25,7 @@
    "kind": "cron or systemd",
    "is": "door",
    "in": "pc",
-   "icon": "alarm-clock",
+   "icon": "lucide/alarm-clock",
    "facts": {
     "Part of restic": [
      "No, restic only runs when something starts it",
@@ -38,7 +38,7 @@
    "kind": "where each blob is",
    "is": "store",
    "in": "repo",
-   "icon": "list",
+   "icon": "lucide/list",
    "facts": {
     "If it's lost": [
      "Can be built again from the packs",
@@ -50,7 +50,7 @@
    "name": "Chunker",
    "kind": "cuts files into blobs",
    "in": "tool",
-   "icon": "scissors",
+   "icon": "lucide/scissors",
    "facts": {
     "Size of a blob": [
      "512 KiB to 8 MiB, about 1 MiB on average",
@@ -67,7 +67,7 @@
    "kind": "needs your password",
    "is": "store",
    "in": "repo",
-   "icon": "key-round",
+   "icon": "lucide/key-round",
    "facts": {
     "Password lost": [
      "The data is lost for good",
@@ -80,7 +80,7 @@
    "kind": "folders to keep safe",
    "is": "store",
    "in": "pc",
-   "icon": "folder",
+   "icon": "lucide/folder",
    "facts": {
     "Same as last time": [
      "Date, size and file number all match",
@@ -93,7 +93,7 @@
    "kind": "disk, SFTP or cloud",
    "is": "door",
    "in": "repo",
-   "icon": "hard-drive-upload",
+   "icon": "lucide/hard-drive-upload",
    "facts": {
     "Can read your files": [
      "No, the content is encrypted",
@@ -106,7 +106,7 @@
    "kind": "one per backup",
    "is": "store",
    "in": "repo",
-   "icon": "camera",
+   "icon": "lucide/camera",
    "facts": {
     "Shows": [
      "All files and folders at one moment",
@@ -118,7 +118,7 @@
    "name": "Scanner",
    "kind": "looks for changed files",
    "in": "tool",
-   "icon": "scan-search",
+   "icon": "lucide/scan-search",
    "facts": {
     "Compares with": [
      "The last snapshot of the same folders",
@@ -130,7 +130,7 @@
    "name": "Prune",
    "kind": "cleans up",
    "in": "tool",
-   "icon": "broom",
+   "icon": "lucide/broom",
    "facts": {
     "While it runs": [
      "The repository is locked, no backup can finish",
@@ -147,7 +147,7 @@
    "kind": "many locked blobs",
    "is": "store",
    "in": "repo",
-   "icon": "package",
+   "icon": "lucide/package",
    "facts": {
     "Size": [
      "16 MiB by default",
@@ -355,17 +355,17 @@
    {"name": "Jar label", "path": "M4.1 4.7h15.8a2.4 2.4 0 0 1 2.4 2.4v9.8a2.4 2.4 0 0 1 -2.4 2.4h-15.8a2.4 2.4 0 0 1 -2.4 -2.4v-9.8a2.4 2.4 0 0 1 2.4 -2.4zM6.5 9.6L17.5 9.6M6.5 14.4L17.5 14.4", "line": true, "turn": false}
   ],
   "icons": {
-   "hard-drive-upload": "M10 18h.01 M12 2v8 M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 18h.01 M15 5l-3-3-3 3",
-   "scan-search": "M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M16 16l-1.9-1.9",
-   "camera": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
-   "alarm-clock": "M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M12 9v4l2 2 M5 3 2 6 M22 6l-3-3 M6.38 18.7 4 21 M17.64 18.67 20 21",
-   "key-round": "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
-   "package": "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z M12 22V12 M3.29 7 12 12 20.71 7 M7.5 4.27l9 5.15",
-   "scissors": "M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M8.12 8.12 12 12 M20 4 8.12 15.88 M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M14.8 14.8 20 20",
-   "lock-keyhole": "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z M7 10V7a5 5 0 0 1 10 0v3",
-   "broom": "M13.5 10.5 22 2 M14.734 13.841a2 2 0 0 0-.314-2.42L12.58 9.58a2 2 0 0 0-2.421-.314l-7.657 4.461A1 1 0 0 0 2.3 15.3l6.403 6.403a1 1 0 0 0 1.571-.204z M5 18l2-2 M7.699 10.7l5.602 5.601",
-   "list": "M3 5h.01 M3 12h.01 M3 19h.01 M8 5h13 M8 12h13 M8 19h13",
-   "folder": "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
-  }
+   "lucide/hard-drive-upload": "M10 18h.01 M12 2v8 M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 18h.01 M15 5l-3-3-3 3",
+   "lucide/scan-search": "M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M16 16l-1.9-1.9",
+   "lucide/camera": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "lucide/alarm-clock": "M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M12 9v4l2 2 M5 3 2 6 M22 6l-3-3 M6.38 18.7 4 21 M17.64 18.67 20 21",
+   "lucide/key-round": "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+   "lucide/package": "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z M12 22V12 M3.29 7 12 12 20.71 7 M7.5 4.27l9 5.15",
+   "lucide/scissors": "M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M8.12 8.12 12 12 M20 4 8.12 15.88 M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M14.8 14.8 20 20",
+   "lucide/lock-keyhole": "M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z M7 10V7a5 5 0 0 1 10 0v3",
+   "lucide/broom": "M13.5 10.5 22 2 M14.734 13.841a2 2 0 0 0-.314-2.42L12.58 9.58a2 2 0 0 0-2.421-.314l-7.657 4.461A1 1 0 0 0 2.3 15.3l6.403 6.403a1 1 0 0 0 1.571-.204z M5 18l2-2 M7.699 10.7l5.602 5.601",
+   "lucide/list": "M3 5h.01 M3 12h.01 M3 19h.01 M8 5h13 M8 12h13 M8 19h13",
+   "lucide/folder": "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+  }, "packs": { "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC, and MIT for icons from Feather", "from": "https://lucide.dev", "notice": "LUCIDE-LICENSE.txt", "read": "2026-12-31" } }
  }
 }

@@ -8,8 +8,14 @@ const Wear = (() => {
   "use strict";
   const SVG = "http://www.w3.org/2000/svg", SIDED = Rules.strips;
   /** The icons belong to the drawing and not to one look, so every look can use them. */
-  let icons = {};
-  const use = (all) => { icons = all || {}; };
+  let icons = {}, packs = {};
+  const use = (look) => { icons = look?.icons || {}; packs = look?.packs || {}; };
+  const packOf = (name) => name.split("/").slice(0, -1).join("/");
+  /** The notices of the packs that these parts take their icons from, for a file that carries them. The twin of `notes` in `pack.py`. */
+  function notes(shown, all = packs) {
+    const used = new Set(shown.filter(Boolean).map(packOf));
+    return Object.entries(all).filter(([id]) => used.has(id)).map(([, one]) => `Icons: ${one.name}, ${one.licence}, from ${one.from}\n${one.notice || ""}`.trim()).join("\n\n");
+  }
 
   const make = (tag, attributes, words) => {
     const node = document.createElementNS(SVG, tag);
@@ -381,7 +387,8 @@ const Wear = (() => {
   /** The words that the owners of the logos ask for. */
   function credits(look, source, shown = Object.keys(source.parts)) {
     const names = new Set([look.sign.icon, ...(look.logos === "real" ? shown.map((id) => source.parts[id]?.icon) : [])]);
-    const said = Object.keys(icons).filter((name) => names.has(name)).map((name) => icons[name].credit).filter(Boolean);
+    const worn = Object.keys(icons).filter((name) => names.has(name)), from = new Set(worn.map(packOf)), theirs = Object.entries(packs).filter(([id]) => from.has(id)).map(([, one]) => one);
+    const said = [...worn.map((name) => icons[name]), ...theirs].map((one) => one.credit).filter(Boolean);
     return [...new Set(said)].join(" | ").replaceAll(/\.? \| /g, ". ");
   }
 
@@ -391,6 +398,6 @@ const Wear = (() => {
   /** One arrow that got another way while people pull a box. */
   function rerouted(g, svg, look) { for (const old of g.querySelectorAll(".extra")) old.remove(); link(g, { svg, look }); }
 
-  return { wear, rerouted, whole, use, make, nodes, turned, frame, outline, sign, stamps, logoOf, logoWidth, credits };
+  return { wear, rerouted, whole, use, make, nodes, turned, frame, outline, sign, stamps, logoOf, logoWidth, credits, notes };
 })();
 if (typeof module === "object") module.exports = Wear;

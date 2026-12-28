@@ -21,6 +21,11 @@ out = []
 LOOK = {key: value for key, value in json.loads((Path(sys.argv[5]) / "examples" / "kubernetes.json").read_text("utf-8"))["look"].items() if key != "icons"}
 def give(data):
     data["look"] = {**LOOK, **data.get("look", {})}
+    data["look"]["packs"] = {id_: {"name": id_, "from": "example.org", "licence": "ISC", "notice": "Keep\\nthis."} for id_ in ("first", "second")}
+    data["look"]["icons"] = {**data["look"].get("icons", {}), "first/cpu": "M4 4h16v16h-16z", "second/cpu": "fill 0 -960 960 960: M180 -480h600v300h-600z", "first/van": "line 0 0 32 32 2.5: M4 8h20v12h-20z"}
+    for n, id_ in enumerate(list(data["parts"])[:3]):
+        one = data["parts"][id_]
+        data["parts"][id_] = {**({"name": one} if isinstance(one, str) else one), "icon": ("first/cpu", "first/van", "second/cpu")[n]}
     data["looks"] = {"night": {**LOOK, "name": "Another one"}}
     big = build(data)
     for one, short in [(big, data), *((big.inner[k], v) for k, v in (data.get("inner") or {}).items())]:

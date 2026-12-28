@@ -7,7 +7,7 @@ const Saver = (() => {
   const css = () => /\/\*draw\*\/([\s\S]*?)\/\*end\*\//.exec(document.querySelector("style").textContent)[1];
 
   /** The drawing as text: colours are real values, and its fonts travel inside. */
-  function picture({ svg, colours, fonts, all, seen, stage, large = 1, still = null }) {
+  function picture({ svg, colours, fonts, all, seen, stage, large = 1, still = null, notes = "" }) {
     const copy = svg.cloneNode(true), inside = [];
     const page = copy.querySelector("rect.page");
     if (all) {
@@ -56,6 +56,7 @@ const Saver = (() => {
       for (const [weight, file, range] of files) inside.push(`@font-face{font-family:'${name}';font-weight:${weight};src:url(${file}) format('woff2')${range ? `;unicode-range:${range}` : ""}}`);
     }
     if (inside.length) { const style = document.createElementNS(svg.namespaceURI, "style"); style.textContent = inside.join("\n"); copy.prepend(style); }
+    if (notes) { const said = document.createElementNS(svg.namespaceURI, "metadata"); said.textContent = notes; copy.prepend(said); }
     const text = new XMLSerializer().serializeToString(copy);
     return text.replace(/var\(--([\w-]+)\)/g, (whole, name) => (name in colours ? colours[name] || "none" : whole));
   }

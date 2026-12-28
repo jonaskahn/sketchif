@@ -8,7 +8,7 @@ const Shapes = (() => {
   const TILE = 48, BAR = 12, SHIFT = 5, SIDE = 6, RAIL = 2.2, SMALL = 0.6, BIG = 15, NORMAL = 13;
   const DASH = ` stroke-dasharray="${Rules.dash.outside}"`, GLYPHS = Rules.glyphs;
 
-  const g = (n) => String(Number(n.toPrecision(6)));
+  const g = (n) => String(Number(Number(n).toPrecision(6)));
   const safe = (text) => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
   const text = (x, y, size, weight, colour, words, anchor = "start", font = "", fit = null) =>
     `<text x="${g(x)}" y="${g(y)}" font-size="${size}" font-weight="${weight}" fill="${colour}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`}${font ? ` font-family="${safe(font)}"` : ""}${fit ? ` data-fit="${fit[0]} ${g(fit[1])}"` : ""}>${safe(words)}</text>`;
@@ -91,7 +91,15 @@ const Shapes = (() => {
   }
 
   /* ---------- the sign on a part ---------- */
-  const lineIcon = (path, x, y, colour, size) => `<path class="mark" transform="translate(${g(x - 12 * size)} ${g(y - 12 * size)}) scale(${size})" d="${path}" fill="none" stroke="${colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /** An icon of a pack can have a grid of its own, or filled shapes: "fill 0 0 256 256: M40 …". `pack.py` writes it so. */
+  const SHAPE = /^(fill|evenodd|line) (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?) (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)(?: (\d+(?:\.\d+)?))?: ([^]+)$/;
+  function ownShape([, kind, left, top, wide, high, pen, d], x, y, colour, size) {
+    const [a, b, w, h] = [left, top, wide, high].map(Number), scale = 24 * size / Math.max(w, h);
+    const how = kind === "line" ? `fill="none" stroke="${colour}" stroke-width="${g(pen || 1)}" stroke-linecap="round" stroke-linejoin="round"` : `fill="${colour}"${kind === "evenodd" ? ' fill-rule="evenodd"' : ""}`;
+    return `<path class="mark" transform="translate(${g(x - (a + w / 2) * scale)} ${g(y - (b + h / 2) * scale)}) scale(${g(scale)})" d="${d}" ${how}/>`;
+  }
+  const lineIcon = (path, x, y, colour, size) => (SHAPE.test(path) ? ownShape(SHAPE.exec(path), x, y, colour, size) : strokes(path, x, y, colour, size));
+  const strokes = (path, x, y, colour, size) => `<path class="mark" transform="translate(${g(x - 12 * size)} ${g(y - 12 * size)}) scale(${size})" d="${path}" fill="none" stroke="${colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
   /** The letters that stand for a product: its own ones, or the start of its name. */
   function letters(name, icon) {
     const words = name.match(/[^\W_]+/g) || ["?"], short = words.length > 1 ? words.slice(0, 3).map((word) => word[0]).join("") : words[0].slice(0, 2);
@@ -258,6 +266,6 @@ const Shapes = (() => {
   /** The line of an area that has a line and no colour: a group, a row or a lane. */
   const rule = (look) => (look.ground === "fill" || look.ground === "none" ? "" : ` stroke="var(--rim)" stroke-width="1.25"${look.ground === "dash" ? ' stroke-dasharray="3 5" stroke-linecap="round"' : ""}`);
 
-  return { BAR, RAIL, GLYPHS, g, safe, text, outline, block, shadow, frame, second, told, small, stamp, mark, body, bent, holds, gate, spread, dressed, filled, arrow, hidden, rule };
+  return { BAR, RAIL, GLYPHS, SHAPE, g, safe, text, outline, block, shadow, frame, second, told, small, stamp, mark, body, bent, holds, gate, spread, dressed, filled, arrow, hidden, rule };
 })();
 if (typeof module === "object") module.exports = Shapes;

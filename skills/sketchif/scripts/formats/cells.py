@@ -19,6 +19,7 @@ from engine.dress import SIDE, sign
 from engine.found import fact_names, line, said, words_of_facts
 from engine.look import letters_of
 from engine.model import flat
+from engine.pack import notes
 from engine.place import (
     FACT_SIZE,
     KIND_SIZE,
@@ -119,6 +120,12 @@ def levels_of(drawing, sheet, look, inside=None, bare=False):
         title = line(one.title)
         levels.append(Level(page_id(id_), id_ or "", title, look["day"]["page"], cells))
     return levels, None if bare else _copy_of(drawing.source, all_, look, look["day"])
+
+
+def thanks(drawing, look):
+    """Whose line icons are in the file: the whole notice of their packs."""
+    icons = [part.icon for one in (drawing, *drawing.inner.values()) for part in one.parts.values()]
+    return notes(look.get("packs"), icons)
 
 
 def _copy_of(source, all_, look, ink):

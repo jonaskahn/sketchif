@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from engine.model import build
+from engine.pack import shape_of
 from engine.picture import MOST, PNG, as_copy, copy_problem, why_not
 from formats.page import data_of
 from sketchif import main
@@ -149,6 +151,138 @@ class Command(unittest.TestCase):
         self.icon.unlink()
         self.assertIn("harbor-pay shows letters", self.run_(0, "make", self.data))
         self.assertIn(">Hp</text>", self.page.read_text())
+
+
+LINE = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/>'
+    '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m9 1v3"/></svg>'
+)
+SOLID = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960">'
+    '<circle cx="480" cy="-480" r="300"/></svg>'
+)
+
+
+class Shape(unittest.TestCase):
+    def of(self, inside, box="0 0 24 24", more=""):
+        return shape_of(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" {more}>{inside}</svg>'.encode()
+        )
+
+    def test_lines_on_the_usual_grid_are_a_plain_path(self):
+        self.assertEqual(
+            shape_of(LINE.encode()),
+            (
+                "M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12"
+                "a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2ZM9 1v3",
+                None,
+            ),
+        )
+
+    def test_another_grid_and_filled_shapes_say_so(self):
+        self.assertEqual(
+            shape_of(SOLID.encode())[0],
+            "fill 0 -960 960 960: M180 -480a300 300 0 1 0 600 0a300 300 0 1 0 -600 0Z",
+        )
+        pen = '<line x1="2" y1="2" x2="30" y2="2" stroke-width="2.5"/>'
+        line = f'<g stroke="#000" fill="none">{pen}</g>'
+        self.assertEqual(self.of(line, "0 0 32 32")[0], "line 0 0 32 32 2.5: M2 2L30 2")
+        hole = '<path fill-rule="evenodd" d="M1 1h9v9h-9zM3 3h4v4h-4z"/>'
+        self.assertTrue(self.of(hole, "0 0 16 16")[0].startswith("evenodd 0 0 16 16: M1 1"))
+
+    def test_what_is_no_icon_of_a_pack(self):
+        for inside, why in (
+            ('<path d="M1 1h9" fill="red"/><path d="M1 1h9" fill="blue"/>', "own colours"),
+            ('<path d="M1 1h9z" opacity=".2"/>', "see-through"),
+            ('<path d="M1 1h9z" transform="scale(2)"/>', "moved"),
+            ('<path d="M1 1h9z"/><path d="M1 1h9" fill="none" stroke="#111"/>', "filled"),
+            (f'<path d="M1 1{"h1" * 4000}"/>', "limit"),
+            ("", "parts"),
+            ('<path d="M1 1h9z" onclick="x()"/>', "runs code"),
+        ):
+            shape, said = self.of(inside)
+            self.assertIsNone(shape)
+            self.assertIn(why, said)
+
+
+class Packs(unittest.TestCase):
+    """A project with a pack of lines and a pack of filled icons."""
+
+    run_ = Command.run_
+
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder)
+        for id_, one in (("thin", LINE), ("solid", SOLID)):
+            (self.folder / "icons" / id_).mkdir(parents=True)
+            (self.folder / "icons" / id_ / "van.svg").write_text(one)
+            (self.folder / "icons" / id_ / "LICENSE").write_text(f"The {id_} licence\n\n<keep> it")
+        self.data, self.page = self.folder / "way.json", self.folder / "way.html"
+        self.know(
+            thin={"licence": "ISC", "notice": "icons/thin/LICENSE"},
+            solid={"licence": "CC BY 4.0", "notice": "icons/solid/LICENSE", "credit": "By Solid"},
+        )
+        self.draw("thin/van")
+
+    def know(self, **packs):
+        packs = {id_: {"name": id_.title(), "from": "a.example", **p} for id_, p in packs.items()}
+        (self.folder / "icons" / "icons.json").write_text(json.dumps({"packs": packs}))
+
+    def draw(self, *icons):
+        parts = {f"p{n}": {"name": f"Part {n}", "icon": icon} for n, icon in enumerate(icons)}
+        self.data.write_text(json.dumps({"look": LOOK, "parts": parts}))
+
+    def look(self):
+        return build(json.loads(data_of(self.page.read_text()))).look
+
+    def test_only_what_is_used_travels_with_its_notice(self):
+        self.run_(0, "make", self.data)
+        look = self.look()
+        self.assertEqual(list(look["icons"]), ["thin/van"])
+        self.assertEqual(list(look["packs"]), ["thin"])
+        self.assertEqual(look["packs"]["thin"]["notice"], "The thin licence\n\n<keep> it")
+
+    def test_the_page_needs_no_files_any_more(self):
+        self.run_(0, "make", self.data)
+        shutil.rmtree(self.folder / "icons")
+        self.assertIn("Saved", self.run_(0, "change", self.page, '{"title": "Later"}'))
+        self.assertEqual(self.look()["packs"]["thin"]["licence"], "ISC")
+
+    def test_the_notice_is_in_every_file_and_a_credit_only_when_the_owner_wants_it(self):
+        self.draw("thin/van", "solid/van")
+        for kind in ("svg", "drawio", "excalidraw"):
+            out = self.folder / f"out.{kind}"
+            self.run_(0, "export", self.data, kind, "-o", out)
+            text = out.read_text()
+            self.assertIn("The thin licence", text)
+            self.assertIn("The solid licence", text)
+            self.assertNotIn("<keep>" if kind != "excalidraw" else "nothing", text)
+        svg = (self.folder / "out.svg").read_text()
+        self.assertIn(">By Solid</text>", svg)
+        self.assertEqual(svg.count("By Solid"), 1)
+        self.draw("thin/van")
+        self.run_(0, "export", self.data, "svg", "-o", self.folder / "out.svg")
+        self.assertNotIn("By Solid", (self.folder / "out.svg").read_text())
+
+    def test_a_pack_without_a_licence_is_refused(self):
+        self.know(thin={"licence": ""})
+        self.assertIn("no licence, and that counts as not allowed", self.run_(1, "make", self.data))
+        self.know()
+        self.assertIn('The pack "thin" isn\'t in icons/icons.json', self.run_(1, "make", self.data))
+
+    def test_what_is_missing_has_a_name(self):
+        self.know(thin={"licence": "ISC"})
+        self.draw("thin/van", "thin/ship")
+        said = self.run_(0, "make", self.data)
+        self.assertIn('The pack "thin" has no notice', said)
+        self.assertIn("icons/thin/ship.svg isn't there", said)
+        self.assertIn("M12 5.8", self.page.read_text())
+
+    def test_only_an_icon_in_its_own_place_is_read(self):
+        (self.folder / "van.svg").write_text(LINE)
+        self.draw("../van")
+        self.assertIn("isn't in icons/icons.json", self.run_(1, "make", self.data))
 
 
 if __name__ == "__main__":

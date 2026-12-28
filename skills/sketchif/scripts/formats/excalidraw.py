@@ -20,7 +20,7 @@ import re
 from engine.place import FACT_GAP, FACT_LINE, KIND_LINE, NAME_LINE, Box
 from engine.words import in_its_words
 
-from .cells import Arrow, levels_of, whole
+from .cells import Arrow, levels_of, thanks, whole
 from .worn import picture
 
 PLAIN, FIXED = 2, 3  # the fonts Helvetica and Cascadia. Its own one looks like handwriting
@@ -50,6 +50,7 @@ def to_excalidraw(drawing, sheet, look, inside=None, bare=False):
     state = {"gridSize": 12, "gridStep": 5, "gridModeEnabled": False}
     state["viewBackgroundColor"] = levels[0].background
     file = {"type": "excalidraw", "version": 2, "source": "sketchif"}
+    file |= {"credits": said} if (said := thanks(drawing, look)) else {}
     file |= {"elements": elements, "appState": state, "files": files}
     return json.dumps(_numbers(file), ensure_ascii=False, separators=(",", ":")) + "\n"
 

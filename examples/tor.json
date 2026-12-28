@@ -11,7 +11,7 @@
   "browser": {
    "name": "Tor Browser",
    "kind": "on your computer",
-   "icon": "globe",
+   "icon": "lucide/globe",
    "is": "screen",
    "facts": {
     "Knows": [
@@ -27,7 +27,7 @@
   "isp": {
    "name": "Internet provider",
    "kind": "carries your traffic",
-   "icon": "cable",
+   "icon": "lucide/cable",
    "outside": true,
    "facts": {
     "Knows": [
@@ -39,7 +39,7 @@
   "bridge": {
    "name": "Bridge",
    "kind": "first relay, not listed",
-   "icon": "footprints",
+   "icon": "lucide/footprints",
    "is": "door",
    "in": "net",
    "facts": {
@@ -56,7 +56,7 @@
   "guard": {
    "name": "Guard",
    "kind": "first relay",
-   "icon": "shield",
+   "icon": "lucide/shield",
    "is": "door",
    "in": "net",
    "facts": {
@@ -73,7 +73,7 @@
   "middle": {
    "name": "Middle relay",
    "kind": "second relay",
-   "icon": "shuffle",
+   "icon": "lucide/shuffle",
    "in": "net",
    "facts": {
     "Knows": [
@@ -89,7 +89,7 @@
   "exit": {
    "name": "Exit relay",
    "kind": "last relay",
-   "icon": "door-open",
+   "icon": "lucide/door-open",
    "in": "net",
    "facts": {
     "Knows": [
@@ -105,7 +105,7 @@
   "site": {
    "name": "Website",
    "kind": "the page you want",
-   "icon": "landmark",
+   "icon": "lucide/landmark",
    "outside": true,
    "facts": {
     "Knows": [
@@ -117,7 +117,7 @@
   "auth": {
    "name": "Directory authorities",
    "kind": "nine servers",
-   "icon": "vote",
+   "icon": "lucide/vote",
    "in": "dir",
    "facts": {
     "Knows": [
@@ -133,7 +133,7 @@
   "mirror": {
    "name": "List mirror",
    "kind": "a relay with a copy",
-   "icon": "copy",
+   "icon": "lucide/copy",
    "is": "store",
    "in": "dir",
    "facts": {
@@ -324,16 +324,16 @@
    {"name": "Lantern", "path": "M22.6 12L12 22.6L1.4 12L12 1.4zM16.6 12L12 16.6L7.4 12L12 7.4z", "line": true, "turn": false}
   ],
   "icons": {
-   "shield": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-   "landmark": "M10 18v-7 M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z M14 18v-7 M18 18v-7 M3 22h18 M6 18v-7",
-   "vote": "M9 12l2 2 4-4 M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z M22 19H2",
-   "footprints": "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0 M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0 M16 17h4 M4 13h4",
-   "cable": "M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z M17 21v-2 M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10 M21 21v-2 M3 5V3 M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z M7 5V3",
-   "door-open": "M10 21H2 M10 3H7a2 2 0 0 0-2 2v16 M14 12h.01 M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z M22 21h-3",
-   "globe": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20",
-   "shuffle": "M18 14l4 4-4 4 M18 2l4 4-4 4 M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22 M2 6h1.972a4 4 0 0 1 3.6 2.2 M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45",
-   "copy": "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
-  }
+   "lucide/shield": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+   "lucide/landmark": "M10 18v-7 M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z M14 18v-7 M18 18v-7 M3 22h18 M6 18v-7",
+   "lucide/vote": "M9 12l2 2 4-4 M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5z M22 19H2",
+   "lucide/footprints": "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0 M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0 M16 17h4 M4 13h4",
+   "lucide/cable": "M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z M17 21v-2 M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10 M21 21v-2 M3 5V3 M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z M7 5V3",
+   "lucide/door-open": "M10 21H2 M10 3H7a2 2 0 0 0-2 2v16 M14 12h.01 M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z M22 21h-3",
+   "lucide/globe": "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20 M2 12h20",
+   "lucide/shuffle": "M18 14l4 4-4 4 M18 2l4 4-4 4 M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22 M2 6h1.972a4 4 0 0 1 3.6 2.2 M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45",
+   "lucide/copy": "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+  }, "packs": { "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC, and MIT for icons from Feather", "from": "https://lucide.dev", "notice": "LUCIDE-LICENSE.txt", "read": "2026-12-31" } }
  },
  "places": {
   "auth": [

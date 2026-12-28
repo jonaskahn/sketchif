@@ -10,6 +10,7 @@ from dataclasses import replace
 from html import escape
 
 from .colour import mix
+from .pack import pack_of
 
 SIGN = 44
 SHIFT = 5  # how far the colour is beside its line, in a look with "offset"
@@ -70,6 +71,8 @@ def credits(look, icons):
     shown = {sign, *(icons if look["logos"] == "real" else ())}
     used = [look["icons"][name] for name in look["icons"] if name in shown]
     said = [icon["credit"] for icon in used if isinstance(icon, dict) and icon.get("credit")]
+    packs = {pack_of(name) for name in icons if name in look["icons"]}
+    said += [p["credit"] for id_, p in look["packs"].items() if id_ in packs and p.get("credit")]
     return re.sub(r"\.? \| ", ". ", " | ".join(dict.fromkeys(said)))
 
 

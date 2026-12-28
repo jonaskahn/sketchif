@@ -14,7 +14,7 @@
    "kind": "write and commit",
    "is": "person",
    "in": "team",
-   "icon": "user",
+   "icon": "lucide/user",
    "facts": {
     "This map follows": [
      "C4 model, container level: one box for each thing that runs or keeps data",
@@ -33,7 +33,7 @@
      "Argo CD docs, components"
     ]
    },
-   "icon": "git-branch"
+   "icon": "lucide/git-branch"
   },
   "ui": {
    "name": "Web page",
@@ -46,7 +46,7 @@
      "Argo CD docs, components"
     ]
    },
-   "icon": "layout-dashboard"
+   "icon": "lucide/layout-dashboard"
   },
   "api": {
    "name": "API server",
@@ -67,7 +67,7 @@
      "Argo CD docs, high availability"
     ]
    },
-   "icon": "webhook"
+   "icon": "lucide/webhook"
   },
   "ctrl": {
    "name": "Application controller",
@@ -100,7 +100,7 @@
      "Argo CD code, controller settings"
     ]
    },
-   "icon": "scale"
+   "icon": "lucide/scale"
   },
   "repo": {
    "name": "Repo server",
@@ -121,7 +121,7 @@
      "Argo CD docs, high availability"
     ]
    },
-   "icon": "file-cog"
+   "icon": "lucide/file-cog"
   },
   "redis": {
    "name": "Redis",
@@ -138,7 +138,7 @@
      "Argo CD docs, components"
     ]
    },
-   "icon": "memory-stick"
+   "icon": "lucide/memory-stick"
   },
   "kube": {
    "name": "Kubernetes API",
@@ -151,7 +151,7 @@
      "Argo CD docs, high availability"
     ]
    },
-   "icon": "ship-wheel"
+   "icon": "lucide/ship-wheel"
   },
   "app": {
    "name": "App record",
@@ -164,7 +164,7 @@
      "Argo CD docs, components"
     ]
    },
-   "icon": "clipboard-list"
+   "icon": "lucide/clipboard-list"
   },
   "pods": {
    "name": "Your app",
@@ -181,7 +181,7 @@
      "Kubernetes docs, Deployments"
     ]
    },
-   "icon": "boxes"
+   "icon": "lucide/boxes"
   }
  },
  "links": {
@@ -456,16 +456,17 @@
    {"name": "Corner lock", "path": "M5.9 2.5h12.2a3.4 3.4 0 0 1 3.4 3.4v12.2a3.4 3.4 0 0 1 -3.4 3.4h-12.2a3.4 3.4 0 0 1 -3.4 -3.4v-12.2a3.4 3.4 0 0 1 3.4 -3.4zM12 6.3h0a3.2 3.2 0 0 1 3.2 3.2v5a3.2 3.2 0 0 1 -3.2 3.2h0a3.2 3.2 0 0 1 -3.2 -3.2v-5a3.2 3.2 0 0 1 3.2 -3.2z", "line": true, "turn": false}
   ],
   "icons": {
-   "ship-wheel": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M12 2v7.5 M19 5l-5.23 5.23 M22 12h-7.5 M19 19l-5.23-5.23 M12 14.5V22 M10.23 13.77 5 19 M9.5 12H2 M10.23 10.23 5 5 M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z",
-   "layout-dashboard": "M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z",
-   "clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
-   "user": "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
-   "memory-stick": "M12 12v-2 M12 18v-2 M16 12v-2 M16 18v-2 M2 11h1.5 M20 18v-2 M20.5 11H22 M4 18v-2 M8 12v-2 M8 18v-2 M4 6h16a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2z",
-   "git-branch": "M15 6a9 9 0 0 0-9 9V3 M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
-   "webhook": "M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2 M6 17l3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06 M12 6l3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8",
-   "file-cog": "M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z M20 8v12a2 2 0 0 1-2 2h-4.182 M3.305 19.53l.923-.382 M4 10.592V4a2 2 0 0 1 2-2h8 M4.228 16.852l-.924-.383 M5.852 15.228l-.383-.923 M5.852 20.772l-.383.924 M8.148 15.228l.383-.923 M8.53 21.696l-.382-.924 M9.773 16.852l.922-.383 M9.773 19.148l.922.383 M4 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
-   "scale": "M12 3v18 M19 8l3 8a5 5 0 0 1-6 0zV7 M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1 M5 8l3 8a5 5 0 0 1-6 0zV7 M7 21h10",
-   "boxes": "M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z M7 16.5l-4.74-2.85 M7 16.5l5-3 M7 16.5v5.17 M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z M17 16.5l-5-3 M17 16.5l4.74-2.85 M17 16.5v5.17 M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z M12 8 7.26 5.15 M12 8l4.74-2.85 M12 13.5V8"
-  }
+   "lucide/ship-wheel": "M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0z M12 2v7.5 M19 5l-5.23 5.23 M22 12h-7.5 M19 19l-5.23-5.23 M12 14.5V22 M10.23 13.77 5 19 M9.5 12H2 M10.23 10.23 5 5 M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z",
+   "lucide/layout-dashboard": "M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z",
+   "lucide/clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
+   "lucide/user": "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2 M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+   "lucide/memory-stick": "M12 12v-2 M12 18v-2 M16 12v-2 M16 18v-2 M2 11h1.5 M20 18v-2 M20.5 11H22 M4 18v-2 M8 12v-2 M8 18v-2 M4 6h16a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2z",
+   "lucide/git-branch": "M15 6a9 9 0 0 0-9 9V3 M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "lucide/webhook": "M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2 M6 17l3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06 M12 6l3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8",
+   "lucide/file-cog": "M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z M20 8v12a2 2 0 0 1-2 2h-4.182 M3.305 19.53l.923-.382 M4 10.592V4a2 2 0 0 1 2-2h8 M4.228 16.852l-.924-.383 M5.852 15.228l-.383-.923 M5.852 20.772l-.383.924 M8.148 15.228l.383-.923 M8.53 21.696l-.382-.924 M9.773 16.852l.922-.383 M9.773 19.148l.922.383 M4 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "lucide/scale": "M12 3v18 M19 8l3 8a5 5 0 0 1-6 0zV7 M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1 M5 8l3 8a5 5 0 0 1-6 0zV7 M7 21h10",
+   "lucide/boxes": "M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z M7 16.5l-4.74-2.85 M7 16.5l5-3 M7 16.5v5.17 M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z M17 16.5l-5-3 M17 16.5l4.74-2.85 M17 16.5v5.17 M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z M12 8 7.26 5.15 M12 8l4.74-2.85 M12 13.5V8"
+  },
+  "packs": { "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC, and MIT for icons from Feather", "from": "https://lucide.dev", "notice": "LUCIDE-LICENSE.txt", "read": "2026-12-31" } }
  }
 }

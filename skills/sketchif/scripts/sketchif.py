@@ -387,11 +387,13 @@ def _choose(asked):
     path = asked.file.with_suffix(".json")
     data = _beside(path)
     if data and piece(data) == piece(drawing.source):
-        own = (data.get("look") or {}).get("icons") or {}
-        data["look"] = light(drawing.look)
+        own, packs = ((data.get("look") or {}).get(name) or {} for name in ("icons", "packs"))
+        data["look"] = {**light(drawing.look), **({"packs": packs} if packs else {})}
         # What `icons/icons.json` knows stays there.
         icons = {k: v for k, v in (data["look"].pop("icons", None) or {}).items() if k in own}
         data["look"] |= {"icons": icons} if icons else {}
+        if not packs:
+            data["look"].pop("packs", None)
         data["looks"] = {id_: light(one) for id_, one in drawing.looks.items()}
         _save(path, to_text(data))
         said.append(f"Saved {path} too.")

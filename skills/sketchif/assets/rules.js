@@ -36,7 +36,7 @@ const Rules =
   "noFont": "system-ui, 'Segoe UI', Arial, sans-serif",
   "grids": { "sign": 48, "rider": 24, "paper": 400, "icon": 24 },
   "longest": 1500,
-  "longestIcon": 1200,
+  "longestIcon": 1200, "longestShape": 6000,
   "mostShapes": 6,
   "mostRiders": 8,
   "mostFills": 6,

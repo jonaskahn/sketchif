@@ -29,7 +29,7 @@ WALL, CARD, INK, QUIET, RIM = "#EBEDEE", "#FFFFFF", "#23292D", "#566067", "#C6CC
 
 def options(drawing):
     """The looks that people choose from, the first one in front: [(id, look)]."""
-    icons = {"icons": drawing.look.get("icons") or {}}
+    icons = {name: drawing.look.get(name) or {} for name in ("icons", "packs")}
     own = [("look", drawing.look)] if has_look(drawing.look) else []
     more = [(id_, {**with_moves(look, drawing), **icons}) for id_, look in drawing.looks.items()]
     return [*own, *more][:MOST]
@@ -181,7 +181,7 @@ def a_theme(text_, drawing):
         raise DrawingError(["This file holds no theme. Export on the page saves one."])
     fonts = drawing.look.get("fonts") or {}
     used = {name: one for name, one in fonts.items() if name in str(look.get("font"))}
-    own = {"icons": drawing.look.get("icons"), "fonts": used}
+    own = {name: drawing.look.get(name) for name in ("icons", "packs")} | {"fonts": used}
     look = {**{name: value for name, value in own.items() if value}, **look}
     if wrong := look_problems(look):
         raise DrawingError(wrong)
@@ -205,7 +205,7 @@ def to_keep(look):
     icons, sign = look.get("icons") or {}, look.get("sign")
     own = sign.get("icon") if isinstance(sign, dict) else None
     icons = {own: {k: v for k, v in icons[own].items() if k != "copy"}} if own in icons else {}
-    kept = {name: value for name, value in look.items() if name not in ("icons", *MOVES)}
+    kept = {name: value for name, value in look.items() if name not in ("icons", "packs", *MOVES)}
     return (
         json.dumps(
             {"look": {**kept, **({"icons": icons} if icons else {})}}, indent=2, ensure_ascii=False

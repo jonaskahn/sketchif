@@ -239,12 +239,6 @@
 @media (max-width: 1240px) { #editor.stepping:not(.thin) .edit-credit { display: none; } }
 
 /* ---------- credits ---------- */
-#credits { width: min(440px, calc(100vw - 24px)); margin: auto; inset: 0; height: max-content; max-height: calc(100dvh - 32px); }
-#credits section + section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rim); }
-#credits dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 8px 0; font-size: 14px; }
-#credits dt { color: var(--quiet); }
-#credits dd { overflow-wrap: anywhere; }
-#credits .notice { max-height: 180px; overflow: auto; padding: 10px 12px; border-radius: var(--curve); background: var(--zone); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 #pack-text { margin: 12px 0; padding: 10px 12px; border-radius: var(--curve); background: var(--zone); user-select: all; -webkit-user-select: all; }
 
 /* The list of the look's own shapes stands in the Theme card. */

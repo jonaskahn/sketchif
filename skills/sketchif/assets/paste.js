@@ -93,7 +93,7 @@ const Paste = (() => {
     return fits(path) ? path : null;
   }
   /** Can this path be a line icon? */
-  const fits = (path) => PATH.test(path) && path.length <= Rules.longestIcon && inGrid(path);
+  const fits = (path) => { const own = Shapes.SHAPE.exec(path); return own ? PATH.test(own[7]) && own[7].length <= Rules.longestShape : PATH.test(path) && path.length <= Rules.longestIcon && inGrid(path); };
   const inGrid = (path) => !(path.match(/-?\d*\.?\d+/g) || []).some((one) => Math.abs(one) > 24);
 
   /* ---------- a running icon ---------- */

@@ -132,7 +132,7 @@ const Export = (() => {
         const doors = scenes[id].doors.map((door) => (door.up === here ? { ...door, up: null } : door)).filter(({ up }) => up === null || up in inner);
         levels.push({ id, source: one, scene: { ...scenes[id], doors } });
       }
-      return Others[kind](levels, { ...app.look, icons: app.data.look?.icons || {} }, colours());
+      return Others[kind](levels, { ...app.look, icons: app.data.look?.icons || {}, packs: app.data.look?.packs || {} }, colours());
     }
     /** The entry that people see in a view with a table of its own, like one of two plans. */
     const shownItem = (about) => new Map(about.items).get(about.view);
@@ -140,7 +140,7 @@ const Export = (() => {
       const about = app.drawing.about(), tool = { drawio: "drawio", excalidraw: "excalidraw", mmd: "mermaid" }[kind], all = tool || ["json", "look"].includes(kind);
       const name = [app.name, app.at.replaceAll("/", "-"), all || about.view === "map" ? "" : `${shownItem(about) ?? about.run}-${about.view}`].filter(Boolean).join("-"), file = `${name}.${{ look: "look.json", film: film?.ending, mmd: $("levels-too").hidden ? "mmd" : "md" }[kind] || kind}`;
       const text = {
-        svg: picture, json: data, look: () => JSON.stringify(app.raw, null, 2),
+        svg: () => picture({ notes: Wear.notes(Object.values(app.source.parts).map((one) => one.icon)) }), json: data, look: () => JSON.stringify(app.raw, null, 2),
       }[kind]?.() ?? (tool && others(tool));
       try {
         if (framed && all) {

@@ -5,20 +5,48 @@
 For every part, offer the icon that already belongs to it. Stop at the first one:
 
 1. **Known already:** `icons/icons.json` in the project.
-2. **The project's own:** its logo and its icon set, or an official set that the user downloaded. `S brand .`
-   finds them.
+2. **The project's own:** its logo and its icon pack, or an official set that the user downloaded. `S brand .`
+   finds them, and lists the icon packages of `package.json`.
 3. **The product:** the official icon of a framework, a database or a cloud service. Take the SVG from the owner's
    own site or repository, never from a copy somewhere else, and save it as it is.
 4. **The business:** a sign that people of that trade really use, like a platform sign for a railway.
-5. **None of them is there, or there is no web?** A product gets letters. A general idea, like a truck, gets a
-   line icon.
+5. **None of them is there, or there is no web?** A product gets letters. A general idea, like a truck, gets an
+   icon of the pack, and without a pack the sign of its role. That sign is there already, so write nothing.
 
 Then add one or two others to `icons` on the part, so people can choose on the page:
-`"icon": "harbor-pay", "icons": ["card", "coin"]`. The system itself is a product with a logo? Then
+`"icon": "harbor-pay", "icons": ["lucide/wallet"]`. The system itself is a product with a logo? Then
 its logo can be the `sign` of the look.
 
-People can also have "one style for all": `"logos": "none"` in the look shows line icons only. So give
-each part with a logo one line icon in `icons`.
+People can also have "one style for all": `"logos": "none"` in the look shows no logos. So with a pack, give
+each part with a logo one icon of it in `icons`.
+
+## An icon pack
+
+One pack for all general icons of a drawing, and only the icons that it needs:
+
+1. **Which one?** The pack that the user names. Or else the one that the project has. Nobody named one, and the project
+   has none? Then no pack. Don't suggest one in each drawing, and don't draw icons of your own.
+2. **Read its licence first,** at the pack's own source, once in each project. Lists of packs elsewhere can be out of
+   date. No licence means no pack, and the script refuses it.
+3. Save its notice and the single icons, unchanged: `icons/lucide/LICENSE`, `icons/lucide/cpu.svg`. Never the whole
+   pack. The project has the package already? Copy the files from `node_modules`. Don't install anything for it.
+4. Write the pack into `icons/icons.json`, and `"icon": "lucide/cpu"` on the part. The script does the rest.
+
+```json
+"packs": {
+  "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC", "read": "2026-12-31",
+              "from": "https://github.com/lucide-icons/lucide", "notice": "icons/lucide/LICENSE" }
+}
+```
+
+- The notice goes along inside the page, and inside SVG, draw.io and Excalidraw files. The page says "Icons: Lucide" in its
+  list of signs, and a press shows all of it.
+- The licence asks for a credit that people can see, like CC BY? Write that line as `credit`. Then every picture and video shows it.
+- Lines or filled shapes, on any grid: both take the colours of the look. An icon with its own colours, see-through
+  parts or moved parts is refused. Take the pack's line, regular or bold style.
+- "Use Phosphor instead": save those icons too, and change the names. Two packs in the file? People can switch in the editor, and
+  then they come from one hand again.
+- The pack doesn't have it? Leave `icon` out, and the sign of the role stands there. Say which ones.
 
 ## The file of a project
 
@@ -57,10 +85,9 @@ in `asked`, and take `ask` away. A yes: save the file, with the user's words as 
 letters. When `asked` is there, never ask again in this project. A new strict owner after a no
 gets letters. After a yes, ask only when the user's words didn't cover this product.
 
-## Line icons
+## An icon of your own
 
-Every part has a sign for its role already. A line icon says more, for a general idea or as the second
-choice of a product. Use the project's own icons first. A new one is one line path on a 24 by 24 grid:
+Only when the user asks for one, or hands you a shape. It's one line path on a 24 by 24 grid:
 
 ```json
 "look": { "icons": { "truck": "M3 7h11v9H3z M14 10h4l3 3v3h-7" } },

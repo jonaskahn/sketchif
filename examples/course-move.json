@@ -8,7 +8,7 @@
    "name": "Project team",
    "kind": "plans the move, and tells everybody",
    "is": "person",
-   "icon": "clipboard-list",
+   "icon": "lucide/clipboard-list",
    "facts": {
     "This plan follows": [
      "The ten practices for a good schedule. It shows tasks, order, people, lengths and the longest chain. It doesn't show risks, and nobody has checked the links",
@@ -28,7 +28,7 @@
    "name": "IT services",
    "kind": "run both systems",
    "is": "person",
-   "icon": "wrench",
+   "icon": "lucide/wrench",
    "facts": {
     "After the end": [
      "Keep an archive until December 2027, and open it when somebody asks",
@@ -40,7 +40,7 @@
    "name": "Teachers",
    "kind": "choose, check and teach",
    "is": "person",
-   "icon": "user-pen",
+   "icon": "lucide/user-pen",
    "facts": {
     "May choose until": [
      "Spring 2025. After that there is only one system",
@@ -68,7 +68,7 @@
    "name": "Mentors",
    "kind": "20 teachers who help the others",
    "is": "person",
-   "icon": "messages-square",
+   "icon": "lucide/messages-square",
    "facts": {
     "How they help": [
      "Short lessons, open hours and talks with one person",
@@ -80,12 +80,12 @@
    "name": "Students",
    "kind": "open their courses",
    "is": "person",
-   "icon": "book-open"
+   "icon": "lucide/book-open"
   },
   "tool": {
    "name": "Copying tool",
    "kind": "K16, moves many courses at once",
-   "icon": "copy",
+   "icon": "lucide/copy",
    "facts": {
     "Why four rounds": [
      "New courses were still made in the old system, so each term had to follow",
@@ -101,7 +101,7 @@
    "name": "Old system",
    "kind": "Blackboard, off since 15 July 2025",
    "is": "store",
-   "icon": "archive",
+   "icon": "lucide/archive",
    "facts": {
     "What moved": [
      "23,044 courses in four rounds",
@@ -117,7 +117,7 @@
    "name": "New system",
    "kind": "Canvas",
    "is": "store",
-   "icon": "app-window",
+   "icon": "lucide/app-window",
    "facts": {
     "Chosen in": [
      "December 2023, after a year of questions and demos",
@@ -504,14 +504,15 @@
    }
   ],
   "icons": {
-   "app-window": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z M14 4v4 M18 4v4 M2 8h20",
-   "archive": "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4",
-   "book-open": "M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
-   "clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
-   "copy": "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
-   "messages-square": "M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1",
-   "user-pen": "M11.5 15H7a4 4 0 0 0-4 4v2 M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z M6 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
-   "wrench": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"
-  }
+   "lucide/app-window": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z M14 4v4 M18 4v4 M2 8h20",
+   "lucide/archive": "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4",
+   "lucide/book-open": "M12 5v16 M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z",
+   "lucide/clipboard-list": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M12 11h4 M12 16h4 M8 11h.01 M8 16h.01",
+   "lucide/copy": "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+   "lucide/messages-square": "M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1",
+   "lucide/user-pen": "M11.5 15H7a4 4 0 0 0-4 4v2 M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z M6 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z",
+   "lucide/wrench": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"
+  },
+  "packs": { "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC, and MIT for icons from Feather", "from": "https://lucide.dev", "notice": "LUCIDE-LICENSE.txt", "read": "2026-12-31" } }
  }
 }

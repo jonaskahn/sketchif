@@ -185,7 +185,7 @@ const Card = (() => {
         const icons = { ...app.data.look?.icons }, name = Object.keys(icons).find((one) => one.startsWith(OWN) && JSON.stringify(icons[one]) === JSON.stringify(icon)) || `${OWN}${Object.keys(icons).filter((one) => one.startsWith(OWN)).length + 1}`;
         icons[name] = icon;
         // Every drawing of the page can wear it, and the files get it too.
-        app.data.look = { ...app.data.look, icons }; app.source.look = { ...app.source.look, icons }; Wear.use(icons);
+        app.data.look = { ...app.data.look, icons }; app.source.look = { ...app.source.look, icons }; Wear.use(app.data.look);
         const part = app.source.parts[id], first = app.first[id];
         wear(id, name, [...new Set([first?.icon, ...(first?.icons || []), part.icon, ...(part.icons || []), name])].filter((one) => icons[one]));
         return null;

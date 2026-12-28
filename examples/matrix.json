@@ -12,7 +12,7 @@
    "name": "Friend's phone",
    "kind": "Matrix client",
    "is": "screen",
-   "icon": "smartphone",
+   "icon": "lucide/smartphone",
    "facts": {
     "Gets messages from": [
      "Its own homeserver, with sync",
@@ -25,7 +25,7 @@
    "kind": "keeps their account",
    "is": "door",
    "in": "friend",
-   "icon": "server-cog",
+   "icon": "lucide/server-cog",
    "facts": {
     "Bad signature": [
      "The message is dropped",
@@ -42,7 +42,7 @@
    "kind": "private, stays here",
    "is": "store",
    "in": "mine",
-   "icon": "signature",
+   "icon": "lucide/signature",
    "facts": {
     "Public half": [
      "Published for every other server",
@@ -55,7 +55,7 @@
    "kind": "has room members too",
    "is": "door",
    "outside": true,
-   "icon": "building",
+   "icon": "lucide/building",
    "facts": {
     "If it's down": [
      "Your server waits, then tries again",
@@ -68,7 +68,7 @@
    "kind": "same history",
    "is": "store",
    "in": "friend",
-   "icon": "messages-square",
+   "icon": "lucide/messages-square",
    "facts": {
     "Kept in step by": [
      "Federation between the servers",
@@ -81,7 +81,7 @@
    "kind": "history of the room",
    "is": "store",
    "in": "mine",
-   "icon": "message-square-text",
+   "icon": "lucide/message-square-text",
    "facts": {
     "Order": [
      "Each event names the ones before it",
@@ -94,7 +94,7 @@
    "kind": "keeps your account",
    "is": "door",
    "in": "mine",
-   "icon": "server",
+   "icon": "lucide/server",
    "facts": {
     "Owns the room": [
      "No, no single server does",
@@ -114,7 +114,7 @@
    "name": "Your app",
    "kind": "Matrix client",
    "is": "screen",
-   "icon": "laptop",
+   "icon": "lucide/laptop",
    "facts": {
     "Locks messages": [
      "Yes, in rooms with encryption",
@@ -132,7 +132,7 @@
    "is": "queue",
    "in": "push",
    "outside": true,
-   "icon": "bell-ring",
+   "icon": "lucide/bell-ring",
    "facts": {
     "Can get only": [
      "Ids and counters, no message text",
@@ -146,7 +146,7 @@
    "is": "queue",
    "in": "push",
    "outside": true,
-   "icon": "radio-tower",
+   "icon": "lucide/radio-tower",
    "facts": {
     "Examples": [
      "Apple's APNS, Google's GCM",
@@ -159,7 +159,7 @@
    "kind": "left by the phone",
    "is": "store",
    "in": "friend",
-   "icon": "key-round",
+   "icon": "lucide/key-round",
    "facts": {
     "Each key": [
      "Given out once, then thrown away",
@@ -377,17 +377,17 @@
    {"name": "Wax seal", "path": "M20.69 10.62L22.35 11.02L22.35 12.98L20.69 13.38L20.22 15.15L21.46 16.33L20.48 18.02L18.84 17.54L17.54 18.84L18.02 20.48L16.33 21.46L15.15 20.22L13.38 20.69L12.98 22.35L11.02 22.35L10.62 20.69L8.85 20.22L7.67 21.46L5.98 20.48L6.46 18.84L5.16 17.54L3.52 18.02L2.54 16.33L3.78 15.15L3.31 13.38L1.65 12.98L1.65 11.02L3.31 10.62L3.78 8.85L2.54 7.67L3.52 5.98L5.16 6.46L6.46 5.16L5.98 3.52L7.67 2.54L8.85 3.78L10.62 3.31L11.02 1.65L12.98 1.65L13.38 3.31L15.15 3.78L16.33 2.54L18.02 3.52L17.54 5.16L18.84 6.46L20.48 5.98L21.46 7.67L20.22 8.85zM7.2 12a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0z", "line": true, "turn": false}
   ],
   "icons": {
-   "bell-ring": "M10.268 21a2 2 0 0 0 3.464 0 M22 8c0-2.3-.8-4.3-2-6 M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326 M4 2C2.8 3.7 2 5.7 2 8",
-   "server-cog": "M10.852 14.772l-.383.923 M13.148 14.772a3 3 0 1 0-2.296-5.544l-.383-.923 M13.148 9.228l.383-.923 M13.53 15.696l-.382-.924a3 3 0 1 1-2.296-5.544 M14.772 10.852l.923-.383 M14.772 13.148l.923.383 M4.5 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-.5 M4.5 14H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-.5 M6 18h.01 M6 6h.01 M9.228 10.852l-.923-.383 M9.228 13.148l-.923.383",
-   "signature": "M21 17l-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284 M3 21h18",
-   "server": "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18",
-   "radio-tower": "M4.9 16.1C1 12.2 1 5.8 4.9 1.9 M7.8 4.7a6.14 6.14 0 0 0-.8 7.5 M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z M16.2 4.8c2 2 2.26 5.11.8 7.47 M19.1 1.9a9.96 9.96 0 0 1 0 14.1 M9.5 18h5 M8 22l4-11 4 11",
-   "key-round": "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
-   "message-square-text": "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z M7 11h10 M7 15h6 M7 7h8",
-   "smartphone": "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M12 18h.01",
-   "laptop": "M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z M20.054 15.987H3.946",
-   "messages-square": "M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1",
-   "building": "M12 10h.01 M12 14h.01 M12 6h.01 M16 10h.01 M16 14h.01 M16 6h.01 M8 10h.01 M8 14h.01 M8 6h.01 M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3 M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z"
-  }
+   "lucide/bell-ring": "M10.268 21a2 2 0 0 0 3.464 0 M22 8c0-2.3-.8-4.3-2-6 M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326 M4 2C2.8 3.7 2 5.7 2 8",
+   "lucide/server-cog": "M10.852 14.772l-.383.923 M13.148 14.772a3 3 0 1 0-2.296-5.544l-.383-.923 M13.148 9.228l.383-.923 M13.53 15.696l-.382-.924a3 3 0 1 1-2.296-5.544 M14.772 10.852l.923-.383 M14.772 13.148l.923.383 M4.5 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-.5 M4.5 14H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-.5 M6 18h.01 M6 6h.01 M9.228 10.852l-.923-.383 M9.228 13.148l-.923.383",
+   "lucide/signature": "M21 17l-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284 M3 21h18",
+   "lucide/server": "M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M6 6L6.01 6 M6 18L6.01 18",
+   "lucide/radio-tower": "M4.9 16.1C1 12.2 1 5.8 4.9 1.9 M7.8 4.7a6.14 6.14 0 0 0-.8 7.5 M10 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z M16.2 4.8c2 2 2.26 5.11.8 7.47 M19.1 1.9a9.96 9.96 0 0 1 0 14.1 M9.5 18h5 M8 22l4-11 4 11",
+   "lucide/key-round": "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z M16 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0z",
+   "lucide/message-square-text": "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z M7 11h10 M7 15h6 M7 7h8",
+   "lucide/smartphone": "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z M12 18h.01",
+   "lucide/laptop": "M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z M20.054 15.987H3.946",
+   "lucide/messages-square": "M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1",
+   "lucide/building": "M12 10h.01 M12 14h.01 M12 6h.01 M16 10h.01 M16 14h.01 M16 6h.01 M8 10h.01 M8 14h.01 M8 6h.01 M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3 M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2z"
+  }, "packs": { "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC, and MIT for icons from Feather", "from": "https://lucide.dev", "notice": "LUCIDE-LICENSE.txt", "read": "2026-12-31" } }
  }
 }

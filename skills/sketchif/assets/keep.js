@@ -42,7 +42,7 @@ const Keep = (() => {
   /* ---------- in this browser ---------- */
   const address = () => location.href.split(/[?#]/)[0], shelf = () => `sketchif ${address()}`;
   const good = (rider) => Boolean(rider) && !Skin.problems({ rider }).some(([key, { x = "" }]) => key.startsWith("l_rider") || (key.startsWith("l_path") && x === '"rider"'));
-  const fine = (icon) => (typeof icon === "string" ? Paste.fits(icon) : icon?.copy !== undefined ? good({ copy: icon.copy }) : typeof icon?.shape === "string" ? /^[\d\s.,a-zA-Z-]*$/.test(icon.shape) : true);
+  const fine = (icon) => (typeof icon === "string" ? Paste.fits(icon) : icon?.copy === undefined || good({ copy: icon.copy }));
   /** Other pages may reach what the browser remembers. So data from there has to look like ours: plain ids, and icons
    *  that are only shapes. */
   function safe(data) {

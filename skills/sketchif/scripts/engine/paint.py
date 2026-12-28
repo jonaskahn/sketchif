@@ -13,6 +13,7 @@ from .legend import legend, title
 from .look import words_on
 from .measure import crossings
 from .mirror import across, as_read
+from .pack import notes
 from .place import (
     FACT_GAP,
     FACT_LINE,
@@ -108,11 +109,18 @@ def open_svg(shown, full, look, id_, name, said, ink, icons):
         f'width="{shown.w:g}" height="{shown.h:g}" data-full="{full.x:g} {full.y:g} {full.w:g} {full.h:g}" '
         f'{spoken()}role="img" aria-labelledby="{id_}-t {id_}-d" font-family="{escape(look["font"]["text"])}">'
         f'<title id="{id_}-t">{escape(name)}</title><desc id="{id_}-d">{escape(said)}</desc>'
+        f"{'' if ink['page'].startswith('var') else _pack_notes(look, icons)}"
         f"{font_notes(look)}{f'<style>{style}</style>' if style else ''}"
         f'<rect class="page" x="{full.x:g}" y="{full.y:g}" width="{full.w:g}" height="{full.h:g}" fill="{ink["page"]}"/>'
         + paper(look, full, id_, ink)
         + _credit(look, full, ink, icons)
     )
+
+
+def _pack_notes(look, icons):
+    """The notices of the icon packs go along with a file. In a page, its data has them."""
+    said = notes(look["packs"], icons)
+    return f"<metadata>{escape(said)}</metadata>" if said else ""
 
 
 def said_again(name, question, frame, page):

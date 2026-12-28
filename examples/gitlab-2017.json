@@ -13,7 +13,7 @@
    "name": "People on GitLab.com",
    "kind": "projects, issues, comments",
    "is": "person",
-   "icon": "users",
+   "icon": "lucide/users",
    "facts": {
     "That day": [
      "Waited for about 18 hours",
@@ -34,7 +34,7 @@
    "kind": "the application servers",
    "is": "door",
    "in": "live",
-   "icon": "app-window",
+   "icon": "lucide/app-window",
    "facts": {
     "That day": [
      "Went offline",
@@ -51,7 +51,7 @@
    "kind": "PostgreSQL, answers every request",
    "is": "store",
    "in": "live",
-   "icon": "database",
+   "icon": "lucide/database",
    "facts": {
     "That day": [
      "Lost about 300 GB",
@@ -68,7 +68,7 @@
    "kind": "PostgreSQL, ready to take over",
    "is": "store",
    "in": "live",
-   "icon": "layers",
+   "icon": "lucide/layers",
    "facts": {
     "That day": [
      "Fell behind, then was empty",
@@ -88,7 +88,7 @@
    "name": "Engineers",
    "kind": "keep the databases running",
    "is": "person",
-   "icon": "wrench",
+   "icon": "lucide/wrench",
    "facts": {
     "That day": [
      "Rebuilt it from one copy",
@@ -113,7 +113,7 @@
    "kind": "pg_dump into a cloud store",
    "is": "store",
    "in": "nets",
-   "icon": "archive",
+   "icon": "lucide/archive",
    "facts": {
     "That day": [
      "Empty, and nobody knew",
@@ -130,7 +130,7 @@
    "kind": "says when the dump fails",
    "is": "queue",
    "in": "nets",
-   "icon": "mail-x",
+   "icon": "lucide/mail-x",
    "facts": {
     "That day": [
      "Had never arrived",
@@ -147,7 +147,7 @@
    "kind": "Azure, a picture of a disk",
    "is": "store",
    "in": "nets",
-   "icon": "cloud-off",
+   "icon": "lucide/cloud-off",
    "facts": {
     "That day": [
      "Off for the databases",
@@ -168,7 +168,7 @@
    "kind": "LVM, made for the test system",
    "is": "store",
    "in": "nets",
-   "icon": "camera",
+   "icon": "lucide/camera",
    "facts": {
     "That day": [
      "Almost 24 hours old",
@@ -185,7 +185,7 @@
    "kind": "holds a snapshot of the live one",
    "is": "store",
    "in": "nets",
-   "icon": "flask-conical",
+   "icon": "lucide/flask-conical",
    "facts": {
     "That day": [
      "Had data from 17:20",
@@ -440,17 +440,18 @@
    {"name": "Server", "path": "M3.5 2h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1 -1.5 1.5h-17a1.5 1.5 0 0 1 -1.5 -1.5v-5a1.5 1.5 0 0 1 1.5 -1.5zM3.5 14h17a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1 -1.5 1.5h-17a1.5 1.5 0 0 1 -1.5 -1.5v-5a1.5 1.5 0 0 1 1.5 -1.5zM5.5 6h2.5M16 6h2.5M5.5 18h2.5M16 18h2.5", "line": true, "turn": false}
   ],
   "icons": {
-   "users": "M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1 M22 16v-1a3 3 0 0 0-3-3h-4 M13 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M5 11a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
-   "app-window": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z M14 4v4 M18 4v4 M2 8h20",
-   "database": "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0",
-   "layers": "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12 M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
-   "wrench": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
-   "archive": "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4",
-   "mail-x": "M22 12.532V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8.792 M22 7l-8.991 5.727a2 2 0 0 1-2.009 0L2 7 M16.5 16.5l5 5 M21.5 16.5l-5 5",
-   "cloud-off": "M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057 M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78 M2 2l20 20",
-   "camera": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
-   "flask-conical": "M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2 M6.453 15h11.094 M8.5 2h7"
-  }
+   "lucide/users": "M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1 M22 16v-1a3 3 0 0 0-3-3h-4 M13 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z M5 11a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "lucide/app-window": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z M14 4v4 M18 4v4 M2 8h20",
+   "lucide/database": "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0z M3 5v14a9 3 0 0 0 18 0V5 M3 12a9 3 0 0 0 18 0",
+   "lucide/layers": "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12 M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
+   "lucide/wrench": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z",
+   "lucide/archive": "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8 M10 12h4",
+   "lucide/mail-x": "M22 12.532V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8.792 M22 7l-8.991 5.727a2 2 0 0 1-2.009 0L2 7 M16.5 16.5l5 5 M21.5 16.5l-5 5",
+   "lucide/cloud-off": "M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057 M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78 M2 2l20 20",
+   "lucide/camera": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z M9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z",
+   "lucide/flask-conical": "M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2 M6.453 15h11.094 M8.5 2h7"
+  },
+  "packs": { "lucide": { "name": "Lucide", "by": "Lucide Icons and Contributors", "licence": "ISC, and MIT for icons from Feather", "from": "https://lucide.dev", "notice": "LUCIDE-LICENSE.txt", "read": "2026-12-31" } }
  },
  "places": {
   "main": [

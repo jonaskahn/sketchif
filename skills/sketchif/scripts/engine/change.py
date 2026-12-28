@@ -230,6 +230,8 @@ def light(look):
     look = dict(look)
     if isinstance(look.get("icons"), dict):
         look["icons"] = {k: _light(v, "file", "copy", "wide") for k, v in look["icons"].items()}
+    if isinstance(look.get("packs"), dict):
+        look["packs"] = {k: _light(v, "licence", "notice") for k, v in look["packs"].items()}
     if isinstance(look.get("fonts"), dict):
         look["fonts"] = {k: _light(v, "licence", "text") for k, v in look["fonts"].items()}
         for font in look["fonts"].values():

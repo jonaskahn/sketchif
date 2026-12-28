@@ -19,7 +19,7 @@
   Object.assign(data, structuredClone(draws ? drawn : newest));
   // Without the editor, people can only choose icons here, and those need no new drawing.
   if (!draws && data.look?.rider) about.looks = about.looks.map(({ id, look }, n) => ({ id, look: { ...look, rider: data.look.rider, ...(n ? {} : { riders: data.look.riders }) } }));
-  Wear.use(data.look?.icons);
+  Wear.use(data.look);
   // Every drawing has its sheets. Only the one that people see stands on the stage, and the others wait.
   const level = (id, source, box, divs = [...box.children].filter((node) => node.dataset.view)) => { const one = { id, source, divs, svgs: divs.map((div) => div.querySelector("svg")), box, worn: 0 }; levels.set(id, one); return one; };
   /** Every group needs a colour, and a look has at least three. */
@@ -319,6 +319,8 @@
     }));
     const credit = Wear.credits(app.look, own);
     if (credit) $("signs").querySelector("ul").append(Object.assign(document.createElement("li"), { className: "credit", textContent: credit }));
+    const whose = Credits.entry(app);
+    if (whose) $("signs").querySelector("ul").append(whose);
   }
   /** The signs stand in one row when there is room for it. Or else they wait behind a button. */
   let inOneRow = false;
@@ -422,7 +424,7 @@
     ({ source: own, svgs: sheets } = levels.get(null));
     for (const one of app.off || []) if (!Nest.open(data).has(one.split("/").slice(0, -1).join("/"))) app.off.delete(one);
     app.places = Nest.open(data); app.at = ""; app.newest = data;
-    app.count = countOf(data); app.restyle(data); Wear.use(data.look?.icons);
+    app.count = countOf(data); app.restyle(data); Wear.use(data.look);
     document.title = data.title || ""; document.querySelector("#head h1").textContent = data.title || "";
     if ($("show")) $("show").hidden = !Object.keys(data.runs || {}).length;
     app.wear(); app.dress();
@@ -467,7 +469,8 @@
   app.wear(); app.dress(); [...levels.values()].flatMap((one) => one.svgs).forEach(stickOne);
   Card.start(app); Timing.start(app); Export.start(app);
   Inside.start(app);
-  if ($("editor")) { Credits.start(app); Edit.start(app); }
+  Credits.start(app);
+  if ($("editor")) Edit.start(app);
   app.open();
   if (draws && !Change.same(newest, data)) app.take(newest);
   if (draws) { const box = app.kept(); box.id = "unsaved"; box.hidden = Change.same(newest, filed); document.querySelector("main").append(box); }

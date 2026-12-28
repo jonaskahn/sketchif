@@ -11,7 +11,7 @@ import re
 from html import escape
 from pathlib import Path
 
-from engine.look import full_look, look_for_page, with_moves
+from engine.look import OF_THE_DRAWING, full_look, look_for_page, with_moves
 from engine.model import AUDIENCE, DrawingError
 from engine.paint import paint
 from engine.rules import RULES
@@ -55,6 +55,7 @@ SCRIPTS = (
     "paste",
     "keep",
     "card",
+    "credits",
     "export",
     "page",
 )
@@ -67,7 +68,7 @@ EDITOR = {
         *("weave", "process"),
     ),
     "motion": ("scene", "redraw", "guard", "acts"),
-    "export": ("edit", "credits", "keys", "editcard", "rail", "hands"),
+    "export": ("edit", "keys", "editcard", "rail", "hands"),
 }
 # The page draws on this first, and `wear.js` puts the look of the drawing on it before anybody sees
 # it. So nothing here is a choice: it's what `wear.js` counts from.
@@ -406,7 +407,7 @@ def _as_seen(look, worn):
     stands in the list of looks, so nothing changes when the page is drawn again."""
     if not isinstance(worn, dict):
         return look
-    own = {name: look[name] for name in ("icons", "fonts") if (look or {}).get(name)}
+    own = {name: look[name] for name in OF_THE_DRAWING if (look or {}).get(name)}
     first = {"side": "solid", "head": 1}  # what every look had in 0.6, before it could choose
     seen = {name: value for name, value in worn.items() if value not in (None, "", [])}
     return {**first, **seen, **own}

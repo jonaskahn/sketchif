@@ -260,15 +260,17 @@ const Others = (() => {
     const inner = (points ? tag("Array", { as: "points" }, points) : "") + (right || down ? tag("mxPoint", { x: right, y: down, as: "offset" }) : "");
     return tag("object", { id, label: text, ...fields }, tag("mxCell", { style: styled(style), edge: 1, parent, source: start, target: end }, tag("mxGeometry", { ...(where ? { x: where } : {}), relative: 1, as: "geometry" }, inner)));
   }
+  /** Whose line icons are in the file: the whole notice of their packs. */
+  const thanks = (levels, look) => Wear.notes(levels.flatMap(({ source }) => Object.values(source.parts).map((one) => one.icon)), look.packs || {});
   function drawio(levels, look, c) {
-    const drawings = all(levels), copy = JSON.stringify(copyOf(drawings, look, c));
+    const drawings = all(levels), copy = JSON.stringify(copyOf(drawings, look, c)), said = thanks(levels, look);
     const pages = drawings.map((one) => {
       const own = tag("UserObject", { id: "0", label: "", sketchif_level: one.id ?? "", ...(one.id === null ? { sketchif: copy } : {}) }, tag("mxCell", {}));
       const inner = cells(one, drawings, look, c).map((each) => (each.way ? edge : shape)(each)), root = ["", "<root>", own, tag("mxCell", { id: "1", parent: "0" }), ...inner, "</root>", ""].join("\n");
       const model = { grid: 1, gridSize: 12, guides: 1, tooltips: 1, connect: 1, arrows: 1, fold: 1, page: 0, background: c.page, adaptiveColors: "none" };
       return `${tag("diagram", { id: pageId(one.id), name: [...line(one.title)].slice(0, 60).join("") }, tag("mxGraphModel", model, root))}\n`;
     });
-    return `<mxfile host="sketchif">\n${pages.join("")}</mxfile>\n`;
+    return `<mxfile host="sketchif"${said ? ` credits="${Shapes.safe(said).replaceAll("\n", "&#10;")}"` : ""}>\n${pages.join("")}</mxfile>\n`;
   }
 
   /* ---------- Excalidraw ---------- */
@@ -378,7 +380,7 @@ const Others = (() => {
     return { elements: [...out, frame], wide };
   }
   function excalidraw(levels, look, c) {
-    const drawings = all(levels), copy = JSON.stringify(copyOf(drawings, look, c)), files = {}, elements = [];
+    const drawings = all(levels), copy = JSON.stringify(copyOf(drawings, look, c)), said = thanks(levels, look), files = {}, elements = [];
     let x = 0;
     for (const one of drawings) {
       const frame = framed(pageId(one.id), line(one.title), cells(one, drawings, look, c), x, look, one.id === null ? copy : null, files);
@@ -386,7 +388,7 @@ const Others = (() => {
       x += frame.wide + BETWEEN;
     }
     elements.forEach((one, n) => { one.seed = n + 1; });
-    const file = { type: "excalidraw", version: 2, source: "sketchif", elements, appState: { gridSize: 12, gridStep: 5, gridModeEnabled: false, viewBackgroundColor: c.page }, files };
+    const file = { type: "excalidraw", version: 2, source: "sketchif", ...(said ? { credits: said } : {}), elements, appState: { gridSize: 12, gridStep: 5, gridModeEnabled: false, viewBackgroundColor: c.page }, files };
     // At most four places, as the script writes them.
     return `${JSON.stringify(file, (_, value) => (typeof value === "number" && !Number.isInteger(value) ? Math.floor(value * 10000 + 0.5) / 10000 : value))}\n`;
   }

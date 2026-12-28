@@ -9,6 +9,7 @@ from html import escape
 from .causes import sign_box
 from .dress import SHIFT, block, corners, hand, outline, second_line, shadow
 from .look import letters_of
+from .pack import SHAPE
 from .place import SCREEN_BAR, TILE, Box
 from .rules import RULES
 from .runs import STOPS, UNKNOWN, WORKS
@@ -193,6 +194,8 @@ def mark(part, x, y, look, colour):
 
 
 def _line_icon(path, x, y, colour, size):
+    if own := SHAPE.match(path):
+        return _own_shape(own, x, y, colour, size)
     return (
         f'<path class="mark" transform="translate({x - 12 * size:g} {y - 12 * size:g}) scale({size})" d="{path}" '
         f'fill="none" stroke="{colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -272,6 +275,23 @@ def told(parts, look):
         elif look["side"] != "none" and any(_signed(part, look) for part in own):
             out[role] = "sign"
     return out
+
+
+def _own_shape(own, x, y, colour, size):
+    """An icon of a pack with another grid, or with filled shapes. It gets the same room."""
+    kind, left, top, wide, high, pen, d = own.groups()
+    a, b, w, h = (float(n) for n in (left, top, wide, high))
+    scale = 24 * size / max(w, h)
+    place = f"translate({x - (a + w / 2) * scale:g} {y - (b + h / 2) * scale:g}) scale({scale:g})"
+    if kind == "line":
+        how = (
+            f'fill="none" stroke="{colour}" stroke-width="{float(pen or 1):g}" '
+            'stroke-linecap="round" stroke-linejoin="round"'
+        )
+    else:
+        rule = ' fill-rule="evenodd"' if kind == "evenodd" else ""
+        how = f'fill="{colour}"{rule}'
+    return f'<path class="mark" transform="{place}" d="{d}" {how}/>'
 
 
 def _tint(role, look):
