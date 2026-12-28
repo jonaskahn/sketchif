@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0
+
+- **Edit the drawing on its page.** Every page has an **Edit** button now. Add boxes and arrows, move a group with everything
+  in it, put groups into groups, go inside a box and draw there, change facts, steps, icons, colours and the whole look,
+  and take all of it back. The arrows find their own way, and the page draws every view again: the map, steps, lanes, processes and
+  plans, and the files for draw.io, Excalidraw and Mermaid.
+- **Keys, fingers and a pen.** Each action has a key that you can change, and **?** finds all of them. On phones and large tablets, everything
+  to press is big enough for a finger.
+- **Nothing gets lost.** The page saves into its own file where the browser allows it. `make` and `change` take those changes into the data
+  first. When a person and the agent changed the same thing, nothing is saved, and the script says what it is. `--prefer
+  page` or `--prefer data` decides.
+- **Icon packs.** Name one, like "use Phosphor", and the general icons come from it: only the ones that the drawing needs, in line or
+  filled style. A pack without a licence is refused. Its notice goes along in the page and the files, and the page says whose icons they are.
+- **Nothing is made that nobody asked for.** A new drawing has one running icon and not three, and no icons that the agent drew itself.
+- A box can be wide or large, and have a colour of its own. People set both in the editor.
+- A page is about 400 KB bigger with the editor. `"edit": false` in the data leaves it out.
+- It was tested with a program that plays a browser, and not yet by people in real browsers. Its words in Vietnamese, German, Japanese
+  and Arabic wait for a reader, as before.
+- Icons that people chose on a page of an older version stay.
+
 ## 0.13.0
 
 - **Processes.** Several runs become one process: a lane for each role, a question where two ways part, and a loop when a

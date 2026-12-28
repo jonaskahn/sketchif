@@ -133,7 +133,7 @@ you when it knows too little about it. They are calm: quiet paper, and one stron
 Want it bright? Say so. The script warns when too much is strong at once, and when a look is like the one of
 another drawing beside it.
 Answer in your own words: "1", "colours of 2, icons of 1", "our blue, #1F55D6" or "three more". The
-project remembers your choice in `looks/chosen.json`, and the next drawing gets only new running icons.
+project remembers your choice in `looks/chosen.json`, and the next drawing gets only a new running icon.
 
 <p align="center">
   <img src="diagrams/looks.svg" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended." width="820" />
@@ -152,23 +152,47 @@ The words on a new colour stay readable by themselves. **Export** saves such a t
 theme for the drawing" puts it into any other one. A theme can carry an open font inside the page. An
 example is [a call with Jitsi Meet](https://jonaskahn.github.io/sketchif/live/jitsi.html), made from the glass wall of a meeting room.
 
+## Edit it yourself
+
+Press **Edit** on any page. The drawing stays as it is, and a few quiet tools come around it. Press **Done** to go back to reading.
+
+- **Build:** choose **Box** or **Arrow**, or double-click the paper and type a name. Press the small dot beside a box for
+  an arrow with a new box. The arrows find their own way around.
+- **Move:** pull one box, several boxes or a whole group. Everything in a group goes along, also the groups inside it. A box that
+  you pull into a group belongs to it.
+- **Go inside:** double-click a box. Draw there, and the box holds a drawing of its own. Delete the last part inside, and the
+  box is a plain one again. "Put it inside a new box" turns several boxes into one that holds them.
+- **Steps:** open them, press the plus, and press the arrows in the order of what happens.
+- **Everything else** is in the card of what you picked: what it is, its facts, its icon, its colour and its size. The
+  sliders on top change the look of the whole drawing.
+- **Keys:** press **?** for all actions. Type to find one, and press its key there to take another one. `V`, `P`, `A`, `G` and `S` choose
+  the tools, and `Ctrl+Z` takes anything back.
+- **On a phone or a tablet:** press a box to pick it, then pull it. Hold it to pick several. Two fingers move and zoom the
+  paper, and a tap with two fingers takes the last thing back. A pen works beside your hand.
+
+Your agent and you can both change a drawing. Before the script draws a page again, it takes your changes into the
+data and tells what they are. When both of you changed the same thing, it asks you which one is right.
+
+Your changes stay:
+
+- **Chrome and Edge on a computer, with the page as a file:** press **Save into the file** and choose the page once. From
+  then on, every change goes into it by itself. On a later visit, the browser may ask for your yes once more.
+- **Safari, Firefox, phones, and a page on the web:** no page may write into its own file there. The browser remembers
+  your changes, and **Save a copy** gives you the page with all of them inside.
+
+A page that people should only read gets `"edit": false` in its data.
+
 ## Choose what runs on the arrows
 
 ```text
 let a gear run on the arrows
 ```
 
-Each drawing brings three running icons from its own subject, and one is recommended. Most are even: the same
+Each drawing brings a running icon from its own subject, and more when you ask for them. Most are even: the same
 left and right, above and below. One with a front turns with its arrow. So none of them leans on its line. Choose one under **Theme**, **Running icon**, or press
 **Add an SVG** there and paste your own. The page puts its middle on the line and gives it the right size. A picture
-in one quiet colour takes the colour of the run, and a logo keeps its own colours, on a round plate.
-
-Your icons stay in the page:
-
-- **Chrome and Edge on a computer, with the page as a file:** press **Save into the file** and choose the page once. From
-  then on, every new icon goes into it by itself. On a later visit, the browser may ask for your yes once more.
-- **Safari, Firefox, phones, and a page on the web:** no page may write into its own file there. The browser remembers
-  your icon, and **Save a copy** gives you the page with the icon inside.
+in one quiet colour takes the colour of the run, and a logo keeps its own colours, on a round plate. It stays in the page
+[like every other change](#edit-it-yourself).
 
 ## In your language
 
@@ -232,8 +256,17 @@ draw our Spring Boot services, with icons
 The agent takes the native icon first: from your project, from the product, or from your business. It
 reads what the owner allows, keeps the source in `icons/icons.json`, and writes the credit into every
 picture. Some owners limit their logo. Then it asks you once for the project, or draws letters like "Sb".
-Press a part to choose another icon, or press **Add an SVG** there and paste your own. It stays in the page, like
-[a running icon](#choose-what-runs-on-the-arrows).
+Press a part to choose another icon, or press **Add an SVG** there and paste your own. It stays in the page
+[like every other change](#edit-it-yourself).
+
+```text
+use the Phosphor icons for this
+```
+
+Name any icon pack, and all general icons come from it. The agent reads its licence first, takes only the icons that this
+drawing needs, and puts the notice of its owner into the page and the files. The page says whose icons they are: press "Icons: …"
+in the list of signs. When your project has a pack already, that one comes first. Nobody named one? Then each part has the simple sign of its role,
+and no icon is made that nobody asked for.
 
 ## Get a drawing that fits its subject
 

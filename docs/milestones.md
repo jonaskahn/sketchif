@@ -21,6 +21,7 @@ examples are our own.
 | E7 | **What changed, and is it still right**: two versions in one picture, and every fact looked up | A change, a new stop and a wrong source are all found |
 | E8 | **Drawings inside a drawing**: a box holds a smaller one, and a run can go in | A stop two levels down stops the big run, and the script and the page agree |
 | E9 | **A look from the context**: no theme comes with the skill, and a script checks each look | 200 random looks are readable, and no list of themes travels with the skill |
+| E10 | **An editor in the page**: people change the drawing themselves, and the script keeps what they did | Two hundred times, a person and an agent change one drawing and nothing is lost. People have used it with a mouse, a finger and a pen |
 
 - [x] E1: since 0.1.0
 - [ ] E2: built in 0.13.0, for draw.io and Excalidraw. Missing: one file from each that a person changed and saved there
@@ -31,6 +32,8 @@ examples are our own.
 - [x] E7: facts since 0.3.0, versions since 0.4.0
 - [x] E8: since 0.9.0
 - [x] E9: free looks since 0.7.0, no default one since 0.12.0
+- [ ] E10: built in 1.0.0, and tested without a real browser. Missing: people who try it in Chrome, Safari and Firefox, on a phone and
+  on a large tablet
 
 ## What every industry milestone needs
 

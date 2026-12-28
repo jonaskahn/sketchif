@@ -10,7 +10,7 @@ Stop at the first one that answers:
 
 1. The user's own words, like "our blue" or "dark, for a big screen", or a picture that they show.
 2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so. Only the
-   running icons are missing there, because each drawing has its own.
+   running icon is missing there, because each drawing has its own.
 3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts. A style is a colour
    with a font or a logo. Only a colour? Go on to 4, and give one of the three looks that colour.
 4. The context, as described below. Then let the user choose: see "Three looks to choose from".
@@ -59,10 +59,10 @@ It looks like good design, and that is why it comes back in every business. So:
 
 ## The running icon
 
-It moves on the arrows during a run, so people look at it more than at anything else. Make three for each
-new drawing, also when nobody is there to choose. They come from this business: a ticket, a film frame, a coin.
+It moves on the arrows during a run, so people look at it more than at anything else. Make one for each
+new drawing. It comes from this business: a ticket, a film frame, a coin. Make two more only when the user wants a choice.
 
-1. **The right thing.** The best one fits every arrow of the main run, from the first step on. Different things move?
+1. **The right thing.** It fits every arrow of the main run, from the first step on. Different things move?
    Take the one that is there longest, or the tool or the paper that all of them share.
 2. **Even.** The same left and right, above and below, like a wheel, a card or a gear. It then looks right in all four
    directions. Leave `turn` out.
@@ -75,12 +75,12 @@ new drawing, also when nobody is there to choose. They come from this business: 
    thread of the spool, the teeth of the gear, the fold of the letter.
 6. Few details, because it's 24 pixels big: 3 or more between two lines, and a hole or a gap of 1.5 or more in a filled
    shape. There, a shape inside of another one is a hole.
-7. Put the best one in `rider` with a `why`, and the two others in `riders` without one. Give each one a `name`.
-8. `S export drawing.json riders` draws them big and as people see them. Look at it. Would somebody name each one
+7. Put it in `rider` with a `name` and a `why`. Others that the user asked for go into `riders`, without a `why`.
+8. `S export drawing.json riders` draws it big and as people see it. Look at it. Would somebody name it
    without its label? What else could it be: a battery, a button, a dice? Then draw it again.
 
 The page puts the middle of the weight on the line by itself, and `make` says when less than 90% is the same. When
-you give the page, say once that **Theme**, **Running icon** has the other two and takes an SVG of their own.
+you give the page, say once that **Theme**, **Running icon** takes an SVG of their own.
 
 ## The sign beside the title
 
@@ -108,7 +108,7 @@ A new drawing with no style of its own gets three looks and one question.
    - "three more": make three new ones, and don't repeat a colour or a font.
 
 The project remembers the choice in `looks/chosen.json`, so the next drawing doesn't ask again. It needs only
-its own running icons: `"look": {"rider": {...}, "riders": [...]}`.
+its own running icon: `"look": {"rider": {...}}`.
 
 Don't ask when the user already said what they want, when they say "just draw it", or when nobody is
 there to answer. Then make one look, take it, and say so in one line.

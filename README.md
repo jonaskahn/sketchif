@@ -7,7 +7,7 @@
 
 An agent skill that draws how a system works. Your team can press each part, run it, and switch a part off.
 
-[![version](https://img.shields.io/badge/version-0.13.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
+[![version](https://img.shields.io/badge/version-1.0.0-2563FF?style=flat-square)](.claude-plugin/plugin.json)
 [![format](https://img.shields.io/badge/format-agent_skill-2563FF?style=flat-square)](https://agentskills.io)
 [![license](https://img.shields.io/badge/license-GPL--3.0-2563FF?style=flat-square)](LICENSE)
 
@@ -88,7 +88,7 @@ Use `/sketchif` followed by what you want to draw.
 draw how our shop takes an order, and let me choose the look
 ```
 
-**3. Open the page.** Press a part for its facts. Press **Run** to follow what happens. Press **What if this stops?** to switch a part off. **Theme** changes the look, and **Export** gives PNG, SVG, a video, draw.io, Excalidraw or Mermaid.
+**3. Open the page.** Press a part for its facts. Press **Run** to follow what happens. Press **What if this stops?** to switch a part off. **Edit** changes the drawing itself, with a mouse, a finger or a pen. **Theme** changes the look, and **Export** gives PNG, SVG, a video, draw.io, Excalidraw or Mermaid.
 
 To try it without an agent, open [a live drawing](https://jonaskahn.github.io/sketchif/live/jitsi.html).
 
@@ -97,7 +97,7 @@ To try it without an agent, open [a live drawing](https://jonaskahn.github.io/sk
 ```text
 shop.html             # the page: it holds its own data, so you can change it later
 looks/chosen.json     # the look that this project chose
-icons/icons.json      # which logo came from where, and what its owner allows
+icons/icons.json      # which logo and icon pack came from where, and what its owner allows
 ```
 
 ## More

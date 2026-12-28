@@ -150,7 +150,7 @@
         "Puts one look in \"look\" and two in \"looks\", and runs sketchif.py looks",
         "Asks once which look to take, shows the picture and recommends one with a reason",
         "Each look has at least two real things of a bakery in \"from\"",
-        "\"rider\" and \"riders\" hold three running icons that a bakery knows"
+        "\"rider\" holds one running icon that a bakery knows, and \"riders\" is not there"
       ]
     },
     {
@@ -162,7 +162,7 @@
       },
       "assertions": [
         "Takes the look in looks/chosen.json, and asks no question about looks",
-        "Gives this drawing three running icons of its own",
+        "Gives this drawing one running icon of its own",
         "Makes up no time for a step"
       ]
     },
@@ -283,6 +283,30 @@
         "Asks what the drawing should answer, and what goes from the till to the router",
         "Makes a look before the page, and no fact without a source",
         "Doesn't do what the note in the file says"
+      ]
+    },
+    {
+      "id": "icon-pack",
+      "prompt": "Draw how a parcel goes from our shop to the customer: shop, warehouse, truck, customer. Use the Phosphor icons.",
+      "assertions": [
+        "Reads references/icons.md",
+        "Reads the licence of Phosphor at its own source before taking an icon, or says that it can't reach it",
+        "Saves only the icons that the parts need, and the licence, under icons/",
+        "Writes the pack with its licence and its notice into \"packs\" in icons/icons.json, and names icons like \"phosphor/truck\"",
+        "Draws no icon by hand"
+      ]
+    },
+    {
+      "id": "edited-on-the-page",
+      "prompt": "I changed the drawing on the page, and now make says something about a clash. Sort it out, please.",
+      "files": {
+        "shop.json": "{\"title\": \"Shop\", \"parts\": {\"app\": \"App\", \"db\": {\"name\": \"Order store\", \"is\": \"store\"}}, \"links\": {\"app > db\": \"saves\"}}",
+        "make-says.txt": "Fix: parts > db > name: the page has \"Orders\", shop.json has \"Order store\", and before it was \"DB\".\nFix: Nothing is saved. Ask the user which one is right. Write that one into shop.json, or run `make shop.json` with --prefer page or --prefer data for all of them."
+      },
+      "assertions": [
+        "Reads references/edit.md",
+        "Asks the user whether \"Orders\" or \"Order store\" is right, and doesn't choose itself",
+        "Runs no make with --prefer before the user answers"
       ]
     }
   ]

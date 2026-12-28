@@ -39,7 +39,7 @@ Before you draw or check, see **Extras**.
    A line with the name of your look is a warning: change the look, or know why not.
 7. You can see pictures: export the SVG and look at it before the user does, as "The last look" in
    `references/look.md` says.
-8. Give the page. For a README or a document, export the SVG and put that in. Say in one line what isn't
+8. Give the page, and say once that **Edit** on it changes the drawing. For a README or a document, export the SVG and put that in. Say in one line what isn't
    known, and offer the other formats once: SVG, draw.io, Excalidraw and Mermaid. A PNG and a video of the run come from the page's Export
    button, and a picture for a phone from `S export FILE svg --tall`.
 
@@ -67,7 +67,9 @@ Other kinds of drawing have a guide of their own. Read it before you write the d
    with the same name are one drawing: whichever you change, the other one follows. A part in a smaller
    drawing is `sched/filter`, and `references/inside.md` says how to change it.
 3. Tell the user what the command said has changed.
-4. Somebody changed it in draw.io or Excalidraw, or has a file from there? `references/import.md`.
+4. People edited the page itself with its **Edit** button? Their changes come into the data by themselves. A line says that
+   both of you changed the same thing? `references/edit.md`.
+5. Somebody changed it in draw.io or Excalidraw, or has a file from there? `references/import.md`.
 
 ## Question
 

@@ -57,6 +57,7 @@ Around that, one file has one job:
 | `found.py`, `bring.py` | What a file of another tool holds, and what of it becomes a change here |
 | `sources.py`, `secrets.py` | Look facts up in their files, and stop at passwords |
 | `icons.py`, `picture.py`, `files.py` | Icons from the project, which files are safe, and only from inside a folder |
+| `pack.py` | Icon packs: may this one be used, its notice, and one icon of it as a plain shape |
 | `flow.py`, `flow_place.py` | Lay some runs on top of each other as one process, and find its places and ways |
 | `signs.py`, `flow_check.py` | Draw a process with the basic symbols of BPMN 2.0.2, and measure it again |
 
