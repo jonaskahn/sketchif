@@ -49,27 +49,13 @@ test("the moves of a pasted picture are read, and unknown ones are left alone", 
   assert.equal(Paste.matrix("skewX(20)"), null);
 });
 
-test("icons that people choose go into the page, and nothing else changes", () => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "sketchif-")), file = path.join(folder, "k8s.html"), S = path.join(SKILL, "scripts/sketchif.py");
-  const run = (...words) => execFileSync("python3", [S, ...words], { encoding: "utf8" });
-  run("make", path.join(__dirname, "../../examples/kubernetes.json"), "-o", file);
-  const page = fs.readFileSync(file, "utf8"), before = JSON.parse(run("show", file)), look = JSON.parse(run("show", file, "look")).look;
-  const [small] = Object.keys(before.inner), [part] = Object.keys(before.inner[small].parts);
-  const own = { name: "Your icon 1", path: DOT, turn: false, from: Paste.FROM }, icon = "M3 3h18v18h-18z </script>$&";
-  const text = Keep.written(page, { rider: own, riders: [own], icons: { "own-1": "M3 3h18v18h-18z" }, worn: { [`${small}/${part}`]: { icon: "own-1", icons: [] }, "gone/x": { icon: "own-1" } } });
-  assert.ok(Keep.ours(text, { file: "kubernetes" }, before) && !Keep.ours(text, { file: "another" }, before) && !Keep.ours("<html>", { file: "kubernetes" }, before));
-  assert.ok(!Keep.written(page, { rider: { ...own, name: icon }, riders: [], icons: {}, worn: {} }).includes(icon), "words can't close the script");
-  fs.writeFileSync(file, text);
-  const after = JSON.parse(run("show", file)), now = JSON.parse(run("show", file, "look")).look;
-  assert.equal(after.inner[small].parts[part].icon, "own-1");
-  after.inner[small].parts[part] = before.inner[small].parts[part];
-  assert.deepEqual(after, before);
-  assert.deepEqual(now.rider, own);
-  assert.deepEqual(now.riders, [look.rider, ...look.riders]);
-  // The script reads it, checks it and draws it again.
-  assert.match(run("change", file, '{"title": "Two copies"}'), /All checks passed/);
-  assert.deepEqual(JSON.parse(run("show", file, "look")).look.rider, own);
-  fs.rmSync(folder, { recursive: true });
+test("a running icon that people choose goes with every look, and the ones before stay a choice", () => {
+  const [a, b, own] = [DOT, NOZZLE, BOAT].map((d, n) => ({ name: `${n}`, path: d })), data = { look: { rider: a, riders: [b] }, looks: { night: { rider: b } } };
+  Keep.ride(data, own);
+  assert.deepEqual(data, { look: { rider: own, riders: [a, b] }, looks: { night: { rider: own } } });
+  const turned = { ...own, path: DOT.replace("4 12", "5 12") };
+  Keep.ride(data, turned, [], own);
+  assert.deepEqual(data.look, { rider: turned, riders: [a, b] }, "the same icon in another position takes the place of the first one");
 });
 
 test("each running icon can be chosen once", () => {

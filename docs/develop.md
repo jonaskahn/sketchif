@@ -53,6 +53,7 @@ Around that, one file has one job:
 | `runs.py`, `nest.py` | Follow a run while a part is off, also through smaller drawings |
 | `plan.py`, `paint_plan.py` | A plan over time: its dates, its longest chain, what moves when a task is late, and its picture |
 | `change.py` | Changes a piece, and gives a piece |
+| `join.py` | Puts what people changed on a page into the data, and finds what both sides changed |
 | `found.py`, `bring.py` | What a file of another tool holds, and what of it becomes a change here |
 | `sources.py`, `secrets.py` | Look facts up in their files, and stop at passwords |
 | `icons.py`, `picture.py`, `files.py` | Icons from the project, which files are safe, and only from inside a folder |
@@ -100,7 +101,7 @@ And in `formats/`:
 | `card.js`, `timing.js`, `export.js` | The Theme card, the Timing menu and the Export card |
 | `rider.js` | The running icon: is it even, where is its middle, and how does it look on the page and in a video |
 | `paste.js` | An icon that somebody pastes: is it safe, is it a line icon, and how does it become a running icon? |
-| `keep.js` | Icons that people chose stay: in the file of the page, in the browser, or in a copy |
+| `keep.js` | What people change on the page stays: in its file, in the browser, or in a copy. And what is new since the script drew it |
 | `buttons.js` | The sign on each button |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
 | `others.js` | The files for other tools, letter by letter the same as from `formats/` |

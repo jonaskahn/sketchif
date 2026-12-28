@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from . import counts
 from .change import change
 from .found import fact_names, line, said, words_of_facts
+from .join import GONE, dig, get, missing, put, same, way
 from .model import DEEPEST, PART_ID, DrawingError, build
 from .nest import places
 from .place import SIZES, UNIT, part_size
@@ -25,7 +26,6 @@ from .runs import numbers
 from .words import listed, say, speaking, words_of
 
 YOU = "you said"
-GONE = object()
 # What a copy of the data does that somebody broke by hand.
 BROKEN = (AttributeError, KeyError, TypeError, ValueError, OverflowError, re.error)
 LONGEST = 160
@@ -121,7 +121,7 @@ class _Compared:
         self.new_levels = {}
         # New ids are new here and in the drawing that the file goes back to.
         self.ids = {
-            id_: _ids(_get(base, _stands(id_)), _get(target or {}, self.at(_stands(id_))))
+            id_: _ids(get(base, _stands(id_)), get(target or {}, self.at(_stands(id_))))
             for id_ in ("", *drawing.inner)
         }
         self.depth = {"": 0}
@@ -171,16 +171,16 @@ class _Compared:
         found = Brought(asks=self.asks, notes=self.notes, left=+self.left)
         patch, said = {}, []
         for one in self.out:
-            now = _get(data, one.path)
-            if _same(now, one.new):
+            now = get(data, one.path)
+            if same(now, one.new):
                 continue
-            if not _same(now, one.old):
+            if not same(now, one.old):
                 found.asks.append(_ask(one, now))
                 continue
-            if missing := _missing(data, patch, one):
-                found.asks.append(f"{one.says} But {missing} isn't in the drawing any more.")
+            if lost := missing(data, patch, one.path, one.new):
+                found.asks.append(f"{one.says} But {lost} isn't in the drawing any more.")
                 continue
-            _put(patch, one.path, None if one.new is GONE else one.new)
+            put(patch, one.path, None if one.new is GONE else one.new)
             said.append(one.says)
         said += self._moves(data, patch, found)
         if not patch:
@@ -197,15 +197,13 @@ class _Compared:
         said = []
         for own, (moved, all_, names) in self.places.items():
             path = self.at(_stands(own))
-            here, there = _get(data, (*path, "places")), self.levels[own]["places"]
+            here, there = get(data, (*path, "places")), self.levels[own]["places"]
             here = here if isinstance(here, dict) else {}
-            parts = _get(data, (*path, "parts"))
+            parts = get(data, (*path, "parts"))
             parts = set(parts) if isinstance(parts, dict) else set()
-            changed = _dig(patch, (*path, "parts")) or {}
+            changed = dig(patch, (*path, "parts")) or {}
             parts |= {id_ for id_, one in changed.items() if one}
-            gone = {
-                id_ for id_, one in (_dig(patch, (*path, "parts")) or {}).items() if one is None
-            }
+            gone = {id_ for id_, one in (dig(patch, (*path, "parts")) or {}).items() if one is None}
             done = []
             for id_, spot in moved.items():
                 if id_ not in parts or id_ in gone:
@@ -215,17 +213,17 @@ class _Compared:
                     place = json.dumps([*spot, "you"])
                     found.asks.append(
                         f"{names[id_]} was moved there and here, so it stays where it is here "
-                        f"({_way((*path, 'places', id_))}). The other place is {place}. "
+                        f"({way((*path, 'places', id_))}). The other place is {place}. "
                         "Which one is right?"
                     )
                 elif not now or list(now[:2]) != spot:
-                    _put(patch, (*path, "places", id_), [*spot, "you"])
+                    put(patch, (*path, "places", id_), [*spot, "you"])
                     done.append(id_)
             if done and not here:
                 for id_, spot in all_.items():
                     if id_ in parts - gone and id_ not in done:
-                        _put(patch, (*path, "places", id_), spot)
-                _put(patch, (*path, "sizes"), SIZES)
+                        put(patch, (*path, "places", id_), spot)
+                put(patch, (*path, "sizes"), SIZES)
             old = [names[id_] for id_ in done if id_ in there]
             if old:
                 one = self.drawing.inner[own] if own else self.drawing
@@ -304,7 +302,7 @@ class _Level:
     def _there(self, table, name, taken, ends=""):
         """The id of something new in the file that the drawing has already: it came with an earlier
         import of the same file, so it isn't new a second time."""
-        now = _get(self.whole.target or {}, self.whole.at((*self.path, table)))
+        now = get(self.whole.target or {}, self.whole.at((*self.path, table)))
         for id_, entry in now.items() if isinstance(now, dict) else ():
             new = id_ not in (self.data.get(table) or {}) and id_ not in self.again
             same = _full(entry).get("name", "" if table == "links" else id_) == name
@@ -785,7 +783,7 @@ def _root(base, target):
         return ()
     ours, alike = _marks(base), {}
     for id_ in ("", *(target.get("inner") or {})):
-        there = _marks(_get(target, _stands(id_)))
+        there = _marks(get(target, _stands(id_)))
         alike[id_] = len(ours & there) / len(ours | there)
     best = max(alike, key=alike.get)
     if base["parts"] and not set(base["parts"]) & set(_parts_of(target, best)):
@@ -802,7 +800,7 @@ def _marks(data):
 
 
 def _parts_of(data, id_):
-    parts = _get(data, (*_stands(id_), "parts"))
+    parts = get(data, (*_stands(id_), "parts"))
     return parts if isinstance(parts, dict) else {}
 
 
@@ -810,7 +808,7 @@ def _ids(*drawings):
     """Every id that is taken in one drawing, here or there: {table: ids}."""
     found = {}
     for table in ("parts", "groups", "links"):
-        tables = (_get(data, (table,)) for data in drawings)
+        tables = (get(data, (table,)) for data in drawings)
         found[table] = {key for one in tables if isinstance(one, dict) for key in one}
     return found
 
@@ -835,69 +833,8 @@ def _own_id(one, taken, kind):
     return _id(_name(one), taken, kind)
 
 
-def _get(data, path):
-    """The value at a place of the data, or GONE."""
-    for step in path:
-        data = _full(data) if isinstance(data, str) else data
-        if not isinstance(data, dict) or step not in data:
-            return GONE
-        data = data[step]
-    return data
-
-
-def _dig(patch, path):
-    for step in path:
-        patch = (patch or {}).get(step)
-    return patch
-
-
-def _put(patch, path, value):
-    *way, last = path
-    for step in way:
-        patch = patch.setdefault(step, {})
-    patch[last] = value
-
-
-def _same(one, two):
-    """Short and full forms say the same."""
-
-    def plain(value):
-        if value is GONE or value is None:
-            return None
-        if isinstance(value, dict):
-            value = {k: plain(v) for k, v in value.items() if v not in (None, "", {})}
-            return value["name"] if set(value) == {"name"} else value
-        return value
-
-    return plain(one) == plain(two)
-
-
-def _missing(data, patch, one):
-    """What a difference needs and the drawing has no more: the entry around a field, the ends of an
-    arrow, or a group."""
-    path, needs, n = one.path, [], 0
-    while n < len(path) - 1:
-        if path[n] not in ("parts", "links", "groups", "runs", "inner"):
-            break
-        if n + 2 < len(path):
-            needs.append(path[: n + 2])
-        n += 2
-    around = path[:2] if path[0] == "inner" else ()
-    if path[-2:-1] == ("links",) and one.new is not GONE:
-        needs += [(*around, "parts", end) for end in path[-1].split(" #")[0].split(" > ")]
-    up = one.new.get("in") if isinstance(one.new, dict) else one.new if path[-1] == "in" else None
-    if isinstance(up, str):
-        needs.append((*around, "groups", up))
-    lost = [need for need in needs if _get(data, need) is GONE and not _dig(patch, need)]
-    return f'"{lost[0][-1]}"' if lost else ""
-
-
-def _way(path):
-    return " > ".join(map(str, path))
-
-
 def _ask(one, now):
     here = "it's gone here" if now is GONE else "it was changed here too"
     return (
-        f"{one.says} But {here}, so it stays as it is here ({_way(one.path)}). Which one is right?"
+        f"{one.says} But {here}, so it stays as it is here ({way(one.path)}). Which one is right?"
     )

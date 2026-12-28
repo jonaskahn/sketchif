@@ -12,7 +12,7 @@ from html import escape
 from pathlib import Path
 
 from engine.look import full_look, look_for_page, with_moves
-from engine.model import AUDIENCE
+from engine.model import AUDIENCE, DrawingError
 from engine.paint import paint
 from engine.rules import RULES
 from engine.views import VIEWS, several, things, views_of
@@ -22,6 +22,7 @@ from .scene import scenes
 
 ASSETS = Path(__file__).parents[2] / "assets"
 DATA = re.compile(r'<script type="application/json" id="drawing">(.*?)</script>', re.S)
+EDITS = re.compile(r'<script type="application/json" id="edits">(.*?)</script>', re.S)
 WORN = re.compile(r'<script type="application/json" id="looks">(.*?)</script>', re.S)
 SCRIPTS = (
     "rules",
@@ -44,6 +45,7 @@ SCRIPTS = (
     "film",
     "runs",
     "flow",
+    "change",
     "nest",
     "doors",
     "motion",
@@ -64,7 +66,7 @@ EDITOR = {
         *("model", "place", "route", "label", "tree", "sheet", "paint", "steps", "lanes"),
         *("weave", "process"),
     ),
-    "motion": ("scene", "redraw", "change", "guard", "acts"),
+    "motion": ("scene", "redraw", "guard", "acts"),
     "export": ("edit", "credits", "keys", "editcard", "rail", "hands"),
 }
 # The page draws on this first, and `wear.js` puts the look of the drawing on it before anybody sees
@@ -382,6 +384,21 @@ def data_of(page):
     for id_, look in (data.get("looks") or {}).items():
         data["looks"][id_] = _as_seen(look, worn.get(id_))
     return json.dumps(data, ensure_ascii=False)
+
+
+def edits_of(page):
+    """What people changed on a page since the script drew it: {"patch": …, "was": …}, where `was` is
+    the way back. None when nobody did. The data of the page has the changes already."""
+    found = EDITS.search(page)
+    if not found:
+        return None
+    try:
+        edits = json.loads(found[1])
+        if all(isinstance(edits[name], dict) for name in ("patch", "was")):
+            return edits
+    except (ValueError, TypeError, KeyError):
+        pass
+    raise DrawingError(["The list of changes in this page is broken, so nobody knows what is new."])
 
 
 def _as_seen(look, worn):

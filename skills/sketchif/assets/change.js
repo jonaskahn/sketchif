@@ -127,6 +127,45 @@ const Change = (() => {
     });
   }
 
-  return { LINK, STEP, kindOf, waysOf, plain, copy, same, between, apply, holds };
+  /* ---------- two people changed the same drawing ---------- */
+  const TABLES = ["inner", "groups", "parts", "links", "runs", "places"];
+  const full = (value) => (typeof value === "string" ? { name: value } : value);
+  /** The value at a place of the data. Without one, it's undefined. */
+  const get = (data, path) => path.reduce((one, step) => { const at = full(one); return table(at) && Object.hasOwn(at, step) ? at[step] : undefined; }, data);
+  function put(patch, path, value) { const last = path.at(-1); path.slice(0, -1).reduce((one, step) => (one[step] ??= {}), patch)[last] = value; }
+  /** Short and full forms say the same, and so do an empty field and none. */
+  function short(value) {
+    if (value === undefined || value === null) return null;
+    if (!table(value)) return value;
+    const out = Object.fromEntries(Object.entries(value).filter(([, one]) => one !== null && one !== "" && !(table(one) && !Object.keys(one).length)).map(([key, one]) => [key, short(one)]));
+    return Object.keys(out).length === 1 && "name" in out ? out.name : out;
+  }
+  /** Every single change: [path, before, after]. A table that was there before goes on inside. */
+  const leaves = (patch, was, path = []) => Object.entries(patch).flatMap(([key, now]) => (table(now) && table(was[key]) ? leaves(now, was[key], [...path, key]) : key === "sizes" ? [] : [[[...path, key], was[key] ?? undefined, now ?? undefined]]));
+  /** What a change needs and the drawing has no more: the entry around a field, the ends of an arrow, or a group. */
+  function missing(data, patch, path, now) {
+    const needs = [], around = path[0] === "inner" ? path.slice(0, 2) : [], table_ = path.at(-2);
+    for (let n = 0; n < path.length - 1 && TABLES.slice(0, 5).includes(path[n]); n += 2) if (n + 2 < path.length) needs.push(path.slice(0, n + 2));
+    if (table_ === "links") needs.push(...path.at(-1).split(" #")[0].split(" > ").map((end) => [...around, "parts", end]));
+    if (table_ === "places") needs.push([...path.slice(0, -2), "parts", path.at(-1)]);
+    const up = table(now) ? now.in : path.at(-1) === "in" ? now : undefined;
+    if (typeof up === "string") needs.push([...around, "groups", up]);
+    return needs.some((need) => get(data, need) === undefined && !get(patch, need));
+  }
+  /** Put the changes of one side into the data that the other side may have changed: { data, clashes }. The data has the
+   *  old value still, or the new one already, or something else. That is a clash, and with `mine` the changes count.
+   *  The twin of `join.py`. */
+  function join(data, { patch, was }, mine = false) {
+    const out = {}, clashes = [], order = ([path]) => { const n = TABLES.indexOf(path[0] === "inner" && path.length > 2 ? path[2] : path[0]); return n < 0 ? TABLES.length : n; };
+    for (const [path, old, now] of leaves(patch, was).sort((a, b) => order(a) - order(b))) {
+      const here = short(get(data, path)), free = path.includes("places") || same(here, short(old));
+      if (same(here, short(now))) continue;
+      if (now !== undefined && missing(data, out, path, now)) { if (!mine) clashes.push(path); continue; }
+      if (free || mine) put(out, path, now ?? null); else clashes.push(path);
+    }
+    return { data: clashes.length || !Object.keys(out).length ? data : apply(data, out), clashes };
+  }
+
+  return { join, LINK, STEP, kindOf, waysOf, plain, copy, same, between, apply, holds };
 })();
 if (typeof module === "object") module.exports = Change;

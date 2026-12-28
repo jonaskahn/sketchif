@@ -157,9 +157,8 @@ const Card = (() => {
       const part = app.source.parts[id];
       part.icons = names.filter((one) => one !== name);
       if (name) part.icon = name; else delete part.icon;
-      const level = app.places.get(app.at).id;
-      app.changes.worn[`${level ?? ""}/${id}`] = { icon: part.icon, icons: part.icons };
-      app.changed();
+      if (!part.icons.length) delete part.icons;
+      app.newest = app.data; app.changed();
       app.dress(); app.drawing.choose(id, true);
       $("panel").querySelector(".picks [aria-pressed=true]")?.focus();
     }
@@ -187,7 +186,6 @@ const Card = (() => {
         icons[name] = icon;
         // Every drawing of the page can wear it, and the files get it too.
         app.data.look = { ...app.data.look, icons }; app.source.look = { ...app.source.look, icons }; Wear.use(icons);
-        app.changes.icons[name] = icon;
         const part = app.source.parts[id], first = app.first[id];
         wear(id, name, [...new Set([first?.icon, ...(first?.icons || []), part.icon, ...(part.icons || []), name])].filter((one) => icons[one]));
         return null;
@@ -195,10 +193,9 @@ const Card = (() => {
     }
 
     /* ---------- the running icon ---------- */
-    const { changes } = app;
     /** All that people can choose: the recommended one, those of the drawing and of this theme, and their own ones. */
     const place = (rider) => (rider.why ? 0 : rider.from === Paste.FROM ? 2 : 1);
-    const runs = () => Keep.choices(app.looks[0].look, app.edited[state.theme] || app.looks.find((one) => one.id === state.theme).look, { riders: changes.riders }).sort((a, b) => place(a) - place(b));
+    const runs = () => Keep.choices(app.looks[0].look, app.edited[state.theme] || app.looks.find((one) => one.id === state.theme).look).sort((a, b) => place(a) - place(b));
     function runners() {
       const now = app.raw.rider, all = runs(), box = $("riders"), held = [...box.children].indexOf(document.activeElement);
       box.replaceChildren(...all.map((rider, n) => {
@@ -215,10 +212,10 @@ const Card = (() => {
       const own = now.from === Paste.FROM && now.path, even = own && ["sides", "over"].every((side) => Rider.balance(now)[side] >= Rules.balanced);
       $("rider-turns").hidden = !own || even; $("rider-turns").firstChild.checked = Boolean(now.turn);
     }
-    function run(rider) {
-      if (editing()) { app.edit.do("rider", { rider, riders: Keep.choices(app.looks[0].look, { riders: changes.riders }).filter((one) => !Keep.same(one, rider)).slice(-Rules.mostRiders) }, { keep: true }); return; }
-      changes.rider = rider;
-      app.changed(); app.wear(); app.dress();
+    function run(rider, without = null) {
+      if (!editing()) { app.ride(rider, without); return; }
+      const riders = Keep.choices(app.looks[0].look).filter((one) => !Keep.same(one, rider) && !(without && Keep.same(one, without))).slice(-Rules.mostRiders);
+      app.edit.do("rider", { rider, riders }, { keep: true });
     }
     /** An icon that looks up has to look ahead before it can turn with the arrow. */
     $("rider-turns").firstChild.addEventListener("change", (event) => {
@@ -226,15 +223,13 @@ const Card = (() => {
       const next = { ...now, turn, path: up ? Paste.ahead(now.path) : now.path }, back = !turn && turned.get(now.path);
       if (up) turned.set(next.path, now.path);
       if (back) next.path = back;
-      changes.riders = changes.riders.map((one) => (Keep.same(one, now) ? next : one));
-      run(next);
+      run(next, now);
     });
     const turned = new Map();
     $("rider-own").replaceChildren(pasting("own-rider", async (text) => {
       const { rider, why } = await Paste.rider(text);
       if (!rider) return why;
       const there = runs().find((one) => Keep.same(one, rider)), mine = there || { name: say("own_icon", { n: runs().filter((one) => one.from === Paste.FROM).length + 1 }), ...rider };
-      if (!there) changes.riders.push(mine);
       run(mine);
       return null;
     }), app.kept());
@@ -281,7 +276,6 @@ const Card = (() => {
       if (wrong.length) return;
       if (editing()) { other(next); return; }
       app.edited[state.theme] = next;
-      if (changes.rider) changes.rider = next.rider;
       app.wear(); app.dress();
     });
     $("undo").addEventListener("click", () => { delete app.edited[state.theme]; choose(state.theme); });

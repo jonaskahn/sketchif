@@ -9,7 +9,7 @@ const Keys = (() => {
   /** The first key of each action, and its part in the list. Nothing here needs the page. */
   const TABLE = {
     draw: { "tool-select": "V", "tool-part": "P", "tool-arrow": "A", "tool-group": "G", "tool-steps": "S" },
-    change: { delete: "Delete", rename: "F2", twice: "Ctrl+D", copy: "Ctrl+C", cut: "Ctrl+X", paste: "Ctrl+V", all: "Ctrl+A", undo: "Ctrl+Z", redo: "Ctrl+Shift+Z" },
+    change: { delete: "Delete", rename: "F2", twice: "Ctrl+D", copy: "Ctrl+C", cut: "Ctrl+X", paste: "Ctrl+V", all: "Ctrl+A", undo: "Ctrl+Z", redo: "Ctrl+Shift+Z", save: "Ctrl+S" },
     groups: { group: "Ctrl+G", ungroup: "Ctrl+Shift+G", lift: "Shift+G", into: "M", parts: "", in: "Ctrl+ArrowDown", out: "Ctrl+ArrowUp", nest: "Ctrl+Enter", hollow: "Shift+Delete", own: "" },
     line: { left: "Ctrl+Shift+ArrowLeft", middle: "", right: "Ctrl+Shift+ArrowRight", top: "Ctrl+Shift+ArrowUp", centre: "", bottom: "Ctrl+Shift+ArrowDown", across: "Alt+H", down: "Alt+V", tidy: "T" },
     arrows: { turn: "R", waits: "W", record: "N", earlier: "Alt+ArrowLeft", later: "Alt+ArrowRight" },
@@ -74,6 +74,7 @@ const Keys = (() => {
       }],
       all: [() => Boolean(ed.seen), () => { ed.tool = "select"; ed.step = null; ed.pickParts(Object.keys(ed.source.parts)); ed.tell(null); ed.draw(); }],
       undo: [() => ed.past.length > 0, () => ed.undo()], redo: [() => ed.next.length > 0, () => ed.redo()],
+      save: [() => !["", "saved"].includes(app.saved().now), () => app.save()],
       group: [some, () => ed.around("group")], ungroup: [only("group"), () => ed.do("ungroup")], lift: [() => some() && Boolean(outer()), () => ed.do("out")],
       into: [() => some() && Object.keys(ed.source.groups || {}).length > 0, () => { ed.goal = !ed.goal; ed.tell(ed.goal ? say("edit_hint_into") : null); ed.draw(); }],
       parts: [only("group"), () => { ed.pick({ parts: ed.members(ed.sel.groups[0]) }); ed.draw(); }],
@@ -112,10 +113,18 @@ const Keys = (() => {
         make("input", { f: "title", type: "text", value: names[last], spellcheck: false, autocomplete: "off", size: Math.max(6, Math.min(thin ? 18 : 34, [...names[last]].length + 1)), attributes: { "aria-label": say("edit_title"), "data-was": names[last] } }));
     }
     const { full } = ed;
+    /** What isn't in the file yet, and the one press that brings it there. */
+    function saving() {
+      const { now, words } = app.saved();
+      if (!now) return [];
+      if (now === "saved") return [make("small", { className: "edit-saved", textContent: say("edit_saved") })];
+      if (now !== "clash") return [ed.does("save", "save", { only: ed.mode.thin, hint: words })];
+      return [press("keep-mine", say("keep_mine"), "save", () => app.save(), { hint: words }), press("keep-theirs", say("keep_theirs"), "undo", () => app.forget(), { hint: words })];
+    }
     const tools = () => make("div", { className: "edit-tools", attributes: { role: "toolbar", "aria-label": say("edit_tools") } }, ...TOOLS.map((name) => press(`tool-${name}`, word(`tool-${name}`), { part: "box", steps: "walk" }[name] || name, () => { if (name === "group" && several()) return run("tool-group"); return ed.use(ed.tool === name ? "select" : name); }, { key: ed.key(`tool-${name}`), hint: word(`tool-${name}`), pressed: ed.tool === name })));
     ed.panes.push(() => {
       const { thin } = ed.mode, covered = thin && (ed.carded || ed.tool === "steps");
-      ed.put(top, trail(), thin ? null : tools(), make("div", { className: "edit-ways" }, ed.does("ask", "find", { only: true }), ed.does("look", "look", { only: true }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
+      ed.put(top, trail(), thin ? null : tools(), make("div", { className: "edit-ways" }, ...saving(), ed.does("ask", "find", { only: true }), ed.does("look", "look", { only: true }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
       ed.put(low, thin && !covered ? tools() : null,
         make("div", { className: "edit-past", hidden: thin && !ed.past.length && !ed.next.length }, ed.does("undo", "back1", { only: true }), ed.does("redo", "redo", { only: true })),
         Credits.some(ed.data) ? press("credits", Credits.line(ed.data), null, () => run("credits"), { className: "edit-credit", hint: word("credits") }) : null,

@@ -370,9 +370,11 @@ const Edit = (() => {
       ed.on = false; box.hidden = true; document.body.classList.remove("editing"); ed.still();
       app.closeCard?.();
       const path = ed.path.filter((_, n) => at(ed.path.slice(0, n + 1))).join("/");
+      if (ed.changed && $("unsaved")) $("unsaved").hidden = false;
       if (ed.changed) app.take(ed.data, path); else if (path !== app.at) app.visit(path);
       $("edit")?.focus();
     };
+    app.told = () => { if (!ed.on) return; const { now, words } = app.saved(); if (["other", "refused", "failed"].includes(now)) ed.tell(words); ed.draw(); };
     canvas.tabIndex = 0; canvas.setAttribute("role", "application"); canvas.setAttribute("aria-label", say("edit_canvas"));
     box.append(canvas);
     $("edit").addEventListener("click", () => ed.open());

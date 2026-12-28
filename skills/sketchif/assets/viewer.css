@@ -272,6 +272,9 @@ body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: n
 .kept:empty { display: none; }
 .kept { margin-top: 10px; padding: 10px 12px; border: 1.5px solid var(--rim); border-radius: var(--curve); background: var(--zone); color: var(--ink); }
 .kept .row { margin: 10px 0 0 !important; }
+#unsaved { position: absolute; bottom: 12px; left: 50%; z-index: 2; max-width: min(400px, calc(100% - 24px)); margin: 0; transform: translateX(-50%); background: var(--board); }
+.present #unsaved { display: none; }
+@media (max-width: 1000px) { #unsaved { bottom: 66px; } }
 .picks { display: flex; flex-wrap: wrap; gap: 6px; }
 .picks button { display: grid; place-items: center; width: 48px; height: 48px; padding: 3px; }
 .picks [aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); background: var(--zone); }

@@ -250,3 +250,5 @@
 /* The list of the look's own shapes stands in the Theme card. */
 #shapes h3 { margin-top: 16px !important; }
 .editing #card { z-index: 7; }
+
+.edit-saved { align-self: center; padding: 0 8px; font-size: 13px; color: var(--quiet); }

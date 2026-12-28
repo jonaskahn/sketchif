@@ -11,8 +11,14 @@
   const read = (id) => JSON.parse($(id).textContent);
   const stage = $("stage"), narrow = matchMedia("(max-width: 820px)");
   /** What people see now. It's the same object for everybody, also after an edit. */
-  const data = read("drawing"), about = read("looks"), levels = new Map(), changes = Keep.recall();
-  Keep.apply(changes, data, about);
+  const data = read("drawing"), about = read("looks"), levels = new Map();
+  // The pictures in the file can be older than its data. What people changed is drawn again at the end.
+  const { first: drawn } = Keep.read(whole), filed = structuredClone(data), newest = Keep.recall(data) || filed;
+  for (const key of Object.keys(data)) delete data[key];
+  const draws = Boolean($("editor"));
+  Object.assign(data, structuredClone(draws ? drawn : newest));
+  // Without the editor, people can only choose icons here, and those need no new drawing.
+  if (!draws && data.look?.rider) about.looks = about.looks.map(({ id, look }, n) => ({ id, look: { ...look, rider: data.look.rider, ...(n ? {} : { riders: data.look.riders }) } }));
   Wear.use(data.look?.icons);
   // Every drawing has its sheets. Only the one that people see stands on the stage, and the others wait.
   const level = (id, source, box, divs = [...box.children].filter((node) => node.dataset.view)) => { const one = { id, source, divs, svgs: divs.map((div) => div.querySelector("svg")), box, worn: 0 }; levels.set(id, one); return one; };
@@ -32,11 +38,11 @@
     looks: about.looks, fonts: {}, edited: {},
     state: { theme: about.looks[0].id, time: "day", ...about.audience },
     source: own, first: structuredClone(own.parts), count: countOf(data), newest: data,
-    data, levels, at: "", changes,
+    data, levels, at: "",
     look: null, suited: null, view: null, seen: null, camera: null, drawing: null,
     side: 0, running: false, following: true,
-    /** The chosen look as it was made, before it fits a place. A running icon that people chose goes with every look. */
-    get raw() { const id = app.state.theme, look = app.edited[id] || app.looks.find((one) => one.id === id).look, { rider } = app.changes; return rider ? { ...look, rider } : look; },
+    /** The chosen look as it was made, before it fits a place. */
+    get raw() { const id = app.state.theme; return app.edited[id] || app.looks.find((one) => one.id === id).look; },
     // People who only decide, or who are new, and people far from a screen get the names alone.
     get names() { return app.state.who !== "makers" || app.suited.big > 1.2 ? 1.2 : 0.8; },
     colours: (time) => Skin.colours(app.look, time, app.count),
@@ -425,6 +431,13 @@
   };
   /** The looks as people can choose them, from data that may be newer than the page. */
   app.restyle = (from) => { app.looks = Redraw.looks(from); app.edited = {}; if (!app.looks.some((one) => one.id === app.state.theme)) app.state.theme = app.looks[0].id; };
+  /** Another running icon. It goes with every look of the drawing. */
+  app.ride = (rider, without) => {
+    Keep.ride(data, rider, [], without);
+    app.looks = app.looks.map(({ id, look }, n) => ({ id, look: { ...look, rider, ...(n ? {} : { riders: data.look.riders }) } }));
+    for (const id of Object.keys(app.edited)) app.edited[id] = { ...app.edited[id], rider };
+    app.newest = data; app.changed(); app.wear(); app.dress();
+  };
   app.level = (path, ghost) => {
     const next = levels.get(app.places.get(path).id), was = levels.get(app.places.get(app.at).id);
     if (next !== was) {
@@ -450,12 +463,14 @@
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
   app.places = Nest.open(data);
   Tips.start();
-  Inside.prepare(app); Keep.start(app, whole);
+  Inside.prepare(app); Keep.start(app, whole, filed);
   app.wear(); app.dress(); [...levels.values()].flatMap((one) => one.svgs).forEach(stickOne);
   Card.start(app); Timing.start(app); Export.start(app);
   Inside.start(app);
   if ($("editor")) { Credits.start(app); Edit.start(app); }
   app.open();
+  if (draws && !Change.same(newest, data)) app.take(newest);
+  if (draws) { const box = app.kept(); box.id = "unsaved"; box.hidden = Change.same(newest, filed); document.querySelector("main").append(box); }
   if (!app.running) camera.fit(true);
   // Words get their real width when the fonts are there.
   const settle = () => { app.dress(); openSigns(); };

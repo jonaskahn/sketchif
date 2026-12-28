@@ -24,6 +24,7 @@ from engine.compose import compose
 from engine.fonts import bring_fonts
 from engine.found import MOST_BYTES
 from engine.icons import bring_icons
+from engine.join import GONE, SIDES, join, way
 from engine.look import MOVES, full_look, has_look, look_problems, looks_problems
 from engine.model import DrawingError, build, parse
 from engine.nest import (
@@ -56,14 +57,16 @@ from formats.excalidraw import to_excalidraw
 from formats.from_drawio import read_drawio
 from formats.from_excalidraw import read_excalidraw
 from formats.mermaid import to_markdown, to_mermaid
-from formats.page import data_of, to_page
+from formats.page import data_of, edits_of, to_page
 from formats.worn import look_for_all
 
 # What `--help` says: how to write each command, and what it does.
 COMMANDS = {
     "make": (
-        "DATA.json [-o PAGE.html]",
-        "draw the page. A page with the same data keeps the places of its boxes",
+        "DATA.json [-o PAGE.html] [--prefer page|data]",
+        "draw the page. A page with the same data keeps the places of its boxes. What people "
+        "changed on the page goes into the data first, and --prefer says who is right when both "
+        "changed the same thing",
     ),
     "brand": ("FOLDER", "find the project's logos, icons, colours and fonts"),
     "looks": (
@@ -144,6 +147,9 @@ def arguments():
         one.add_argument("file", type=Path)
         if name in ("make", "looks", "compare", "export", "import"):
             one.add_argument("-o", "--out", type=Path)
+    commands.choices["make"].add_argument(
+        "--prefer", choices=SIDES, help="who is right when both changed the same thing"
+    )
     commands.choices["choose"].add_argument(
         "look",
         metavar="number",
@@ -210,6 +216,9 @@ def _help():
 
 def _make(asked):
     out = asked.out or asked.file.with_suffix(".html")
+    own = asked.file.suffix != ".json"  # a page is drawn again from its own data
+    data = asked.file.with_suffix(".json") if own else asked.file
+    _tell(_settle(data, asked.file if own else out, asked.prefer))
     drawing = _open(asked.file, new=True)
     page = _beside(out) if out != asked.file else None
     sheets = None
@@ -228,6 +237,55 @@ def _make(asked):
     if not wrong:
         _repeated(full_look(drawing.look), _neighbours(asked.file))
     return wrong
+
+
+def _tell(said):
+    print(*said, sep="\n", end="\n" if said else "")
+
+
+def _settle(data, page, prefer=None, dry=False):
+    """People change a drawing on its page. Before the script draws that page again, it takes those
+    changes into the data beside it. When both sides changed the same thing, it saves nothing and
+    says what it is. Returns what to tell."""
+    if data == page or not data.exists() or not page.exists():
+        return []
+    text = page.read_text(encoding="utf-8")
+    edits = edits_of(text)
+    if not edits:
+        return []
+    there = _read(data)[0].source
+    joined = join(there, edits, _read(page, data_of(text))[0].source, prefer)
+    if joined.clashes:
+        raise DrawingError([*(_clash(one, data) for one in joined.clashes), _who_is_right(data)])
+    said = [f"Left out: {one}." for one in joined.lost]
+    if joined.took:
+        many = f"{joined.took} change{'s' if joined.took > 1 else ''}"
+        said = [f"Took {many} that people made on {page}.", *joined.said, *said]
+        if found := secrets(joined.data):
+            raise DrawingError(found)
+        if not dry:
+            _save(data, to_text(joined.data))
+    return said
+
+
+def _clash(one, data):
+    path, old, new, now = one
+
+    def words(value):
+        text = "nothing" if value is GONE else json.dumps(value, ensure_ascii=False)
+        return text if len(text) < 80 else f"{text[:76]} ..."
+
+    return (
+        f"{way(path)}: the page has {words(new)}, {data} has {words(now)}, "
+        f"and before it was {words(old)}."
+    )
+
+
+def _who_is_right(data):
+    return (
+        "Nothing is saved. Ask the user which one is right. Write that one into "
+        f"{data}, or run `make {data}` with --prefer page or --prefer data for all of them."
+    )
 
 
 def _same_places(sheets, page):
@@ -315,6 +373,7 @@ def _repeated(look, others):
 
 
 def _choose(asked):
+    _tell(_settle_pair(asked.file))
     drawing = _open(asked.file)
     look = _take(drawing, asked)
     kept = Path(KEPT)
@@ -386,13 +445,22 @@ def _change(asked):
         return _fail(
             ['The change must be an object, like {"parts": {"api": {"name": "Shop API"}}}.']
         )
+    settled = _settle_pair(asked.file, asked.dry)
     before, copied = _read(asked.file)
+    copied = [*settled, *copied]
     data, said = change(before.source, patch)
     after = _open(asked.file, json.dumps(data))
     if not said:
-        print("Nothing changed.")
+        print(*settled, "Nothing changed.", sep="\n")
         return 0
     return _keep(asked.file, before, after, data, patch, [*copied, *said], asked.dry)
+
+
+def _settle_pair(file, dry=False):
+    """The same for a command that names one of the two files."""
+    if file.suffix == ".json":
+        return _settle(file, file.with_suffix(".html"), dry=dry)
+    return _settle(file.with_suffix(".json"), file, dry=dry)
 
 
 def _keep(file, before, after, data, patch, said, dry):
@@ -436,7 +504,9 @@ def _import(asked):
         return _fail(["Name the drawing or a new file, not both."])
     if not path:
         return _import_new(asked, found)
+    settled = _settle_pair(path, asked.dry)
     before, copied = _read(path)
+    copied = [*settled, *copied]
     brought = bring(found, before.source)
     told = [*(f"Ask the user: {line}" for line in brought.asks), *brought.notes, *_left(brought)]
     if brought.data is None:
