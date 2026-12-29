@@ -33,7 +33,7 @@ SCRIPT = ROOT / "skills" / "sketchif" / "scripts" / "sketchif.py"
 def kubernetes(change=lambda data: None):
     """Two levels inside: the scheduler, and its filters. The kubelet is used twice."""
     data = json.loads((ROOT / "examples" / "kubernetes.json").read_text(encoding="utf-8"))
-    data["look"] = LOOK
+    data["look"] = {**LOOK, "icons": data["look"]["icons"]}
     change(data)
     return data
 

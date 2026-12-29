@@ -165,10 +165,8 @@ SOLID = (
 
 
 class Shape(unittest.TestCase):
-    def of(self, inside, box="0 0 24 24", more=""):
-        return shape_of(
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" {more}>{inside}</svg>'.encode()
-        )
+    def of(self, inside, box="0 0 24 24"):
+        return shape_of(f"{START.replace('0 0 24 24', box)}{inside}</svg>".encode())
 
     def test_lines_on_the_usual_grid_are_a_plain_path(self):
         self.assertEqual(
@@ -196,7 +194,7 @@ class Shape(unittest.TestCase):
             ('<path d="M1 1h9" fill="red"/><path d="M1 1h9" fill="blue"/>', "own colours"),
             ('<path d="M1 1h9z" opacity=".2"/>', "see-through"),
             ('<path d="M1 1h9z" transform="scale(2)"/>', "moved"),
-            ('<path d="M1 1h9z"/><path d="M1 1h9" fill="none" stroke="#111"/>', "filled"),
+            ('<path d="M1 1h9z"/><path d="M1 1h9" fill="none" stroke="black"/>', "filled"),
             (f'<path d="M1 1{"h1" * 4000}"/>', "limit"),
             ("", "parts"),
             ('<path d="M1 1h9z" onclick="x()"/>', "runs code"),
@@ -269,7 +267,7 @@ class Packs(unittest.TestCase):
         self.know(thin={"licence": ""})
         self.assertIn("no licence, and that counts as not allowed", self.run_(1, "make", self.data))
         self.know()
-        self.assertIn('The pack "thin" isn\'t in icons/icons.json', self.run_(1, "make", self.data))
+        self.assertIn('Nobody knows the pack "thin" yet', self.run_(1, "make", self.data))
 
     def test_what_is_missing_has_a_name(self):
         self.know(thin={"licence": "ISC"})
@@ -282,7 +280,7 @@ class Packs(unittest.TestCase):
     def test_only_an_icon_in_its_own_place_is_read(self):
         (self.folder / "van.svg").write_text(LINE)
         self.draw("../van")
-        self.assertIn("isn't in icons/icons.json", self.run_(1, "make", self.data))
+        self.assertIn("Nobody knows the pack", self.run_(1, "make", self.data))
 
 
 if __name__ == "__main__":

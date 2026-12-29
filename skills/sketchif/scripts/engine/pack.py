@@ -36,14 +36,14 @@ def pack_of(name):
 def problems(id_, pack):
     """Why nobody may use this pack."""
     if not isinstance(pack, dict):
-        return [f'The pack "{id_}" isn\'t in icons/icons.json. Put it there first.']
+        return [f'Nobody knows the pack "{id_}" yet. Put it into icons/icons.json first.']
     if not pack.get("licence"):
         return [f'The pack "{id_}" has no licence, and that counts as not allowed.']
     return [f'The pack "{id_}" needs "{k}": {why}.' for k, why in NEEDED.items() if not pack.get(k)]
 
 
 def with_notice(pack, folders):
-    """The pack as it travels in a drawing, with the whole text of its notice. And what is missing."""
+    """The pack as it travels in a drawing, with its whole notice, and what is missing."""
     out = {name: pack[name] for name in KEPT if pack.get(name)}
     notice = str(pack.get("notice") or "")
     if "\n" in notice or not notice:

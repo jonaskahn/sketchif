@@ -158,7 +158,19 @@ class Files(unittest.TestCase):
         """A word that is the same in both languages has to stand here."""
         same = {
             "vi": {" ms"},
-            "de": {" ms", " s", " min", " h", "in ", "In ", " in ", " (in )", "Zoom", "Pause"},
+            "de": {
+                " ms",
+                " s",
+                " min",
+                " h",
+                "in ",
+                "In ",
+                " in ",
+                " (in )",
+                "Zoom",
+                "Pause",
+                "Name",
+            },
         }
         for name, own in others():
             english = {**WORDS, **RULES["says"], "language": "", "direction": ""}

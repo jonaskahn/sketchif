@@ -63,6 +63,8 @@ def _from_packs(drawing, folders, icons):
     for id_, pack in (drawing.look.get("packs") or {}).items():
         known[id_] = {**known.get(id_, {}), **pack} if isinstance(pack, dict) else pack
     packs, said, wrong = {}, [], []
+    # An icon that is there already, and has no pack, is an icon with a slash in its name.
+    used = [name for name in used if name not in icons or pack_of(name) in known]
     for id_ in dict.fromkeys(pack_of(name) for name in used):
         if bad := not_allowed(id_, known.get(id_)):
             wrong += bad
