@@ -13,9 +13,8 @@
   /** What people see now. It's the same object for everybody, also after an edit. */
   const data = read("drawing"), about = read("looks"), levels = new Map();
   // The pictures in the file can be older than its data. What people changed is drawn again at the end.
-  const { first: drawn } = Keep.read(whole), filed = structuredClone(data), newest = Keep.recall(data) || filed;
+  const { first: drawn } = Keep.read(whole), filed = structuredClone(data), draws = Boolean($("editor")), memory = Keep.recall(data, draws), newest = memory?.data || filed;
   for (const key of Object.keys(data)) delete data[key];
-  const draws = Boolean($("editor"));
   Object.assign(data, structuredClone(draws ? drawn : newest));
   // Without the editor, people can only choose icons here, and those need no new drawing.
   if (!draws && data.look?.rider) about.looks = about.looks.map(({ id, look }, n) => ({ id, look: { ...look, rider: data.look.rider, ...(n ? {} : { riders: data.look.riders }) } }));
@@ -465,7 +464,7 @@
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
   app.places = Nest.open(data);
   Tips.start();
-  Inside.prepare(app); Keep.start(app, whole, filed);
+  Inside.prepare(app); Keep.start(app, whole, filed, memory);
   app.wear(); app.dress(); [...levels.values()].flatMap((one) => one.svgs).forEach(stickOne);
   Card.start(app); Timing.start(app); Export.start(app);
   Inside.start(app);

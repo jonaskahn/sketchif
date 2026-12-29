@@ -74,7 +74,7 @@ const Keys = (() => {
       }],
       all: [() => Boolean(ed.seen), () => { ed.tool = "select"; ed.step = null; ed.pickParts(Object.keys(ed.source.parts)); ed.tell(null); ed.draw(); }],
       undo: [() => ed.past.length > 0, () => ed.undo()], redo: [() => ed.next.length > 0, () => ed.redo()],
-      save: [() => !["", "saved"].includes(app.saved().now), () => app.save()],
+      save: [() => !["", "saved", "left"].includes(app.saved().now), () => app.save()],
       group: [some, () => ed.around("group")], ungroup: [only("group"), () => ed.do("ungroup")], lift: [() => some() && Boolean(outer()), () => ed.do("out")],
       into: [() => some() && Object.keys(ed.source.groups || {}).length > 0, () => { ed.goal = !ed.goal; ed.tell(ed.goal ? say("edit_hint_into") : null); ed.draw(); }],
       parts: [only("group"), () => { ed.pick({ parts: ed.members(ed.sel.groups[0]) }); ed.draw(); }],
@@ -117,9 +117,9 @@ const Keys = (() => {
     function saving() {
       const { now, words } = app.saved();
       if (!now) return [];
-      if (now === "saved") return [make("small", { className: "edit-saved", textContent: say("edit_saved") })];
+      if (now === "saved" || now === "left") return [make("small", { className: "edit-saved", textContent: say("edit_saved") })];
       if (now !== "clash") return [ed.does("save", "save", { only: ed.mode.thin, hint: words })];
-      return [press("keep-mine", say("keep_mine"), "save", () => app.save(), { hint: words }), press("keep-theirs", say("keep_theirs"), "undo", () => app.forget(), { hint: words })];
+      return [press("keep-mine", say("keep_mine"), "save", () => app.mine(), { hint: words }), press("keep-theirs", say("keep_theirs"), "undo", () => app.forget(), { hint: words })];
     }
     const tools = () => make("div", { className: "edit-tools", attributes: { role: "toolbar", "aria-label": say("edit_tools") } }, ...TOOLS.map((name) => press(`tool-${name}`, word(`tool-${name}`), { part: "box", steps: "walk" }[name] || name, () => { if (name === "group" && several()) return run("tool-group"); return ed.use(ed.tool === name ? "select" : name); }, { key: ed.key(`tool-${name}`), hint: word(`tool-${name}`), pressed: ed.tool === name })));
     ed.panes.push(() => {

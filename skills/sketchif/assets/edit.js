@@ -84,9 +84,14 @@ const Edit = (() => {
       next.length = 0;
       ed.data = out.data; dirty = true;
       if (!keep) ed.sel = { ...NONE(), ...out.picked };
+      const open = ed.seen ? Gaps.find(ed.seen.drawing).map(({ id, key }) => id + key) : [];
       after(); ed.draw();
+      // The script refuses such a drawing. So say it now, and go on.
+      const now = ed.seen ? Gaps.find(ed.seen.drawing).filter(({ id, key }) => !open.includes(id + key)) : [];
+      if (now.length) { ed.told = { words: say.sentences([ed.told?.words, ed.gap(now[0])].filter(Boolean)), undo: true }; ed.draw(); }
       return true;
     };
+    ed.gap = ({ id, key }) => say(key, { x: ed.seen.drawing.parts.get(id).name });
     /** What everybody has to know after a change: how many colours the groups need, the look, and the file. */
     function after() {
       const count = Math.max(3, ...[ed.data, ...Object.values(ed.data.inner || {})].map((one) => Object.keys(one.groups || {}).length));
@@ -374,7 +379,7 @@ const Edit = (() => {
       if (ed.changed) app.take(ed.data, path); else if (path !== app.at) app.visit(path);
       $("edit")?.focus();
     };
-    app.told = () => { if (!ed.on) return; const { now, words } = app.saved(); if (["other", "refused", "failed"].includes(now)) ed.tell(words); ed.draw(); };
+    app.told = () => { if (!ed.on) return; const { now, words } = app.saved(); if (["other", "refused", "failed", "left"].includes(now)) ed.tell(words); ed.draw(); };
     canvas.tabIndex = 0; canvas.setAttribute("role", "application"); canvas.setAttribute("aria-label", say("edit_canvas"));
     box.append(canvas);
     $("edit").addEventListener("click", () => ed.open());

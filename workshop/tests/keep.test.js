@@ -105,6 +105,62 @@ test("edits on a page go into the data beside it, and a clash saves nothing", ()
   fs.rmSync(folder, { recursive: true });
 });
 
+test("what nobody else changed is never a clash: a group around groups, and a box that held a drawing", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "sketchif-")), [data, page] = ["json", "html"].map((ending) => path.join(folder, `k.${ending}`)), json = () => JSON.parse(fs.readFileSync(data, "utf8"));
+  const none = { parts: [], groups: [], links: [] }, acts = {
+    group: ["group", { ...none, groups: ["control", "n1"] }, { name: "Around" }, (now) => assert.deepEqual([now.groups.control.in, now.groups.n1.in, now.groups.around], ["around", "around", "Around"])],
+    remove: ["remove", { ...none, parts: ["sched"] }, {}, (now) => assert.ok(!("sched" in now.parts) && !("scheduler" in now.inner))],
+    hollow: ["hollow", { ...none, parts: ["sched"] }, {}, (now) => assert.ok("sched" in now.parts && !("scheduler" in now.inner))],
+  };
+  for (const [name, picked, more, check] of Object.values(acts)) {
+    fs.rmSync(page, { force: true });
+    fs.copyFileSync(path.join(ROOT, "examples/kubernetes.json"), data);
+    assert.equal(S("make", data).status, 0);
+    const fresh = fs.readFileSync(page, "utf8"), before = Keep.read(fresh).data, now = Acts.run(name, before, [], picked, more).data, { text, clashes } = Keep.written(fresh, Keep.edits(before, now));
+    assert.deepEqual(clashes, [], name);
+    check(Keep.read(text).data);
+    fs.writeFileSync(page, text);
+    const { status, said } = S("make", data);
+    assert.equal(status, 0, `${name}: ${said}`);
+    check(json());
+  }
+  fs.rmSync(folder, { recursive: true });
+});
+
+test("two groups never stand in each other", () => {
+  const data = (one, two) => ({ parts: { a: { name: "A", in: "one" }, b: { name: "B", in: "two" } }, groups: { one: { name: "One", ...one }, two: { name: "Two", ...two } } });
+  const edits = Keep.edits(data({}, {}), data({ in: "two" }, {})), file = data({}, { in: "one" });
+  assert.deepEqual(Change.join(file, edits), { data: file, clashes: [["groups", "one", "in"]], lost: [] });
+  assert.deepEqual(Change.join(file, edits, true), { data: file, clashes: [], lost: [["groups", "one", "in"]] });
+  const said = python(`
+from engine.join import join
+file, edits = json.load(sys.stdin)
+print(json.dumps([[len(one.clashes), one.lost] for one in (join(file, edits, {}), join(file, edits, {}, "page"))]))`, { input: JSON.stringify([file, edits]) });
+  assert.deepEqual(said, [[1, []], [0, ["groups > one > in, because the groups would stand in each other"]]]);
+});
+
+test("the browser remembers for this drawing, for every tab, and asks when the file has something else", () => {
+  const shelf = new Map(), first = { parts: { a: "A", b: "B" } }, put = (data, id, name) => ({ ...data, parts: { ...data.parts, [id]: name } });
+  Object.assign(global, { location: { href: "https://example.org/a.html#x" }, localStorage: { getItem: (key) => shelf.get(key) ?? null, setItem: (key, text) => shelf.set(key, text), removeItem: (key) => shelf.delete(key) } });
+  try {
+    assert.equal(Keep.recall(first), null);
+    Keep.remember(Keep.edits(first, put(first, "a", "Mine")), first);
+    assert.deepEqual(Keep.recall(first), { data: put(first, "a", "Mine"), clashes: [] });
+    // Another tab knows nothing of it and keeps its own.
+    const file = require.resolve("../../skills/sketchif/assets/keep.js"); delete require.cache[file]; const other = require(file); other.remember(other.edits(first, put(first, "b", "Other")), first);
+    assert.deepEqual(Keep.recall(first).data, { parts: { a: "Mine", b: "Other" } });
+    // The file has something else for the same box. Then people choose.
+    assert.deepEqual(Keep.recall(put(first, "a", "Agent")).clashes, ["Agent"]);
+    // A page without the editor takes no names, and another drawing takes nothing.
+    assert.equal(Keep.recall(first, false), null);
+    assert.equal(Keep.recall({ parts: { x: "X" } }), null);
+    assert.equal(shelf.size, 1);
+    // The file has all of it by now.
+    assert.equal(Keep.recall({ parts: { a: "Mine", b: "Other" } }), null);
+    assert.equal(shelf.size, 0);
+  } finally { delete global.location; delete global.localStorage; }
+});
+
 test("only data that looks like ours comes out of the browser's memory", () => {
   const good = Keep.read(execFileSync("python3", ["-c", `import sys, json; sys.path.insert(0, sys.argv[1])\nprint('<script type="application/json" id="drawing">' + open(sys.argv[2], encoding="utf-8").read() + "</script>")`, path.dirname(SCRIPT), path.join(ROOT, "examples/kubernetes.json")], { encoding: "utf8" })).data;
   assert.ok(Keep.safe(good));

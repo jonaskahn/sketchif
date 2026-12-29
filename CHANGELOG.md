@@ -10,7 +10,7 @@
   to press is big enough for a finger.
 - **Nothing gets lost.** The page saves into its own file where the browser allows it. `make` and `change` take those changes into the data
   first. When a person and the agent changed the same thing, nothing is saved, and the script says what it is. `--prefer
-  page` or `--prefer data` decides.
+  page` or `--prefer data` decides. When an edit leaves counts that don't add up, the page says so.
 - **Icon packs.** Name one, like "use Phosphor", and the general icons come from it: only the ones that the drawing needs, in line or
   filled style. A pack without a licence is refused. Its notice goes along in the page and the files, and the page says whose icons they are.
 - **Nothing is made that nobody asked for.** A new drawing has one running icon and not three, and no icons that the agent drew itself.

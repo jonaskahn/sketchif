@@ -33,21 +33,32 @@ def join(data, edits, page, prefer=None):
     """Put what people changed on a page into the data. `page` is the newest data of that page, and
     `prefer` says who is right when both changed the same: "page" or "data"."""
     out, patch = Joined(data), {}
-    for path, old, new in sorted(_leaves(edits["patch"], edits["was"]), key=_order):
-        now = get(data, path)
-        if same(now, new) or _of_the_page(data, path):
-            continue
-        free = "places" in path or same(now, old)
-        if new is not GONE and (gone := missing(data, patch, path, new)):
-            if prefer:
-                out.lost.append(f"{way(path)}, because {gone} is gone")
-            else:
-                out.clashes.append((path, old, new, GONE))
-        elif not (free or prefer):
-            out.clashes.append((path, old, new, now))
-        elif free or prefer == "page":
-            put(patch, path, None if new is GONE else new)
-            out.took += 1
+    todo, more, waits = sorted(_leaves(edits["patch"], edits["was"]), key=_order), True, []
+    while todo and more:
+        # What needs another change waits for it: a group goes into a new group after that is there.
+        more, waits = False, []
+        for path, old, new in todo:
+            now = get(data, path)
+            if same(*_still(path, now, new)) or _of_the_page(data, path):
+                continue
+            free = "places" in path or same(*_still(path, now, old))
+            gone = new is not GONE and (
+                missing(data, patch, path, new) or circle(data, patch, path, new)
+            )
+            if gone:
+                waits.append((path, old, new, gone))
+            elif not (free or prefer):
+                out.clashes.append((path, old, new, now))
+            elif free or prefer == "page":
+                put(patch, path, None if new is GONE else new)
+                out.took += 1
+                more = True
+        todo = [one[:3] for one in waits]
+    for path, old, new, gone in waits:
+        if prefer:
+            out.lost.append(f"{way(path)}, because {gone}")
+        else:
+            out.clashes.append((path, old, new, get(data, path)))
     if patch and not out.clashes:
         out.data, out.said = change(data, patch)
         _rest(out.data, page)
@@ -62,6 +73,26 @@ def _leaves(patch, was, path=()):
             yield from _leaves(new, old, (*path, key))
         elif key != "sizes":
             yield (*path, key), GONE if old is None else old, GONE if new is None else new
+
+
+def _still(path, *values):
+    """A whole drawing is the same wherever its boxes stand: only the page writes places into it."""
+
+    def bare(one):
+        return {k: v for k, v in one.items() if k not in ("places", "sizes")}
+
+    if path[0] != "inner" or len(path) > 2:
+        return values
+    tables = [one if isinstance(one, dict) else None for one in values]
+    if len(path) == 2:
+        return [
+            bare(one) if one is not None else value
+            for one, value in zip(tables, values, strict=True)
+        ]
+    return [
+        {id_: bare(inside) for id_, inside in one.items()} if one is not None else value
+        for one, value in zip(tables, values, strict=True)
+    ]
 
 
 def _order(change_):
@@ -160,7 +191,24 @@ def missing(data, patch, path, new):
     if isinstance(up, str):
         needs.append((*around, "groups", up))
     lost = [need for need in needs if get(data, need) is GONE and not dig(patch, need)]
-    return f'"{lost[0][-1]}"' if lost else ""
+    return f'"{lost[0][-1]}" is gone' if lost else ""
+
+
+def circle(data, patch, path, new):
+    """One side put group A into B, and the other one B into A."""
+    around = path[:2] if path[0] == "inner" else ()
+    own, seen = path[len(around) :], []
+    if own[:1] != ("groups",):
+        return ""
+    at = new.get("in") if isinstance(new, dict) else new if own[2:] == ("in",) else None
+    while isinstance(at, str) and at not in seen:
+        if at == own[1]:
+            return "the groups would stand in each other"
+        seen.append(at)
+        here = (*around, "groups", at, "in")
+        fresh = get(patch, here)
+        at = get(data, here) if fresh is GONE else fresh
+    return ""
 
 
 def way(path):

@@ -134,6 +134,7 @@ in `engine/`. `text.test.js`, `sheet.test.js`, `paint.test.js`, `guard.test.js` 
 | `weave.js`, `process.js` | A process: what `flow.py` and `flow_place.py` say, and its picture |
 | `scene.js` | What a map shows, for `others.js`. The script puts the same into a page |
 | `change.js` | A small change to the data, like `S change` makes it, and the change between two states |
+| `gaps.js` | What the script refuses in a tree after an edit: numbers that don't add up, a question without answers |
 | `guard.js` | Secrets that somebody types, found before they are in the drawing |
 | `acts.js` | Everything that people do: add, move, group, copy, put inside, and so on. In goes the data, and out comes a change |
 | `redraw.js` | All views of a level from new data, the same as the script puts into a page |

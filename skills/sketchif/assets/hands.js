@@ -181,7 +181,9 @@ const Hands = (() => {
 
     canvas.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "pen") pen = event.pointerId; else if (pen !== null && event.pointerType === "touch") return;  // the hand beside a pen
-      const touch = touched = event.pointerType === "touch", [x, y] = point(event);
+      const touch = touched = event.pointerType === "touch", [x, y] = point(event), field = document.activeElement;
+      // What people write in the card belongs to the box that they wrote it for, before the next one is picked.
+      if (field?.dataset?.f && ed.box.contains(field)) { if (field.dataset.was !== undefined && field.value !== field.dataset.was) ed.fields[field.dataset.f]?.(field.value.trim(), field); field.blur(); }
       if (ed.finger !== (event.pointerType !== "mouse" && (touch || ed.finger))) { ed.finger = touch; ed.draw(); }
       stop(true); clearTimeout(holding); ed.still();
       if (ed.menu) { ed.menu = null; ed.draw(); return; }

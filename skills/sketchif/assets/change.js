@@ -152,18 +152,43 @@ const Change = (() => {
     if (typeof up === "string") needs.push([...around, "groups", up]);
     return needs.some((need) => get(data, need) === undefined && !get(patch, need));
   }
-  /** Put the changes of one side into the data that the other side may have changed: { data, clashes }. The data has the
-   *  old value still, or the new one already, or something else. That is a clash, and with `mine` the changes count.
-   *  The twin of `join.py`. */
-  function join(data, { patch, was }, mine = false) {
-    const out = {}, clashes = [], order = ([path]) => { const n = TABLES.indexOf(path[0] === "inner" && path.length > 2 ? path[2] : path[0]); return n < 0 ? TABLES.length : n; };
-    for (const [path, old, now] of leaves(patch, was).sort((a, b) => order(a) - order(b))) {
-      const here = short(get(data, path)), free = path.includes("places") || same(here, short(old));
-      if (same(here, short(now))) continue;
-      if (now !== undefined && missing(data, out, path, now)) { if (!mine) clashes.push(path); continue; }
-      if (free || mine) put(out, path, now ?? null); else clashes.push(path);
+  /** True when a group would stand in itself: one side put A into B, and the other one B into A. */
+  function circle(data, patch, path, now) {
+    const around = path[0] === "inner" ? path.slice(0, 2) : [], own = path.slice(around.length), up = table(now) ? now.in : own[2] === "in" ? now : undefined, seen = [];
+    if (own[0] !== "groups") return false;
+    for (let at = up; typeof at === "string" && !seen.includes(at);) {
+      if (at === own[1]) return true;
+      seen.push(at);
+      const fresh = get(patch, [...around, "groups", at, "in"]);
+      at = fresh === undefined ? get(data, [...around, "groups", at, "in"]) : fresh;
     }
-    return { data: clashes.length || !Object.keys(out).length ? data : apply(data, out), clashes };
+    return false;
+  }
+  /** A whole drawing is the same wherever its boxes stand: only the page writes their places into it. */
+  const still = (path, value) => {
+    const bare = ({ places: _, sizes: __, ...rest }) => rest;
+    if (path[0] !== "inner" || path.length > 2 || !table(value)) return short(value);
+    return short(path.length === 2 ? bare(value) : Object.fromEntries(Object.entries(value).map(([id, one]) => [id, bare(one)])));
+  };
+  /** Put the changes of one side into the data that the other side may have changed: { data, clashes, lost }. The data has
+   *  the old value still, or the new one already, or something else. That is a clash, and with `mine` the changes count.
+   *  Then `lost` has those that have no place any more. What needs another change waits for it: a group goes into
+   *  a new group after that one is there. The twin of `join.py`. */
+  function join(data, { patch, was }, mine = false) {
+    const out = {}, clashes = [], lost = [], order = ([path]) => { const n = TABLES.indexOf(path[0] === "inner" && path.length > 2 ? path[2] : path[0]); return n < 0 ? TABLES.length : n; };
+    let todo = leaves(patch, was).sort((a, b) => order(a) - order(b)), waits = [], more = true;
+    while (todo.length && more) {
+      more = false; waits = [];
+      for (const one of todo) {
+        const [path, old, now] = one, here = still(path, get(data, path)), free = path.includes("places") || same(here, still(path, old));
+        if (same(here, still(path, now))) continue;
+        if (now !== undefined && (missing(data, out, path, now) || circle(data, out, path, now))) { waits.push(one); continue; }
+        if (free || mine) { put(out, path, now ?? null); more = true; } else clashes.push(path);
+      }
+      todo = waits;
+    }
+    (mine ? lost : clashes).push(...waits.map(([path]) => path));
+    return { data: clashes.length || !Object.keys(out).length ? data : apply(data, out), clashes, lost };
   }
 
   return { join, LINK, STEP, kindOf, waysOf, plain, copy, same, between, apply, holds };

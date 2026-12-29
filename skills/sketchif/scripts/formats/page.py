@@ -67,7 +67,7 @@ EDITOR = {
         *("model", "place", "route", "label", "tree", "sheet", "paint", "steps", "lanes"),
         *("weave", "process"),
     ),
-    "motion": ("scene", "redraw", "guard", "acts"),
+    "motion": ("scene", "redraw", "guard", "gaps", "acts"),
     "export": ("edit", "keys", "editcard", "rail", "hands"),
 }
 # The page draws on this first, and `wear.js` puts the look of the drawing on it before anybody sees

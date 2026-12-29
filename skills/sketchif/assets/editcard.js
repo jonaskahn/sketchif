@@ -66,6 +66,7 @@ const EditCard = (() => {
         choose(say("edit_card"), [["tab-facts", say("edit_what"), ed.tab === "facts", () => { ed.tab = "facts"; ed.draw(); }], ["tab-look", say("edit_looks"), ed.tab === "look", () => { ed.tab = "look"; ed.draw(); }]]),
         ...(ed.tab === "look" ? clothes(id, one, role) : [
           row("role", label(say("edit_role"), say(`role_${role}`)), choose(say("edit_role"), Rules.roles.map((name) => [`is-${name}`, say(`role_${name}`), name === role, () => set({ is: name }), `role-${name}`])), make("label", { className: "tick" }, outside(one), make("span", { textContent: say("edit_outside") }))),
+          ...Gaps.find(ed.seen.drawing).filter((gap) => gap.id === id).map((gap) => make("small", { className: "why", textContent: ed.gap(gap) })),
           facts(one.facts),
           inner && row("holds-this", label(say("edit_inside"), holds), does("hollow", "bin", { className: "bad-line" })),
           belongs(),

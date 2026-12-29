@@ -117,6 +117,6 @@ const Causes = (() => {
     return walk(id, 100, [id]) ? [...found].filter(([, n]) => !Number.isNaN(n)).map(([one, n]) => ({ id: one, share: n })) : [];
   }
 
-  return { YES, NO, OPEN, open, tops, follow, below, sign, signs, ofLink, ofPart, through };
+  return { YES, NO, OPEN, open, tops, follow, below, sign, signs, ofLink, ofPart, through, pair };
 })();
 if (typeof module === "object") module.exports = Causes;
