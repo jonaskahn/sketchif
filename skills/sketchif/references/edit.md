@@ -36,5 +36,5 @@ Never choose for them, not even when your own change looks better.
 - It looks up no facts and no licences. A fact that people write there has no source yet: ask where it comes from.
 - Plans, processes and ways at the same time are drawn again from the data, but people change their tables only through you.
 
-`"edit": false` at the top of the data leaves the editor out, for a page that is only there to read. It is also about 400 KB
+`"edit": false` at the top of the data leaves the editor out, for a page that is only there to read. It is also about 350 KB
 smaller then.

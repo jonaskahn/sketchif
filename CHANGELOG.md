@@ -15,7 +15,7 @@
   filled style. A pack without a licence is refused. Its notice goes along in the page and the files, and the page says whose icons they are.
 - **Nothing is made that nobody asked for.** A new drawing has one running icon and not three, and no icons that the agent drew itself.
 - A box can be wide or large, and have a colour of its own. People set both in the editor.
-- A page is about 400 KB bigger with the editor. `"edit": false` in the data leaves it out.
+- A page is about 350 KB bigger with the editor. `"edit": false` in the data leaves it out.
 - It was tested with a program that plays a browser, and not yet by people in real browsers. Its words in Vietnamese, German, Japanese
   and Arabic wait for a reader, as before.
 - Icons that people chose on a page of an older version stay.
