@@ -56,3 +56,12 @@ test("only the packs, logos and fonts that a drawing uses are named", () => {
   assert.equal(Credits.line(data), "Icons: Thin");
   assert.ok(!Credits.some({ look: {}, parts: { a: "A" } }));
 });
+
+test("each paper that the editor offers has its words, in every language", () => {
+  const names = [...fs.readFileSync(path.join(ASSETS, "card.js"), "utf8").match(/PAPERS = \{([^;]*)\};/)[1].matchAll(/(\w+): (?:null|\{ size)/g)].map((one) => one[1]);
+  assert.deepEqual(names, ["plain", "dots", "grid"]);
+  for (const file of ["words.js", "words-vi.js", "words-de.js", "words-ja.js", "words-ar.js"]) {
+    const words = fs.readFileSync(path.join(ASSETS, file), "utf8");
+    for (const name of names) assert.ok(words.includes(`"edit_${name}"`), `${file}: edit_${name}`);
+  }
+});

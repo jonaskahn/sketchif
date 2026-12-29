@@ -768,6 +768,8 @@ const Words =
   "edit_bends": "Arrows turn",
   "edit_paper": "Paper",
   "edit_plain": "Plain",
+  "edit_dots": "Dots",
+  "edit_grid": "Grid",
   "edit_boxes": "Colour of the boxes",
   "edit_by_role": "Role",
   "edit_by_group": "Group"

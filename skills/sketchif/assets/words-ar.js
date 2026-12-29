@@ -763,6 +763,8 @@ const Words =
   "edit_bends": "انعطاف الأسهم",
   "edit_paper": "الورق",
   "edit_plain": "سادة",
+  "edit_dots": "نقاط",
+  "edit_grid": "شبكة",
   "edit_boxes": "لون المربعات",
   "edit_by_role": "الدور",
   "edit_by_group": "المجموعة",

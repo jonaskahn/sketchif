@@ -763,6 +763,8 @@ const Words =
   "edit_bends": "Pfeile biegen ab",
   "edit_paper": "Papier",
   "edit_plain": "Leer",
+  "edit_dots": "Punkte",
+  "edit_grid": "Raster",
   "edit_boxes": "Farbe der Kästen",
   "edit_by_role": "Aufgabe",
   "edit_by_group": "Gruppe",

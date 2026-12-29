@@ -763,6 +763,8 @@ const Words =
   "edit_bends": "Chỗ mũi tên rẽ",
   "edit_paper": "Nền giấy",
   "edit_plain": "Trơn",
+  "edit_dots": "Chấm",
+  "edit_grid": "Lưới",
   "edit_boxes": "Màu của các ô",
   "edit_by_role": "Vai trò",
   "edit_by_group": "Nhóm",

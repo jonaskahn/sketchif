@@ -763,6 +763,8 @@ const Words =
   "edit_bends": "矢印の曲がり",
   "edit_paper": "紙",
   "edit_plain": "無地",
+  "edit_dots": "ドット",
+  "edit_grid": "方眼",
   "edit_boxes": "ボックスの色分け",
   "edit_by_role": "役割",
   "edit_by_group": "グループ",
