@@ -266,7 +266,24 @@ body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: n
 #inks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 12px; }
 #inks label { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 8px; align-items: center; font-size: 13px; }
 #inks span { grid-column: 1 / -1; }
-#inks i { width: 34px; height: 40px; border: 1.5px solid var(--rim); border-radius: calc(var(--curve) * .7); }
+#inks .ink-chip { width: 34px; height: 40px; min-width: 0; padding: 0; border: 1.5px solid var(--rim); border-radius: calc(var(--curve) * .7); }
+#inks .ink-chip:hover { border-color: var(--ink); }
+
+/* ---------- the palette ---------- */
+.colour-board { position: fixed; inset: auto; margin: 0; width: 264px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; color: var(--ink); background: var(--board); border: 1px solid var(--rim); border-radius: min(var(--round), 14px); box-shadow: 0 12px 40px #00000040; font: 14px/1.4 var(--font); }
+.colour-board:popover-open { display: flex; flex-direction: column; gap: 10px; }
+.colour-board > * { flex: none; }
+.colour-board .shade { position: relative; height: 140px; border-radius: 8px; cursor: crosshair; touch-action: none; background: linear-gradient(to top, #000, #0000), linear-gradient(to right, #fff, var(--tone)); }
+.colour-board .tone { position: relative; height: 16px; border-radius: 8px; cursor: pointer; touch-action: none; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.colour-board .dot-at { position: absolute; width: 16px; height: 16px; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000a; pointer-events: none; }
+.colour-board .tone .dot-at { top: 50%; }
+.colour-board .code { display: flex; gap: 8px; align-items: center; }
+.colour-board .now { width: 40px; height: 40px; border: 1px solid var(--rim); border-radius: 8px; }
+.colour-board input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.colour-board input[aria-invalid=true] { border-color: var(--alarm); }
+.colour-board .presets { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.colour-board .presets button { min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; border: 1px solid #0000002e; border-radius: 4px; }
+.colour-board .presets button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 1px; }
 #inks input { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
 #inks [aria-invalid=true] { border-color: var(--tip); border-style: dashed; }
 #riders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
@@ -308,6 +325,11 @@ body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: n
 #checks .look-at svg { background: var(--signal); stroke: var(--on); }
 #card-t:focus { outline: none; }
 .beside #panel, .beside #small { display: none; }
+/* The Theme card covers neither the dock of the run nor the zoom buttons. */
+@media (min-width: 821px) {
+  body.beside:not(.editing) #card { max-height: calc(100dvh - var(--top, 116px) - 170px); }
+  body.beside:not(.editing) #zoom { inset-inline-end: 416px; }
+}
 
 /* ---------- whose icons and fonts these are ---------- */
 #credits { width: min(440px, calc(100vw - 24px)); margin: auto; inset: 0; height: max-content; max-height: calc(100dvh - 32px); }
@@ -543,6 +565,57 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   main { height: 85vh; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- the calm frame: one quiet bar above, the drawing in the middle, one dock below ----------
+   Everything here takes its colours, corners and fonts from the look. */
+:root { --float: 0 1px 2px #0000000f, 0 6px 20px #00000014; --hair: color-mix(in srgb, var(--rim) 55%, transparent); }
+[data-time=night] { --float: 0 1px 2px #00000066, 0 8px 24px #00000059; }
+
+/* The bar above. Only Edit is strong. The other tools wait until people point at them. */
+#head { gap: 16px; padding: 12px 16px 8px; }
+#head h1 { letter-spacing: -.01em; }
+.tools { gap: 2px; align-items: center; }
+.tools > button:not(.main) { border-color: transparent; background: transparent; color: inherit; }
+.tools > button:not(.main):hover { background: var(--zone); border-color: var(--hair); color: var(--ink); }
+.tools > button[aria-expanded=true] { background: var(--zone); border-color: var(--rim); color: var(--ink); }
+.tools > #edit { margin-inline-start: 8px; padding-inline: 16px 18px; }
+#find { border-color: var(--hair); margin-inline-end: 6px; }
+#views { gap: 2px; padding: 3px; background: var(--zone); border-radius: calc(var(--curve) + 3px); }
+#views button { min-height: 34px; margin: 0; border: 1px solid transparent; border-radius: var(--curve); background: transparent; color: var(--quiet); }
+#views button:hover { color: var(--ink); }
+#views [aria-pressed=true] { background: var(--board); color: var(--ink); border-color: var(--hair); box-shadow: 0 1px 3px #0000001f; }
+[data-bar=ink] #views [aria-pressed=true] { background: var(--signal); color: var(--on); }
+
+/* The drawing. What floats over it is one family. */
+main { margin-top: 4px; border: 1px solid var(--hair); }
+#zoom, #signs ul, #small, #trail ol { border: 1px solid var(--hair); box-shadow: var(--float); }
+#zoom { padding: 2px; }
+#zoom button { min-height: 36px; border-radius: calc(var(--curve) * .8); }
+#zoom #fit { border-inline-start-color: var(--hair); }
+#signs ul { background: var(--board); }
+#panel, dialog, .menu, #pen, #into, .options { border-width: 1px; border-color: var(--hair); box-shadow: var(--float); }
+
+/* The dock of the run. */
+#run { margin: 8px 12px 12px; padding: 10px 12px; background: var(--board); border: 1px solid var(--hair); border-radius: min(calc(var(--round) * 1.4), 18px); box-shadow: var(--float); }
+#run .line-one > button:not(.main):not(.select), #run #timing > summary { border-color: transparent; background: transparent; }
+#run .line-one > button:not(.main):not(.select):hover:not(:disabled), #run #timing > summary:hover { background: var(--zone); }
+#run .line-one > .select { border-color: var(--hair); }
+#run #play { border-radius: 999px; padding-inline: 20px 22px; }
+#run #timing[open] > summary { background: var(--ink); color: var(--page); }
+[data-edge=block] #run .main { background: var(--signal); }
+#turns { gap: 2px; padding: 3px; background: var(--zone); border-radius: calc(var(--curve) + 3px); }
+#turns button { min-height: 34px; margin: 0; border: 1px solid transparent; border-radius: var(--curve); background: transparent; }
+#turns [aria-pressed=true] { background: var(--board); color: var(--ink); border-color: var(--hair); box-shadow: 0 1px 3px #0000001f; }
+
+@media (max-width: 820px) {
+  main { margin: 4px 8px 0; }
+  #run { margin: 6px 0 0; border-width: 1px 0 0; border-radius: 18px 18px 0 0; }
+  .tools > #edit { margin-inline-start: 2px; }
+  #views button { min-height: 40px; }
+}
+@media (pointer: coarse) { #views button, #turns button, #zoom button { min-height: 44px; } }
+@media (forced-colors: active) { #views [aria-pressed=true], #turns [aria-pressed=true] { outline: 2px solid; outline-offset: -2px; } }
+@media print { main { box-shadow: none; } }
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 jonaskahn
  *
@@ -682,6 +755,8 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
 #editor .swatch, #editor .swatch[aria-pressed=true] { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--board); }
 #editor.big .swatch { min-height: 44px; }
 #editor .swatch[aria-pressed=true] { box-shadow: 0 0 0 2px var(--board), 0 0 0 3.5px var(--signal); }
+#editor .swatch.any { position: relative; background: conic-gradient(#f44, #fd2, #4c6, #2cd, #46f, #c4d, #f44); }
+#editor .swatch.any::after { content: ""; position: absolute; inset: 7px; border-radius: 5px; background: var(--mine); }
 .swatch.none { position: relative; overflow: hidden; }
 .swatch.none::after { content: ""; position: absolute; inset: 50% -20%; border-top: 1.25px solid var(--line); transform: rotate(-38deg); }
 .more-acts { display: grid; margin: 0 -8px; }
@@ -791,6 +866,33 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
 .editing #card { z-index: 7; }
 
 .edit-saved { align-self: center; padding: 0 8px; font-size: 13px; color: var(--quiet); }
+
+/* ---------- calm islands, as on a whiteboard ---------- */
+#editor:not(.thin) :is(.edit-tools, .edit-past, .edit-zoom, .edit-trail, .edit-ways, #edit-rail, #edit-card) { box-shadow: var(--float); }
+#editor:not(.thin) :is(.edit-tools, .edit-past, .edit-zoom, .edit-trail, .edit-ways) { border: 1px solid var(--hair); border-radius: min(var(--round), 14px); background: var(--board); padding: 4px; }
+#editor:not(.thin) :is(#edit-rail, #edit-card) { border-color: var(--hair); border-radius: min(var(--round), 14px); }
+#editor:not(.thin) button:not(.stop):not(.swatch) { border-radius: 9px; }
+#editor:not(.thin) .edit-trail input { font-size: 14px; }
+#editor .edit-ways .main, #editor .edit-ways .main:hover { background: var(--ink); color: var(--page); border-color: var(--ink); }
+/* Each tool shows its key in the corner. */
+#editor:not(.thin, .edge, .finger) .edit-tools button { position: relative; min-width: 44px; }
+#editor:not(.thin, .edge, .finger) .edit-tools button[data-key]::after { content: attr(data-key); position: absolute; inset-inline-end: 5px; bottom: 2px; font-size: 10px; line-height: 1; font-weight: 400; color: var(--quiet); }
+#editor:not(.thin, .edge, .finger) .edit-tools button:last-child::before { content: ""; }
+#editor:not(.thin) .edit-tools button[aria-pressed=true] { background: color-mix(in srgb, var(--signal) 14%, var(--board)); }
+#editor:not(.thin) #edit-told:empty { display: none; }
+#editor:not(.thin) #edit-told { top: calc(74px + env(safe-area-inset-top, 0px)); font-size: 12.5px; }
+#edit-card h3 { font-weight: 600; }
+#edit-card > .row + .row, #edit-card > .facts, #edit-card > .size, #edit-card > .colour, #edit-card > .icons { padding-top: 12px; border-top: 1px solid var(--hair, var(--rim)); }
+#edit-card > .acts { padding-top: 0; border-top: 0; }
+
+/* ---------- one card at a side, and nothing under it ---------- */
+@media (min-width: 821px) {
+  body.editing #card { max-height: calc(100dvh - var(--top, 76px) - 76px); }
+  body.editing.stepping #card { max-height: calc(100dvh - var(--top, 76px) - var(--rail, 110px) - 24px); }
+  #editor.stepping:not(.thin, .short) #edit-card { max-height: calc(100% - var(--rail, 110px) - 94px); }
+  #editor.beside:not(.thin) #edit-told { left: calc(50% - 202px); max-width: calc(100% - 840px); min-width: 220px; }
+  [dir=rtl] #editor.beside:not(.thin) #edit-told { left: calc(50% + 202px); }
+}
 </style>
 </head>
 <body>
@@ -802,9 +904,9 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
 <div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Find a part" aria-label="Find a part"></div>
 <button type="button" id="light" data-icon="night">Night</button>
 <button type="button" id="show" data-icon="show">Present</button>
-<button type="button" id="edit" data-icon="pencil">Edit</button>
 <button type="button" id="theme" data-icon="theme" aria-expanded="false" aria-controls="card">Theme</button>
 <button type="button" id="export" data-icon="export">Export</button>
+<button type="button" id="edit" class="main" data-icon="pencil">Edit</button>
 </div>
 </header>
 <main>
@@ -1601,6 +1703,7 @@ const Words =
   "red_more": "And {n} more.",
   "board_two": "Two looks for {x}",
   "board_three": "Three looks for {x}",
+  "board_many": "{n} looks for {x}",
   "board_made": "Made for this drawing. Take one, or mix them.",
   "board_answer": "You can answer:",
   "board_mix": "colours of 2, icons of 1",
@@ -1647,6 +1750,7 @@ const Words =
   "edit_hint_more": "Press more boxes to pick them too.",
   "edit_hint_next": "Press the arrow that comes next",
   "edit_hint_first": "Press a box to begin. Two fingers move the paper.",
+  "edit_hint_start": "Double-click to add a box. Drag to move it. Press ? for all actions.",
   "edit_hint_empty": "Nothing inside yet. Double-click to add the first box.",
   "edit_hint_empty_touch": "Nothing inside yet. Tap twice to add the first box.",
   "edit_none_in_there": "No box was in there.",
@@ -1837,7 +1941,16 @@ const Words =
   "edit_round": "Round",
   "edit_bends": "Arrows turn",
   "edit_paper": "Paper",
+  "pick_for": "Pick a colour for {x}",
+  "edit_any_colour": "Any colour",
+  "pick_area": "Strength and light",
+  "pick_hue": "Colour tone",
+  "pick_hex": "Colour code",
+  "pick_common": "Common colours",
+  "pick_screen": "Pick from the screen",
   "edit_plain": "Plain",
+  "edit_dots": "Dots",
+  "edit_grid": "Grid",
   "edit_boxes": "Colour of the boxes",
   "edit_by_role": "Role",
   "edit_by_group": "Group"
@@ -2245,8 +2358,107 @@ const Controls = (() => {
     return { call(one, two, label) { less.setAttribute("aria-label", `${one}: ${label}`); more.setAttribute("aria-label", `${two}: ${label}`); } };
   }
 
-  return { select, search, number };
+  /* ---------- a colour ---------- */
+  /** Twelve tones in four strengths, and a row of greys. */
+  const TONES = [0, 20, 35, 48, 90, 140, 172, 195, 215, 245, 275, 330];
+  const hexOf = (h, s, v) => `#${[5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return Math.round(255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, "0"); }).join("")}`.toUpperCase();
+  const hsvOf = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255), v = Math.max(r, g, b), far = v - Math.min(r, g, b);
+    const h = !far ? 0 : v === r ? ((g - b) / far + 6) % 6 : v === g ? (b - r) / far + 2 : (r - g) / far + 4;
+    return [h * 60, v ? far / v : 0, v];
+  };
+  const PRESETS = [...[[0.22, 0.98], [0.5, 0.95], [0.78, 0.82], [0.85, 0.5]].flatMap(([s, v]) => TONES.map((h) => hexOf(h, s, v))), ...Array.from({ length: 12 }, (_, n) => hexOf(0, 0, 1 - n / 11))];
+  const clamp = (n) => Math.min(1, Math.max(0, n));
+  let board = null;
+
+  /** One palette for the whole page. It opens beside what was pressed, and stays until people press somewhere else. */
+  function palette() {
+    let h = 0, s = 0, v = 0, owner = null, picked = () => {}, now = "";
+    const dot = () => make("i", { className: "dot-at" });
+    const area = make("div", { className: "shade", tabIndex: 0, attributes: { role: "slider", "aria-label": say("pick_area") } }, dot());
+    const hue = make("div", { className: "tone", tabIndex: 0, attributes: { role: "slider", "aria-label": say("pick_hue"), "aria-valuemin": "0", "aria-valuemax": "360" } }, dot());
+    const shown = make("i", { className: "now" }), field = make("input", { type: "text", maxLength: 7, spellcheck: false, autocomplete: "off", attributes: { "aria-label": say("pick_hex") } });
+    const chips = make("div", { className: "presets", attributes: { role: "group", "aria-label": say("pick_common") } }, ...PRESETS.map((hex) => {
+      const chip = make("button", { type: "button", onclick: () => { take(hex); done(); }, attributes: { "aria-label": hex } });
+      chip.style.background = hex; chip.dataset.hex = hex;
+      return chip;
+    }));
+    const dropper = typeof window !== "undefined" && window.EyeDropper ? make("button", { type: "button", className: "dropper", textContent: say("pick_screen"), onclick: async () => {
+      try { take((await new window.EyeDropper().open()).sRGBHex.toUpperCase()); done(); } catch { /* people let it be */ }
+    } }) : null;
+    const box = make("div", { className: "colour-board", popover: "manual", attributes: { role: "dialog" } }, area, hue, make("div", { className: "code" }, shown, field), chips, ...(dropper ? [dropper] : []));
+    document.body.append(box);
+
+    function draw() {
+      const hex = hexOf(h, s, v);
+      area.style.setProperty("--tone", hexOf(h, 1, 1));
+      area.firstChild.style.left = `${s * 100}%`; area.firstChild.style.top = `${(1 - v) * 100}%`;
+      hue.firstChild.style.left = `${(h / 360) * 100}%`;
+      area.setAttribute("aria-valuetext", hex); hue.setAttribute("aria-valuenow", String(Math.round(h)));
+      shown.style.background = hex;
+      if (document.activeElement !== field) field.value = hex;
+      field.removeAttribute("aria-invalid");
+      for (const chip of chips.children) chip.setAttribute("aria-pressed", String(chip.dataset.hex === hex));
+    }
+    function take(hex) { [h, s, v] = hsvOf(hex); field.value = hex; draw(); }
+    /** Tell the owner, but only of a colour that is new. */
+    function done() { const hex = hexOf(h, s, v); if (hex !== now) { now = hex; picked(hex); } }
+    function hide() { if (box.matches(":popover-open")) box.hidePopover(); owner = null; }
+    /** Pull with a mouse, a finger or a pen. The colour is taken when people let go. */
+    function pull(node, to) {
+      let held = false;
+      const at = (event) => { const r = node.getBoundingClientRect(); to(clamp((event.clientX - r.left) / (r.width || 1)), clamp((event.clientY - r.top) / (r.height || 1))); draw(); };
+      node.addEventListener("pointerdown", (event) => { event.preventDefault(); held = true; node.setPointerCapture?.(event.pointerId); node.focus({ preventScroll: true }); at(event); });
+      node.addEventListener("pointermove", (event) => { if (held) at(event); });
+      for (const end of ["pointerup", "pointercancel"]) node.addEventListener(end, () => { if (held) { held = false; done(); } });
+    }
+    function arrows(node, by) {
+      node.addEventListener("keydown", (event) => {
+        const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+        if (!way) return;
+        event.preventDefault(); by(way[0] * (event.shiftKey ? 10 : 1), way[1] * (event.shiftKey ? 10 : 1)); draw(); done();
+      });
+    }
+    pull(area, (x, y) => { s = x; v = 1 - y; });
+    pull(hue, (x) => { h = Math.min(359.9, x * 360); });
+    arrows(area, (x, y) => { s = clamp(s + x / 100); v = clamp(v + y / 100); });
+    arrows(hue, (x, y) => { h = (h + 2 * (x + y) + 360) % 360; });
+    field.addEventListener("change", () => {
+      const hex = `#${field.value.trim().replace(/^#/, "").toUpperCase()}`;
+      if (!/^#[0-9A-F]{6}$/.test(hex)) return field.setAttribute("aria-invalid", "true");
+      take(hex); done();
+    });
+    // Keys that are meant for the palette do nothing to the drawing behind it.
+    box.addEventListener("keydown", (event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") { const back = owner; hide(); back?.focus(); }
+    });
+    addEventListener("pointerdown", (event) => { if (owner && !box.contains(event.target) && !owner.contains(event.target)) hide(); }, true);
+    addEventListener("resize", hide);
+
+    return {
+      box, hide,
+      open(anchor, value, take_, label) {
+        owner = anchor; picked = take_; now = /^#[0-9A-Fa-f]{6}$/.test(value) ? value.toUpperCase() : "#808080";
+        box.setAttribute("aria-label", label);
+        take(now);
+        if (!box.matches(":popover-open")) box.showPopover();
+        const at = anchor.getBoundingClientRect(), wide = box.offsetWidth, high = box.offsetHeight;
+        // Beside its owner, so that the card and the drawing stay in sight.
+        const left = at.left - wide - 12 >= 8 ? at.left - wide - 12 : Math.min(at.right + 12, innerWidth - wide - 8);
+        box.style.left = `${Math.max(8, left)}px`;
+        box.style.top = `${Math.max(8, Math.min(at.top - 40, innerHeight - high - 8))}px`;
+        area.focus({ preventScroll: true });
+      },
+    };
+  }
+  const colour = (anchor, value, take, label) => (board ||= palette()).open(anchor, value, take, label);
+
+  const hideColour = () => board?.hide();
+
+  return { select, search, number, colour, hideColour, hexOf, hsvOf };
 })();
+if (typeof module === "object") module.exports = Controls;
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 jonaskahn
  *
@@ -2452,7 +2664,17 @@ const Shapes = (() => {
   const spread = (look) => (look.colour === "own" ? [] : look.fills);
   /** The colours of one part, when the look has a colour for each role, group or part, or when this part has one of its own. */
   function dressed(part, look, ink, order) {
-    const mine = part.colour ?? null, list = { role: Rules.roles, group: [...order.groups, null], part: order.parts }[look.colour];
+    const mine = part.colour ?? null;
+    if (typeof mine === "string" && !part.outside) {
+      // A colour of its own: its words are white or black, whichever people read better, by day and by night.
+      const word = Skin.contrast(mine, "#FFFFFF") >= Skin.contrast(mine, "#000000") ? "#FFFFFF" : "#000000";
+      const out = { ...ink, edge: ink.ink, box: mine, ink: word, quiet: word, alarm: word };
+      if (part.mark !== "store") return out;
+      // A store is one block, so its colour goes over the whole of it, not only the strip.
+      const block = Object.fromEntries(Object.entries(out).filter(([name]) => !/^(tile|soft)/.test(name)));
+      return { ...block, soft: mine, ...(filled(part, look) ? { edge: mine, ink: mine, page: word, pale: word } : {}) };
+    }
+    const list = { role: Rules.roles, group: [...order.groups, null], part: order.parts }[look.colour];
     if (!look.fills.length || part.outside || (mine === null && !list)) return ink;
     const n = (mine ?? list.indexOf({ role: part.mark, group: part.group ?? null, part: part.id }[look.colour])) % look.fills.length;
     return { ...ink, edge: ink.ink, box: ink[`fill${n}`], ink: ink[`word${n}`], quiet: ink[`hush${n}`], alarm: ink[`word${n}`] };
@@ -3313,7 +3535,7 @@ const Wear = (() => {
   /** The full form of a part, as the shapes need it. */
   const whole = (source, id) => {
     const own = source.parts[id], about = typeof own === "string" ? { name: own } : own || {};
-    return { id, name: about.name || id, kind: about.kind, facts: about.facts, mark: about.is || "work", outside: Boolean(about.outside), group: about.in ?? null, icon: about.icon, icons: about.icons };
+    return { id, name: about.name || id, kind: about.kind, facts: about.facts, mark: about.is || "work", outside: Boolean(about.outside), group: about.in ?? null, icon: about.icon, icons: about.icons, colour: about.colour };
   };
   /** What a number at the right and the reasons at the bottom take from the box: [wide, high]. */
   const taken = (g) => (g.dataset.taken || "0 0").split(" ").map(Number);
@@ -3554,7 +3776,7 @@ const Wear = (() => {
     const now = g.querySelector(".box");
     now.dataset.at = JSON.stringify(b);
     if (now.localName === "path") set(now, { x: b.x, y: b.y, width: b.w, height: b.h });
-    const dark = Shapes.filled(about, look), tone = { strong: dark ? "var(--page)" : own.ink, quiet: dark ? "var(--pale)" : own.quiet };
+    const dark = Shapes.filled(about, look), tone = { strong: dark ? own.page : own.ink, quiet: dark ? own.pale : own.quiet };
     const up = about.mark === "screen" && !about.outside && !barred(about, look) ? Shapes.BAR / 2 : 0, [aside, below] = taken(g), area = { ...b, w: b.w - aside, h: b.h - below };
     // Without a sign the words stand in the middle, or on the left when a number stands beside them.
     const bare = look.side === "none" && !aside, left = b.x + (look.side === "none" ? 20 : 60);
@@ -4503,7 +4725,7 @@ const Others = (() => {
       const LOGO = /<image x="([^"]*)" y="([^"]*)"[^>]*\/>/, LETTERS = /<text x="([^"]*)" y="([^"]*)" font-size="([^"]*)" [^>]*fill="([^"]*)"[^>]*>([^<]*)<\/text>/;
       return {
         fill: said.fill, edge: said.stroke, line: Number(said["stroke-width"]), round: Number(said.rx || 0), box, dash: about.outside, behind, plate: `<${/<(rect|path) [^>]*class="box"/.exec(drawn)[1]} ${form}class="box" ${pen}/>`, over: over.replace(LOGO, "").replace(LETTERS, ""),
-        ink: dark ? c.page : own.ink, quiet: dark ? c.pale : own.quiet, alarm: dark ? c.page : own.alarm, strong: own.edge || c.ink,
+        ink: dark ? own.page : own.ink, quiet: dark ? own.pale : own.quiet, alarm: dark ? own.page : own.alarm, strong: own.edge || c.ink,
         logo: LOGO.exec(over)?.slice(1, 3).map(Number), letters: LETTERS.exec(over)?.slice(1).map((value, i) => (i < 3 ? Number(value) : value)), icon: look.icons[about.icon],
       };
     }
@@ -11422,12 +11644,15 @@ const Card = (() => {
         other({ fills: raw.fills.map((one, i) => (i === n ? value : one)) });
       }])];
       if ($("inks").contains(document.activeElement)) return void list.forEach(([, value], n) => {
-        const [swatch, field] = $("inks").children[n].querySelectorAll("i, input");
+        const [swatch, field] = $("inks").children[n].querySelectorAll(".ink-chip, input");
         swatch.style.background = value; if (field !== document.activeElement) field.value = value;
       });
       $("inks").replaceChildren(...list.map(([text, value, take], n) => {
-        const field = element("input", { type: "text", id: `ink-${n}`, value, maxLength: 7, spellcheck: false, autocomplete: "off" }), swatch = element("i");
+        const field = element("input", { type: "text", id: `ink-${n}`, value, maxLength: 7, spellcheck: false, autocomplete: "off" }), swatch = element("button", { type: "button", className: "ink-chip" });
         swatch.style.background = value;
+        swatch.setAttribute("aria-label", say("pick_for", { x: text }));
+        swatch.setAttribute("aria-haspopup", "dialog");
+        swatch.addEventListener("click", () => Controls.colour(swatch, field.value, take, text));
         field.addEventListener("change", () => {
           const colour = `#${field.value.trim().replace(/^#/, "").toUpperCase()}`, good = /^#[0-9A-F]{6}$/.test(colour);
           field.setAttribute("aria-invalid", String(!good));
@@ -11587,13 +11812,17 @@ const Card = (() => {
     /* ---------- open and close ---------- */
     function open(on) {
       if (on === card.open) return;
+      // The Theme card and the card of what is picked stand at the same side, so only one of them is open.
+      if (on && editing()) app.edit.clear();
       app.keeping(() => {
         const top = editing() ? 76 : Math.round($("stage").getBoundingClientRect().top + 12);
         if (on) { if (!editing()) app.drawing.choose(null, true); if ($("timing")) $("timing").open = false; data.close(); card.style.setProperty("--top", `${top}px`); card.show(); } else card.close();
         app.side = on ? 404 : $("timing")?.open ? 292 : 0;
         $("theme").setAttribute("aria-expanded", String(on));
         body.classList.toggle("beside", on);
+        if (!on) Controls.hideColour();
       });
+      if (editing()) app.edit.draw();
     }
     app.openCard = open; app.cardOpen = () => card.open;
     app.closeCard = () => { data.close(); open(false); };
@@ -12179,8 +12408,12 @@ const Edit = (() => {
 
     /* ---------- everything together ---------- */
     /** Every pane says what it shows now. Nobody else touches the page. */
+    /** Put down what is picked, and close what stands over the drawing. */
+    ed.clear = () => { ed.menu = null; ed.opened = false; ed.adding = false; ed.pick(); ed.draw(); };
     ed.draw = () => {
       if (!ed.on) return;
+      // Somebody picked a thing, or opened a menu: the Theme card makes room.
+      if (app.cardOpen?.() && (ed.carded || ed.menu)) return app.closeCard();
       const now = [ed.tool === "steps", ed.path.join("/")].join();
       if (dirty || now !== worn) { paint(); worn = now; }
       ed.actions = {}; ed.fields = {};
@@ -12190,6 +12423,9 @@ const Edit = (() => {
       // On a phone, other things stand above the sheet or the line of steps.
       if (thin) box.style.setProperty("--under", `${(ed.carded ? box.querySelector("#edit-card") : ed.tool === "steps" ? box.querySelector("#edit-rail") : null)?.offsetHeight || (ed.carded ? 200 : ed.tool === "steps" ? 130 : 78)}px`);
       box.dataset.tool = ed.tool;
+      // The cards end above the line of steps.
+      document.body.classList.toggle("stepping", ed.tool === "steps");
+      document.body.style.setProperty("--rail", `${(ed.tool === "steps" && box.querySelector("#edit-rail")?.offsetHeight) || 110}px`);
       box.classList.toggle("beside", Boolean(app.cardOpen?.()));
       ed.mark();
     };
@@ -12220,7 +12456,7 @@ const Edit = (() => {
     /** Back to reading. The page draws the views again that are not as before. */
     ed.close = () => {
       ed.shut?.();
-      ed.on = false; box.hidden = true; document.body.classList.remove("editing"); ed.still();
+      ed.on = false; box.hidden = true; document.body.classList.remove("editing", "stepping"); ed.still();
       app.closeCard?.();
       const path = ed.path.filter((_, n) => at(ed.path.slice(0, n + 1))).join("/");
       if (ed.changed && $("unsaved")) $("unsaved").hidden = false;
@@ -12362,10 +12598,10 @@ const Keys = (() => {
       if (now !== "clash") return [ed.does("save", "save", { only: ed.mode.thin, hint: words })];
       return [press("keep-mine", say("keep_mine"), "save", () => app.mine(), { hint: words }), press("keep-theirs", say("keep_theirs"), "undo", () => app.forget(), { hint: words })];
     }
-    const tools = () => make("div", { className: "edit-tools", attributes: { role: "toolbar", "aria-label": say("edit_tools") } }, ...TOOLS.map((name) => press(`tool-${name}`, word(`tool-${name}`), { part: "box", steps: "walk" }[name] || name, () => { if (name === "group" && several()) return run("tool-group"); return ed.use(ed.tool === name ? "select" : name); }, { key: ed.key(`tool-${name}`), hint: word(`tool-${name}`), pressed: ed.tool === name })));
+    const tools = () => make("div", { className: "edit-tools", attributes: { role: "toolbar", "aria-label": say("edit_tools") } }, ...TOOLS.map((name) => press(`tool-${name}`, word(`tool-${name}`), { part: "box", steps: "walk" }[name] || name, () => { if (name === "group" && several()) return run("tool-group"); return ed.use(ed.tool === name ? "select" : name); }, { key: ed.key(`tool-${name}`), hint: word(`tool-${name}`), pressed: ed.tool === name, attributes: { "data-key": ed.finger ? undefined : ed.key(`tool-${name}`) || undefined } })));
     ed.panes.push(() => {
       const { thin } = ed.mode, covered = thin && (ed.carded || ed.tool === "steps");
-      ed.put(top, trail(), thin ? null : tools(), make("div", { className: "edit-ways" }, ...saving(), ed.does("ask", "find", { only: true }), ed.does("look", "look", { only: true }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
+      ed.put(top, trail(), thin ? null : tools(), make("div", { className: "edit-ways" }, ...saving(), ed.does("ask", "find", { only: ed.mode.thin || ed.mode.edge, words: say("edit_actions") }), ed.does("look", "look", { only: ed.mode.thin || ed.mode.edge }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
       ed.put(low, thin && !covered ? tools() : null,
         make("div", { className: "edit-past", hidden: thin && !ed.past.length && !ed.next.length }, ed.does("undo", "back1", { only: true }), ed.does("redo", "redo", { only: true })),
         Credits.some(ed.data) ? press("credits", Credits.line(ed.data), null, () => run("credits"), { className: "edit-credit", hint: word("credits") }) : null,
@@ -12373,7 +12609,7 @@ const Keys = (() => {
       const see = low.querySelector(".see");
       if (!see.firstChild) see.append(Buttons.sign("fit"), make("span", { className: "much" }));
       see.querySelector(".much").textContent = say("zoom_now", { n: Math.round(ed.view.k * 100) });
-      const twins = ed.twins(), line = ed.told?.words || (twins.length ? say("edit_shared", { x: full(ed.up.parts[twins[0]]).name || twins[0] }) : !ed.seen ? say(ed.finger ? "edit_hint_empty_touch" : "edit_hint_empty") : "");
+      const twins = ed.twins(), line = ed.told?.words || (twins.length ? say("edit_shared", { x: full(ed.up.parts[twins[0]]).name || twins[0] }) : !ed.seen ? say(ed.finger ? "edit_hint_empty_touch" : "edit_hint_empty") : !ed.finger && !ed.kind && ed.tool === "select" ? say("edit_hint_start") : "");
       told.hidden = !line;
       ed.put(told, make("span", { textContent: line }), ed.told?.undo ? press("told-undo", say("edit_undo"), null, () => ed.undo(), {}) : !ed.told && twins.length ? press("own", word("own"), null, () => run("own"), {}) : null);
       menus();
@@ -12594,14 +12830,21 @@ const EditCard = (() => {
         row("icons", label(say("its_icon"), one.icon ? "" : say("i_role")), look.side === "none" ? make("p", { className: "why", textContent: say("no_icons") }) : null,
           row("icon-grid", ...[null, ...names].map((name) => { const node = press(`icon-${name ?? "role"}`, name ? name.split("/").at(-1).replace(/-/g, " ") : say("i_role"), null, () => ed.do("set", { icon: name }, { keep: true }), { only: true, pressed: (one.icon in icons ? one.icon : null) === name }); node.append(sign(name ?? undefined)); return node; })),
           pasted(id)),
-        row("colour", label(say("edit_colour"), one.colour === undefined ? say("edit_of_look") : say("edit_its_own")), row("swatches", swatch(null), ...own.map((_, n) => swatch(n)))),
+        row("colour", label(say("edit_colour"), one.colour === undefined ? say("edit_of_look") : say("edit_its_own")), row("swatches", swatch(null), ...own.map((_, n) => swatch(n)), custom(one, own))),
         row("size", label(say("edit_size")), choose(say("edit_size"), [[undefined, "edit_fits"], ["wide", "edit_wide"], ["large", "edit_large"]].map(([size, word]) => [`size-${size || "fits"}`, say(word), one.size === size, () => ed.do("set", { size: size ?? null }, { keep: true })]))),
       ];
+    }
+    /** Any colour, from the whole palette. The box keeps it as "#RRGGBB". */
+    function custom(one, own) {
+      const mine = typeof one.colour === "string", start = mine ? one.colour : own[one.colour ?? 0];
+      const node = press("colour-any", say("edit_any_colour"), null, () => Controls.colour(box.querySelector(".swatch.any"), start, (hex) => dye(hex, own), say("edit_any_colour")), { only: true, pressed: mine, className: "swatch any", attributes: { "aria-haspopup": "dialog" } });
+      node.style.setProperty("--mine", mine ? one.colour : "transparent");
+      return node;
     }
     /** One box in a colour of its own. A look without such colours gets six calm ones, and only for boxes that ask. */
     function dye(n, own) {
       const fills = ed.data.look?.fills || [], some = () => Object.values(ed.source.parts).filter((one) => ed.full(one).colour !== undefined).length, before = some();
-      if (!ed.do("dye", { colour: n, fills: n !== null && !fills.length ? own : undefined }, { keep: true })) return;
+      if (!ed.do("dye", { colour: n, fills: typeof n === "number" && !fills.length ? own : undefined }, { keep: true })) return;
       if (before < MANY && some() >= MANY) { ed.tell(say("edit_many_colours"), true); ed.draw(); }
     }
     /** An SVG of one's own. It goes through the same checks as on the page. */
