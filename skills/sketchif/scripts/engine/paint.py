@@ -6,6 +6,7 @@ from html import escape
 
 from . import counts
 from .causes import sign_of
+from .colour import contrast
 from .dress import credits, edge, in_sight, paper
 from .fit import fitted
 from .fonts import faces, font_notes
@@ -363,6 +364,19 @@ def draw_label(link, box, ink, ground, letter, steps, look):
 def dressed(drawing, part, look, ink):
     """The colours of one part, when the look has a colour for each role, group or part, or when this
     part has one of its own."""
+    mine = part.more.get("colour")
+    if isinstance(mine, str) and not part.outside:
+        # A colour of its own: its words are white or black, whichever people read better.
+        word = max(("#FFFFFF", "#000000"), key=lambda one: contrast(mine, one))
+        out = {**ink, "edge": ink["ink"], "box": mine, "ink": word, "quiet": word, "alarm": word}
+        if part.mark != "store":
+            return out
+        # A store is one block, so its colour goes over the whole of it, not only the strip.
+        out = {name: one for name, one in out.items() if not name.startswith(("tile", "soft"))}
+        out["soft"] = mine
+        if filled(part, look):
+            out |= {"edge": mine, "ink": mine, "page": word, "pale": word}
+        return out
     if not look["fills"] or part.outside:
         return ink
     order = {

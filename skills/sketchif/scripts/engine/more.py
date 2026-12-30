@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import causes, counts, plan, questions, tree
+from .colour import HEX
 from .flow import read_process
 from .flow_check import flow_differs, flow_notes, flow_problems
 from .model import split_of
@@ -72,16 +73,20 @@ def _read_size(value, where, problems):
 
 
 def _read_colour(value, where, problems):
-    """The number of one of the `fills` of the look, for this box alone. The first one is 0."""
+    """The number of one of the `fills` of the look, for this box alone, where the first one is 0.
+    Or a colour of its own, like "#1F55D6"."""
     if type(value) is int and 0 <= value < RULES["mostFills"]:
         return value
-    problems.append(f'{where}: "colour" is a number from 0 to {RULES["mostFills"] - 1}.')
+    if isinstance(value, str) and HEX.match(value):
+        return value.upper()
+    most = RULES["mostFills"] - 1
+    problems.append(f'{where}: "colour" is a number from 0 to {most}, or like "#1F55D6".')
     return None
 
 
 PART: dict[str, Field] = {
     "size": Field(_read_size),
-    "colour": Field(_read_colour, lambda n: say("i_fill", n=n + 1)),
+    "colour": Field(_read_colour, lambda n: n if isinstance(n, str) else say("i_fill", n=n + 1)),
     "needs": Field(causes.read_needs, causes.say_needs),
     "count": Field(counts.read_count, facts=counts.count_facts),
 }

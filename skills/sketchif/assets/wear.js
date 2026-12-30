@@ -59,7 +59,7 @@ const Wear = (() => {
   /** The full form of a part, as the shapes need it. */
   const whole = (source, id) => {
     const own = source.parts[id], about = typeof own === "string" ? { name: own } : own || {};
-    return { id, name: about.name || id, kind: about.kind, facts: about.facts, mark: about.is || "work", outside: Boolean(about.outside), group: about.in ?? null, icon: about.icon, icons: about.icons };
+    return { id, name: about.name || id, kind: about.kind, facts: about.facts, mark: about.is || "work", outside: Boolean(about.outside), group: about.in ?? null, icon: about.icon, icons: about.icons, colour: about.colour };
   };
   /** What a number at the right and the reasons at the bottom take from the box: [wide, high]. */
   const taken = (g) => (g.dataset.taken || "0 0").split(" ").map(Number);
@@ -300,7 +300,7 @@ const Wear = (() => {
     const now = g.querySelector(".box");
     now.dataset.at = JSON.stringify(b);
     if (now.localName === "path") set(now, { x: b.x, y: b.y, width: b.w, height: b.h });
-    const dark = Shapes.filled(about, look), tone = { strong: dark ? "var(--page)" : own.ink, quiet: dark ? "var(--pale)" : own.quiet };
+    const dark = Shapes.filled(about, look), tone = { strong: dark ? own.page : own.ink, quiet: dark ? own.pale : own.quiet };
     const up = about.mark === "screen" && !about.outside && !barred(about, look) ? Shapes.BAR / 2 : 0, [aside, below] = taken(g), area = { ...b, w: b.w - aside, h: b.h - below };
     // Without a sign the words stand in the middle, or on the left when a number stands beside them.
     const bare = look.side === "none" && !aside, left = b.x + (look.side === "none" ? 20 : 60);

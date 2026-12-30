@@ -90,14 +90,21 @@ const EditCard = (() => {
         row("icons", label(say("its_icon"), one.icon ? "" : say("i_role")), look.side === "none" ? make("p", { className: "why", textContent: say("no_icons") }) : null,
           row("icon-grid", ...[null, ...names].map((name) => { const node = press(`icon-${name ?? "role"}`, name ? name.split("/").at(-1).replace(/-/g, " ") : say("i_role"), null, () => ed.do("set", { icon: name }, { keep: true }), { only: true, pressed: (one.icon in icons ? one.icon : null) === name }); node.append(sign(name ?? undefined)); return node; })),
           pasted(id)),
-        row("colour", label(say("edit_colour"), one.colour === undefined ? say("edit_of_look") : say("edit_its_own")), row("swatches", swatch(null), ...own.map((_, n) => swatch(n)))),
+        row("colour", label(say("edit_colour"), one.colour === undefined ? say("edit_of_look") : say("edit_its_own")), row("swatches", swatch(null), ...own.map((_, n) => swatch(n)), custom(one, own))),
         row("size", label(say("edit_size")), choose(say("edit_size"), [[undefined, "edit_fits"], ["wide", "edit_wide"], ["large", "edit_large"]].map(([size, word]) => [`size-${size || "fits"}`, say(word), one.size === size, () => ed.do("set", { size: size ?? null }, { keep: true })]))),
       ];
+    }
+    /** Any colour, from the whole palette. The box keeps it as "#RRGGBB". */
+    function custom(one, own) {
+      const mine = typeof one.colour === "string", start = mine ? one.colour : own[one.colour ?? 0];
+      const node = press("colour-any", say("edit_any_colour"), null, () => Controls.colour(box.querySelector(".swatch.any"), start, (hex) => dye(hex, own), say("edit_any_colour")), { only: true, pressed: mine, className: "swatch any", attributes: { "aria-haspopup": "dialog" } });
+      node.style.setProperty("--mine", mine ? one.colour : "transparent");
+      return node;
     }
     /** One box in a colour of its own. A look without such colours gets six calm ones, and only for boxes that ask. */
     function dye(n, own) {
       const fills = ed.data.look?.fills || [], some = () => Object.values(ed.source.parts).filter((one) => ed.full(one).colour !== undefined).length, before = some();
-      if (!ed.do("dye", { colour: n, fills: n !== null && !fills.length ? own : undefined }, { keep: true })) return;
+      if (!ed.do("dye", { colour: n, fills: typeof n === "number" && !fills.length ? own : undefined }, { keep: true })) return;
       if (before < MANY && some() >= MANY) { ed.tell(say("edit_many_colours"), true); ed.draw(); }
     }
     /** An SVG of one's own. It goes through the same checks as on the page. */

@@ -8,6 +8,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 global.Rules = require("../../skills/sketchif/assets/rules.js");
 global.Views = require("../../skills/sketchif/assets/views.js");
+global.Skin = require("../../skills/sketchif/assets/skin.js");
 const Shapes = global.Shapes = require("../../skills/sketchif/assets/shapes.js");
 const Wear = require("../../skills/sketchif/assets/wear.js"), { choices: CHOICES } = Rules;
 
@@ -24,7 +25,7 @@ const cases = Array.from({ length: 600 }, () => {
   const side = any(CHOICES.side), shape = Rules.strips.includes(side) ? "round" : any(CHOICES.shape);
   return {
     look: { side, shape, edge: any(CHOICES.edge), number: any(CHOICES.number), run: any(CHOICES.run), logos: any(CHOICES.logos), colour: any(CHOICES.colour), corner: some(0, 28), line: any([0, 0.8, 1, 1.5, 2, 3, 4]), bend: some(0, 24), head: any([0.6, 0.8, 1, 1.2]), fills: any([[], ["#FFE100"], ["#114488", "#FF8800", "#00AA77"]]), groups: any([[], ["#AA3300", "#0077AA"]]) },
-    part: { mark: any(Rules.roles), outside: any([false, false, true]), group: any([null, "one", "two"]), icon: any([null, "gear", "own", "two words", "short"]), icons: any([[], ["own", "gear"]]), colour: any([null, null, 0, 1, 5]) },
+    part: { mark: any(Rules.roles), outside: any([false, false, true]), group: any([null, "one", "two"]), icon: any([null, "gear", "own", "two words", "short"]), icons: any([[], ["own", "gear"]]), colour: any([null, null, 0, 1, 5, "#1F55D6", "#FDE68A"]) },
     box: { x: any([0, -40, 17, 230]), y: any([0, 12, 310]), w: any([128, 176, 231]), h: any([48, 64, 72, 110]) },
     way: any([[[0, 0], [90, 0]], [[0, 0], [0, 50], [120, 50], [120, 200]], [[40, 80], [40, 60], [30, 60], [30, 9]]]), main: any([true, false]), back: any([true, false]),
   };

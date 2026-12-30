@@ -53,7 +53,7 @@ Only a name? Write the text alone, like `"app": "Customer app"`.
 | `icons` | Other icons that fit, like `["card", "coin"]`. People can choose one on the page |
 | `facts` | `"Name": ["value", "source"]`. `[]` means not known |
 | `inside` | The smaller drawing that it holds: `references/inside.md` |
-| `size`, `colour` | `"wide"` or `"large"` for a box that matters more, and the number of one of the look's `fills` for this box alone. 0 is the first. People set both on the page, so you seldom need them |
+| `size`, `colour` | `"wide"` or `"large"` for a box that matters more, and the number of one of the look's `fills` for this box alone (0 is the first), or a colour like `"#1F55D6"`. People set both on the page, so you seldom need them |
 | `count`, `needs` | How many are left here, and how many of its causes are enough: `references/trees.md`. It also has `why` and `share` for links, and `"shape": "tree"` |
 
 `"show": "Owner"` on top puts that fact on every box, so people see it without a press.

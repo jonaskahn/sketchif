@@ -119,12 +119,15 @@ const Card = (() => {
         other({ fills: raw.fills.map((one, i) => (i === n ? value : one)) });
       }])];
       if ($("inks").contains(document.activeElement)) return void list.forEach(([, value], n) => {
-        const [swatch, field] = $("inks").children[n].querySelectorAll("i, input");
+        const [swatch, field] = $("inks").children[n].querySelectorAll(".ink-chip, input");
         swatch.style.background = value; if (field !== document.activeElement) field.value = value;
       });
       $("inks").replaceChildren(...list.map(([text, value, take], n) => {
-        const field = element("input", { type: "text", id: `ink-${n}`, value, maxLength: 7, spellcheck: false, autocomplete: "off" }), swatch = element("i");
+        const field = element("input", { type: "text", id: `ink-${n}`, value, maxLength: 7, spellcheck: false, autocomplete: "off" }), swatch = element("button", { type: "button", className: "ink-chip" });
         swatch.style.background = value;
+        swatch.setAttribute("aria-label", say("pick_for", { x: text }));
+        swatch.setAttribute("aria-haspopup", "dialog");
+        swatch.addEventListener("click", () => Controls.colour(swatch, field.value, take, text));
         field.addEventListener("change", () => {
           const colour = `#${field.value.trim().replace(/^#/, "").toUpperCase()}`, good = /^#[0-9A-F]{6}$/.test(colour);
           field.setAttribute("aria-invalid", String(!good));

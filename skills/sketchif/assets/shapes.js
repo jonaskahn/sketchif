@@ -203,7 +203,17 @@ const Shapes = (() => {
   const spread = (look) => (look.colour === "own" ? [] : look.fills);
   /** The colours of one part, when the look has a colour for each role, group or part, or when this part has one of its own. */
   function dressed(part, look, ink, order) {
-    const mine = part.colour ?? null, list = { role: Rules.roles, group: [...order.groups, null], part: order.parts }[look.colour];
+    const mine = part.colour ?? null;
+    if (typeof mine === "string" && !part.outside) {
+      // A colour of its own: its words are white or black, whichever people read better, by day and by night.
+      const word = Skin.contrast(mine, "#FFFFFF") >= Skin.contrast(mine, "#000000") ? "#FFFFFF" : "#000000";
+      const out = { ...ink, edge: ink.ink, box: mine, ink: word, quiet: word, alarm: word };
+      if (part.mark !== "store") return out;
+      // A store is one block, so its colour goes over the whole of it, not only the strip.
+      const block = Object.fromEntries(Object.entries(out).filter(([name]) => !/^(tile|soft)/.test(name)));
+      return { ...block, soft: mine, ...(filled(part, look) ? { edge: mine, ink: mine, page: word, pale: word } : {}) };
+    }
+    const list = { role: Rules.roles, group: [...order.groups, null], part: order.parts }[look.colour];
     if (!look.fills.length || part.outside || (mine === null && !list)) return ink;
     const n = (mine ?? list.indexOf({ role: part.mark, group: part.group ?? null, part: part.id }[look.colour])) % look.fills.length;
     return { ...ink, edge: ink.ink, box: ink[`fill${n}`], ink: ink[`word${n}`], quiet: ink[`hush${n}`], alarm: ink[`word${n}`] };

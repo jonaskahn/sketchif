@@ -61,7 +61,7 @@ function edit(data, { upTo, pick, some }, clip) {
   return pick([
     ["add", way, {}, { name: pick(WORDS), at, from: upTo(2) ? pick(parts) : undefined, kind: upTo(2) ? "store" : "" }],
     ["add", [...way, nameless], {}, { name: pick(WORDS), at }],
-    ["set", way, pick([part, link, group]), { name: pick(WORDS), kind: pick(["", "Postgres"]), is: pick(["work", "store", "person"]), waits: Boolean(upTo(2)), outside: Boolean(upTo(2)), size: pick(["", "wide", "large"]), colour: pick([null, 0, 3]) }],
+    ["set", way, pick([part, link, group]), { name: pick(WORDS), kind: pick(["", "Postgres"]), is: pick(["work", "store", "person"]), waits: Boolean(upTo(2)), outside: Boolean(upTo(2)), size: pick(["", "wide", "large"]), colour: pick([null, 0, 3, "#1F55D6", "#FDE68A"]) }],
     ["remove", way, pick([part, many, link, group, step])], ["remove", way, part],
     ["link", way, {}, { from: pick(parts), to: pick(parts), name: pick(WORDS) }], ["turn", way, link],
     ["group", way, many, { name: pick(WORDS) }], ["ungroup", way, group], ["into", way, many, { group: pick(groups.length ? groups : ["x"]) }], ["out", way, many],
@@ -73,7 +73,7 @@ function edit(data, { upTo, pick, some }, clip) {
     ["step", way, {}, { run: upTo(3) ? run : undefined, on: links.length && upTo(3) ? pick(links).replace(" > ", pick([" > ", " < "])) : pick(parts), say: pick(WORDS), takes: "5 ms" }],
     ["step set", way, step, { say: pick(WORDS), takes: pick(["3 s", "", "soon"]), without: upTo(2) ? { [pick(parts)]: pick(["stop: nobody can work", "go on", ""]) } : undefined }],
     ["step move", way, step, { by: pick([1, -1]) }], ["run", way, {}, { run: run || "x", name: pick(WORDS) }],
-    ["choose", way, {}, { theme: pick(["night", "x"]) }], ["rider", way, {}, { rider: pick([DOT, { ...DOT, name: "Other" }]), riders: [DOT] }], ["dye", way, part, { colour: pick([null, 0, 2]), fills: upTo(2) ? ["#CDE7F0", "#F5E1C8", "#DDEBCF"] : undefined }],
+    ["choose", way, {}, { theme: pick(["night", "x"]) }], ["rider", way, {}, { rider: pick([DOT, { ...DOT, name: "Other" }]), riders: [DOT] }], ["dye", way, part, { colour: pick([null, 0, 2, "#0F7C86"]), fills: upTo(2) ? ["#CDE7F0", "#F5E1C8", "#DDEBCF"] : undefined }],
     ["wear", way, part, { icon: pick(ICONS) }], ["pack", way, {}, { pack: pick(["first", "second"]) }],
   ]);
 }

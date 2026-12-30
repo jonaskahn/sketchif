@@ -137,5 +137,102 @@ const Controls = (() => {
     return { call(one, two, label) { less.setAttribute("aria-label", `${one}: ${label}`); more.setAttribute("aria-label", `${two}: ${label}`); } };
   }
 
-  return { select, search, number };
+  /* ---------- a colour ---------- */
+  /** Twelve tones in four strengths, and a row of greys. */
+  const TONES = [0, 20, 35, 48, 90, 140, 172, 195, 215, 245, 275, 330];
+  const hexOf = (h, s, v) => `#${[5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return Math.round(255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, "0"); }).join("")}`.toUpperCase();
+  const hsvOf = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255), v = Math.max(r, g, b), far = v - Math.min(r, g, b);
+    const h = !far ? 0 : v === r ? ((g - b) / far + 6) % 6 : v === g ? (b - r) / far + 2 : (r - g) / far + 4;
+    return [h * 60, v ? far / v : 0, v];
+  };
+  const PRESETS = [...[[0.22, 0.98], [0.5, 0.95], [0.78, 0.82], [0.85, 0.5]].flatMap(([s, v]) => TONES.map((h) => hexOf(h, s, v))), ...Array.from({ length: 12 }, (_, n) => hexOf(0, 0, 1 - n / 11))];
+  const clamp = (n) => Math.min(1, Math.max(0, n));
+  let board = null;
+
+  /** One palette for the whole page. It opens beside what was pressed, and stays until people press somewhere else. */
+  function palette() {
+    let h = 0, s = 0, v = 0, owner = null, picked = () => {}, now = "";
+    const dot = () => make("i", { className: "dot-at" });
+    const area = make("div", { className: "shade", tabIndex: 0, attributes: { role: "slider", "aria-label": say("pick_area") } }, dot());
+    const hue = make("div", { className: "tone", tabIndex: 0, attributes: { role: "slider", "aria-label": say("pick_hue"), "aria-valuemin": "0", "aria-valuemax": "360" } }, dot());
+    const shown = make("i", { className: "now" }), field = make("input", { type: "text", maxLength: 7, spellcheck: false, autocomplete: "off", attributes: { "aria-label": say("pick_hex") } });
+    const chips = make("div", { className: "presets", attributes: { role: "group", "aria-label": say("pick_common") } }, ...PRESETS.map((hex) => {
+      const chip = make("button", { type: "button", onclick: () => { take(hex); done(); }, attributes: { "aria-label": hex } });
+      chip.style.background = hex; chip.dataset.hex = hex;
+      return chip;
+    }));
+    const dropper = typeof window !== "undefined" && window.EyeDropper ? make("button", { type: "button", className: "dropper", textContent: say("pick_screen"), onclick: async () => {
+      try { take((await new window.EyeDropper().open()).sRGBHex.toUpperCase()); done(); } catch { /* people let it be */ }
+    } }) : null;
+    const box = make("div", { className: "palette", popover: "manual", attributes: { role: "dialog" } }, area, hue, make("div", { className: "code" }, shown, field), chips, ...(dropper ? [dropper] : []));
+    document.body.append(box);
+
+    function draw() {
+      const hex = hexOf(h, s, v);
+      area.style.setProperty("--tone", hexOf(h, 1, 1));
+      area.firstChild.style.left = `${s * 100}%`; area.firstChild.style.top = `${(1 - v) * 100}%`;
+      hue.firstChild.style.left = `${(h / 360) * 100}%`;
+      area.setAttribute("aria-valuetext", hex); hue.setAttribute("aria-valuenow", String(Math.round(h)));
+      shown.style.background = hex;
+      if (document.activeElement !== field) field.value = hex;
+      field.removeAttribute("aria-invalid");
+      for (const chip of chips.children) chip.setAttribute("aria-pressed", String(chip.dataset.hex === hex));
+    }
+    function take(hex) { [h, s, v] = hsvOf(hex); field.value = hex; draw(); }
+    /** Tell the owner, but only of a colour that is new. */
+    function done() { const hex = hexOf(h, s, v); if (hex !== now) { now = hex; picked(hex); } }
+    function hide() { if (box.matches(":popover-open")) box.hidePopover(); owner = null; }
+    /** Pull with a mouse, a finger or a pen. The colour is taken when people let go. */
+    function pull(node, to) {
+      let held = false;
+      const at = (event) => { const r = node.getBoundingClientRect(); to(clamp((event.clientX - r.left) / (r.width || 1)), clamp((event.clientY - r.top) / (r.height || 1))); draw(); };
+      node.addEventListener("pointerdown", (event) => { event.preventDefault(); held = true; node.setPointerCapture?.(event.pointerId); node.focus({ preventScroll: true }); at(event); });
+      node.addEventListener("pointermove", (event) => { if (held) at(event); });
+      for (const end of ["pointerup", "pointercancel"]) node.addEventListener(end, () => { if (held) { held = false; done(); } });
+    }
+    function arrows(node, by) {
+      node.addEventListener("keydown", (event) => {
+        const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
+        if (!way) return;
+        event.preventDefault(); by(way[0] * (event.shiftKey ? 10 : 1), way[1] * (event.shiftKey ? 10 : 1)); draw(); done();
+      });
+    }
+    pull(area, (x, y) => { s = x; v = 1 - y; });
+    pull(hue, (x) => { h = Math.min(359.9, x * 360); });
+    arrows(area, (x, y) => { s = clamp(s + x / 100); v = clamp(v + y / 100); });
+    arrows(hue, (x, y) => { h = (h + 2 * (x + y) + 360) % 360; });
+    field.addEventListener("change", () => {
+      const hex = `#${field.value.trim().replace(/^#/, "").toUpperCase()}`;
+      if (!/^#[0-9A-F]{6}$/.test(hex)) return field.setAttribute("aria-invalid", "true");
+      take(hex); done();
+    });
+    // Keys that are meant for the palette do nothing to the drawing behind it.
+    box.addEventListener("keydown", (event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") { const back = owner; hide(); back?.focus(); }
+    });
+    addEventListener("pointerdown", (event) => { if (owner && !box.contains(event.target) && !owner.contains(event.target)) hide(); }, true);
+    addEventListener("resize", hide);
+
+    return {
+      box, hide,
+      open(anchor, value, take_, label) {
+        owner = anchor; picked = take_; now = /^#[0-9A-Fa-f]{6}$/.test(value) ? value.toUpperCase() : "#808080";
+        box.setAttribute("aria-label", label);
+        take(now);
+        if (!box.matches(":popover-open")) box.showPopover();
+        const at = anchor.getBoundingClientRect(), wide = box.offsetWidth, high = box.offsetHeight;
+        // Beside its owner, so that the card and the drawing stay in sight.
+        const left = at.left - wide - 12 >= 8 ? at.left - wide - 12 : Math.min(at.right + 12, innerWidth - wide - 8);
+        box.style.left = `${Math.max(8, left)}px`;
+        box.style.top = `${Math.max(8, Math.min(at.top - 40, innerHeight - high - 8))}px`;
+        area.focus({ preventScroll: true });
+      },
+    };
+  }
+  const colour = (anchor, value, take, label) => (board ||= palette()).open(anchor, value, take, label);
+
+  return { select, search, number, colour, hexOf, hsvOf };
 })();
+if (typeof module === "object") module.exports = Controls;

@@ -41,7 +41,7 @@ const Others = (() => {
       const LOGO = /<image x="([^"]*)" y="([^"]*)"[^>]*\/>/, LETTERS = /<text x="([^"]*)" y="([^"]*)" font-size="([^"]*)" [^>]*fill="([^"]*)"[^>]*>([^<]*)<\/text>/;
       return {
         fill: said.fill, edge: said.stroke, line: Number(said["stroke-width"]), round: Number(said.rx || 0), box, dash: about.outside, behind, plate: `<${/<(rect|path) [^>]*class="box"/.exec(drawn)[1]} ${form}class="box" ${pen}/>`, over: over.replace(LOGO, "").replace(LETTERS, ""),
-        ink: dark ? c.page : own.ink, quiet: dark ? c.pale : own.quiet, alarm: dark ? c.page : own.alarm, strong: own.edge || c.ink,
+        ink: dark ? own.page : own.ink, quiet: dark ? own.pale : own.quiet, alarm: dark ? own.page : own.alarm, strong: own.edge || c.ink,
         logo: LOGO.exec(over)?.slice(1, 3).map(Number), letters: LETTERS.exec(over)?.slice(1).map((value, i) => (i < 3 ? Number(value) : value)), icon: look.icons[about.icon],
       };
     }
