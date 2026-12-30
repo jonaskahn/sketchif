@@ -572,6 +572,7 @@ const Words =
   "edit_hint_more": "Weitere Kästen drücken, um sie auch auszuwählen.",
   "edit_hint_next": "Auf den nächsten Pfeil drücken",
   "edit_hint_first": "Zum Beginnen auf einen Kasten drücken. Zwei Finger verschieben das Papier.",
+  "edit_hint_start": "Doppelklick für einen neuen Kasten. Ziehen zum Verschieben. ? zeigt alle Aktionen.",
   "edit_hint_empty": "Hier ist noch nichts. Ein Doppelklick setzt den ersten Kasten.",
   "edit_hint_empty_touch": "Hier ist noch nichts. Zweimal tippen setzt den ersten Kasten.",
   "edit_none_in_there": "Im Rahmen war kein Kasten.",

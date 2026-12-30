@@ -572,6 +572,7 @@ const Words =
   "edit_hint_more": "Bấm thêm các ô khác để chọn cùng.",
   "edit_hint_next": "Bấm vào mũi tên tiếp theo",
   "edit_hint_first": "Bấm vào một ô để bắt đầu. Dùng hai ngón tay để di chuyển mặt giấy.",
+  "edit_hint_start": "Nhấp đúp để thêm ô. Kéo để di chuyển. Nhấn ? để xem mọi thao tác.",
   "edit_hint_empty": "Bên trong chưa có gì. Bấm đúp để thêm ô đầu tiên.",
   "edit_hint_empty_touch": "Bên trong chưa có gì. Chạm hai lần để thêm ô đầu tiên.",
   "edit_none_in_there": "Không có ô nào trong khung.",

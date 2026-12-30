@@ -165,7 +165,7 @@ const Controls = (() => {
     const dropper = typeof window !== "undefined" && window.EyeDropper ? make("button", { type: "button", className: "dropper", textContent: say("pick_screen"), onclick: async () => {
       try { take((await new window.EyeDropper().open()).sRGBHex.toUpperCase()); done(); } catch { /* people let it be */ }
     } }) : null;
-    const box = make("div", { className: "palette", popover: "manual", attributes: { role: "dialog" } }, area, hue, make("div", { className: "code" }, shown, field), chips, ...(dropper ? [dropper] : []));
+    const box = make("div", { className: "colour-board", popover: "manual", attributes: { role: "dialog" } }, area, hue, make("div", { className: "code" }, shown, field), chips, ...(dropper ? [dropper] : []));
     document.body.append(box);
 
     function draw() {

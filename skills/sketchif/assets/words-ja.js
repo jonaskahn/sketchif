@@ -572,6 +572,7 @@ const Words =
   "edit_hint_more": "ほかのボックスも押すと、一緒に選べます。",
   "edit_hint_next": "次の矢印を押してください",
   "edit_hint_first": "ボックスを押して始めます。2本の指で紙を動かせます。",
+  "edit_hint_start": "ダブルクリックでボックスを追加、ドラッグで移動、? ですべての操作。",
   "edit_hint_empty": "中はまだ空です。ダブルクリックで最初のボックスを置けます。",
   "edit_hint_empty_touch": "中はまだ空です。2回タップで最初のボックスを置けます。",
   "edit_none_in_there": "囲みの中にボックスがありません。",

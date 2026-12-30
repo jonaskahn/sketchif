@@ -577,6 +577,7 @@ const Words =
   "edit_hint_more": "Press more boxes to pick them too.",
   "edit_hint_next": "Press the arrow that comes next",
   "edit_hint_first": "Press a box to begin. Two fingers move the paper.",
+  "edit_hint_start": "Double-click to add a box. Drag to move it. Press ? for all actions.",
   "edit_hint_empty": "Nothing inside yet. Double-click to add the first box.",
   "edit_hint_empty_touch": "Nothing inside yet. Tap twice to add the first box.",
   "edit_none_in_there": "No box was in there.",

@@ -121,10 +121,10 @@ const Keys = (() => {
       if (now !== "clash") return [ed.does("save", "save", { only: ed.mode.thin, hint: words })];
       return [press("keep-mine", say("keep_mine"), "save", () => app.mine(), { hint: words }), press("keep-theirs", say("keep_theirs"), "undo", () => app.forget(), { hint: words })];
     }
-    const tools = () => make("div", { className: "edit-tools", attributes: { role: "toolbar", "aria-label": say("edit_tools") } }, ...TOOLS.map((name) => press(`tool-${name}`, word(`tool-${name}`), { part: "box", steps: "walk" }[name] || name, () => { if (name === "group" && several()) return run("tool-group"); return ed.use(ed.tool === name ? "select" : name); }, { key: ed.key(`tool-${name}`), hint: word(`tool-${name}`), pressed: ed.tool === name })));
+    const tools = () => make("div", { className: "edit-tools", attributes: { role: "toolbar", "aria-label": say("edit_tools") } }, ...TOOLS.map((name) => press(`tool-${name}`, word(`tool-${name}`), { part: "box", steps: "walk" }[name] || name, () => { if (name === "group" && several()) return run("tool-group"); return ed.use(ed.tool === name ? "select" : name); }, { key: ed.key(`tool-${name}`), hint: word(`tool-${name}`), pressed: ed.tool === name, attributes: { "data-key": ed.finger ? undefined : ed.key(`tool-${name}`) || undefined } })));
     ed.panes.push(() => {
       const { thin } = ed.mode, covered = thin && (ed.carded || ed.tool === "steps");
-      ed.put(top, trail(), thin ? null : tools(), make("div", { className: "edit-ways" }, ...saving(), ed.does("ask", "find", { only: true }), ed.does("look", "look", { only: true }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
+      ed.put(top, trail(), thin ? null : tools(), make("div", { className: "edit-ways" }, ...saving(), ed.does("ask", "find", { only: ed.mode.thin || ed.mode.edge, words: say("edit_actions") }), ed.does("look", "look", { only: ed.mode.thin || ed.mode.edge }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
       ed.put(low, thin && !covered ? tools() : null,
         make("div", { className: "edit-past", hidden: thin && !ed.past.length && !ed.next.length }, ed.does("undo", "back1", { only: true }), ed.does("redo", "redo", { only: true })),
         Credits.some(ed.data) ? press("credits", Credits.line(ed.data), null, () => run("credits"), { className: "edit-credit", hint: word("credits") }) : null,
@@ -132,7 +132,7 @@ const Keys = (() => {
       const see = low.querySelector(".see");
       if (!see.firstChild) see.append(Buttons.sign("fit"), make("span", { className: "much" }));
       see.querySelector(".much").textContent = say("zoom_now", { n: Math.round(ed.view.k * 100) });
-      const twins = ed.twins(), line = ed.told?.words || (twins.length ? say("edit_shared", { x: full(ed.up.parts[twins[0]]).name || twins[0] }) : !ed.seen ? say(ed.finger ? "edit_hint_empty_touch" : "edit_hint_empty") : "");
+      const twins = ed.twins(), line = ed.told?.words || (twins.length ? say("edit_shared", { x: full(ed.up.parts[twins[0]]).name || twins[0] }) : !ed.seen ? say(ed.finger ? "edit_hint_empty_touch" : "edit_hint_empty") : !ed.finger && !ed.kind && ed.tool === "select" ? say("edit_hint_start") : "");
       told.hidden = !line;
       ed.put(told, make("span", { textContent: line }), ed.told?.undo ? press("told-undo", say("edit_undo"), null, () => ed.undo(), {}) : !ed.told && twins.length ? press("own", word("own"), null, () => run("own"), {}) : null);
       menus();

@@ -212,9 +212,9 @@ def _head(drawing):
 <div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="{say("find")}" aria-label="{say("find")}"></div>
 <button type="button" id="light" data-icon="night">{say("night")}</button>
 {_present(not drawing.runs) if drawing.runs or edit else ""}
-{f'<button type="button" id="edit" data-icon="pencil">{say("edit")}</button>' if edit else ""}
 <button type="button" id="theme" data-icon="theme" aria-expanded="false" aria-controls="card">{say("theme")}</button>
 <button type="button" id="export" data-icon="export">{say("export")}</button>
+{f'<button type="button" id="edit" class="main" data-icon="pencil">{say("edit")}</button>' if edit else ""}
 </div>
 </header>"""
 
