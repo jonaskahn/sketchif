@@ -233,6 +233,8 @@ const Controls = (() => {
   }
   const colour = (anchor, value, take, label) => (board ||= palette()).open(anchor, value, take, label);
 
-  return { select, search, number, colour, hexOf, hsvOf };
+  const hideColour = () => board?.hide();
+
+  return { select, search, number, colour, hideColour, hexOf, hsvOf };
 })();
 if (typeof module === "object") module.exports = Controls;

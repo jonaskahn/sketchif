@@ -287,13 +287,17 @@ const Card = (() => {
     /* ---------- open and close ---------- */
     function open(on) {
       if (on === card.open) return;
+      // The Theme card and the card of what is picked stand at the same side, so only one of them is open.
+      if (on && editing()) app.edit.clear();
       app.keeping(() => {
         const top = editing() ? 76 : Math.round($("stage").getBoundingClientRect().top + 12);
         if (on) { if (!editing()) app.drawing.choose(null, true); if ($("timing")) $("timing").open = false; data.close(); card.style.setProperty("--top", `${top}px`); card.show(); } else card.close();
         app.side = on ? 404 : $("timing")?.open ? 292 : 0;
         $("theme").setAttribute("aria-expanded", String(on));
         body.classList.toggle("beside", on);
+        if (!on) Controls.hideColour();
       });
+      if (editing()) app.edit.draw();
     }
     app.openCard = open; app.cardOpen = () => card.open;
     app.closeCard = () => { data.close(); open(false); };

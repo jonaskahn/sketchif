@@ -318,6 +318,11 @@ body:not(.timing-motion) .for-motion, body:not(.manual) .for-manual { display: n
 #checks .look-at svg { background: var(--signal); stroke: var(--on); }
 #card-t:focus { outline: none; }
 .beside #panel, .beside #small { display: none; }
+/* The Theme card covers neither the dock of the run nor the zoom buttons. */
+@media (min-width: 821px) {
+  body.beside:not(.editing) #card { max-height: calc(100dvh - var(--top, 116px) - 170px); }
+  body.beside:not(.editing) #zoom { inset-inline-end: 416px; }
+}
 
 /* ---------- whose icons and fonts these are ---------- */
 #credits { width: min(440px, calc(100vw - 24px)); margin: auto; inset: 0; height: max-content; max-height: calc(100dvh - 32px); }

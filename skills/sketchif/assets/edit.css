@@ -266,3 +266,12 @@
 #edit-card h3 { font-weight: 600; }
 #edit-card > .row + .row, #edit-card > .facts, #edit-card > .size, #edit-card > .colour, #edit-card > .icons { padding-top: 12px; border-top: 1px solid var(--hair, var(--rim)); }
 #edit-card > .acts { padding-top: 0; border-top: 0; }
+
+/* ---------- one card at a side, and nothing under it ---------- */
+@media (min-width: 821px) {
+  body.editing #card { max-height: calc(100dvh - var(--top, 76px) - 76px); }
+  body.editing.stepping #card { max-height: calc(100dvh - var(--top, 76px) - var(--rail, 110px) - 24px); }
+  #editor.stepping:not(.thin, .short) #edit-card { max-height: calc(100% - var(--rail, 110px) - 94px); }
+  #editor.beside:not(.thin) #edit-told { left: calc(50% - 202px); max-width: calc(100% - 840px); min-width: 220px; }
+  [dir=rtl] #editor.beside:not(.thin) #edit-told { left: calc(50% + 202px); }
+}

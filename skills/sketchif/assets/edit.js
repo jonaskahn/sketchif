@@ -331,8 +331,12 @@ const Edit = (() => {
 
     /* ---------- everything together ---------- */
     /** Every pane says what it shows now. Nobody else touches the page. */
+    /** Put down what is picked, and close what stands over the drawing. */
+    ed.clear = () => { ed.menu = null; ed.opened = false; ed.adding = false; ed.pick(); ed.draw(); };
     ed.draw = () => {
       if (!ed.on) return;
+      // Somebody picked a thing, or opened a menu: the Theme card makes room.
+      if (app.cardOpen?.() && (ed.carded || ed.menu)) return app.closeCard();
       const now = [ed.tool === "steps", ed.path.join("/")].join();
       if (dirty || now !== worn) { paint(); worn = now; }
       ed.actions = {}; ed.fields = {};
@@ -342,6 +346,9 @@ const Edit = (() => {
       // On a phone, other things stand above the sheet or the line of steps.
       if (thin) box.style.setProperty("--under", `${(ed.carded ? box.querySelector("#edit-card") : ed.tool === "steps" ? box.querySelector("#edit-rail") : null)?.offsetHeight || (ed.carded ? 200 : ed.tool === "steps" ? 130 : 78)}px`);
       box.dataset.tool = ed.tool;
+      // The cards end above the line of steps.
+      document.body.classList.toggle("stepping", ed.tool === "steps");
+      document.body.style.setProperty("--rail", `${(ed.tool === "steps" && box.querySelector("#edit-rail")?.offsetHeight) || 110}px`);
       box.classList.toggle("beside", Boolean(app.cardOpen?.()));
       ed.mark();
     };
@@ -372,7 +379,7 @@ const Edit = (() => {
     /** Back to reading. The page draws the views again that are not as before. */
     ed.close = () => {
       ed.shut?.();
-      ed.on = false; box.hidden = true; document.body.classList.remove("editing"); ed.still();
+      ed.on = false; box.hidden = true; document.body.classList.remove("editing", "stepping"); ed.still();
       app.closeCard?.();
       const path = ed.path.filter((_, n) => at(ed.path.slice(0, n + 1))).join("/");
       if (ed.changed && $("unsaved")) $("unsaved").hidden = false;
