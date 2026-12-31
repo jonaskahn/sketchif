@@ -526,6 +526,7 @@ const Words =
   "red_more": "Und {n} weitere.",
   "board_two": "Zwei Designs für {x}",
   "board_three": "Drei Designs für {x}",
+  "board_many": "{n} Entwürfe für {x}",
   "board_made": "Für diese Zeichnung gemacht. Eines auswählen oder mischen.",
   "board_answer": "Mögliche Antworten:",
   "board_mix": "Farben von 2, Symbole von 1",

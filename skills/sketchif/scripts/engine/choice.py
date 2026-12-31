@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-"""Two or three looks of one drawing in one picture, so that people can choose. And what they
+"""Two to nine looks of one drawing in one picture, so that people can choose. And what they
 chose: a whole look, or the colours of one with the icons of another. The project remembers it.
 """
 
@@ -19,7 +19,7 @@ from .text import width, wrap
 from .words import listed, say, spoken
 
 KEPT = "looks/chosen.json"
-MOST = 3
+MOST = 9
 COLOURS = ("day", "night", "fills", "zones", "groups", "colour")
 ICONS = ("side", "logos")
 EDGE, GAP, PAD, SWATCH = 80, 48, 16, 58
@@ -41,7 +41,9 @@ def board(drawing, sheet):
     looks = [full_look(look, drawing.groups) for _, look in options(drawing)]
     pictures = [_small(paint(drawing, sheet, look), n) for n, look in enumerate(looks)]
     rows = max(w / h for _, w, h in pictures) > 1.7
-    room = 1240 if rows else (2400 - 2 * EDGE - (len(looks) - 1) * GAP) / len(looks) - 2 * PAD
+    # Three side by side at most, and four as two by two, so that their words stay big enough.
+    across = 1 if rows else 2 if len(looks) == 4 else min(len(looks), 3)
+    room = 1240 if rows else (2400 - 2 * EDGE - (across - 1) * GAP) / across - 2 * PAD
     side = 800 if rows else room
     tallest = max(room * h / w for _, w, h in pictures)
     out, x, y, low = [], EDGE, 200, 0
@@ -51,20 +53,18 @@ def board(drawing, sheet):
         words, end = _about(n + 1, look, *about, side - (40 if rows else 0))
         low = max(low, end, y + PAD + high)
         out.append((x, y, n, f"{draw(x + PAD, y + PAD, room, high)}{words}", bool(look["why"])))
-        if rows:
-            out[-1] = (*out[-1], low + PAD)
-            y, low = low + 2 * PAD + GAP, 0
-        else:
-            x += room + 2 * PAD + GAP
+        x += room + 2 * PAD + GAP
+        if (n + 1) % across == 0 or n + 1 == len(looks):
+            # The cards of one row end at the same height.
+            start = len(out) - (n % across + 1)
+            out[start:] = [(*one, low + PAD) for one in out[start:]]
+            x, y, low = EDGE, low + PAD + GAP, 0
     wide = room + 2 * PAD + (side + 32 if rows else 0)
-    cards = "".join(
-        _card(one[0], one[1], wide, (one[5] if rows else low + PAD) - one[1], one[3], one[4])
-        for one in out
-    )
-    foot = (out[-1][5] if rows else low + PAD) + 70
+    cards = "".join(_card(one[0], one[1], wide, one[5] - one[1], one[3], one[4]) for one in out)
+    foot = out[-1][5] + 70
     full = 2 * EDGE + (wide if rows else 2400 - 2 * EDGE)
-    count = "two" if len(looks) == 2 else "three"
-    head = text(EDGE, 108, 46, 800, INK, say(f"board_{count}", x=drawing.title))
+    title_ = {2: "board_two", 3: "board_three"}.get(len(looks), "board_many")
+    head = text(EDGE, 108, 46, 800, INK, say(title_, x=drawing.title, n=len(looks)))
     head += text(EDGE, 152, 25, 400, QUIET, say("board_made"))
     foot_words = text(EDGE, foot, 24, 700, INK, say("board_answer"))
     x = EDGE + max(220, width(say("board_answer"), 24) + 8)

@@ -333,7 +333,7 @@ def _looks(asked):
         return _fail(unsafe)
     looks = [full_look(look, drawing.groups) for _, look in options(drawing)]
     if len(looks) < 2:
-        return _fail(['To choose, people need two or three looks: one in "look", more in "looks".'])
+        return _fail(['To choose, people need two to nine looks: one in "look", more in "looks".'])
     out = asked.out or asked.file.with_name(f"{asked.file.stem}-looks.svg")
     _save(out, board(drawing, compose(drawing)))
     print(f"Saved {out}")

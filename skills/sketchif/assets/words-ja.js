@@ -526,6 +526,7 @@ const Words =
   "red_more": "他に{n}件。",
   "board_two": "{x}の二つのテーマ",
   "board_three": "{x}の三つのテーマ",
+  "board_many": "{x}のテーマ {n}案",
   "board_made": "この図のために作りました。一つを選ぶことも、組み合わせることもできます。",
   "board_answer": "答え方の例：",
   "board_mix": "2の色と1のアイコン",

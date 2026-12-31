@@ -12,8 +12,8 @@ Stop at the first one that answers:
 2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so. Only the
    running icon is missing there, because each drawing has its own.
 3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts. A style is a colour
-   with a font or a logo. Only a colour? Go on to 4, and give one of the three looks that colour.
-4. The context, as described below. Then let the user choose: see "Three looks to choose from".
+   with a font or a logo. Only a colour? Go on to 4, and give one of the looks that colour.
+4. The context, as described below. Then let the user choose: see "Looks to choose from".
    There is nearly always a context: the question, the words in it, the parts, the readers, the place
    where they see it. "A shop, a queue and a mail" already has a till roll, a receipt and a stamp.
 5. Only a few boxes named A, B and C, and nothing else? Ask one short question: "What is it for, and who
@@ -90,18 +90,25 @@ filled shape in `box` or `zone` behind the lines gives it a body. Show how the t
 jar, the hook over a container. Three flat blocks are a poster, not a jar.
 Nobody can name the sign at once? Then leave it out.
 
-## Three looks to choose from
+## Looks to choose from
 
-A new drawing with no style of its own gets three looks and one question.
+A new drawing with no style of its own starts with one question. Ask it before you make any look:
 
-1. Make them clearly different, and all calm: two light ones from different things, and a dark one. Give
-   each its own page colour, title font and boxes. The colour of the project is the signal of one of them. A colourful one is only for people who ask for it.
-2. Put the best one in `look` and the other two in `looks`. Only the best one gets a `why`: one short
+"How many looks do you want to choose from: 1, 3 (recommended), 5, or another number?"
+
+Their number counts, up to 9. Say 9 when they ask for more. Put it in the same message as other open
+questions, if there are any.
+
+1. Make that many. Make them clearly different, and all calm: light ones from different things, and a dark one
+   when there are three or more. Give each its own page colour, title font and boxes. The colour of the project
+   is the signal of one of them. A colourful one is only for people who ask for it.
+2. One look: put it in `look`, take it, and say so in one line. Skip the next steps.
+3. Put the best one in `look` and the others in `looks`. Only the best one gets a `why`: one short
    reason about this drawing, like how many parts it has and where people see it.
-3. `S looks drawing.json` checks all three and draws them side by side. Fix what it says.
-4. Show the picture and ask once: "Which one: 1, 2 or 3? You can mix them, like the colours of 2 with
+4. `S looks drawing.json` checks them all and draws them side by side. Fix what it says.
+5. Show the picture and ask once: "Which one? You can mix them, like the colours of 2 with
    the icons of 1. I recommend 1, because ...". Put the question about strict logos in the same message.
-5. Take the answer:
+6. Take the answer:
    - "2": `S choose drawing.json 2`
    - "colours of 2, icons of 1": `S choose drawing.json 1 --colours 2`
    - "our blue, #1F55D6": change the colour, run `looks` again, and choose.

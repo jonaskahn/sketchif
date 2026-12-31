@@ -526,6 +526,7 @@ const Words =
   "red_more": "Và {n} thay đổi nữa.",
   "board_two": "Hai giao diện cho {x}",
   "board_three": "Ba giao diện cho {x}",
+  "board_many": "{n} giao diện cho {x}",
   "board_made": "Tạo riêng cho bản vẽ này. Có thể chọn một, hoặc kết hợp chúng.",
   "board_answer": "Có thể trả lời:",
   "board_mix": "màu của 2, biểu tượng của 1",

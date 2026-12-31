@@ -405,3 +405,24 @@ class Shipped(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ManyLooksTest(unittest.TestCase):
+    """People choose how many looks they want."""
+
+    def test_five_and_nine_looks_stand_in_rows_of_three(self):
+        from engine.choice import MOST, board, options
+        from engine.compose import compose
+        from engine.model import build
+
+        data = json.loads(
+            (Path(__file__).parents[2] / "examples" / "jitsi.json").read_text("utf-8")
+        )
+        for many in (4, 5, 9, 12):
+            looks = {f"n{n}": {**data["look"], "name": f"Look {n}"} for n in range(1, many)}
+            drawing = build({**data, "looks": looks})
+            shown = min(many, MOST)
+            self.assertEqual(len(options(drawing)), shown)
+            svg = board(drawing, compose(drawing))
+            self.assertIn(f"{shown} looks for", svg)
+            self.assertIn(f"{shown}. Look {shown - 1}", svg)

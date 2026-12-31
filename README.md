@@ -36,7 +36,7 @@ You get one HTML page that works offline. Where nobody knows an answer, the page
 
 ## You choose the look
 
-There is no default look and no list of themes. The agent makes three calm looks from the things of your business: the colours, the font, the sign and the running icon. It recommends one. You answer in your own words, like “2” or “our blue, #1F55D6”. [More about looks](docs/guide.md#choose-how-it-looks)
+There is no default look and no list of themes. The agent asks how many you want (three by default), and makes calm looks from the things of your business: the colours, the font, the sign and the running icon. It recommends one. You answer in your own words, like “2” or “our blue, #1F55D6”. [More about looks](docs/guide.md#choose-how-it-looks)
 
 <p align="center">
   <img src="docs/diagrams/looks.svg" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended." width="820" />

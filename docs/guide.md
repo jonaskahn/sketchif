@@ -127,7 +127,8 @@ says where it stops: "in Scheduler at step 2, in Filter at step 5".
 draw how a new teammate starts, and let me choose the look
 ```
 
-You get three looks of your own drawing in one picture, and one of them is recommended, with the reason. No
+The agent first asks how many looks you want: 1, 3 (recommended), 5, or your own number, up to 9. You get them
+in one picture, and one of them is recommended, with the reason. No
 colour, font or sign comes with the skill: the agent takes them from the things of your business, or asks
 you when it knows too little about it. They are calm: quiet paper, and one strong colour for the main run.
 Want it bright? Say so. The script warns when too much is strong at once, and when a look is like the one of

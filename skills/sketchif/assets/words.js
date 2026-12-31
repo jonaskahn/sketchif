@@ -531,6 +531,7 @@ const Words =
   "red_more": "And {n} more.",
   "board_two": "Two looks for {x}",
   "board_three": "Three looks for {x}",
+  "board_many": "{n} looks for {x}",
   "board_made": "Made for this drawing. Take one, or mix them.",
   "board_answer": "You can answer:",
   "board_mix": "colours of 2, icons of 1",
