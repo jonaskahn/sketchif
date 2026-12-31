@@ -25,7 +25,8 @@ each part with a logo one icon of it in `icons`.
 One pack for all general icons of a drawing, and only the icons that it needs:
 
 1. **Which one?** The pack that the user names. Or else the one that the project has. Nobody named one, and the project
-   has none? Then no pack. Don't suggest one in each drawing, and don't draw icons of your own.
+   has none? Then no pack, unless they ask for one when you ask about icons (`references/ask.md`). Don't draw icons of
+   your own.
 2. **Read its licence first,** at the pack's own source, once in each project. Lists of packs elsewhere can be out of
    date. No licence means no pack, and the script refuses it.
 3. Save its notice and the single icons, unchanged: `icons/lucide/LICENSE`, `icons/lucide/cpu.svg`. Never the whole

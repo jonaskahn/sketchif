@@ -10,9 +10,32 @@
 - **Who will see it, and where?** On their own screen, in a meeting room, in a call, outside, on
   paper. This is the `audience`. People at their own desk need no question.
 
-Read the user's files first. Ask only what they don't answer: one message, three
-questions at most, each with the answer that you'd pick. All clear? Ask nothing. The look has its
-own question later, with a picture and the logos, and it doesn't count here.
+## Understand first, then ask
+
+1. **Read** the request, the user's files, and `looks/chosen.json` when it's there.
+2. **Say what you understood** in one or two sentences: what they want to see, who it's for, and what they'll do
+   with it. This is their intent. Everything that you ask comes from it.
+3. **Pick the questions that this case needs.** Ask only when both are true: the request and the files don't
+   answer it, and another answer would change what they get. Often that's one or two. All clear? Ask nothing.
+4. **Ask in one message,** each question with the answer that you'd pick, so that "yes" answers all of them.
+   Then wait, and draw what they answer.
+
+These are the usual open points. They're not a form: leave out each one that the case settles.
+
+| Open point | Ask when | Like |
+| --- | --- | --- |
+| What to draw | The request fits two or more questions, sets of parts or runs | "I'd draw how an order is paid, from the customer to the receipt. Right?" |
+| A saved look | `looks/chosen.json` is there, and this drawing is for something else or someone else | "Reuse the look of the project, or make new ones?" |
+| The project's own style | It has colours or a font, and no look is saved | "Use your colours and font, or compare looks?" |
+| Number of looks | You will make new looks | "How many looks: 1, 3 (recommended), 5, or another number?" |
+| Icons and logos | The parts are known products, or the drawing goes outside the team | "Real logos, one icon pack, or simple signs?" |
+| Readers and place | It may be shown to others: a meeting, a call, paper, a wall | "Who reads it, and where?" |
+
+Something else is open and would change the drawing, like its language, the kind of drawing or the fact on each
+box? Ask it in the same message.
+
+Don't ask again what they've answered. They say "just draw it", or nobody is there to answer? Take the answers
+that you'd pick, make one look, and say in one line what you chose.
 
 ## Where names and facts come from
 

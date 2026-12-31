@@ -9,10 +9,12 @@ makes it. The page's frame never changes, so people learn it once.
 Stop at the first one that answers:
 
 1. The user's own words, like "our blue" or "dark, for a big screen", or a picture that they show.
-2. `looks/chosen.json`: what this project chose before. `make` takes it by itself and says so. Only the
-   running icon is missing there, because each drawing has its own.
+2. `looks/chosen.json`: what this project chose before. This drawing is for something else or someone else? Ask
+   first: reuse it, or new looks (`references/ask.md`). To reuse it, write no look: `make` takes it by itself and says
+   so. Only the running icon is missing there, because each drawing has its own.
 3. The project's own style. `S brand .` finds its logos, icon packages, colours and fonts. A style is a colour
-   with a font or a logo. Only a colour? Go on to 4, and give one of the looks that colour.
+   with a font or a logo. Ask whether to use it or compare looks (`references/ask.md`). Only a colour? Go on to 4,
+   and give one of the looks that colour.
 4. The context, as described below. Then let the user choose: see "Looks to choose from".
    There is nearly always a context: the question, the words in it, the parts, the readers, the place
    where they see it. "A shop, a queue and a mail" already has a till roll, a receipt and a stamp.
@@ -92,12 +94,11 @@ Nobody can name the sign at once? Then leave it out.
 
 ## Looks to choose from
 
-A new drawing with no style of its own starts with one question. Ask it before you make any look:
+Before you make new looks, ask how many, in the one message with your other questions (`references/ask.md`):
 
 "How many looks do you want to choose from: 1, 3 (recommended), 5, or another number?"
 
-Their number counts, up to 9. Say 9 when they ask for more. Put it in the same message as other open
-questions, if there are any.
+Their number counts, up to 9. Say 9 when they ask for more. Did they say a number already? Don't ask.
 
 1. Make that many. Make them clearly different, and all calm: light ones from different things, and a dark one
    when there are three or more. Give each its own page colour, title font and boxes. The colour of the project

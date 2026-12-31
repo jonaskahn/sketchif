@@ -27,11 +27,12 @@ Before you draw or check, see **Extras**.
 
 ## Draw
 
-1. Collect the parts, links and facts as `references/ask.md` says.
+1. Read `references/ask.md`. Understand what the user wants it for, ask only the questions that this case needs, and
+   collect the parts, links and facts.
 2. Write the data as `references/data.md` says.
 3. Icons: read `references/icons.md`. The native one comes first.
-4. Look: read `references/look.md`. A new drawing with no style of its own: ask how many looks the user wants to
-   choose from, before you make any: 1, 3 (recommended), 5, or their own number. Without a look, `make` stops.
+4. Look: read `references/look.md`. How many looks, and a saved or project style, belong to the questions of step 1.
+   Without a look, `make` stops.
 5. `S make drawing.json -o drawing.html`
 6. A line starts with `Fix:`: change the data and run it again. "Look again" is a fact that
    its file doesn't say in these words: use the file's words, or name the right source.

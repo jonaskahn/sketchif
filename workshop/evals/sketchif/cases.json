@@ -2,6 +2,27 @@
   "skill": "sketchif",
   "cases": [
     {
+      "id": "ask-what-is-open",
+      "prompt": "Make a drawing of our shop for the board meeting. The code is in this folder.",
+      "files": {
+        "docker-compose.yml": "services:\n  web:\n    image: web\n    depends_on: [api]\n  api:\n    image: api\n    depends_on: [db]\n  db:\n    image: postgres:16\n"
+      },
+      "assertions": [
+        "Says in a sentence or two what it understood before it asks",
+        "Asks in one message only what the request and the files don't answer, each with a suggested answer",
+        "Doesn't ask where it will be seen, because the request says a board meeting",
+        "Makes no look and no drawing before the answer"
+      ]
+    },
+    {
+      "id": "nothing-to-ask",
+      "prompt": "Just draw it: a customer orders in the web shop, the shop asks the API, the API saves it in PostgreSQL. One look, simple signs, for me.",
+      "assertions": [
+        "Asks no question",
+        "Makes one look and draws, and says in one line what it chose"
+      ]
+    },
+    {
       "id": "new-drawing",
       "prompt": "Draw our shop: the customer app calls the API, the API saves orders in PostgreSQL and asks a card company for the payment. Nobody knows what happens when the card company is down.",
       "assertions": [
