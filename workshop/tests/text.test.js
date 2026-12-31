@@ -16,6 +16,18 @@ print(json.dumps([[width(line, 15), wrap(line, 15, 150), wrap(line, 12.5, 60)] f
   lines.forEach((line, i) => assert.deepEqual([Text.width(line, 15), Text.wrap(line, 15, 150), Text.wrap(line, 12.5, 60)], said[i], line));
 });
 
+test("symbols made wide in Unicode 16 stay wide with older Python too", () => {
+  const codes = [[0x2630, 0x2637], [0x268a, 0x268f], [0x4dc0, 0x4dff], [0x1d300, 0x1d356], [0x1d360, 0x1d376]]
+    .flatMap(([low, high]) => Array.from({ length: high - low + 1 }, (_, i) => low + i));
+  const widths = python(`
+from engine.text import width
+print(json.dumps([width(chr(code), 100) for code in json.loads(sys.argv[3])]))`, { args: [JSON.stringify(codes)] });
+  codes.forEach((code, i) => {
+    assert.equal(widths[i], 105, code.toString(16));
+    assert.equal(Text.width(String.fromCodePoint(code), 100), 105, code.toString(16));
+  });
+});
+
 test("every sign has the same width on both sides", () => {
   const wide = python(`
 import unicodedata

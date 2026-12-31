@@ -30,6 +30,10 @@ FEW = 3  # a line has at least so many signs
 SOFT = "\u00ad"  # a hyphen that only shows where a line ends
 SLIM = "،؛؟ءآأؤإاةدذرزلهوىي"  # the narrow letters of Arabic
 WIDTH_OF = {char: width for width, chars in WIDTHS.items() for char in chars}
+# Unicode 16 made these symbols wide. Older Python versions must measure them the same way.
+WIDE_SYMBOLS = re.compile(
+    "[\u2630-\u2637\u268a-\u268f\u4dc0-\u4dff\U0001d300-\U0001d356\U0001d360-\U0001d376]"
+)
 
 
 def width(text, size):
@@ -89,7 +93,9 @@ def _em(char):
         return WIDTH_OF[char]
     if "\u0600" <= char <= "\u06ff" and is_rtl():
         return 0.50 if char in SLIM else 0.72
-    return 1.05 if unicodedata.east_asian_width(char) in "WF" else 0.80
+    return (
+        1.05 if WIDE_SYMBOLS.fullmatch(char) or unicodedata.east_asian_width(char) in "WF" else 0.80
+    )
 
 
 def _ended(piece):
