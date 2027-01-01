@@ -275,3 +275,22 @@
   #editor.beside:not(.thin) #edit-told { left: calc(50% - 202px); max-width: calc(100% - 840px); min-width: 220px; }
   [dir=rtl] #editor.beside:not(.thin) #edit-told { left: calc(50% + 202px); }
 }
+
+/* ---------- whiteboard: tools on top, what is picked at the start, the view below it ---------- */
+@media (min-width: 821px) {
+  #editor:not(.thin, .edge) { --card-at: start; background-image: radial-gradient(color-mix(in srgb, var(--rim) 75%, transparent) 1px, transparent 1.5px); background-size: 22px 22px; }
+  #editor:not(.thin, .edge) #canvas > svg > .page { fill: transparent; }
+  #editor:not(.thin, .edge) .edit-tools { gap: 4px; padding: 5px; }
+  #editor:not(.thin, .edge) .edit-tools button { min-width: 48px; min-height: 44px; }
+  #editor:not(.thin, .edge) .edit-tools .sym { width: 21px; height: 21px; }
+  #editor:not(.thin, .edge) .edit-tools button[aria-pressed=true] { background: var(--signal); color: var(--on); }
+  #editor:not(.thin, .edge) .edit-tools button[aria-pressed=true]::after { color: var(--on); }
+  #editor:not(.thin, .edge) #edit-card { inset-inline: 12px auto; top: calc(76px + env(safe-area-inset-top, 0px)); width: 272px; }
+  #editor:not(.thin, .edge) .edit-zoom { order: 1; margin-inline-start: 0; }
+  #editor:not(.thin, .edge) .edit-past { order: 2; }
+  #editor:not(.thin, .edge) .edit-credit { order: 3; margin-inline-start: auto; }
+  #editor.carded:not(.thin, .edge) #edit-told { left: calc(50% + 142px); }
+  [dir=rtl] #editor.carded:not(.thin, .edge) #edit-told { left: calc(50% - 142px); }
+  #editor.stepping:not(.thin, .edge, .short) #edit-card { max-height: calc(100% - var(--rail, 110px) - 100px); }
+}
+/* whiteboard ends */

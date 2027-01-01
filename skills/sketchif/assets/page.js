@@ -136,10 +136,24 @@
   };
   /** How much of the stage the cards cover. They stand at the end of a line. */
   const END = say.rtl ? "left" : "right";
+  /** A frame with `--over: 1` lays its bar and its dock over the drawing. Then the drawing keeps clear of them, and
+   *  what floats over it learns how high they are. */
+  function floats() {
+    const none = { head: 0, dock: 0 };
+    if (narrow.matches || body.classList.contains("present") || getComputedStyle(body).getPropertyValue("--over").trim() !== "1") return none;
+    const at = stage.getBoundingClientRect(), dock = $("run");
+    const now = { head: Math.max(0, $("head").getBoundingClientRect().bottom - at.top), dock: dock.hidden ? 0 : Math.max(0, at.bottom - dock.getBoundingClientRect().top) };
+    body.style.setProperty("--head", `${now.head}px`);
+    body.style.setProperty("--dock", `${now.dock}px`);
+    return now;
+  }
+  const bars = new ResizeObserver(floats);
+  bars.observe($("head"));
+  bars.observe($("run"));
   function covered() {
-    const top = $("trail").hidden ? 0 : 46;
+    const over = floats(), top = over.head + ($("trail").hidden ? 0 : 46);
     if (body.classList.contains("present")) return { top };
-    const bottom = app.view?.parentNode.dataset.view === "map" ? 60 : 0, low = $("panel").getBoundingClientRect();
+    const bottom = over.dock + (app.view?.parentNode.dataset.view === "map" ? 60 : 0), low = $("panel").getBoundingClientRect();
     if (body.classList.contains("open")) return narrow.matches ? { top, bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { top, [END]: 324, bottom };
     if (narrow.matches) return { top, bottom: $("timing").open ? $("timing").querySelector(".menu").offsetHeight : bottom };
     return { top, [END]: app.side, bottom };

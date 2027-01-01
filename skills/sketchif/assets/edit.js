@@ -151,7 +151,9 @@ const Edit = (() => {
     ed.room = (card = ed.carded) => {
       const { W, H, thin, short, big, edge } = ed.mode, low = (name, otherwise) => box.querySelector(name)?.offsetHeight || otherwise, rail = ed.tool === "steps";
       const right = !thin && card ? (big ? 368 : 312) : 12, bottom = thin ? (card ? low("#edit-card", 200) : rail ? low("#edit-rail", 150) : 78) : rail ? low("#edit-rail", 96) + 24 : short ? 60 : 72;
-      const far = { [say.rtl ? "right" : "left"]: edge ? 100 : 12, [say.rtl ? "left" : "right"]: right };
+      // A frame can put the card at the start of the line, with `--card-at: start`.
+      const first = !thin && getComputedStyle(box).getPropertyValue("--card-at").trim() === "start";
+      const far = { [say.rtl ? "right" : "left"]: first && card ? right : edge ? 100 : 12, [say.rtl ? "left" : "right"]: first ? 12 : right };
       return { left: far.left, top: thin ? 64 : short ? 70 : 88, right: W - far.right, bottom: H - bottom - 8 };
     };
     const around = (boxes) => Place.around(boxes);

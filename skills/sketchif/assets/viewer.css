@@ -609,3 +609,37 @@ main { margin-top: 4px; border: 1px solid var(--hair); }
 @media (pointer: coarse) { #views button, #turns button, #zoom button { min-height: 44px; } }
 @media (forced-colors: active) { #views [aria-pressed=true], #turns [aria-pressed=true] { outline: 2px solid; outline-offset: -2px; } }
 @media print { main { box-shadow: none; } }
+
+/* ---------- whiteboard: the drawing has the whole window, and a few islands float on it ---------- */
+@media screen and (min-width: 821px) {
+  body:not(.present) { --over: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  body:not(.present) > :is(main, #head, #run) { grid-area: 1 / 1; min-height: 0; }
+  body:not(.present) > main, body:not(.present) > main:has(+ #run[hidden]) { margin: 0; border: 0; border-radius: 0; }
+  body:not(.present) > #head { display: flex; flex-wrap: wrap; align-items: flex-start; align-self: start; gap: 8px; padding: 12px; background: none; color: var(--ink); z-index: 3; pointer-events: none; }
+  body:not(.present) > #head > * { pointer-events: auto; }
+  body:not(.present) #head :is(#sign, .name, #views, .tools, #items + .select) { background-color: var(--board); box-shadow: var(--float); }
+  body:not(.present) #head #sign { box-sizing: content-box; height: 34px; width: calc(34px * var(--broad, 1)); padding: 7px 4px 7px 10px; margin-inline-end: -8px; border-radius: 12px 0 0 12px; }
+  body:not(.present) #head .name { min-height: 48px; max-width: min(400px, 30vw); display: flex; flex-direction: column; justify-content: center; padding: 4px 16px 4px 10px; margin-inline-end: auto; border-radius: 0 12px 12px 0; }
+  [dir=rtl] body:not(.present) #head #sign { border-radius: 0 12px 12px 0; }
+  [dir=rtl] body:not(.present) #head .name { border-radius: 12px 0 0 12px; }
+  body:not(.present) #head h1 { font-size: 17px; }
+  body:not(.present) #head p { color: var(--quiet); font-size: 13px; -webkit-line-clamp: 1; }
+  body:not(.present) #head #views { padding: 5px; border-radius: 12px; }
+  body:not(.present) #head .tools { margin-inline-start: auto; padding: 4px; border-radius: 12px; color: var(--ink); }
+  body:not(.present) #run { align-self: end; justify-self: center; z-index: 3; width: min(760px, calc(100% - 24px)); margin: 0 0 12px; padding: 10px 12px; border-radius: 22px; }
+  body:not(.present) #run .line-one { flex-wrap: wrap; justify-content: center; }
+  body:not(.present) #run .saying { order: -1; flex: 1 0 calc(100% - 80px); min-height: 26px; justify-content: center; text-align: center; padding: 0; }
+  body:not(.present) #run #nth { order: -1; min-width: 0; padding: 0; }
+  body:not(.present) #run #nth:empty + .saying { flex-basis: 100%; }
+  body:not(.present) #run #next { margin-inline-end: 12px; }
+  body:not(.present) #run #real { text-align: center; }
+  /* The one thing that hands come back to: a key that sits proud, and goes down when pressed. */
+  body:not(.present) #run #play { min-width: 128px; min-height: 48px; font-size: 16px; box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 45%, var(--page)); }
+  body:not(.present) #run #play:active { translate: 0 3px; box-shadow: none; }
+  body:not(.present) :is(#zoom, #signs) { bottom: calc(var(--dock, 0px) + 12px); }
+  body:not(.present) #small { bottom: calc(var(--dock, 0px) + 66px); }
+  body:not(.present) #trail { top: var(--head, 72px); }
+  body:not(.present) #panel { top: var(--head, 72px); max-height: calc(100% - var(--head, 72px) - var(--dock, 0px) - 70px); }
+  body.beside:not(.present, .editing) #card { max-height: calc(100dvh - var(--top, 72px) - var(--dock, 0px) - 12px); }
+}
+/* whiteboard ends */
