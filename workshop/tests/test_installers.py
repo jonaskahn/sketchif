@@ -58,7 +58,10 @@ class Installer(unittest.TestCase):
             cwd=self.project,
         )
         self.assertTrue(page.is_file())
-        self.assertEqual([p.name for p in place.iterdir()], ["sketchif"])
+        self.assertEqual(
+            [p.name for p in place.iterdir() if not p.name.startswith("sketchif-backup-")],
+            ["sketchif"],
+        )
 
     def test_it_finds_the_agents(self):
         (self.home / ".claude").mkdir()
@@ -82,21 +85,74 @@ class Installer(unittest.TestCase):
         self.assert_works(self.project / ".claude" / "skills")
         self.assertFalse((self.home / ".claude").exists())
 
-    def test_an_update_leaves_no_old_files(self):
+    def test_an_update_saves_added_files(self):
         place = self.home / ".claude" / "skills"
         self.install("--agent", "claude-code")
         (place / "sketchif" / "references" / "old.md").write_text("old")
         self.install("--agent", "claude-code")
         self.assert_works(place)
+        self.assertFalse((place / "sketchif" / "references" / "old.md").exists())
+        backups = list(place.glob("sketchif-backup-*"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual((backups[0] / "references" / "old.md").read_text(), "old")
+        self.assertEqual(list(backups[0].rglob("SKILL.md")), [])
+
+    def test_an_update_keeps_the_installed_edition(self):
+        self.install("--agent", "claude-code", "--edition", "core")
+        self.install("--agent", "claude-code")
+        place = self.home / ".claude" / "skills"
+        self.assertFalse((place / "sketchif" / "extras").exists())
+        self.assert_works(place)
+        self.assertEqual(list(place.glob("sketchif-backup-*")), [])
+
+    def test_uninstall_keeps_added_files_and_saves_edits(self):
+        self.install("--agent", "claude-code")
+        place = self.home / ".claude" / "skills"
+        skill = place / "sketchif"
+        (skill / "mine.txt").write_text("mine")
+        with (skill / "SKILL.md").open("a") as out:
+            out.write("\nMy instructions\n")
+        self.install("--agent", "claude-code", "--uninstall", "--yes")
+        self.assertEqual([p.name for p in skill.iterdir()], ["mine.txt"])
+        self.assertEqual((skill / "mine.txt").read_text(), "mine")
+        backups = list(place.glob("sketchif-backup-*"))
+        self.assertEqual(len(backups), 1)
+        self.assertIn("My instructions", (backups[0] / "SKILL.md.bak").read_text())
+        self.assertEqual(list(backups[0].rglob("SKILL.md")), [])
+
+    def test_shared_project_destinations_are_installed_once(self):
+        self.install("--project", "--agent", "codex,cursor", "--yes")
+        self.assert_works(self.project / ".agents" / "skills")
+
+    @unittest.skipIf(POWERSHELL, "the documented POSIX shell entry point")
+    def test_a_piped_script(self):
+        archive = self.home / "repo.tar.gz"
+        with tarfile.open(archive, "w:gz") as out:
+            out.add(ROOT / "skills", "sketchif-main/skills")
+        ran = subprocess.run(
+            ["sh", "-s", "--", "--agent", "codex", "--yes"],
+            input=(ROOT / "install.sh").read_text(),
+            text=True,
+            capture_output=True,
+            cwd=self.project,
+            env={
+                **{key: os.environ[key] for key in KEPT if key in os.environ},
+                "HOME": str(self.home),
+                "SKETCHIF_URL": archive.as_uri(),
+            },
+            timeout=60,
+        )
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+        self.assert_works(self.home / ".agents" / "skills")
 
     def test_the_editions(self):
         place = self.home / ".claude" / "skills"
         index, core = place / "sketchif" / "extras" / "index.md", ("--edition", "core")
-        self.assertIn("(full)", self.install("--agent", "claude-code"))
+        self.assertIn("Edition:full", self.install("--agent", "claude-code"))
         self.assertTrue(index.is_file())
         self.assert_works(place)
         # Core over full takes the extras away, and full over core brings them back.
-        self.assertIn("(core)", self.install("--agent", "claude-code", *core))
+        self.assertIn("Edition:core", self.install("--agent", "claude-code", *core))
         self.assertFalse(index.parent.exists())
         self.assert_works(place)
         self.install("--agent", "claude-code", "--edition", "full")
