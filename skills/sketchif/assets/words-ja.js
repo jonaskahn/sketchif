@@ -151,6 +151,7 @@ const Words =
   "fit_key": "全体を表示（0）",
   "fit": "全体",
   "follow_again": "流れをまた追う",
+  "dock_size": "Dock のサイズ",
   "save": "保存",
   "stop_why": "流れを止めて全体を表示",
   "back_why": "一つ前のステップ",

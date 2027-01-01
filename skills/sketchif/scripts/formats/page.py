@@ -40,6 +40,7 @@ SCRIPTS = (
     "plan",
     "camera",
     "tips",
+    "dock",
     "save",
     "others",
     "film",

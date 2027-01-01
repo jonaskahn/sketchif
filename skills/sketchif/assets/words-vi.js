@@ -151,6 +151,7 @@ const Words =
   "fit_key": "Xem toàn bộ (0)",
   "fit": "Vừa khung",
   "follow_again": "Theo luồng trở lại",
+  "dock_size": "Cỡ thanh Dock",
   "save": "Lưu",
   "stop_why": "Dừng luồng và hiện toàn bộ",
   "back_why": "Lùi một bước",

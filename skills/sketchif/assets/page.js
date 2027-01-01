@@ -478,6 +478,7 @@
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
   app.places = Nest.open(data);
   Tips.start();
+  Dock.start(say("dock_size"));
   Inside.prepare(app); Keep.start(app, whole, filed, memory);
   app.wear(); app.dress(); [...levels.values()].flatMap((one) => one.svgs).forEach(stickOne);
   Card.start(app); Timing.start(app); Export.start(app);

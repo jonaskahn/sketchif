@@ -151,6 +151,7 @@ const Words =
   "fit_key": "Alles zeigen (0)",
   "fit": "Einpassen",
   "follow_again": "Dem Ablauf wieder folgen",
+  "dock_size": "Größe des Docks",
   "save": "Speichern",
   "stop_why": "Ablauf beenden und alles zeigen",
   "back_why": "Schritt zurück",

@@ -150,7 +150,7 @@ const Edit = (() => {
     /** What of the screen nothing covers. */
     ed.room = (card = ed.carded) => {
       const { W, H, thin, short, big, edge } = ed.mode, low = (name, otherwise) => box.querySelector(name)?.offsetHeight || otherwise, rail = ed.tool === "steps";
-      const right = !thin && card ? (big ? 368 : 312) : 12, bottom = thin ? (card ? low("#edit-card", 200) : rail ? low("#edit-rail", 150) : 78) : rail ? low("#edit-rail", 96) + 24 : short ? 60 : 72;
+      const right = !thin && card ? (big ? 368 : 312) : 12, dock = thin || edge ? 0 : low(".edit-low", 0), bottom = thin ? (card ? low("#edit-card", 200) : rail ? low("#edit-rail", 150) : 78) : rail ? low("#edit-rail", 96) + 24 + dock : short ? 60 : Math.max(72, dock + 12);
       // A frame can put the card at the start of the line, with `--card-at: start`.
       const first = !thin && getComputedStyle(box).getPropertyValue("--card-at").trim() === "start";
       const far = { [say.rtl ? "right" : "left"]: first && card ? right : edge ? 100 : 12, [say.rtl ? "left" : "right"]: first ? 12 : right };
