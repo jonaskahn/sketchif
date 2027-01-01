@@ -13,7 +13,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
 <link rel="preload" href="assets/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="assets/js/theme.js?v=bf428725"></script>
-<link rel="stylesheet" href="assets/css/site.css?v=6bdae22b">
+<link rel="stylesheet" href="assets/css/site.css?v=1b0bc15b">
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to the content</a>
@@ -28,136 +28,166 @@
 <main id="main" class="way">
 <section class="hero" aria-labelledby="top">
   <div class="wrap">
-    <h1 id="top">A drawing<br> that you<br> can run</h1>
-    <div class="lead"><p>Ask your AI agent how something works. You get one page that your team can press, run and switch off.</p><a class="big" href="#install">Install the skill</a></div>
+    <h1 id="top">A drawing<br>that you can run</h1>
+    <p class="lead">Ask your AI agent how something works. You get one page that your team can press, run and switch off.</p>
+    <p class="acts"><a class="big" href="#install">Install the skill</a> <a href="showcase.html">See all twenty drawings</a></p>
     <i class="via begin" data-way></i><i class="via bend" data-way></i>
   </div>
 </section>
-<section id="drawings" class="wrap" aria-label="Ten drawings of open-source projects">
-<article class="stop full" id="jitsi" aria-labelledby="jitsi-q">
-
-  <div class="plate" data-way style="--page:#E8EFF5;--ink:#17253A;--quiet:#4D5E75;--signal:#1D4E9E;--own:&#x27;Bricolage Grotesque&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/jitsi.html" data-title="Jitsi Meet"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Jitsi Meet</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/jitsi.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="jitsi-q">How do three people see each other in one call?</h2><p><b>Jitsi Meet.</b> Facts from the docs: <a href="https://jitsi.github.io/handbook/docs/architecture/">architecture</a>, <a href="https://github.com/jitsi/jicofo">jicofo</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Jitsi Meet"><img src="assets/img/ten/jitsi.webp" width="2250" height="1234" fetchpriority="high" alt="A map of Jitsi Meet. How do three people see each other in one call?"></div></div>
-  </div>
-</article>
-<nav class="jump" aria-labelledby="jump-title"><h2 id="jump-title">Ten open-source projects on one line</h2><ul><li><a href="#pi-hole">Pi-hole</a></li><li><a href="#restic">restic</a></li><li><a href="#tor">Tor Browser</a></li><li><a href="#mediawiki">MediaWiki</a></li><li><a href="#jellyfin">Jellyfin</a></li><li><a href="#argo-cd">Argo CD</a></li><li><a href="#flamenco">Flamenco</a></li><li><a href="#matrix">Matrix</a></li><li><a href="#opentelemetry">OpenTelemetry</a></li></ul><i class="via past" data-way></i></nav>
-<i class="via lane-a" data-way></i>
-<article class="stop right" id="pi-hole" aria-labelledby="pi-hole-q">
-  <div class="ask"><h2 id="pi-hole-q">Why does the page load, but its ad doesn&#x27;t?</h2><p><b>Pi-hole.</b> Facts from the docs: <a href="https://docs.pi-hole.net/ftldns/configfile/">configfile</a>, <a href="https://docs.pi-hole.net/database/domain-database/">domain database</a></p></div>
-  <div class="plate" data-way style="--page:#18211E;--ink:#EDF3EF;--quiet:#B3C2BB;--signal:#FF9478;--own:&#x27;Albert Sans&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/pi-hole.html" data-title="Pi-hole"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Pi-hole</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/pi-hole.html">Own page</a>
-    <div class="still"><div class="pic" tabindex="0" role="region" aria-label="The map of Pi-hole"><img src="assets/img/ten/pi-hole.webp" width="2268" height="1201" loading="lazy" alt="A map of Pi-hole. Why does the page load, but its ad doesn&#x27;t?"></div></div>
-  </div>
-</article>
-<i class="via lane-b" data-way></i>
-<article class="stop left" id="restic" aria-labelledby="restic-q">
-  <div class="ask"><h2 id="restic-q">Why doesn&#x27;t a backup every night fill the disk?</h2><p><b>restic.</b> Facts from the docs: <a href="https://restic.readthedocs.io/en/stable/100_references.html">references</a>, <a href="https://restic.readthedocs.io/en/stable/040_backup.html">backup</a></p></div>
-  <div class="plate" data-way style="--page:#ECEAF2;--ink:#2A2433;--quiet:#625B70;--signal:#74285C;--own:&#x27;Young Serif&#x27;, Georgia, serif;--w:400">
-    <a class="run" href="live/restic.html" data-title="restic"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> restic</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/restic.html">Own page</a>
-    <div class="still"><div class="pic" tabindex="0" role="region" aria-label="The map of restic"><img src="assets/img/ten/restic.webp" width="2238" height="1692" loading="lazy" alt="A map of restic. Why doesn&#x27;t a backup every night fill the disk?"></div></div>
-  </div>
-</article>
-<article class="stop full" id="tor" aria-labelledby="tor-q">
-
-  <div class="plate" data-way style="--page:#221C28;--ink:#F1ECE2;--quiet:#BDB2C2;--signal:#E3CF72;--own:&#x27;Zilla Slab&#x27;, Rockwell, serif;--w:600">
-    <a class="run" href="live/tor.html" data-title="Tor Browser"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Tor Browser</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/tor.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="tor-q">What does each relay know about your click?</h2><p><b>Tor Browser.</b> Facts from the docs: <a href="https://spec.torproject.org/intro/index.html">introduction</a>, <a href="https://spec.torproject.org/path-spec/path-selection-constraints.html">path selection constraints</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Tor Browser"><img src="assets/img/ten/tor.webp" width="2288" height="1003" loading="lazy" alt="A map of Tor Browser. What does each relay know about your click?"></div></div>
-  </div>
-</article>
-<div class="six">
-<article class="stop small" style="--wide:960px" id="mediawiki" aria-labelledby="mediawiki-q">
-
-  <div class="plate" data-way style="--page:#EFECE6;--ink:#26221E;--quiet:#5F5850;--signal:#8C2F39;--own:&#x27;Libre Caslon Text&#x27;, Georgia, serif;--w:700">
-    <a class="run" href="live/mediawiki.html" data-title="MediaWiki"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> MediaWiki</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/mediawiki.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="mediawiki-q">How does your Wikipedia edit reach every reader?</h2><p><b>MediaWiki.</b> Facts from the docs: <a href="https://wikitech.wikimedia.org/wiki/Kafka_HTTP_purging">Kafka HTTP purging</a>, <a href="https://wikitech.wikimedia.org/wiki/CDN">CDN</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of MediaWiki"><img src="assets/img/ten/mediawiki.webp" width="2308" height="1060" loading="lazy" alt="A map of MediaWiki. How does your Wikipedia edit reach every reader?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="jellyfin" aria-labelledby="jellyfin-q">
-
-  <div class="plate" data-way style="--page:#171D2C;--ink:#F1EEF4;--quiet:#B9BFD2;--signal:#F4A3B8;--own:&#x27;Philosopher&#x27;, &#x27;Gill Sans&#x27;, sans-serif;--w:700">
-    <a class="run" href="live/jellyfin.html" data-title="Jellyfin"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Jellyfin</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/jellyfin.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="jellyfin-q">Why does one film make the server work hard?</h2><p><b>Jellyfin.</b> Facts from the docs: <a href="https://jellyfin.org/docs/general/post-install/transcoding/">transcoding</a>, <a href="https://jellyfin.org/docs/general/server/metadata/">metadata</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Jellyfin"><img src="assets/img/ten/jellyfin.webp" width="2266" height="1571" loading="lazy" alt="A map of Jellyfin. Why does one film make the server work hard?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="argo-cd" aria-labelledby="argo-cd-q">
-
-  <div class="plate" data-way style="--page:#F6EDE5;--ink:#33241C;--quiet:#6E574A;--signal:#AD440C;--own:&#x27;Barlow Condensed&#x27;, &#x27;Arial Narrow&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/argo-cd.html" data-title="Argo CD"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Argo CD</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/argo-cd.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="argo-cd-q">What happens between a commit and the new version?</h2><p><b>Argo CD.</b> Facts from the docs: <a href="https://argo-cd.readthedocs.io/en/stable/operator-manual/architecture/">architecture</a>, <a href="https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/">auto sync</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Argo CD"><img src="assets/img/ten/argo-cd.webp" width="2278" height="1643" loading="lazy" alt="A map of Argo CD. What happens between a commit and the new version?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="flamenco" aria-labelledby="flamenco-q">
-
-  <div class="plate" data-way style="--page:#251F1A;--ink:#F4ECE2;--quiet:#C6B8A8;--signal:#F0A24E;--own:&#x27;Familjen Grotesk&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:600">
-    <a class="run" href="live/flamenco.html" data-title="Flamenco"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Flamenco</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/flamenco.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="flamenco-q">How do several computers render one film scene?</h2><p><b>Flamenco.</b> Facts from the docs: <a href="https://flamenco.blender.org/usage/quickstart/">quickstart</a>, <a href="https://flamenco.blender.org/usage/job-types/">job types</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Flamenco"><img src="assets/img/ten/flamenco.webp" width="2278" height="1224" loading="lazy" alt="A map of Flamenco. How do several computers render one film scene?"></div></div>
-  </div>
-</article>
-<article class="stop small" id="matrix" aria-labelledby="matrix-q">
-
-  <div class="plate" data-way style="--page:#E9F0EA;--ink:#1D2B22;--quiet:#53645A;--signal:#23683A;--own:&#x27;Overpass Mono&#x27;, &#x27;Courier New&#x27;, monospace;--w:600">
-    <a class="run" href="live/matrix.html" data-title="Matrix"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Matrix</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/matrix.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="matrix-q">How does a message reach a friend on another server?</h2><p><b>Matrix.</b> Facts from the docs: <a href="https://spec.matrix.org/latest/server-server-api/">server server api</a>, <a href="https://matrix.org/docs/matrix-concepts/end-to-end-encryption/">end to end encryption</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Matrix"><img src="assets/img/ten/matrix.webp" width="2252" height="1417" loading="lazy" alt="A map of Matrix. How does a message reach a friend on another server?"></div></div>
-  </div>
-</article>
-<article class="stop small" style="--wide:960px" id="opentelemetry" aria-labelledby="opentelemetry-q">
-
-  <div class="plate" data-way style="--page:#F3F0DD;--ink:#1D2233;--quiet:#575A5E;--signal:#263C7C;--own:&#x27;Epilogue&#x27;, &#x27;Trebuchet MS&#x27;, sans-serif;--w:700">
-    <a class="run" href="live/opentelemetry.html" data-title="OpenTelemetry"><span class="go"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> OpenTelemetry</span></span><span class="stay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
-    <a class="own" href="live/opentelemetry.html">Own page</a>
-    <div class="still"><div class="ask"><h2 id="opentelemetry-q">A page was slow. How does its trace get to my screen?</h2><p><b>OpenTelemetry.</b> Facts from the docs: <a href="https://opentelemetry.io/docs/collector/architecture/">architecture</a>, <a href="https://opentelemetry.io/docs/specs/otel/overview/">overview</a></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of OpenTelemetry"><img src="assets/img/ten/opentelemetry.webp" width="2268" height="1168" loading="lazy" alt="A map of OpenTelemetry. A page was slow. How does its trace get to my screen?"></div></div>
+<div class="wrap" id="drawings">
+<article class="stop full" id="certbot" aria-labelledby="certbot-q">
+  <div class="plate" data-way style="--page:#E3F1E9;--ink:#15302A;--quiet:#48665B;--signal:#A3182B;--own:&#x27;Besley&#x27;, Georgia, serif;--w:600">
+    <a class="run" href="live/certbot.html" data-title="Certbot"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Certbot</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/certbot.html">Own page</a>
+    <div class="still"><div class="ask"><h2 id="certbot-q">Why does my site’s padlock never expire?</h2><p><b>Certbot.</b> Facts from: <a href="https://eff-certbot.readthedocs.io/en/stable/using.html">Certbot user guide</a>, <a href="https://letsencrypt.org/how-it-works/">How Let’s Encrypt works</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>One sheet</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Certbot"><img src="assets/img/maps/certbot.webp" width="2400" height="1114" fetchpriority="high" alt="The map of Certbot: Why does my site’s padlock never expire?"></div></div>
   </div>
 </article>
 </div>
-</section>
-<section class="wrap ways" aria-labelledby="ways-title">
-  <div class="words"><h2 id="ways-title">Read it your way</h2><p>The map shows what connects to what. The steps show the order. The lanes show who does what, and when.</p></div>
-  <div class="plate" id="ways" data-way style="--page:#EFECE6;--ink:#26221E;--signal:#8C2F39">
-    <div class="views" role="group" aria-label="How do you want to read it?"><button type="button" data-view="map" aria-pressed="true">Map</button><button type="button" data-view="steps" aria-pressed="false">Steps</button><button type="button" data-view="lanes" aria-pressed="false">Lanes</button></div>
-    <div class="still sheet" tabindex="0" role="region" aria-label="The drawing"><img id="view" src="assets/img/ways/map.webp" width="2000" height="1148" data-sizes="2000x1148 2000x812 2000x3881" loading="lazy" alt="A map of how a Wikipedia edit reaches every reader"></div>
+<section aria-labelledby="open-source-t">
+<header class="chapter wrap" id="open-source"><div class="opener"><h2 id="open-source-t">Ten open-source projects</h2><p>Three fit on one sheet. In four, a box opens into a smaller drawing. In the last three, you can go in twice.</p></div><ul class="names"><li><a href="live/certbot.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>Certbot<span class="off">, one sheet</span></a></li><li><a href="live/wireguard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>WireGuard<span class="off">, one sheet</span></a></li><li><a href="live/openstreetmap.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>OpenStreetMap<span class="off">, one sheet</span></a></li><li><a href="live/sqlite.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>SQLite<span class="off">, 1 level inside</span></a></li><li><a href="live/kafka.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Apache Kafka<span class="off">, 1 level inside</span></a></li><li><a href="live/godot.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Godot Engine<span class="off">, 1 level inside</span></a></li><li><a href="live/vscode.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>VS Code<span class="off">, 1 level inside</span></a></li><li><a href="live/chromium.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>Chromium<span class="off">, 2 levels inside</span></a></li><li><a href="live/docker.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>Docker Engine<span class="off">, 2 levels inside</span></a></li><li><a href="live/rustc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>Rust compiler<span class="off">, 2 levels inside</span></a></li></ul><i class="via" data-way></i></header>
+<div class="wrap">
+<article class="stop full" id="chromium" aria-labelledby="chromium-q">
+  <div class="plate" data-way style="--page:#FBF5D6;--ink:#1B2145;--quiet:#56586B;--signal:#1538C2;--own:&#x27;Red Hat Display&#x27;, sans-serif;--w:600">
+    <a class="run" href="live/chromium.html" data-title="Chromium"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Chromium</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/chromium.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="chromium-q">How does HTML become pixels?</h3><p><b>Chromium.</b> Facts from: <a href="https://developer.chrome.com/docs/chromium/renderingng-architecture">RenderingNG architecture</a>, <a href="https://developer.chrome.com/docs/chromium/renderingng-data-structures">RenderingNG data structures</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>2 levels inside</span></p></div><div class="choose" role="group" aria-label="How deep do you want to go?" data-layers="deep"><button type="button" aria-pressed="true" data-now="One box here works out the page. Press Renderer process to go in."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>Chromium</button><button type="button" aria-pressed="false" data-now="You are inside the renderer. One thread does most of the work. Press Main thread to go in again."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Renderer process</button><button type="button" aria-pressed="false" data-now="Two levels down: from the text of the page to a list of things to paint."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>Main thread</button></div><p class="now" role="status">One box here works out the page. Press Renderer process to go in.</p><div class="pic" tabindex="0" role="region" aria-label="The map of Chromium"><div class="layers" id="deep"><div class="layer"><img src="assets/img/maps/chromium.webp" width="2400" height="918" loading="lazy" alt="The map of Chromium: you, the browser process, two renderers, the Viz process, the web server and the screen"><button class="into" type="button" data-to="1" style="--x:53.12%;--y:11.89%;--wide:15.86%;--high:13.82%"><span class="off">Go into Renderer process</span></button></div><div class="layer" hidden><img src="assets/img/maps/chromium-render.webp" width="2400" height="918" fetchpriority="low" alt="Inside the renderer process: the main thread, the compositor thread and the helper threads"><button class="into" type="button" data-to="2" style="--x:4.27%;--y:17.99%;--wide:18.33%;--high:15.97%"><span class="off">Go into Main thread</span></button></div><div class="layer" hidden><img src="assets/img/maps/chromium-render-main.webp" width="2400" height="918" fetchpriority="low" alt="Inside the main thread: HTML parser, page script, style, layout, pre-paint, paint and commit"></div></div></div></div>
   </div>
+</article>
+<div class="pair">
+<article class="stop " id="kafka" aria-labelledby="kafka-q">
+  <div class="plate" data-way style="--page:#111A26;--ink:#EEF2F6;--quiet:#AAB8C7;--signal:#FFB640;--own:&#x27;Rokkitt&#x27;, Rockwell, serif;--w:600">
+    <a class="run" href="live/kafka.html" data-title="Apache Kafka"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Apache Kafka</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/kafka.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="kafka-q">Where is my message after “sent”?</h3><p><b>Apache Kafka.</b> Facts from: <a href="https://kafka.apache.org/41/design/design/">Kafka docs, Design</a>, <a href="https://kafka.apache.org/41/implementation/distribution/">Kafka docs, Distribution</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>1 level inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Apache Kafka"><img src="assets/img/maps/kafka.webp" width="1400" height="556" loading="lazy" alt="The map of Apache Kafka: Where is my message after “sent”?"></div></div>
+  </div>
+</article>
+<article class="stop " id="sqlite" aria-labelledby="sqlite-q">
+  <div class="plate" data-way style="--page:#E2E8F0;--ink:#1A2636;--quiet:#4B5B6E;--signal:#005057;--own:&#x27;Courier Prime&#x27;, &#x27;Courier New&#x27;, monospace;--w:700">
+    <a class="run" href="live/sqlite.html" data-title="SQLite"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> SQLite</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/sqlite.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="sqlite-q">How does a commit survive a power cut?</h3><p><b>SQLite.</b> Facts from: <a href="https://sqlite.org/atomiccommit.html">SQLite, Atomic Commit</a>, <a href="https://sqlite.org/arch.html">SQLite, Architecture</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>1 level inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of SQLite"><img src="assets/img/maps/sqlite.webp" width="1400" height="656" loading="lazy" alt="The map of SQLite: How does a commit survive a power cut?"></div></div>
+  </div>
+</article>
+</div>
+<div class="pair">
+<article class="stop " id="docker" aria-labelledby="docker-q">
+  <div class="plate" data-way style="--page:#EEE7DD;--ink:#232327;--quiet:#5D584F;--signal:#123A82;--own:&#x27;Encode Sans Condensed&#x27;, sans-serif;--w:600">
+    <a class="run" href="live/docker.html" data-title="Docker Engine"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Docker Engine</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/docker.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="docker-q">What does “docker run” really start?</h3><p><b>Docker Engine.</b> Facts from: <a href="https://docs.docker.com/get-started/docker-overview/">What is a container?</a>, <a href="https://docs.docker.com/engine/security/">Docker Engine security</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>2 levels inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Docker Engine"><img src="assets/img/maps/docker.webp" width="1400" height="454" loading="lazy" alt="The map of Docker Engine: What does “docker run” really start?"></div></div>
+  </div>
+</article>
+<article class="stop " id="godot" aria-labelledby="godot-q">
+  <div class="plate" data-way style="--page:#F7EAF4;--ink:#35142D;--quiet:#6D4A64;--signal:#A90467;--own:&#x27;Gabarito&#x27;, sans-serif;--w:600">
+    <a class="run" href="live/godot.html" data-title="Godot Engine"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Godot Engine</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/godot.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="godot-q">What happens in one frame of a game?</h3><p><b>Godot Engine.</b> Facts from: <a href="https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html">Idle and Physics Processing</a>, <a href="https://docs.godotengine.org/en/stable/classes/class_scenetree.html">SceneTree class</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>1 level inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Godot Engine"><img src="assets/img/maps/godot.webp" width="1400" height="495" loading="lazy" alt="The map of Godot Engine: What happens in one frame of a game?"></div></div>
+  </div>
+</article>
+</div>
+</div>
 </section>
-<section class="wrap side-line right-line" aria-labelledby="ask-title">
+<section class="wrap side-line" aria-labelledby="off-t">
   <i class="via in" data-way></i>
-  <h2 id="ask-title">Say it in your own words</h2>
+  <h2 id="off-t">Switch a part off</h2>
+  <p>Press a part in any drawing and ask <q>What if this stops?</q> The page answers from its facts. A square says that the run stops, and a triangle that it goes on, but changes.</p>
+  <dl class="without">
+    <div><dt><svg viewBox="0 0 24 24" role="img" aria-label="The run stops"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M8 8h8v8H8z" fill="var(--paper)"/></svg><span>Without the timer<small><a href="live/certbot.html">Certbot</a></small></span></dt><dd>Nothing breaks today, but nobody renews the certificate, and one day the padlock breaks.</dd></div><div><dt><svg viewBox="0 0 24 24" role="img" aria-label="It goes on, but changes"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 7.5v9l7-4.5z" fill="currentColor"/></svg><span>Without the leader<small><a href="live/kafka.html">Apache Kafka</a></small></span></dt><dd>Committed messages are safe: a follower in sync becomes the leader, and reading goes on.</dd></div><div><dt><svg viewBox="0 0 24 24" role="img" aria-label="The run stops"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M8 8h8v8H8z" fill="var(--paper)"/></svg><span>Without the main thread<small><a href="live/chromium.html">Chromium</a></small></span></dt><dd>No new page gets worked out, but the page that is there can still scroll.</dd></div><div><dt><svg viewBox="0 0 24 24" role="img" aria-label="It goes on, but changes"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 7.5v9l7-4.5z" fill="currentColor"/></svg><span>Without the control group<small><a href="live/docker.html">Docker Engine</a></small></span></dt><dd>The app still runs, but it can use up the memory and the CPU of the machine.</dd></div><div><dt><svg viewBox="0 0 24 24" role="img" aria-label="The run stops"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M8 8h8v8H8z" fill="var(--paper)"/></svg><span>Without the valuation<small><a href="live/home-loan.html">Home loan</a></small></span></dt><dd>Nobody knows what the home is worth, and the loan stops inside the credit team.</dd></div><div><dt><svg viewBox="0 0 24 24" role="img" aria-label="It goes on, but changes"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 7.5v9l7-4.5z" fill="currentColor"/></svg><span>Without the Daily Scrum<small><a href="live/scrum.html">Scrum</a></small></span></dt><dd>The Sprint goes on, but the team loses a daily chance to check and change its plan.</dd></div>
+  </dl>
+  <i class="via out" data-way></i>
+</section>
+<section aria-labelledby="banking-t">
+<header class="chapter wrap" id="banking"><div class="opener"><h2 id="banking-t">Five cases from a bank</h2><p>Who checks, who decides, and where a case waits. Each one shows the yes, the no and the way back, as regulators and trade bodies describe them.</p></div><ul class="names"><li><a href="live/letter-of-credit.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>Letter of credit<span class="off">, one sheet</span></a></li><li><a href="live/cross-border-payment.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>Payment abroad<span class="off">, one sheet</span></a></li><li><a href="live/account-opening.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Opening a company account<span class="off">, 1 level inside</span></a></li><li><a href="live/home-loan.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Home loan<span class="off">, 1 level inside</span></a></li><li><a href="live/suspicious-activity.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>Suspicious payment<span class="off">, 2 levels inside</span></a></li></ul><i class="via" data-way></i></header>
+<div class="wrap">
+<article class="stop full ways" id="home-loan" aria-labelledby="home-loan-q">
+  <div class="plate" data-way style="--page:#F4E1DA;--ink:#35201A;--quiet:#70524A;--signal:#1E5631;--own:&#x27;Vollkorn&#x27;, Georgia, serif;--w:600">
+    <a class="run" href="live/home-loan.html" data-title="Home loan"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Home loan</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/home-loan.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="home-loan-q">Who says yes to a home loan, and on what?</h3><p><b>Home loan.</b> Facts from: <a href="https://www.eba.europa.eu/sites/default/files/document_library/Publications/Guidelines/2020/Guidelines%20on%20loan%20origination%20and%20monitoring/884283/EBA%20GL%202020%2006%20Final%20Report%20on%20GL%20on%20loan%20origination%20and%20monitoring.pdf">EBA Guidelines on loan origination and monitoring</a>, <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex:02014L0017-20140228">EU Mortgage Credit Directive</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>1 level inside</span></p></div><div class="choose" role="group" aria-label="How do you want to read it?" data-layers="ways"><button type="button" aria-pressed="true" data-now="The map shows who works with whom, and the way of a loan that is paid out.">Map</button><button type="button" aria-pressed="false" data-now="The process shows all the ways: yes, no, and back again for a missing paper.">Process</button><button type="button" aria-pressed="false" data-now="The steps show one way in its order, and what happens without each part.">Steps</button></div><p class="now" role="status">The map shows who works with whom, and the way of a loan that is paid out.</p><div class="pic" tabindex="0" role="region" aria-label="The map of Home loan"><div class="layers" id="ways"><div class="layer"><img src="assets/img/maps/home-loan.webp" width="2400" height="1001" loading="lazy" alt="The map of a home loan: buyer, adviser, credit team, decision maker, loan file, contracts team and seller"></div><div class="layer" hidden><div class="scroll-pic" tabindex="0" role="region" aria-label="The process"><img src="assets/img/maps/home-loan-process.webp" width="2800" height="1400" fetchpriority="low" alt="The same loan as a process in lanes, with two questions: can the buyer pay it back, and is every condition met"></div></div><div class="layer" hidden><div class="scroll-pic" tabindex="0" role="region" aria-label="The steps"><img src="assets/img/maps/home-loan-steps.webp" width="2800" height="1345" fetchpriority="low" alt="The same loan in twelve steps, and what happens without each part"></div></div></div></div></div>
+  </div>
+</article>
+<div class="pair">
+<article class="stop " id="cross-border-payment" aria-labelledby="cross-border-payment-q">
+  <div class="plate" data-way style="--page:#0C2A31;--ink:#EAF4F2;--quiet:#A6C3C4;--signal:#F2BF4A;--own:&#x27;IBM Plex Sans Condensed&#x27;, sans-serif;--w:600">
+    <a class="run" href="live/cross-border-payment.html" data-title="Payment abroad"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Payment abroad</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/cross-border-payment.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="cross-border-payment-q">I sent money abroad. Where is it now?</h3><p><b>Payment abroad.</b> Facts from: <a href="https://www.bis.org/publications/correspondent-banking-final-report.pdf">CPMI: Correspondent banking</a>, <a href="https://www.bis.org/publications/swift-gpi-data-indicate-drivers-fast-cross-border-payments.pdf">CPMI: drivers of fast cross-border payments</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>One sheet</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Payment abroad"><img src="assets/img/maps/cross-border-payment.webp" width="1400" height="568" loading="lazy" alt="The map of Payment abroad: I sent money abroad. Where is it now?"></div></div>
+  </div>
+</article>
+<article class="stop " id="letter-of-credit" aria-labelledby="letter-of-credit-q">
+  <div class="plate" data-way style="--page:#DFE7E6;--ink:#1C2B30;--quiet:#465960;--signal:#B3201F;--own:&#x27;Marcellus&#x27;, Georgia, serif;--w:400">
+    <a class="run" href="live/letter-of-credit.html" data-title="Letter of credit"><span class="go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Run<span class="off"> Letter of credit</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/letter-of-credit.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="letter-of-credit-q">Who pays if seller and buyer don’t know each other?</h3><p><b>Letter of credit.</b> Facts from: <a href="https://www.trade.gov/letter-credit">trade.gov: Letter of Credit</a>, <a href="https://www.trade.gov/sites/default/files/2022-07/Trade_Finance_Guide_2022.pdf">trade.gov: Trade Finance Guide 2022</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>One sheet</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Letter of credit"><img src="assets/img/maps/letter-of-credit.webp" width="1400" height="531" loading="lazy" alt="The map of Letter of credit: Who pays if seller and buyer don’t know each other?"></div></div>
+  </div>
+</article>
+</div>
+</div>
+</section>
+<section aria-labelledby="methods-t">
+<header class="chapter wrap" id="methods"><div class="opener"><h2 id="methods-t">Five ways to work, as mindmaps</h2><p>Agile, Scrum, Lean, Kanban and XP, each from its own guide. Press a branch for what it means and where that stands.</p></div><ul class="names"><li><a href="live/kanban.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>Kanban<span class="off">, one sheet</span></a></li><li><a href="live/agile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Agile<span class="off">, 1 level inside</span></a></li><li><a href="live/scrum.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Scrum<span class="off">, 1 level inside</span></a></li><li><a href="live/xp.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>Extreme Programming<span class="off">, 1 level inside</span></a></li><li><a href="live/lean.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>Lean<span class="off">, 2 levels inside</span></a></li></ul><i class="via" data-way></i></header>
+<div class="wrap">
+<div class="pair" style="margin-top:44px">
+<article class="stop " id="scrum" aria-labelledby="scrum-q">
+  <div class="plate" data-way style="--page:#17352A;--ink:#F2F5E6;--quiet:#B9CDBB;--signal:#F7E58A;--own:&#x27;Asap Condensed&#x27;, sans-serif;--w:600">
+    <a class="run" href="live/scrum.html" data-title="Scrum"><span class="go">Open<span class="off"> Scrum</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/scrum.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="scrum-q">What does the Scrum Guide ask of a team?</h3><p><b>Scrum.</b> Facts from: <a href="https://scrumguides.org/scrum-guide.html">The Scrum Guide, 2020</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>1 level inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Scrum"><img src="assets/img/maps/scrum.webp" width="1400" height="917" loading="lazy" alt="The map of Scrum: What does the Scrum Guide ask of a team?"></div></div>
+  </div>
+</article>
+<article class="stop " id="lean" aria-labelledby="lean-q">
+  <div class="plate" data-way style="--page:#E6ECE4;--ink:#22302A;--quiet:#54645B;--signal:#D9480F;--own:&#x27;Chivo&#x27;, sans-serif;--w:600">
+    <a class="run" href="live/lean.html" data-title="Lean"><span class="go">Open<span class="off"> Lean</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/lean.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="lean-q">Where does the work wait, and how do we stop that?</h3><p><b>Lean.</b> Facts from: <a href="https://www.lean.org/explore-lean/what-is-lean/">Lean Enterprise Institute, What is Lean?</a>, <a href="https://www.lean.org/lexicon-terms/seven-wastes/">Lean Enterprise Institute, 7 Wastes</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 2h20v20H2z M6.5 6.5h11v11h-11z M11 11h2v2h-2z"/></svg>2 levels inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Lean"><img src="assets/img/maps/lean.webp" width="1400" height="924" loading="lazy" alt="The map of Lean: Where does the work wait, and how do we stop that?"></div></div>
+  </div>
+</article>
+</div>
+<div class="pair">
+<article class="stop " id="agile" aria-labelledby="agile-q">
+  <div class="plate" data-way style="--page:#FBE9DC;--ink:#27242C;--quiet:#66595A;--signal:#1D4FD7;--own:&#x27;Kumbh Sans&#x27;, sans-serif;--w:600">
+    <a class="run" href="live/agile.html" data-title="Agile"><span class="go">Open<span class="off"> Agile</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/agile.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="agile-q">What does the Agile Manifesto really ask for?</h3><p><b>Agile.</b> Facts from: <a href="https://agilemanifesto.org/">Agile Manifesto</a>, <a href="https://agilemanifesto.org/principles.html">The twelve principles</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>1 level inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Agile"><img src="assets/img/maps/agile.webp" width="1400" height="923" loading="lazy" alt="The map of Agile: What does the Agile Manifesto really ask for?"></div></div>
+  </div>
+</article>
+<article class="stop " id="xp" aria-labelledby="xp-q">
+  <div class="plate" data-way style="--page:#2B1A2E;--ink:#F5EDF6;--quiet:#C9B3CD;--signal:#5FE3F4;--own:&#x27;Martian Mono&#x27;, Menlo, monospace;--w:600">
+    <a class="run" href="live/xp.html" data-title="Extreme Programming"><span class="go">Open<span class="off"> Extreme Programming</span></span><span class="stay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg>Back to the picture</span></a>
+    <a class="own" href="live/xp.html">Own page</a>
+    <div class="still"><div class="ask"><h3 id="xp-q">Which habits hold XP together?</h3><p><b>Extreme Programming.</b> Facts from: <a href="http://www.extremeprogramming.org/rules.html">The rules of Extreme Programming</a>, <a href="http://www.extremeprogramming.org/values.html">The values</a>. <span class="depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h18v18H3z M9 9h6v6H9z"/></svg>1 level inside</span></p></div><div class="pic" tabindex="0" role="region" aria-label="The map of Extreme Programming"><img src="assets/img/maps/xp.webp" width="1400" height="896" loading="lazy" alt="The map of Extreme Programming: Which habits hold XP together?"></div></div>
+  </div>
+</article>
+</div>
+</div>
+</section>
+<section class="wrap side-line" aria-labelledby="ask-t">
+  <i class="via in" data-way></i>
+  <h2 id="ask-t">Say it in your own words</h2>
   <table class="say">
     <thead><tr><th scope="col">You say</th><th scope="col">You get</th></tr></thead>
     <tbody>
       <tr><td><q>draw what docker-compose.yml describes</q></td><td>A map, with the source of every fact</td></tr>
-      <tr><td><q>show what happens when a customer orders</q></td><td>The run in steps, also when several things happen at once</td></tr>
+      <tr><td><q>how does an approval go, with the no too?</q></td><td>A process in lanes, with its questions and the way back</td></tr>
+      <tr><td><q>show me what happens inside the queue</q></td><td>A smaller drawing in that box, and the run goes in</td></tr>
       <tr><td><q>what if the card company is down?</q></td><td>What still works, what stops, and where</td></tr>
-      <tr><td><q>what is different from last month?</q></td><td>Both versions in one picture</td></tr>
       <tr><td><q>is this drawing still right?</q></td><td>Every fact, looked up in its source</td></tr>
       <tr><td><q>give me this for draw.io</q></td><td>SVG, PNG, video, draw.io, Excalidraw, Mermaid or JSON</td></tr>
-      <tr><td><q>use the Phosphor icons for this</q></td><td>Only the icons that the drawing needs, with the licence of their owner</td></tr>
     </tbody>
   </table>
   <p><a href="docs/guide.html">Everything that you can ask</a></p>
   <i class="via out" data-way></i>
 </section>
-<section class="wrap looks-part" aria-labelledby="calm-title">
-  <div class="words"><h2 id="calm-title">Quiet paper, one strong colour</h2>
-  <p>There is no list of themes. The agent asks how many you want, three by default, makes calm looks from the things of your business and recommends one. A script checks each look for words that are hard to read, for too much colour and for habits of AI. <a href="docs/looks.html">How to choose a look</a></p></div>
-  <div class="plate" id="looks" data-way><div class="still" tabindex="0" role="region" aria-label="Three looks"><img class="wide" src="assets/img/docs/looks.webp" width="1840" height="949" loading="lazy" alt="Three calm looks of one drawing: pale blue glass with a blue way, a dark evening with a green one, and planner paper with a raspberry one. The first one is recommended."></div></div>
-</section>
-<section class="wrap side-line left-line" aria-labelledby="trust-title">
+<section class="wrap side-line" aria-labelledby="trust-t">
   <i class="via in" data-way></i>
-  <h2 id="trust-title">It doesn't guess</h2>
-  <dl>
+  <h2 id="trust-t">It doesn’t guess</h2>
+  <dl class="trust">
     <div><dt>Every fact names its source</dt><dd>Press a part and you see where the fact comes from, like <code>README.md:12</code>. Later, one question checks them all again.</dd></div>
-    <div><dt>A gap stays a gap</dt><dd>Where nobody knows an answer, the page says <q>not known</q>. That's a question for the owner of that part.</dd></div>
+    <div><dt>A gap stays a gap</dt><dd>Where nobody knows an answer, the page says <q>not known</q>. That’s a question for the owner of that part.</dd></div>
     <div><dt>You can change it yourself</dt><dd>Press <b>Edit</b> on any page: add boxes and arrows, move a group, or draw inside a box. Your agent keeps what you changed. <a href="docs/guide.html#edit-it-yourself">How to edit</a></dd></div>
-    <div><dt>Nothing leaves your computer</dt><dd>The page is one file that works offline. The script looks for passwords and keys, and stops when it finds one. It can't find all of them, so look yourself before you send a drawing around.</dd></div>
+    <div><dt>Nothing leaves your computer</dt><dd>The page is one file that works offline. The script looks for passwords and keys, and stops when it finds one. It can’t find all of them, so look yourself before you send a drawing around.</dd></div>
+    <div><dt>Each drawing has its own look</dt><dd>The agent makes calm looks from the things of your business and recommends one. A script checks that the words stay easy to read. <a href="docs/looks.html">How to choose a look</a></dd></div>
+    <div><dt>It keeps up with your system</dt><dd>When something changes, your agent changes only that piece, and every old box keeps its place. <a href="docs/index.html#keep-it-right">How to keep it right</a></dd></div>
   </dl>
   <i class="via out" data-way></i>
 </section>
@@ -178,10 +208,10 @@
 <footer class="foot">
   <div class="wrap">
     <p><b>sketchif 1.0.0</b> is free software, <a href="https://github.com/jonaskahn/sketchif/blob/main/LICENSE">GPL-3.0-only</a>. Your own data and words stay yours.</p>
-    <p>The drawings show real open-source projects, made from their own docs. They aren't made or approved by these projects. Names belong to their owners, and the signs beside the titles are our own.</p>
+    <p>The open-source drawings are made from the projects’ own docs. They aren’t made or approved by these projects. The banking drawings show how banks commonly work. They name no bank, and they are no advice. Names belong to their owners, and the signs beside the titles are our own.</p>
     <p><a href="docs/index.html">Docs</a> <a href="https://github.com/jonaskahn/sketchif">Code</a> <a href="https://github.com/jonaskahn/sketchif/blob/main/CHANGELOG.md">What is new</a> <a href="https://github.com/jonaskahn/sketchif/issues">Report a problem</a></p>
   </div>
 </footer>
-<script src="assets/js/site.js?v=7984c82f"></script>
+<script src="assets/js/site.js?v=a1729138"></script>
 </body>
 </html>

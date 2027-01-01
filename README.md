@@ -4,10 +4,11 @@ The page and the docs of [sketchif](https://github.com/jonaskahn/sketchif), serv
 Plain HTML, CSS and JavaScript. Nothing is loaded from another server.
 
 ```text
-index.html           the first page: ten drawings on one line, and each one runs
-showcase.html        twenty drawings as cards, with two filters
+index.html           the first page: thirteen drawings on one line, and each one runs
+showcase.html        twenty drawings as cards, with two filters: the subject, and how deep it goes
+404.html             for the addresses of earlier drawings
 docs/                how to start, what you can ask, looks, installing
-live/                the twenty drawings as finished sketchif pages
+live/                the twenty drawings as finished sketchif pages, and two examples that the docs use
 assets/css/site.css  one stylesheet, light and dark
 assets/js/           theme.js and site.js, which draws the line
 assets/img/          the logo and the pictures of the drawings
@@ -22,10 +23,11 @@ old stylesheet looks broken. With a new mark in the link, they take the new file
 
 To publish: Settings, Pages, Deploy from a branch, `gh-pages`, folder `/ (root)`.
 
-The drawings show real open-source projects, made from their own docs. Ten of them have their data in `examples/` on the
-main branch. The other ten have it inside the page: press Export there to save it. "Simple" means up to ten boxes, with
-the boxes of the smaller drawings.
+Ten drawings show open-source projects, five show cases from a bank, and five are mindmaps of ways to work. Each fact names the page
+that it comes from. The data is inside each page: press Export there to save it. "Levels" says how many times you can go into a box.
+`live/jitsi.html` and `live/jellyfin.html` are made from `examples/` on the main branch, and its docs link to them.
 
-Most signs beside the titles are our own and aren't logos. Four are: the Git logo by Jason Long (CC BY 3.0), Klipper
-(GPL-3.0), OpenTripPlanner by Kate Chanba (LGPL-3.0) and evcc (MIT). Almost all other icons are from Lucide (ISC), and its notice is inside each page.
+To make a drawing again with a newer sketchif, take its data and its places out of the page: `sketchif.py make live/kafka.html`.
+
+The signs beside the titles are our own and aren't logos. All icons are from Lucide (ISC), and its notice is inside each page.
 The fonts are open, under the SIL Open Font License.

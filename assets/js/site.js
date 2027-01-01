@@ -112,7 +112,7 @@
       const style = getComputedStyle(thing);
       if (style.display === "none") continue;
       const rect = thing.getBoundingClientRect(), box = { x: rect.left - home.left, y: rect.top - home.top, w: rect.width, h: rect.height, r: parseFloat(style.borderTopLeftRadius) || parseFloat(style.borderTopRightRadius) || 0 };
-      let side = word(style, "--in") || "top";
+      let [side, down] = (word(style, "--in") || "top").split(" ");  // "left 0.3": from the left, this far down
       if (thing.classList.contains("via")) {
         const to = { x: box.x, y: box.y };
         leave(to, side);
@@ -121,7 +121,8 @@
       }
       const run = thing.querySelector(".run"), on = thing.parentElement.classList.contains("on");
       let to = { x: share(word(style, "--in-x"), box), y: box.y };
-      if (run) {
+      if (run && down && !on) to = { x: side === "left" ? box.x : box.x + box.w, y: box.y + box.h * parseFloat(down) };
+      else if (run) {
         const r = run.getBoundingClientRect(), x = r.left - home.left + r.width / 2, y = r.top - home.top + r.height / 2;
         if (on) side = "top";
         if (side === "left" && now.x > box.x || side === "right" && now.x < box.x + box.w) side = "top";  // it comes from above
@@ -185,7 +186,7 @@
   /* the showcase: the style sheet hides the cards, so it works without this too. Here the numbers, the line and the address follow. */
   const sift = document.querySelector(".sift");
   if (sift) {
-    const about = new URLSearchParams(location.search), cards = all(".card[data-size]"), asks = ["size", "levels"];
+    const about = new URLSearchParams(location.search), cards = all(".card[data-set]"), asks = ["set", "levels"];
     const fits = (card, name, value) => value === "all" || card.dataset[name] === value;
     const count = () => {
       const now = Object.fromEntries(asks.map((name) => [name, sift.elements[name].value]));
@@ -231,13 +232,26 @@
     lay(); show(plate); requestAnimationFrame(() => show(plate));
   });
 
-  /* one drawing, three ways to read it */
-  const view = $("view"), views = all(".views button"), words = { map: "A map of how", steps: "Step by step, how", lanes: "Who does what when" };
-  views.forEach((button, i) => button.addEventListener("click", () => {
-    const [w, h] = view.dataset.sizes.split(" ")[i].split("x");
-    view.src = `assets/img/ways/${button.dataset.view}.webp`; view.width = w; view.height = h;
-    view.alt = `${words[button.dataset.view]} a Wikipedia edit reaches every reader`;
-    view.parentElement.scrollTop = 0;
-    for (const one of views) one.setAttribute("aria-pressed", one === button);
-  }));
+  /* one plate, several pictures: the buttons above it, or the marked box in the picture, which goes one level down */
+  for (const choose of all(".choose")) {
+    const buttons = all("button", choose), sheets = all(".layer", $(choose.dataset.layers)), now = choose.parentElement.querySelector(".now");
+    let at = 0;
+    const turn = (to) => {
+      if (to === at) return;
+      const from = sheets[at], next = sheets[to], door = sheets[Math.min(at, to)].querySelector(".into");
+      from.hidden = true; next.hidden = false;
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", i === to));
+      now.textContent = buttons[to].dataset.now;
+      if (!calm.matches && next.animate) {  // going in, the new sheet grows out of its box. Going out, it comes back from close
+        if (door) next.style.transformOrigin = `calc(${door.style.getPropertyValue("--x")} + ${door.style.getPropertyValue("--wide")} / 2) calc(${door.style.getPropertyValue("--y")} + ${door.style.getPropertyValue("--high")} / 2)`;
+        next.animate([{ opacity: 0, transform: door ? `scale(${to > at ? 0.5 : 1.3})` : "none" }, { opacity: 1, transform: "none" }], { duration: door ? 300 : 150, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      }
+      at = to;
+    };
+    buttons.forEach((button, i) => button.addEventListener("click", () => turn(i)));
+    for (const sheet of sheets) sheet.querySelector(".into")?.addEventListener("click", (event) => {
+      const to = Number(event.currentTarget.dataset.to);
+      turn(to); (sheets[to].querySelector(".into") || buttons[to]).focus({ preventScroll: true });
+    });
+  }
 })();

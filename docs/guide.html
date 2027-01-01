@@ -13,7 +13,7 @@
 <link rel="icon" type="image/svg+xml" href="../assets/img/logo.svg">
 <link rel="preload" href="../assets/fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="../assets/js/theme.js?v=bf428725"></script>
-<link rel="stylesheet" href="../assets/css/site.css?v=6bdae22b">
+<link rel="stylesheet" href="../assets/css/site.css?v=1b0bc15b">
 </head>
 <body class="docs">
 <a class="skip" href="#main">Skip to the content</a>
@@ -43,10 +43,10 @@
 <div class="code"><pre tabindex="0"><code>show what happens when a customer orders, in 20 seconds</code></pre><button class="copy" type="button">Copy</button></div>
     <p>Each step shows how long it really takes, from milliseconds to years. Slow steps stay longer on the screen. The first run is also on the map itself, in the strong colour of the look, with step numbers.</p>
     <p>The buttons on top switch the view: <b>Map</b>, <b>Steps</b> and <b>Lanes</b>. Steps show who talks to whom. Lanes show who does what. <b>Process</b> and <b>Plan</b> are there too when the drawing has one.</p>
-    <p class="pic"><img src="../assets/img/docs/steps.webp" width="1840" height="781" loading="lazy" alt="How Jellyfin starts a film that the TV can&#x27;t play, in eight steps: each row has the sentence, the arrow between two parts, and what happens without the part that it reaches."></p>
+    <p class="pic"><img src="../assets/img/docs/steps.webp" width="1840" height="860" loading="lazy" alt="How Certbot renews a certificate, step by step: each row has the sentence, the arrow between two parts, and what happens without the part that it reaches."></p>
     <p>Some things happen at the same time. Then one point becomes several, and each of them has its own way:</p>
 <div class="code"><pre tabindex="0"><code>show how three computers render at the same time, and the video waits for all of them</code></pre><button class="copy" type="button">Copy</button></div>
-    <p class="pic"><img src="../assets/img/docs/ways.webp" width="1840" height="1299" loading="lazy" alt="A film scene in Flamenco: steps 4a, 4b and 4c go to three computers at the same time, and step 6 waits for all of them."></p>
+    <p class="pic"><img src="../assets/img/docs/ways.webp" width="1840" height="1010" loading="lazy" alt="A message in Apache Kafka: in steps 3a and 3b, two followers fetch it from the leader at the same time, and only then does the producer hear that it is safe."></p>
     <p>The same number means the same time. Who is ready first waits with a ring around it, and then they are one point again. Say "the first one is enough" for two ways that race, like a cache and a database. On the page, <b>One by one</b> shows the ways one after the other, so that you can read each of them.</p>
     <p>Press <b>Timing</b> to see every time on its line, and change it there. Under <b>Motion time</b> you choose how fast the run goes: Slow, Medium, Fast, Faster or Fastest, also while it runs. <b>Manual</b> is for your own times.</p>
     <h2 id="see-one-process-with-all-its-ways">See one process with all its ways</h2>
@@ -60,9 +60,9 @@
 what is enough to make the cold room warm?</code></pre><button class="copy" type="button">Copy</button></div>
     <ul><li><b>How many are left:</b> every step has its number, and the reasons why the others left. The script says when they don't add up.</li><li><b>Causes of a fault:</b> press "What if this happens?" at a cause, and see if the top happens. This is for talking and teaching. Nobody may rely on it for safety.</li><li><b>Decisions, and who owns what,</b> work in the same way.</li></ul>
     <h2 id="go-inside-a-box">Go inside a box</h2>
-<div class="code"><pre tabindex="0"><code>draw what PostgreSQL does with my SQL, and show me what happens inside</code></pre><button class="copy" type="button">Copy</button></div>
+<div class="code"><pre tabindex="0"><code>draw what docker run starts, and show me what happens inside</code></pre><button class="copy" type="button">Copy</button></div>
     <p>A box with a small square in its corner holds a smaller drawing, and that one can hold another. Double-click the box to go in, and the empty paper to come out.</p>
-    <p class="pic"><img src="../assets/img/docs/inside.webp" width="1840" height="673" loading="lazy" alt="What PostgreSQL does with one question. The box Backend has a small square in its corner: it holds a smaller drawing."></p>
+    <p class="pic"><img src="../assets/img/docs/inside.webp" width="1840" height="575" loading="lazy" alt="What docker run really starts. The box Docker Engine has a small square in its corner: it holds a smaller drawing."></p>
     <p>When a run comes to such a box, the page asks: go inside, or pass by? Under <b>Inside</b> you choose what it does from now on:</p>
     <ul><li><b>Ask me each time.</b></li><li><b>Always go inside</b>, or <b>Always pass by.</b></li><li><b>Manual:</b> it asks once for each box and remembers.</li></ul>
     <p>A box can also have a setting of its own. Click it, and choose <b>Run inside</b>, <b>Pass by</b> or <b>Follow global</b> in its facts. Its own setting always comes first. <b>Reset every box</b> takes all of them away.</p>
@@ -84,7 +84,7 @@ what is enough to make the cold room warm?</code></pre><button class="copy" type
     <p>A page that people should only read gets <code>"edit": false</code> in its data.</p>
     <h2 id="choose-what-runs-on-the-arrows">Choose what runs on the arrows</h2>
 <div class="code"><pre tabindex="0"><code>let a gear run on the arrows</code></pre><button class="copy" type="button">Copy</button></div>
-    <p>Each drawing brings a running icon from its own subject, and more when you ask for them. Most are even: the same left and right, above and below. One with a front turns with its arrow. So none of them leans on its line. Choose one under <b>Theme</b>, <b>Running icon</b>, or press <b>Add an SVG</b> there and paste your own. The page puts its middle on the line and gives it the right size. A picture in one quiet colour takes the colour of the run, and a logo keeps its own colours, on a round plate. It stays in the page <a href="#edit-it-yourself">like every other change</a>. Try it with <a href="../live/klipper.html">a 3D printer with Klipper</a>.</p>
+    <p>Each drawing brings a running icon from its own subject, and more when you ask for them. Most are even: the same left and right, above and below. One with a front turns with its arrow. So none of them leans on its line. Choose one under <b>Theme</b>, <b>Running icon</b>, or press <b>Add an SVG</b> there and paste your own. The page puts its middle on the line and gives it the right size. A picture in one quiet colour takes the colour of the run, and a logo keeps its own colours, on a round plate. It stays in the page <a href="#edit-it-yourself">like every other change</a>. Try it with <a href="../live/wireguard.html">the plug of WireGuard</a>.</p>
     <h2 id="in-your-language">In your language</h2>
 <div class="code"><pre tabindex="0"><code>draw it in Vietnamese</code></pre><button class="copy" type="button">Copy</button></div>
     <p>The whole page follows: buttons, dates, numbers and pictures. There are English, Vietnamese, German, Japanese and Arabic, and Arabic goes from right to left. Nobody who grew up with the four new ones has read them yet. Something sounds wrong? Please say so.</p>
@@ -126,6 +126,6 @@ python3 skills/sketchif/scripts/sketchif.py without jellyfin.html ff</code></pre
     <p><a href="../docs/index.html">Docs</a> <a href="https://github.com/jonaskahn/sketchif">Code</a> <a href="https://github.com/jonaskahn/sketchif/blob/main/CHANGELOG.md">What is new</a> <a href="https://github.com/jonaskahn/sketchif/issues">Report a problem</a></p>
   </div>
 </footer>
-<script src="../assets/js/site.js?v=7984c82f"></script>
+<script src="../assets/js/site.js?v=a1729138"></script>
 </body>
 </html>
