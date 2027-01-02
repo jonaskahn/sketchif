@@ -24,7 +24,8 @@ old stylesheet looks broken. With a new mark in the link, they take the new file
 To publish: Settings, Pages, Deploy from a branch, `gh-pages`, folder `/ (root)`.
 
 Ten drawings show open-source projects, five show cases from a bank, and five are mindmaps of ways to work. Each fact names the page
-that it comes from. The data is inside each page: press Export there to save it. "Levels" says how many times you can go into a box.
+that it comes from. The data is inside each page: press Export there to save it. "Levels" says how many times you can go into a box:
+none, one or two in most of them, and four in Chromium.
 `live/jitsi.html` and `live/jellyfin.html` are made from `examples/` on the main branch, and its docs link to them.
 
 To make a drawing again with a newer sketchif, take its data and its places out of the page: `sketchif.py make live/kafka.html`.
