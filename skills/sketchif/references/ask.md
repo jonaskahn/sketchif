@@ -29,6 +29,7 @@ These are the usual open points. They're not a form: leave out each one that the
 | The project's own style | It has colours or a font, and no look is saved | "Use your colours and font, or compare looks?" |
 | Number of looks | You will make new looks | "How many looks: 1, 3 (recommended), 5, or another number?" |
 | Icons and logos | The parts are known products, or the drawing goes outside the team | "Real logos, one icon pack, or simple signs?" |
+| How deep | A box has steps of its own that matter, and they named no depth. Recommend one as `references/inside.md` says | "I recommend two levels inside: Payment, and its risk check. Your question is answered there. Two, or deeper?" |
 | Readers and place | It may be shown to others: a meeting, a call, paper, a wall | "Who reads it, and where?" |
 
 Something else is open and would change the drawing, like its language, the kind of drawing or the fact on each

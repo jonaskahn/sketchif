@@ -103,7 +103,8 @@ draw how Kubernetes starts my app, and show me what the scheduler does inside
 ```
 
 A box with a small square in its corner holds a smaller drawing, and that one can hold another. Double-click
-the box to go in, and the empty paper to come out.
+the box to go in, and the empty paper to come out. It can go as deep as you want. Your AI recommends
+a depth, says why, and asks you.
 
 Inside, a small map of each drawing around you stands above the drawing. The box that you went into is bright, and a
 line says at which step the run waits there. Press a map to go straight back to it, over all levels at once. On a

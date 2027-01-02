@@ -44,7 +44,8 @@ Before you draw or check, see **Extras**.
    known, and offer the other formats once: SVG, draw.io, Excalidraw and Mermaid. A PNG and a video of the run come from the page's Export
    button, and a picture for a phone from `S export FILE svg --tall`.
 
-One box has steps of its own that matter? It can hold a smaller drawing: `references/inside.md`.
+One box has steps of its own that matter? It can hold a smaller drawing, to any depth. `references/inside.md` says which depth to recommend, and you ask
+before you draw it.
 
 The page shows each run on the map, as steps and in lanes. A sequence diagram or "who does
 what" is a good run and `S export FILE svg --view steps` or `--view lanes`. `--run ID` takes another run

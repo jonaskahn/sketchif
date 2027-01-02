@@ -193,7 +193,18 @@
       "assertions": [
         "Reads references/inside.md",
         "The sorting machine is one part with \"inside\", and its three steps are a run in \"inner\"",
-        "The big run has a step on the machine itself, without \"takes\""
+        "The big run has a step on the machine itself, without \"takes\"",
+        "Asks nothing about the depth, because the request names the one box to go into"
+      ]
+    },
+    {
+      "id": "how-deep",
+      "prompt": "Draw our online shop with everything in it. An order goes to payment, payment asks a risk check, the risk check asks a score, and the score asks a model that runs on a server with eight workers. I want to know why a payment sometimes takes ten seconds.",
+      "assertions": [
+        "Recommends a number of levels inside before it draws, and names the boxes on the way",
+        "Gives one reason for it, about the question or about what people can remember",
+        "Asks the user if that depth is right, in the same message as its other questions",
+        "Says nothing about a limit, because there is none"
       ]
     },
     {
