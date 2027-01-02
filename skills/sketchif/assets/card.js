@@ -290,8 +290,7 @@ const Card = (() => {
       // The Theme card and the card of what is picked stand at the same side, so only one of them is open.
       if (on && editing()) app.edit.clear();
       app.keeping(() => {
-        const over = !editing() && getComputedStyle(body).getPropertyValue("--over").trim() === "1";
-        const top = editing() ? 76 : Math.round(over ? $("head").getBoundingClientRect().bottom + 4 : $("stage").getBoundingClientRect().top + 12);
+        const top = Math.round($("stage").getBoundingClientRect().top + 12);
         if (on) { if (!editing()) app.drawing.choose(null, true); if ($("timing")) $("timing").open = false; data.close(); card.style.setProperty("--top", `${top}px`); card.show(); } else card.close();
         app.side = on ? 404 : $("timing")?.open ? 292 : 0;
         $("theme").setAttribute("aria-expanded", String(on));

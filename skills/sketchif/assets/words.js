@@ -156,7 +156,6 @@ const Words =
   "fit_key": "See everything (0)",
   "fit": "Fit",
   "follow_again": "Follow the run again",
-  "dock_size": "Dock size",
   "save": "Save",
   "stop_why": "Stop the run and show everything",
   "back_why": "Step back",

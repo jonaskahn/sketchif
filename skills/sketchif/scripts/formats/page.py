@@ -40,7 +40,6 @@ SCRIPTS = (
     "plan",
     "camera",
     "tips",
-    "dock",
     "save",
     "others",
     "film",
@@ -52,6 +51,7 @@ SCRIPTS = (
     "motion",
     "viewer",
     "inside",
+    "list",
     "timing",
     "paste",
     "keep",
@@ -114,6 +114,7 @@ def to_page(drawing, sheet, inside=()):
 {_head(drawing)}
 {_stage(sheets)}{levels}
 {_bar()}
+{_parts()}
 <div id="tip" role="tooltip" hidden></div>
 {_card(drawing)}
 {_exporter()}{'<section id="editor" hidden></section>' if edit else ""}
@@ -206,37 +207,39 @@ def _head(drawing):
         views += '<select id="items"></select>' if edit or several(drawing) else ""
     question = f"<p data-clip>{escape(drawing.question)}</p>" if drawing.question else ""
     return f"""<header id="head">
+<div class="first">
+<button type="button" id="list" data-icon="list" data-opens="parts" data-hint="{say("find")} (/)" aria-expanded="false" aria-controls="parts">{say("parts")}</button>
 <svg id="sign" viewBox="0 0 48 48" aria-hidden="true"></svg>
+<nav id="trail" aria-label="{say("where_now")}" hidden></nav>
 <div class="name"><h1 data-clip>{escape(drawing.title)}</h1>{question}</div>
-{views}
+</div>
+<div class="mid">{views}</div>
 <div class="tools">
-<div class="field"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="{say("find")}" aria-label="{say("find")}"></div>
-<button type="button" id="light" data-icon="night">{say("night")}</button>
 {_present(not drawing.runs) if drawing.runs or edit else ""}
-<button type="button" id="theme" data-icon="theme" aria-expanded="false" aria-controls="card">{say("theme")}</button>
-<button type="button" id="export" data-icon="export">{say("export")}</button>
-{f'<button type="button" id="edit" class="main" data-icon="pencil">{say("edit")}</button>' if edit else ""}
+<button type="button" id="theme" data-icon="theme" data-hint="{say("theme")}" aria-expanded="false" aria-controls="card">{say("theme")}</button>
+<button type="button" id="export" data-icon="export" data-hint="{say("export")}">{say("export")}</button>
+{f'<button type="button" id="edit" data-icon="pencil">{say("edit")}</button>' if edit else ""}
 </div>
 </header>"""
 
 
 def _present(hidden):
     wait = " hidden" if hidden else ""
-    return f'<button type="button" id="show" data-icon="show"{wait}>{say("present")}</button>'
+    return f'<button type="button" id="show" data-icon="show" data-hint="{say("present")}"{wait}>{say("present")}</button>'
 
 
 def _stage(sheets):
     return f"""<main>
 <div id="stage" tabindex="0" aria-label="{say("stage")}">{sheets}</div>
-<nav id="trail" aria-label="{say("where_now")}" hidden></nav>
 <aside id="panel" aria-live="polite" aria-label="{say("facts")}"{_unread()}></aside>
 <svg id="small" aria-hidden="true"></svg>
 <details id="signs" open><summary data-icon="info">{say("signs")}</summary><ul></ul></details>
 <div id="zoom" role="group" aria-label="{say("zoom")}">
+<button type="button" id="light" data-icon="night">{say("night")}</button>
 <button type="button" id="out" aria-label="{say("zoom_out")}" data-hint="{say("zoom_out_key")}" data-icon="less"></button>
 <output id="much" aria-label="{say("zoom")}">{say("zoom_now", n=100)}</output>
 <button type="button" id="in" aria-label="{say("zoom_in")}" data-hint="{say("zoom_in_key")}" data-icon="more"></button>
-<button type="button" id="fit" data-hint="{say("fit_key")}" data-icon="fit">{say("fit")}</button>
+<button type="button" id="fit" data-hint="{say("fit_key")}" aria-label="{say("fit")}" data-icon="fit"></button>
 </div>
 <button type="button" id="again-follow" data-icon="aim" hidden>{say("follow_again")}</button>
 <form id="pen" hidden><label for="new-time"></label>
@@ -255,14 +258,15 @@ def _bar():
     return f"""<section id="run" aria-label="{say("run")}" hidden>
 <div class="line-one">
 <button type="button" id="play" class="main" data-icon="play">{say("run")}</button>
-<button type="button" id="stop" data-hint="{say("stop_why")}" data-icon="stop" disabled>{say("stop")}</button>
+<select id="runs"></select>
 <button type="button" id="back" data-hint="{say("back_why")}" data-icon="back">{say("back")}</button>
 <button type="button" id="next" data-hint="{say("next_why")}" data-icon="next">{say("next")}</button>
-<span id="nth"></span>
-<div class="saying"><p id="say" aria-live="polite" data-clip></p></div>
-<div id="turns" role="group" aria-label="{say("turns")}" hidden><button type="button" data-turns="together" data-icon="together" data-hint="{say("at_once_why")}">{say("at_once")}</button><button type="button" data-turns="alone" data-icon="alone" data-hint="{say("by_one_why")}">{say("by_one")}</button></div>
-<select id="runs"></select>
-<select id="dive"><option value="ask">{say("dive_ask")}</option><option value="always">{say("dive_always")}</option><option value="pass">{say("dive_pass")}</option><option value="manual" data-more="{say("dive_manual_why")}">{say("manual")}</option><option value="reset" hidden>{say("dive_all_back")}</option></select>
+<button type="button" id="stop" data-hint="{say("stop_why")}" data-icon="stop" disabled>{say("stop")}</button>
+</div>
+<div class="caption"><div class="saying"><p id="say" aria-live="polite" data-clip></p><p id="real" data-clip></p></div>
+<div class="choices"><div id="turns" role="group" aria-label="{say("turns")}" hidden><button type="button" data-turns="together" data-icon="together" data-hint="{say("at_once_why")}">{say("at_once")}</button><button type="button" data-turns="alone" data-icon="alone" data-hint="{say("by_one_why")}">{say("by_one")}</button></div>
+<select id="dive"><option value="ask">{say("dive_ask")}</option><option value="always">{say("dive_always")}</option><option value="pass">{say("dive_pass")}</option><option value="manual" data-more="{say("dive_manual_why")}">{say("manual")}</option><option value="reset" hidden>{say("dive_all_back")}</option></select></div></div>
+<div class="ends">
 <details id="timing"><summary data-icon="clock">{say("timing")}</summary><div class="menu">
 <div id="kinds" role="group" aria-label="{say("timing")}"><button type="button" data-kind="real" data-icon="clock">{say("real_time")}</button><button type="button" data-kind="motion" data-icon="motion">{say("motion_time")}</button></div>
 <p><span id="kind-why"></span> {say("press_time")}</p>
@@ -275,8 +279,15 @@ def _bar():
 <button type="button" id="put-back" data-icon="undo" hidden>{say("times_back")}</button></div></details>
 <button type="button" id="leave" data-icon="leave" hidden>{say("leave")}</button>
 </div>
-<p id="real" data-clip></p>
 </section>"""
+
+
+def _parts():
+    """Every part in one list. It opens beside the drawing."""
+    return f"""<aside id="parts" aria-label="{say("parts")}" hidden>
+<div class="parts-top"><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="{say("find")}" aria-label="{say("find")}"><button type="button" class="x" data-icon="close" aria-label="{say("close")}"></button></div>
+<div id="parts-list"></div>
+</aside>"""
 
 
 def _card(drawing):

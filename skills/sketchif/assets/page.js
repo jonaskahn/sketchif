@@ -134,29 +134,13 @@
     const b = line.getBBox();
     return [{ x: b.x, y: b.y, w: b.width, h: b.height }];
   };
-  /** How much of the stage the cards cover. They stand at the end of a line. */
-  const END = say.rtl ? "left" : "right";
-  /** A frame with `--over: 1` lays its bar and its dock over the drawing. Then the drawing keeps clear of them, and
-   *  what floats over it learns how high they are. */
-  function floats() {
-    const none = { head: 0, dock: 0 };
-    if (narrow.matches || body.classList.contains("present") || getComputedStyle(body).getPropertyValue("--over").trim() !== "1") return none;
-    const at = stage.getBoundingClientRect(), dock = $("run");
-    const now = { head: Math.max(0, $("head").getBoundingClientRect().bottom - at.top), dock: dock.hidden ? 0 : Math.max(0, at.bottom - dock.getBoundingClientRect().top) };
-    body.style.setProperty("--head", `${now.head}px`);
-    body.style.setProperty("--dock", `${now.dock}px`);
-    return now;
-  }
-  const bars = new ResizeObserver(floats);
-  bars.observe($("head"));
-  bars.observe($("run"));
+  /** How much of the stage the cards cover: the parts stand where a line begins, and the facts where it ends. */
+  const [START, END] = say.rtl ? ["right", "left"] : ["left", "right"];
   function covered() {
-    const over = floats(), top = over.head + ($("trail").hidden ? 0 : 46);
-    if (body.classList.contains("present")) return { top };
-    const bottom = over.dock + (app.view?.parentNode.dataset.view === "map" ? 60 : 0), low = $("panel").getBoundingClientRect();
-    if (body.classList.contains("open")) return narrow.matches ? { top, bottom: Math.max(0, stage.getBoundingClientRect().bottom - low.top) } : { top, [END]: 324, bottom };
-    if (narrow.matches) return { top, bottom: $("timing").open ? $("timing").querySelector(".menu").offsetHeight : bottom };
-    return { top, [END]: app.side, bottom };
+    if (body.classList.contains("present")) return {};
+    const open = body.classList.contains("open"), signs = app.view?.parentNode.dataset.view === "map" ? 52 : 0;
+    if (narrow.matches) return { bottom: open ? Math.max(0, stage.getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top) : $("timing").open ? $("timing").querySelector(".menu").offsetHeight : signs };
+    return { bottom: signs, [START]: body.classList.contains("listing") ? 284 : 0, [END]: open ? 336 : app.side };
   }
   const camera = app.camera = Camera.create(stage, {
     inset: covered, rtl: say.rtl,
@@ -335,13 +319,13 @@
     const whose = Credits.entry(app);
     if (whose) $("signs").querySelector("ul").append(whose);
   }
-  /** The signs stand in one row when there is room for it. Or else they wait behind a button. */
+  /** The signs stand in one row when they leave the drawing enough room. Or else they wait behind a button. */
   let inOneRow = false;
   function openSigns() {
     const box = $("signs");
     box.classList.remove("tight"); box.open = true;
-    const free = stage.clientWidth - $("zoom").offsetWidth - 40 - (narrow.matches ? 0 : app.side);
-    inOneRow = stage.clientHeight > 560 && innerWidth > 900 && box.querySelector("ul").scrollWidth <= free;
+    const free = stage.clientWidth - $("zoom").offsetWidth - 40 - (narrow.matches ? 0 : app.side + (body.classList.contains("listing") ? 284 : 0));
+    inOneRow = stage.clientHeight > 480 && innerWidth > 900 && box.querySelector("ul").scrollWidth <= Math.min(free, 0.6 * stage.clientWidth);
     box.classList.toggle("tight", !inOneRow); box.open = inOneRow;
   }
   new ResizeObserver(openSigns).observe(stage);
@@ -376,14 +360,10 @@
   // Only a drawing with several plans or processes has this one.
   const which = $("items") && Controls.select($("items"), say("what_item"), "map");
   if (which) on("items", "change", () => app.drawing.item($("items").value));
-  Controls.search($("find"), {
-    label: say("parts"), none: () => say("no_part"), all: () => [...app.places.values()].flatMap((place) => [...place.parts.values()].map((one) => ({ value: Nest.under(place.path, one.id), name: one.name, more: say.list([one.kind, place.path && say("in_there", { x: place.name })].filter(Boolean)) }))),
-    async choose(path) {
-      const id = path.split("/").at(-1);
-      await app.visit(path.split("/").slice(0, -1).join("/"));
-      app.drawing.see("map"); app.drawing.choose(id); camera.see(boxOf([id]), { least: 0.85, most: 1.25, air: 90 });
-    },
-  });
+  /** Show a part, or a whole group, close enough to read it. */
+  app.near = (id) => camera.see(boxOf([id]), { least: 0.85, most: 1.25, air: 90 });
+  app.toGroup = (id) => { const at = app.view.querySelector(`.group[data-group="${CSS.escape(id)}"] rect`); if (at) { camera.byHand(); camera.see(frame(at), { lazy: false, least: 0.5, most: 1.25, air: 40 }); } };
+  hooks.find = () => app.openList(true, true);
 
   /* ---------- present ---------- */
   async function present(yes) {
@@ -478,10 +458,12 @@
   app.state.time = Skin.PLACES[app.state.where].time || app.state.time;
   app.places = Nest.open(data);
   Tips.start();
-  Dock.start(say("dock_size"));
   Inside.prepare(app); Keep.start(app, whole, filed, memory);
   app.wear(); app.dress(); [...levels.values()].flatMap((one) => one.svgs).forEach(stickOne);
   Card.start(app); Timing.start(app); Export.start(app);
+  List.start(app);
+  // The cards at the sides end above the bar of the run.
+  new ResizeObserver(() => document.documentElement.style.setProperty("--line-high", `${$("run").offsetHeight}px`)).observe($("run"));
   Inside.start(app);
   Credits.start(app);
   if ($("editor")) Edit.start(app);

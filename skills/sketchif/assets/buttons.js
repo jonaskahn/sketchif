@@ -7,6 +7,7 @@ const Buttons = (() => {
   "use strict";
   const RING = "M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16z";
   const SIGNS = {
+    list: "M4 6h3 M10 6h10 M4 12h3 M10 12h10 M4 18h3 M10 18h10",
     map: "M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14 M15 6v14",
     steps: "M5 4v16 M19 4v16 M5 9h11 M13 6l3 3-3 3 M19 16h-11 M11 13l-3 3 3 3",
     lanes: "M3 5h18v14h-18z M3 12h18 M7 8.5h5 M12 15.5h5",

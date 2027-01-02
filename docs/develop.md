@@ -105,7 +105,7 @@ And in `formats/`:
 | `keep.js` | What people change on the page stays: in its file, in the browser, or in a copy. And what is new since the script drew it |
 | `buttons.js` | The sign on each button |
 | `controls.js`, `tips.js` | Selects, fields and tooltips, because the browser's own ones can't follow a look |
-| `dock.js` | The handle that makes the tiles of the dock smaller or larger |
+| `list.js` | Every part in one list beside the drawing: find one, go there, or switch it off |
 | `others.js` | The files for other tools, letter by letter the same as from `formats/` |
 | `save.js`, `film.js` | One closed SVG, a PNG, and a video of a run |
 | `mirror.js` | Turns a finished drawing for people who read from right to left. The twin of `mirror.py` |

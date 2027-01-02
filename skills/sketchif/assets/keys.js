@@ -128,8 +128,7 @@ const Keys = (() => {
       ed.put(low, thin && !covered ? tools() : null,
         make("div", { className: "edit-past", hidden: thin && !ed.past.length && !ed.next.length }, ed.does("undo", "back1", { only: true }), ed.does("redo", "redo", { only: true })),
         Credits.some(ed.data) ? press("credits", Credits.line(ed.data), null, () => run("credits"), { className: "edit-credit", hint: word("credits") }) : null,
-        make("div", { className: "edit-zoom" }, ed.does("zoom-out", "less", { only: true }), press("fit", word("fit"), null, () => run("fit"), { only: true, key: ed.key("fit"), className: "see" }), ed.does("zoom-in", "more", { only: true })),
-        thin || ed.mode.edge ? null : Dock.handle(say("dock_size")));
+        make("div", { className: "edit-zoom" }, ed.does("zoom-out", "less", { only: true }), press("fit", word("fit"), null, () => run("fit"), { only: true, key: ed.key("fit"), className: "see" }), ed.does("zoom-in", "more", { only: true })));
       const see = low.querySelector(".see");
       if (!see.firstChild) see.append(Buttons.sign("fit"), make("span", { className: "much" }));
       see.querySelector(".much").textContent = say("zoom_now", { n: Math.round(ed.view.k * 100) });

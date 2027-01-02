@@ -100,27 +100,6 @@ const Controls = (() => {
     return { sync, call(next) { label = next; button.setAttribute("aria-label", next); menu.call(next); } };
   }
 
-  /** A search field with its own suggestions. */
-  function search(field, { label, all, choose, none }) {
-    field.setAttribute("role", "combobox"); field.setAttribute("aria-autocomplete", "list");
-    const menu = list(field, { label, choose(value) { field.value = ""; choose(value); } });
-    const show = () => {
-      const text = field.value.trim().toLowerCase(), found = all().filter((one) => `${one.name} ${one.more || ""}`.toLowerCase().includes(text));
-      found.sort((a, b) => b.name.toLowerCase().startsWith(text) - a.name.toLowerCase().startsWith(text));
-      menu.show(found, text && found.length ? 0 : -1, none());
-    };
-    field.addEventListener("input", show);
-    field.addEventListener("click", () => { if (!menu.open()) show(); });
-    field.addEventListener("keydown", (event) => {
-      const { key } = event;
-      if (key === "ArrowDown" || key === "ArrowUp") { if (!menu.open()) show(); menu.move(key === "ArrowDown" ? 1 : menu.active < 0 ? 0 : -1); }
-      else if (key === "Enter" && menu.open()) menu.take(Math.max(0, menu.active));
-      else if (key === "Escape" && menu.open()) menu.hide();
-      else return;
-      event.preventDefault(); event.stopPropagation();
-    });
-  }
-
   /** A number field with its own minus and plus. */
   function number(field) {
     const step = (way) => {
@@ -235,6 +214,6 @@ const Controls = (() => {
 
   const hideColour = () => board?.hide();
 
-  return { select, search, number, colour, hideColour, hexOf, hsvOf };
+  return { select, number, colour, hideColour, hexOf, hsvOf };
 })();
 if (typeof module === "object") module.exports = Controls;

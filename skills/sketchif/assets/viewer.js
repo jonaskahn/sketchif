@@ -410,7 +410,6 @@
       trace(true);
       for (const table of [lines, words, shapes]) for (const g of table.values()) g.classList.remove("now", "been", "back", "in");
       $("stop").disabled = !list;
-      $("nth").textContent = list ? `${[...new Set(list.map((i) => run.steps[i].number.replace(alone ? "" : /\D/, "")))].join(", ")} / ${Number.parseInt(run.steps.at(-1).number, 10)}` : "";
       for (const g of shown().querySelectorAll(".time")) g.classList.toggle("now", turnOfStep[g.dataset.time] === m);
       if (!list) {
         light(null);
@@ -947,7 +946,7 @@
     on(page, "keydown", (event) => {
       if (event.key === "Escape" && !hooks.escape?.(chosen)) choose(null);
       if (event.target.closest?.("input, select, textarea, button, summary, dialog")) return;
-      if (event.key === "/") { event.preventDefault(); $("find").focus(); }
+      if (event.key === "/") { event.preventDefault(); hooks.find?.(); }
       if (event.key === " " && run && !$("run").hidden) { event.preventDefault(); playing ? halt() : play(); }
       if (page.body.classList.contains("present") && ["ArrowRight", "ArrowLeft"].includes(event.key)) step(event.key === "ArrowRight" ? Mirror.side : -Mirror.side);
     });
@@ -985,6 +984,7 @@
       /** For the film: `pose` puts the drawing in the state of one leg of a step. */
       get seconds() { return seconds; }, get last() { return lastStep(); }, get run() { return run; }, where,
 pose(m, state = new Map()) { if (m !== index) show(m); if (state === null) rest(m); else if (trip[m]) flow(m, state); },
+      toggle,
       /** Ways that go together can also be shown one after the other. */
       single(yes) {
         const step = (turns[index] || [])[0], on = playing;
