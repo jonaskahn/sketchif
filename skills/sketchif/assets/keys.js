@@ -117,7 +117,7 @@ const Keys = (() => {
       ed.fields.title = (name) => { if (name && name !== names[last]) ed.do("title", { name }, { keep: true }); else ed.draw(); };
       return make("nav", { className: "edit-trail", attributes: { "aria-label": say("where_now") } },
         last ? ed.does("out", "up", { only: true }) : null,
-        ...(thin ? [] : names.slice(0, -1).map((name, n) => press(`up-${n}`, name, null, () => ed.go(ed.path.slice(0, n), { parts: [ed.path[n]] }), { className: "step-up", attributes: { "aria-label": say("up_to", { x: name }) } }))),
+        ...(thin ? [] : names.slice(0, -1).map((name, n) => [name, n]).filter(([, n]) => !n || n > last - 3).map(([name, n]) => press(`up-${n}`, name, null, () => ed.go(ed.path.slice(0, n), { parts: [ed.path[n]] }), { className: `step-up${!n && last > 3 ? " far" : ""}`, attributes: { "aria-label": say("up_to", { x: name }) } }))),
         make("input", { f: "title", type: "text", value: names[last], spellcheck: false, autocomplete: "off", size: Math.max(6, Math.min(thin ? 18 : 34, [...names[last]].length + 1)), attributes: { "aria-label": say("edit_title"), "data-was": names[last] } }));
     }
     const { full } = ed;
