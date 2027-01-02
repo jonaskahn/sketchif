@@ -36,7 +36,7 @@ there, and they stay as they are.
 It becomes data, not yet a good drawing. The script says what is there and guesses nothing.
 
 1. `S import FILE -o NEW.json`. Boxes, arrows, groups and places come in. A page or a frame that a box links to, and a closed
-   container of draw.io, go inside that box. Deeper than two levels: a drawing of its own.
+   container of draw.io, go inside that box.
 2. Read the data as `references/data.md` says and make it better with the user:
    - the question that the drawing answers
    - `is` and `kind`, where the script only saw a box

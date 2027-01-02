@@ -20,14 +20,12 @@ from .change import change
 from .found import fact_names, line, said, words_of_facts
 from .join import GONE, dig, get, missing, put, same, way
 from .model import PART_ID, DrawingError, build
-from .nest import places
 from .place import SIZES, UNIT, part_size
 from .runs import numbers
 from .words import listed, say, speaking, words_of
 
 YOU = "you said"
 # What a copy of the data does that somebody broke by hand.
-DEEPEST = 2
 BROKEN = (AttributeError, KeyError, TypeError, ValueError, OverflowError, re.error)
 LONGEST = 160
 NUMBERS = re.compile(r"^\d+[a-z]?(, \d+[a-z]?)*(: |$)")
@@ -125,10 +123,6 @@ class _Compared:
             id_: _ids(get(base, _stands(id_)), get(target or {}, self.at(_stands(id_))))
             for id_ in ("", *drawing.inner)
         }
-        self.depth = {"": 0}
-        for path, place in places(drawing).items():
-            ids = [id_ for id_, one in drawing.inner.items() if one is place.drawing]
-            self.depth |= {id_: path.count("/") + 1 for id_ in ids}
         self.inner_ids = set(base.get("inner") or {}) | set((target or {}).get("inner") or {})
         if "" not in self.mine:
             raise Refused(["The first page of this file is gone, and it had the big drawing."])
@@ -147,17 +141,18 @@ class _Compared:
             return None
         if level.own is not None:
             return level.own
-        if self.depth[own] >= DEEPEST:
-            self.left["drawing below the second level"] += 1
-            return None
         if level_id not in self.new_levels:
             id_ = _id(level.title, self.inner_ids, "inside")
             self.new_levels[level_id] = id_
+            # It can open more new ones, and they come along.
             maker = _New(self.found, level.title)
-            data = maker.level(level, DEEPEST)
+            maker.names, maker.taken = self.new_levels, self.inner_ids
+            maker.old = {key for key, one in self.found.levels.items() if one.own is not None}
+            data = maker.level(level, (level_id,))
             self.left += maker.left
-            self.left["drawing below the second level"] += len(maker.waiting)
-            self.add(("inner", id_), GONE, data, f'A new drawing inside: "{level.title or id_}".')
+            for new, one in {id_: data, **maker.inner}.items():
+                title = one.get("title") or level.title or id_
+                self.add(("inner", new), GONE, one, f'A new drawing inside: "{title}".')
         return self.new_levels[level_id]
 
     def add(self, path, old, new, says):
@@ -599,26 +594,28 @@ class _New:
 
     def __init__(self, found, name, source=None):
         self.found, self.name, self.source, self.left = found, name, source, Counter()
-        self.said, self.waiting, self.done = [], [], set()
-        self.inner, self.names = {}, {}
+        self.said, self.done = [], set()
+        self.inner, self.names, self.taken = {}, {}, set()
+        self.old = set()  # the levels that the drawing has already
 
     def all(self):
-        """The first level with everything that it opens. What is too deep, or what nothing opens,
-        is a drawing of its own."""
+        """The first level with everything that it opens. What nothing opens is a drawing of its
+        own."""
         levels = {id_: one for id_, one in self.found.levels.items() if one.things}
         if not levels:
             raise DrawingError(["There are no boxes in this file, so there is nothing to draw."])
         opened = {t.holds for one in levels.values() for t in one.things.values()}
         first = next(iter(levels))
-        self.waiting = [first, *(id_ for id_ in levels if id_ not in opened and id_ != first)]
+        alone = [first, *(id_ for id_ in levels if id_ not in opened and id_ != first)]
         out, taken = Brought(left=self.left, said=self.said), set()
-        for n, id_ in enumerate(self.waiting):
+        for n, id_ in enumerate(alone):
             if id_ in self.done:
                 continue
             level = levels[id_]
             title = _title(level.title) or (self.name if not n else f"{self.name} {n + 1}")
-            self.inner, self.names, self.done = {}, {}, self.done | {id_}
-            data = {"format": 1, "title": title, **self.level(level, 0, (id_,))}
+            self.inner, self.names, self.taken = {}, {}, set()
+            self.done.add(id_)
+            data = {"format": 1, "title": title, **self.level(level, (id_,))}
             if self.inner:
                 data["inner"] = self.inner
             if n:
@@ -633,7 +630,7 @@ class _New:
         out.left = +self.left
         return out
 
-    def level(self, level, depth, way=()):
+    def level(self, level, way):
         """The data of one level. `way` are the levels around it."""
         self.left += level.left
         taken, groups, parts = set(), {}, {}
@@ -652,7 +649,7 @@ class _New:
                 _name(one),
                 kind=line(" ".join(one.lines[1:]))[:LONGEST],
                 **{"is": one.mark if one.mark != "work" else None, "in": groups.get(one.group)},
-                inside=self._inside(one, depth, way),
+                inside=self._inside(one, way),
                 facts={_fact_name(k): self._fact(v) for k, v in (one.facts or {}).items()},
             )
             for key, one in level.things.items()
@@ -665,26 +662,20 @@ class _New:
         text = line(text)[:LONGEST]
         return [text, *([self.source] if self.source else [])] if text != say("unknown") else []
 
-    def _inside(self, one, depth, way):
-        """The drawing that a box opens. Two levels are the most, and a way back is no drawing."""
+    def _inside(self, one, way):
+        """The drawing that a box opens. A way back to one around it is no drawing."""
         small = self.found.levels.get(one.holds)
         if small is None or not small.things or one.holds in way:
             return None
-        if depth >= DEEPEST:
-            if one.holds not in self.waiting:
-                self.waiting.append(one.holds)
-                self.said.append(
-                    f'"{_name(one)}" opens a drawing that is {DEEPEST + 1} levels deep, '
-                    f"and {DEEPEST} is the most."
-                )
+        if one.holds in self.old:
+            # It stays where it is, so nothing can end up in itself.
+            self.left["drawing that a new one opens too"] += 1
             return None
         if one.holds in self.names:
             return self.names[one.holds]
-        id_ = self.names[one.holds] = _id(
-            small.title or _name(one), set(self.names.values()), "inside"
-        )
+        id_ = self.names[one.holds] = _id(small.title or _name(one), self.taken, "inside")
         self.done.add(one.holds)
-        data = self.level(small, depth + 1, (*way, one.holds))
+        data = self.level(small, (*way, one.holds))
         self.inner[id_] = {"title": _title(small.title) or _name(one), **data}
         return id_
 

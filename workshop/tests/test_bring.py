@@ -721,6 +721,26 @@ class InExcalidraw(ThereAndBack, unittest.TestCase):
             "you", [one for one in brought.data["parts"] if one not in self.before["parts"]]
         )
 
+    def test_a_new_frame_inside_a_new_frame(self):
+        def edit(file):
+            opens = None
+            for n, name in enumerate(("Pages", "How it saves")):
+                frame = file._new("frame", n * 900, 3000, 500, 300, None, name=name)
+                box = file._new("rectangle", n * 900 + 20, 3020, 120, 60, frame["id"])
+                words = {"text": "Log", "originalText": "Log", "containerId": box["id"]}
+                file._new("text", 0, 3000, 50, 20, frame["id"], **words)
+                if opens:
+                    box["link"] = opens
+                opens = f"https://excalidraw.com/?element={frame['id']}"
+            file.item(None, "part:etcd")["link"] = opens
+
+        brought = self.edited(edit)
+        self.assertEqual(brought.data["parts"]["etcd"]["inside"], "how-it-saves")
+        log = brought.data["inner"]["how-it-saves"]["parts"]["log"]
+        self.assertEqual(log, {"name": "Log", "inside": "pages"})
+        self.assertEqual(brought.data["inner"]["pages"]["parts"], {"log": "Log"})
+        self.assertEqual(dict(brought.left), {})
+
     def test_hostile_and_broken_files_get_one_clear_line(self):
         whole = '{"type": "excalidraw", "elements": %s}'
         for text, words in (
@@ -817,7 +837,8 @@ FOREIGN = file_of(
     ("one", "Our shop", SHOP),
     ("two", "Page-2", [shape("t1", "Table", link="three"), shape("t2", "Back", 0, 90, link="one")]),
     ("three", "Rows", [shape("r1", "Row", link="four")]),
-    ("four", "Deep", [shape("d1", "Bit")]),
+    ("four", "Deep", [shape("d1", "Bit", link="six")]),
+    ("six", "Deeper", [shape("e1", "Spin", link="two")]),
     ("five", "Ideas", [shape("i1", "Idea")]),
 )
 
@@ -851,9 +872,15 @@ class FromElsewhere(unittest.TestCase):
         self.assertEqual(data["inner"]["page-2"]["parts"]["table"]["inside"], "rows")
         self.assertEqual(data["inner"]["page-2"]["parts"]["back"], "Back")
 
-    def test_what_is_too_deep_or_alone_is_a_drawing_of_its_own(self):
-        self.assertEqual(sorted(self.brought.others), ["deep", "ideas"])
-        self.assertIn('"Deep" is a drawing of its own.', self.brought.said)
+    def test_every_level_comes_in_and_a_way_back_opens_nothing(self):
+        inner = self.data["inner"]
+        self.assertEqual(inner["rows"]["parts"]["row"]["inside"], "deep")
+        self.assertEqual(inner["deep"]["parts"]["bit"]["inside"], "deeper")
+        self.assertEqual(inner["deeper"]["parts"], {"spin": "Spin"})
+
+    def test_what_nothing_opens_is_a_drawing_of_its_own(self):
+        self.assertEqual(sorted(self.brought.others), ["ideas"])
+        self.assertIn('"Ideas" is a drawing of its own.', self.brought.said)
         for data in self.brought.others.values():
             build(copied(data))
 
@@ -1024,11 +1051,11 @@ class Command(unittest.TestCase):
         path.write_text(FOREIGN, encoding="utf-8")
         said = self.run_(0, "import", path, "--dry")
         self.assertIn("Left out: 1 note, 1 loose line.", said)
-        self.assertIn('"Our shop": boxes 8, arrows 3, drawings 4.', said)
+        self.assertIn('"Our shop": boxes 10, arrows 3, drawings 6.', said)
         self.assertFalse((self.folder / "old shop.json").exists())
         self.run_(0, "import", path)
         names = sorted(one.name for one in self.folder.glob("old shop*.json"))
-        self.assertEqual(names, ["old shop-deep.json", "old shop-ideas.json", "old shop.json"])
+        self.assertEqual(names, ["old shop-ideas.json", "old shop.json"])
         self.run_(1, "import", path, self.page)
 
     def test_a_password_stays_out_and_nothing_is_saved(self):
