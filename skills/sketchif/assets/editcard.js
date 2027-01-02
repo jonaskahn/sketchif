@@ -58,11 +58,11 @@ const EditCard = (() => {
 
     /* ---------- a box ---------- */
     function part() {
-      const [id] = ed.sel.parts, one = ed.part(id), set = (fields) => ed.do("set", fields, { keep: true }), role = one.is || "work", inner = ed.data.inner?.[one.inside], deep = ed.path.length > 1;
+      const [id] = ed.sel.parts, one = ed.part(id), set = (fields) => ed.do("set", fields, { keep: true }), role = one.is || "work", inner = ed.data.inner?.[one.inside];
       const holds = inner && say("edit_holds", { p: say("n_parts", { n: Object.keys(inner.parts || {}).length }), s: say("n_steps", { n: Object.values(inner.runs || {})[0] ? Runs.flat(Object.values(inner.runs)[0].steps).length : 0 }) });
       return [
         row("name", field("name", say("edit_name"), one.name || id, (now) => (now ? ed.do("rename", { name: now }, { keep: true }) : ed.draw()), { className: "big-field", hint: say("edit_name_it") }), field("kind", say("edit_kind"), one.kind, (kind) => set({ kind }), { className: "small-field", hint: say("edit_kind") })),
-        acts(press("arrow-from", say("act_tool_arrow"), "arrow", () => { ed.tool = "arrow"; ed.from = id; ed.pick(); ed.tell(say("edit_hint_to")); ed.draw(); }, { hint: say("edit_arrow_from") }), !deep && does("in", "inside", { words: say("edit_inside"), hint: inner ? say("act_in") : say("edit_make_inside") }), does("twice", "twice", { words: say("act_twice") }), ed.mode.big && does("more", "pick", { words: say("edit_more"), pressed: ed.adding })),
+        acts(press("arrow-from", say("act_tool_arrow"), "arrow", () => { ed.tool = "arrow"; ed.from = id; ed.pick(); ed.tell(say("edit_hint_to")); ed.draw(); }, { hint: say("edit_arrow_from") }), does("in", "inside", { words: say("edit_inside"), hint: inner ? say("act_in") : say("edit_make_inside") }), does("twice", "twice", { words: say("act_twice") }), ed.mode.big && does("more", "pick", { words: say("edit_more"), pressed: ed.adding })),
         choose(say("edit_card"), [["tab-facts", say("edit_what"), ed.tab === "facts", () => { ed.tab = "facts"; ed.draw(); }], ["tab-look", say("edit_looks"), ed.tab === "look", () => { ed.tab = "look"; ed.draw(); }]]),
         ...(ed.tab === "look" ? clothes(id, one, role) : [
           row("role", label(say("edit_role"), say(`role_${role}`)), choose(say("edit_role"), Rules.roles.map((name) => [`is-${name}`, say(`role_${name}`), name === role, () => set({ is: name }), `role-${name}`])), make("label", { className: "tick" }, outside(one), make("span", { textContent: say("edit_outside") }))),
@@ -70,8 +70,7 @@ const EditCard = (() => {
           facts(one.facts),
           inner && row("holds-this", label(say("edit_inside"), holds), does("hollow", "bin", { className: "bad-line" })),
           belongs(),
-          deep && make("small", { className: "why", textContent: say("edit_deepest") }),
-          more("group", !deep && "nest", "copy", "cut"),
+          more("group", "nest", "copy", "cut"),
         ]),
       ];
     }
@@ -138,7 +137,7 @@ const EditCard = (() => {
       const { parts, groups } = ed.sel;
       return [
         row("name", make("h2", { textContent: counted(groups.length, parts.length) }), ed.adding && make("small", { className: "why", textContent: say("edit_hint_more") })),
-        acts(does("group", "group", { words: say("act_tool_group") }), ed.path.length < 2 && does("nest", "inside", { words: say("edit_into_one") }), does("twice", "twice"), ed.mode.big && does("more", "pick", { words: say("edit_more"), pressed: ed.adding })), belongs(), lineUp(units()), more("copy", "cut"),
+        acts(does("group", "group", { words: say("act_tool_group") }), does("nest", "inside", { words: say("edit_into_one") }), does("twice", "twice"), ed.mode.big && does("more", "pick", { words: say("edit_more"), pressed: ed.adding })), belongs(), lineUp(units()), more("copy", "cut"),
       ];
     }
     /** An arrow, here or in the drawing around: then it comes in or goes out through the edge. */
@@ -180,11 +179,11 @@ const EditCard = (() => {
     const folds = (name, words, icon) => press(`quick-${name}`, words, icon, () => { unfolded = unfolded === name ? null : name; ed.draw(); }, { only: true, pressed: unfolded === name, attributes: { "aria-expanded": String(unfolded === name) } });
     const BAR = {
       part() {
-        const [id] = ed.sel.parts, one = ed.part(id), deep = ed.path.length > 1;
-        return [press("arrow-from", say("edit_arrow_from"), "arrow", () => { ed.tool = "arrow"; ed.from = id; ed.pick(); ed.tell(say("edit_hint_to")); ed.draw(); }, { only: true }), !deep && sign("in", "inside", { hint: one.inside ? say("act_in") : say("edit_make_inside") }),
+        const [id] = ed.sel.parts, one = ed.part(id);
+        return [press("arrow-from", say("edit_arrow_from"), "arrow", () => { ed.tool = "arrow"; ed.from = id; ed.pick(); ed.tell(say("edit_hint_to")); ed.draw(); }, { only: true }), sign("in", "inside", { hint: one.inside ? say("act_in") : say("edit_make_inside") }),
           folds("colour", say("edit_colour"), "drop"), folds("role", say("edit_role"), `role-${one.is || "work"}`), sign("twice", "twice"), sign("delete", "bin")];
       },
-      many: () => [sign("group", "group"), ed.path.length < 2 && sign("nest", "inside"), folds("line", say("edit_in_line"), "left"), sign("twice", "twice"), sign("delete", "bin")],
+      many: () => [sign("group", "group"), sign("nest", "inside"), folds("line", say("edit_in_line"), "left"), sign("twice", "twice"), sign("delete", "bin")],
       group: () => [sign("rename", "pencil"), sign("parts", "pick"), units() > 1 && folds("line", say("edit_in_line"), "left"), sign("ungroup", "ungroup"), sign("twice", "twice"), sign("delete", "bin")],
       link: () => [sign("rename", "pencil"), sign("turn", "turn"), sign("waits", "clock", { pressed: ed.arrow().waits !== false }), sign("delete", "bin")],
       door: () => [press("go-out", say("act_out"), "up", () => ed.go(ed.path.slice(0, -1), { links: [ed.sel.door] }), { only: true }), sign("waits", "clock", { pressed: ed.arrow().waits !== false }), sign("delete", "bin")],

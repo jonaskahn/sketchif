@@ -73,12 +73,13 @@ def choice_problems(drawing):
     ]
 
 
-def deeper(one, inner):
+def deeper(one, inner, found=None):
     """The smaller drawings that this one holds, and those that they hold: {id: Drawing}."""
-    found = {}
+    found = {} if found is None else found
     for part in one.parts.values():
         if part.inside and part.inside not in found:
-            found |= {part.inside: inner[part.inside], **deeper(inner[part.inside], inner)}
+            found[part.inside] = inner[part.inside]
+            deeper(inner[part.inside], inner, found)
     return found
 
 

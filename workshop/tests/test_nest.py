@@ -38,6 +38,22 @@ def kubernetes(change=lambda data: None):
     return data
 
 
+def nested(levels, boxes="a"):
+    """A chain of drawings: in each one, these boxes hold the next."""
+
+    def one(level):
+        holds = {"inside": f"l{level + 1}"} if level < levels else {}
+        ways = ["in > a", *(["a"] if holds else []), "a > b"]
+        steps = [{"on": on, "say": "Go.", "without": {"a": "stop: no work"}} for on in ways]
+        return {
+            "parts": {"in": "In", "b": "End", **{id_: {"name": id_, **holds} for id_ in boxes}},
+            "links": {"in > a": "x", "a > b": "y"},
+            "runs": {"r": {"steps": steps}},
+        }
+
+    return {**one(0), "inner": {f"l{level}": one(level) for level in range(1, levels + 1)}}
+
+
 class Reading(unittest.TestCase):
     def refused(self, change):
         with self.assertRaises(DrawingError) as caught:
@@ -53,12 +69,21 @@ class Reading(unittest.TestCase):
         step = build(kubernetes()).runs["deploy"].steps[5]
         self.assertEqual(step.takes, 1 + 6 + 1 + 6 + 1 + 1 + 15)
 
-    def test_only_two_levels_inside(self):
-        def deeper(data):
-            data["inner"]["more"] = copy.deepcopy(data["inner"]["kubelet"])
-            data["inner"]["filter"]["parts"]["fit"]["inside"] = "more"
+    def test_a_drawing_can_go_as_deep_as_people_want(self):
+        found = places(build(nested(40)))
+        self.assertEqual(max(path.count("/") + 1 for path in found if path), 40)
 
-        self.assertIn('"more" is 3 drawings deep, and 2 is the most', self.refused(deeper))
+    def test_a_stop_at_the_bottom_reaches_the_top(self):
+        drawing = build(nested(40))
+        end = walk_nested(places(drawing), "", drawing.runs["r"], {"/".join("a" * 41)})
+        self.assertEqual((end.result, end.end), ("stops", 1))
+
+    def test_one_drawing_in_two_boxes_of_each_level_soon_opens_too_often(self):
+        """Twice as many places with each level: 40 levels of it must not run for ever."""
+        self.assertEqual(len(places(build(nested(8, boxes="ab")))), 2**9 - 1)
+        with self.assertRaises(DrawingError) as caught:
+            build(nested(40, boxes="ab"))
+        self.assertIn("1000 is the most for one page", str(caught.exception))
 
     def test_no_loops(self):
         def loop(data):

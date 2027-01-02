@@ -196,6 +196,7 @@ def arguments():
 def main(words=None):
     """Run one command. The answer is 0 when all is well and 1 when something must be fixed."""
     asked = arguments().parse_args(words)
+    sys.setrecursionlimit(20_000)  # each drawing inside another one is a few calls deeper
     try:
         return globals()[f"_{asked.command}"](asked) or 0
     except DrawingError as error:

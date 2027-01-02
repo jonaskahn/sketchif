@@ -1,8 +1,7 @@
 # A drawing inside a part
 
 A part can hold a smaller drawing. People go inside with a double-click, or when a run comes there.
-Use it when one box has steps of its own that answer the question. Two levels inside are the most.
-More than that is a page of its own.
+Use it when one box has steps of its own that answer the question. Any depth works.
 
 Above an inner drawing, the page shows a small map of each drawing around it, with the box that people went into and the step
 where its run waits. A press on a map goes straight there.

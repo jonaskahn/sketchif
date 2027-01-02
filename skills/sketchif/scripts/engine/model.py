@@ -29,7 +29,7 @@ AUDIENCE = {
 WAYS = ("together", "in turn")
 WAITS = ("all", "first")
 MOST_WAYS = 8
-DEEPEST = 2
+MOST_PLACES = RULES["mostPlaces"]
 SPEEDS = tuple(RULES["speeds"])
 INSIDE = ("ask", "always", "pass")
 SHARED = ("look", "looks", "audience", "times", "format", "speed", "inside", "inner", "language")
@@ -297,9 +297,12 @@ def _inner(data, parts, language, problems):
 
 def _nested(drawing):
     """What is wrong between a drawing and the smaller ones: one plain sentence for each thing."""
+    if len(drawing.inner) > MOST_PLACES:
+        return [_too_many(len(drawing.inner))]
     found, used = [], set()
 
     def look(one, name, way):
+        """One drawing. Each is looked at once, also when many boxes hold it."""
         where = f'In "{name}": ' if name else ""
         for part in one.parts.values():
             holds = part.inside
@@ -310,16 +313,11 @@ def _nested(drawing):
                     f'{where}Part "{part.id}" holds "{holds}", but "inner" has no such drawing.'
                 )
                 continue
-            used.add(holds)
             if holds in way:
                 loop = " > ".join([*way[way.index(holds) :], holds])
                 found.append(f'"{holds}" is inside itself: {loop}.')
-            elif len(way) == DEEPEST:
-                found.append(
-                    f'"{holds}" is {DEEPEST + 1} drawings deep, and {DEEPEST} is the most. '
-                    f'Make a page of its own for "{way[-1]}".'
-                )
-            else:
+            elif holds not in used:
+                used.add(holds)
                 look(drawing.inner[holds], holds, [*way, holds])
         for run in one.runs.values():
             for step in run.steps:
@@ -349,7 +347,30 @@ def _nested(drawing):
         look(drawing, "", [])
         if not found:
             found += [f'No part holds the drawing "{i}".' for i in drawing.inner if i not in used]
+        if not found and (many := _count_places(drawing)) > MOST_PLACES:
+            found.append(_too_many(many))
     return list(dict.fromkeys(found))
+
+
+def _count_places(drawing):
+    """How many drawings people can open. One that two boxes hold counts twice, with all inside."""
+    known = {}
+
+    def count(one):
+        held = [part.inside for part in one.parts.values() if part.inside]
+        for id_ in held:
+            if id_ not in known:
+                known[id_] = 1 + count(drawing.inner[id_])
+        return sum(known[id_] for id_ in held)
+
+    return count(drawing)
+
+
+def _too_many(many):
+    return (
+        f"There are {many} drawings inside to open, and {MOST_PLACES} is the most for one page. "
+        "One that several boxes hold counts each time. Make a page of its own for some of them."
+    )
 
 
 def time_ms(text):

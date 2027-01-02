@@ -19,7 +19,7 @@ from . import counts
 from .change import change
 from .found import fact_names, line, said, words_of_facts
 from .join import GONE, dig, get, missing, put, same, way
-from .model import DEEPEST, PART_ID, DrawingError, build
+from .model import PART_ID, DrawingError, build
 from .nest import places
 from .place import SIZES, UNIT, part_size
 from .runs import numbers
@@ -27,6 +27,7 @@ from .words import listed, say, speaking, words_of
 
 YOU = "you said"
 # What a copy of the data does that somebody broke by hand.
+DEEPEST = 2
 BROKEN = (AttributeError, KeyError, TypeError, ValueError, OverflowError, re.error)
 LONGEST = 160
 NUMBERS = re.compile(r"^\d+[a-z]?(, \d+[a-z]?)*(: |$)")

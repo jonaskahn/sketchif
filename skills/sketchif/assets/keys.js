@@ -56,7 +56,7 @@ const Keys = (() => {
     const shown = (key) => key.split(/\+(?=.)/).map((one) => SHOWN[one] || one).join(" ");
 
     /* ---------- when an action works, and what it does ---------- */
-    const some = () => ed.parts.length > 0, several = () => ed.parts.length > 1, only = (...kinds) => () => kinds.includes(ed.kind), stepped = () => ed.tool === "steps" && ed.step !== null, shallow = () => ed.path.length < 2;
+    const some = () => ed.parts.length > 0, several = () => ed.parts.length > 1, only = (...kinds) => () => kinds.includes(ed.kind), stepped = () => ed.tool === "steps" && ed.step !== null;
     const outer = () => { const { parts, groups } = ed.sel, ways = [...groups.map(ed.upOf), ...parts.map((id) => ed.part(id).in)].map((id) => { const out = []; for (let at = id; at; at = ed.upOf(at)) out.push(at); return out; }); return ways[0]?.find((id) => ways.every((way) => way.includes(id))); };
     ed.outer = outer;
     const line = (how) => [several, () => ed.do("align", { how })], tool = (name) => [null, () => ed.use(name)];
@@ -85,8 +85,8 @@ const Keys = (() => {
       group: [some, () => ed.around("group")], ungroup: [only("group"), () => ed.do("ungroup")], lift: [() => some() && Boolean(outer()), () => ed.do("out")],
       into: [() => some() && Object.keys(ed.source.groups || {}).length > 0, () => { ed.goal = !ed.goal; ed.tell(ed.goal ? say("edit_hint_into") : null); ed.draw(); }],
       parts: [only("group"), () => { ed.pick({ parts: ed.members(ed.sel.groups[0]) }); ed.draw(); }],
-      in: [() => only("part")() && shallow(), () => ed.go([...ed.path, ed.sel.parts[0]])], out: [() => ed.path.length > 0, () => ed.go(ed.path.slice(0, -1), { parts: [ed.path.at(-1)] })],
-      nest: [() => some() && shallow(), () => ed.around("nest")], hollow: [inner, () => ed.do("hollow", {}, { keep: true })], own: [() => ed.twins().length > 0, () => ed.do("own", {}, { picked: { parts: [ed.path.at(-1)] }, path: open.path(), keep: true })],
+      in: [only("part"), () => ed.go([...ed.path, ed.sel.parts[0]])], out: [() => ed.path.length > 0, () => ed.go(ed.path.slice(0, -1), { parts: [ed.path.at(-1)] })],
+      nest: [some, () => ed.around("nest")], hollow: [inner, () => ed.do("hollow", {}, { keep: true })], own: [() => ed.twins().length > 0, () => ed.do("own", {}, { picked: { parts: [ed.path.at(-1)] }, path: open.path(), keep: true })],
       left: line("left"), middle: line("middle"), right: line("right"), top: line("top"), centre: line("centre"), bottom: line("bottom"),
       across: [several, () => ed.do("spread", { how: "across" })], down: [several, () => ed.do("spread", { how: "down" })], tidy: [() => Boolean(ed.seen), () => ed.do("tidy", {}, { keep: true })],
       turn: [only("link"), () => ed.do("turn")], waits: [only("link", "door"), () => ed.set({ waits: theArrow().waits === false })],

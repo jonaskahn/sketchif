@@ -37,6 +37,7 @@ const Rules =
   "grids": { "sign": 48, "rider": 24, "paper": 400, "icon": 24 },
   "longest": 1500,
   "longestIcon": 1200, "longestShape": 6000,
+  "mostPlaces": 1000,
   "mostShapes": 6,
   "mostRiders": 8,
   "mostFills": 6,

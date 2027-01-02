@@ -7,7 +7,7 @@
 const Acts = (() => {
   "use strict";
   const { copy, plain, kindOf, waysOf } = Change, { UNIT, snap } = Place;
-  const DEEPEST = 2, BESIDE = 48, YOU = "you", SAID = "you said", PART = /^[a-z0-9][a-z0-9_-]*$/;
+  const BESIDE = 48, YOU = "you", SAID = "you said", PART = /^[a-z0-9][a-z0-9_-]*$/;
   const FIELDS = { parts: ["name", "kind", "is", "outside", "icon", "size", "colour"], groups: ["name"], links: ["name", "answer", "waits", "enters", "leaves"] };
   const STILL = ["link", "turn", "title", "look", "choose", "rider", "dye", "wear", "pack", "source", "run", "step", "step set", "step move"];
   const PLACED = ["move", "align", "spread", "tidy"];
@@ -95,7 +95,6 @@ const Acts = (() => {
     /** A box without a drawing inside gets one with its first part. */
     begin() {
       if (this.source) return;
-      if (this.path.length > DEEPEST) throw new No("edit_deepest");
       const { level, id } = this.holder, inner = this.data.inner ||= {}, key = freeId(inner, id);
       this.source = inner[key] = { parts: {}, links: {}, places: {}, sizes: Place.SIZES };
       level.parts[id] = { ...full(level.parts[id]), inside: key };
@@ -389,12 +388,10 @@ const Acts = (() => {
     if (!from) throw new No("edit_nothing_copied");
     level.begin();
     const known = level.known(), ids = new Map(), groups = new Map(), twins = new Map(), up = (id) => groups.get(id) || (id in level.groups ? id : undefined);
-    let lost = false;
     for (const id of Object.keys(from.groups)) { groups.set(id, freeId(level.groups, id)); level.groups[groups.get(id)] = {}; }
     for (const [id, value] of Object.entries(from.groups)) { const one = full(value); level.put("groups", groups.get(id), { ...one, in: up(one.in) }); }
     for (const [id, value] of Object.entries(from.parts)) {
       const now = freeId(level.parts, id), one = full(value), [x, y] = from.places[id];
-      if (one.inside && level.path.length + deep(from.inner, one.inside) > DEEPEST) { delete one.inside; lost = true; }
       ids.set(id, now);
       level.put("parts", now, { ...one, in: up(one.in), inside: one.inside && twin(level.data, from.inner, one.inside, twins) });
       level.places[now] = [snap(x), snap(y), YOU];
@@ -404,7 +401,7 @@ const Acts = (() => {
       level.put("links", freeLink(level.links, start, end), { ...one, name: one.name || "", leaves: holds(start) ? leaves : undefined, enters: holds(end) ? enters : undefined });
     }
     level.settle([...ids.values()], known, [snap(dx), snap(dy)]);
-    return { picked: { parts: from.picked.parts.map((id) => ids.get(id)), groups: from.picked.groups.map((id) => groups.get(id)) }, said: lost ? { key: "edit_copy_shallow" } : null };
+    return { picked: { parts: from.picked.parts.map((id) => ids.get(id)), groups: from.picked.groups.map((id) => groups.get(id)) } };
   }
   const duplicate = (level, picked) => { const from = clip(level.data, level.path, picked); if (!from) throw new No("edit_pick_first"); return paste(level, picked, { clip: from }); };
   function twin(data, from, id, twins) {
@@ -414,7 +411,6 @@ const Acts = (() => {
     for (const [part, held] of Object.entries(Change.holds(one))) one.parts[part].inside = twin(data, from, held, twins);
     return key;
   }
-  const deep = (inner, id) => 1 + Math.max(0, ...Object.values(Change.holds(inner[id])).map((held) => deep(inner, held)));
 
   /* ---------- drawings inside ---------- */
 
@@ -422,7 +418,6 @@ const Acts = (() => {
    *  part, one level down. The steps between them become a run inside, and one step stands for it. */
   function nest(level, picked, { name = "" }) {
     const list = some(units(level, picked)), ids = idsOf(list), mine = new Set(ids), known = level.known(), before = level.filled, { boxes } = level.sheet();
-    if (level.path.length + 1 + Math.max(0, ...ids.map((id) => level.part(id).inside).filter(Boolean).map((id) => deep(level.data.inner, id))) > DEEPEST) throw new No("edit_deepest");
     const id = freeId(level.parts, idFrom(name, "part")), key = freeId(level.data.inner ||= {}, id), up = common(level, list), middle = Place.around(ids.map((one) => boxes.get(one))).middle;
     const groups = picks(list).groups.flatMap((one) => level.family(one)), inner = level.data.inner[key] = { groups: {}, parts: {}, links: {}, runs: {}, places: {}, sizes: Place.SIZES }, moved = new Map();
     for (const one of groups) { const { in: over, ...entry } = full(level.groups[one]); inner.groups[one] = groups.includes(over) ? { ...entry, in: over } : over ? entry : level.groups[one]; }

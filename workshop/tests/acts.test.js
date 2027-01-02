@@ -119,7 +119,10 @@ test("what is inside goes with its last part, and a copy is a drawing of its own
   const mine = act(START, "own", [], { parts: ["f"] }).data, changed = act(mine, "rename", ["f"], { parts: ["x"] }, { name: "Mine" }).data;
   assert.deepEqual([changed.inner.box.parts.x, changed.inner.box2.parts.x], ["X", "Mine"]);
   const first_ = act(START, "add", ["a"], {}, { name: "New" }).data; assert.deepEqual([first_.parts.a, Object.keys(first_.inner.a.parts), first_.inner.a.sizes], [{ name: "A", inside: "a" }, ["new"], 2]);
-  assert.equal(refuse(act(first_, "add", ["a", "new"], {}, { name: "Two" }).data, "add", ["a", "new", "two"], {}, { name: "Three" }), "edit_deepest");
+  // Each new box can get a drawing inside, and no level is the last.
+  let down = first_; const way = ["a", "new"];
+  while (way.length < 12) { down = act(down, "add", way, {}, { name: `L${way.length}` }).data; way.push(`l${way.length}`); }
+  assert.equal(Object.keys(down.inner).length, Object.keys(START.inner).length + 11);
 });
 
 test("an arrow turns with its steps, a fact gets its source, and a run goes with its last step", () => {
