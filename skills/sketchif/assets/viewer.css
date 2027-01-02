@@ -554,6 +554,7 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   #head { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding-inline: 6px; }
   #head .mid { grid-column: 1 / -1; order: 3; padding: 0 4px 6px; }
   #head .mid:not(:has(#views:not([hidden]))) { display: none; }
+  #head:has(#views:not([hidden])) { row-gap: 4px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); }
   #views { flex: 1; }
   #views > button { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
   #head .tools > button:not(#edit) { min-width: 40px; }
@@ -569,8 +570,9 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   /* First the step in words, then the line, and then the choices. */
   body:not(.present) #run { flex-wrap: wrap; }
   body:not(.present) #run .saying { order: -2; flex: 1 0 100%; min-height: 42px; padding-inline: 4px; }
-  body:not(.present) #run .choices { order: 4; flex: 1 0 100%; }
+  body:not(.present) #run .choices { order: 4; flex: 1 0 100%; min-width: 0; max-width: 100%; }
   .choices > * { flex: 1 1 0; min-width: 0; }
+  #run #turns { flex: 0 1 auto; }
   #turns button { flex: 1 1 0; min-width: 0; }
   #say:not(.several) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 15px; }
   #run { position: relative; padding-inline: 8px; }
@@ -587,6 +589,7 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   dialog { padding: 16px; }
   #look-data { max-height: 60dvh; }
 }
+@media (max-width: 420px) { :is(#views, #turns) button > svg { display: none; } }
 @media (max-width: 380px) { #much { display: none; } }
 @media (pointer: coarse) {
   :root { --press: 44px; }
