@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+Unreleased.
+
 ## 1.0.1
 
 - The drawing fills a whiteboard, with one calm bar and a list of its parts.

@@ -1,6 +1,6 @@
 [project]
 name = "sketchif"
-version = "1.0.1"
+version = "1.0.2"
 description = "Draws diagrams of systems that people can press, run and question: what still works when a part stops? One small data file gives an offline page, SVG, PNG, a video, draw.io, Excalidraw and Mermaid."
 requires-python = ">=3.10"
 license = { text = "GPL-3.0-only" }
