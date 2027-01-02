@@ -449,6 +449,7 @@ const Words =
   "step_of": "Bước {n}/{m}",
   "waits_at": "Đang chờ ở bước {n}/{m}",
   "level_n": "Tầng {n} bên trong",
+  "levels_between": "Số tầng ở giữa: {n}",
   "no_name": "Chưa có tên",
   "out_from": "{x} (từ: {y})",
   "in_there": "trong {x}",

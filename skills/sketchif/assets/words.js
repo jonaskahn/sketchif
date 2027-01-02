@@ -454,6 +454,7 @@ const Words =
   "step_of": "Step {n} of {m}",
   "waits_at": "Waits at step {n} of {m}",
   "level_n": "Level {n} inside",
+  "levels_between": "Levels in between: {n}",
   "no_name": "No name",
   "out_from": "{x} (from: {y})",
   "in_there": "in {x}",

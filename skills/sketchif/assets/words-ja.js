@@ -449,6 +449,7 @@ const Words =
   "step_of": "ステップ{n}/{m}",
   "waits_at": "ステップ{n}/{m}で待機中",
   "level_n": "内側の{n}階層目",
+  "levels_between": "間の階層：{n}",
   "no_name": "名前なし",
   "out_from": "{x}（元：{y}）",
   "in_there": "{x}の中",

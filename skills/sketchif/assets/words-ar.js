@@ -449,6 +449,7 @@ const Words =
   "step_of": "الخطوة {n} من {m}",
   "waits_at": "ينتظر عند الخطوة {n} من {m}",
   "level_n": "المستوى {n} في الداخل",
+  "levels_between": "عدد المستويات بينهما: {n}",
   "no_name": "بلا اسم",
   "out_from": "{x} (من: {y})",
   "in_there": "في {x}",
