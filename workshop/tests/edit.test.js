@@ -65,3 +65,10 @@ test("each paper that the editor offers has its words, in every language", () =>
     for (const name of names) assert.ok(words.includes(`"edit_${name}"`), `${file}: edit_${name}`);
   }
 });
+
+test("an arrow can be written in words", () => {
+  const line = { from: "Shop", to: "Database", name: "saves" };
+  for (const text of ["Shop > Database: saves", "Shop -> Database: saves", " Shop → Database :saves "]) assert.deepEqual(Keys.inWords(text), line, text);
+  assert.deepEqual(Keys.inWords("Shop > Database"), { ...line, name: "" });
+  for (const text of ["Shop", "Shop >", "> Database", "a: b", ""]) assert.equal(Keys.inWords(text), null, text);
+});

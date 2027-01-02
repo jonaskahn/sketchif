@@ -55,14 +55,18 @@ const Hands = (() => {
       const [id] = ed.sel.parts, one = ed.seen.sheet.boxes.get(id), [dx, dy] = ed.SIDES[side], far = [one.w / 2 + NEW[0] / 2 + 96, one.h / 2 + NEW[1] / 2 + 72];
       ed.add(one.x + one.w / 2 + dx * far[0], one.y + one.h / 2 + dy * far[1], id);
     };
-    ed.connect = (from, to) => { ed.tool = "select"; ed.from = null; if (ed.do("link", { from, to })) ed.focus?.("name"); };
-    /** A name for what is picked: a box on the paper, and the rest in the card. */
+    ed.connect = (from, to) => { ed.tool = "select"; ed.from = null; if (ed.do("link", { from, to })) ed.rename(); };
+    /** A name for what is picked: a box on the paper, and a phone uses the card. */
     ed.rename = () => {
       const { kind } = ed;
-      if (kind !== "part" || ed.mode.thin) return ed.focus?.("name");
-      const [id] = ed.sel.parts, one = ed.seen.sheet.boxes.get(id);
-      ed.busy = true; ed.mark();
-      return ed.write(one, ed.part(id).name || id, say("edit_name_it"), (name) => { ed.busy = false; if (name) ed.do("rename", { name }); else ed.draw(); });
+      if (ed.mode.thin || kind === "door" || !ed.seen) return ed.focus?.("name");
+      const { boxes, borders, labels, lines } = ed.seen.sheet, { parts: [id], groups: [group], links: [key] } = ed.sel;
+      const middle = (line) => { const [[ax, ay], [bx, by]] = line.slice(Math.floor((line.length - 1) / 2)); return Place.box((ax + bx) / 2 - 70, (ay + by) / 2 - 16, 140, 32); };
+      const [one, value, hint] = kind === "part" ? [boxes.get(id), ed.part(id).name || id, "edit_name_it"] : kind === "group" ? [{ ...borders.get(group), w: Math.min(borders.get(group).w, 260), h: 30 }, ed.group(group).name || group, "edit_name_it"]
+        : kind === "link" ? [labels.get(key) || middle(lines.get(key)), ed.link(key).name || "", "edit_goes"] : [];
+      if (!one) return undefined;
+      ed.busy = true; ed.mark(); ed.draw();
+      return ed.write(one, value, say(hint), (name) => { ed.busy = false; if (name === null || name === value || (!name && kind !== "link")) return ed.draw(); return kind === "link" ? ed.do("set", { name }, { keep: true }) : ed.do("rename", { name }, { keep: true }); });
     };
     /** Put a border around what is picked, or make one box of it. The name comes first here, too. */
     ed.around = (name) => {

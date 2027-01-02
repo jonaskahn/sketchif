@@ -13,7 +13,7 @@ const Keys = (() => {
     groups: { group: "Ctrl+G", ungroup: "Ctrl+Shift+G", lift: "Shift+G", into: "M", parts: "", in: "Ctrl+ArrowDown", out: "Ctrl+ArrowUp", nest: "Ctrl+Enter", hollow: "Shift+Delete", own: "" },
     line: { left: "Ctrl+Shift+ArrowLeft", middle: "", right: "Ctrl+Shift+ArrowRight", top: "Ctrl+Shift+ArrowUp", centre: "", bottom: "Ctrl+Shift+ArrowDown", across: "Alt+H", down: "Alt+V", tidy: "T" },
     arrows: { turn: "R", waits: "W", record: "N", earlier: "Alt+ArrowLeft", later: "Alt+ArrowRight" },
-    look: { look: "L", icon: "I", credits: "", night: "Alt+Shift+D", fit: "0", near: "Shift+2", "zoom-in": "+", "zoom-out": "-", ask: "?" },
+    look: { details: "D", look: "L", icon: "I", find: "/", credits: "", night: "Alt+Shift+D", fit: "0", near: "Shift+2", "zoom-in": "+", "zoom-out": "-", ask: "?" },
   };
   const FIRST = Object.assign({}, ...Object.values(TABLE));
   /** Second keys for the same actions. They give way when people take one of them. */
@@ -38,6 +38,13 @@ const Keys = (() => {
     const other = Object.keys(keys).find((one) => one !== id && keys[one] === key), next = { ...keys, [id]: key };
     if (other) next[other] = keys[id];
     return { keys: next, other };
+  }
+
+  /** "Shop > Database: saves" is an arrow in words: { from, to, name }, or null. */
+  const LINE = /^(.+?)\s*(?:->|=>|\u2192|>)\s*([^:]+?)\s*(?::\s*(.*))?$/;
+  function inWords(text) {
+    const [, from, to, name = ""] = LINE.exec(text.trim()) || [];
+    return from && to ? { from: from.trim(), to: to.trim(), name: name.trim() } : null;
   }
 
   function start(ed) {
@@ -85,7 +92,8 @@ const Keys = (() => {
       turn: [only("link"), () => ed.do("turn")], waits: [only("link", "door"), () => ed.set({ waits: theArrow().waits === false })],
       record: [null, () => { const at = ed.step; if (ed.tool !== "steps") ed.use("steps"); ed.step = at; ed.recording = true; ed.opened = false; ed.tell(null); ed.draw(); }],
       earlier: [stepped, () => ed.moveStep(-1)], later: [stepped, () => ed.moveStep(1)],
-      look: [null, () => app.openCard(!app.cardOpen())], icon: [only("part"), () => { ed.tab = ed.tab === "look" ? "facts" : "look"; ed.sheet = "high"; ed.draw(); }], credits: [() => Credits.some(ed.data), () => app.openCredits()],
+      details: [() => Boolean(ed.kind), () => { ed.details = !ed.details; ed.draw(); ed.reveal(); }], find: [null, () => app.openList(true, true)],
+      look: [null, () => app.openCard(!app.cardOpen())], icon: [only("part"), () => { ed.tab = ed.details && ed.tab === "look" ? "facts" : "look"; ed.details = true; ed.sheet = "high"; ed.draw(); }], credits: [() => Credits.some(ed.data), () => app.openCredits()],
       night: [null, () => app.light(app.state.time === "night" ? "day" : "night")], fit: [null, () => ed.fit()], near: [() => ed.chosen().length > 0, () => ed.reveal(true)],
       "zoom-in": [null, () => ed.zoom(1.25)], "zoom-out": [null, () => ed.zoom(0.8)], ask: [null, () => openAsk()],
       here: [() => Boolean(ed.menu?.at), () => { const { x, y } = ed.menu.at; ed.add(x, y); }],
@@ -124,15 +132,16 @@ const Keys = (() => {
     const tools = () => make("div", { className: "edit-tools", attributes: { role: "toolbar", "aria-label": say("edit_tools") } }, ...TOOLS.map((name) => press(`tool-${name}`, word(`tool-${name}`), { part: "box", steps: "walk" }[name] || name, () => { if (name === "group" && several()) return run("tool-group"); return ed.use(ed.tool === name ? "select" : name); }, { key: ed.key(`tool-${name}`), hint: word(`tool-${name}`), pressed: ed.tool === name, attributes: { "data-key": ed.finger ? undefined : ed.key(`tool-${name}`) || undefined } })));
     ed.panes.push(() => {
       const { thin } = ed.mode, covered = thin && (ed.carded || ed.tool === "steps");
-      ed.put(top, trail(), thin ? null : tools(), make("div", { className: "edit-ways" }, ...saving(), ed.does("ask", "find", { only: ed.mode.thin || ed.mode.edge, words: say("edit_actions") }), ed.does("look", "look", { only: ed.mode.thin || ed.mode.edge }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
+      ed.put(top, make("div", { className: "edit-first" }, press("list", say("parts"), "list", () => {}, { only: thin, hint: word("find"), key: ed.key("find"), pressed: app.listed?.(), attributes: { "data-opens": "parts" } }), trail()), thin ? null : tools(),
+        make("div", { className: "edit-ways" }, ...saving(), ed.does("ask", "find", { only: thin, words: say("edit_actions") }), ed.does("look", "theme", { only: thin }), press("done", say("edit_done"), null, () => ed.close(), { className: "main" })));
       ed.put(low, thin && !covered ? tools() : null,
         make("div", { className: "edit-past", hidden: thin && !ed.past.length && !ed.next.length }, ed.does("undo", "back1", { only: true }), ed.does("redo", "redo", { only: true })),
         Credits.some(ed.data) ? press("credits", Credits.line(ed.data), null, () => run("credits"), { className: "edit-credit", hint: word("credits") }) : null,
-        make("div", { className: "edit-zoom" }, ed.does("zoom-out", "less", { only: true }), press("fit", word("fit"), null, () => run("fit"), { only: true, key: ed.key("fit"), className: "see" }), ed.does("zoom-in", "more", { only: true })));
+        make("div", { className: "edit-zoom" }, thin ? null : ed.does("night", app.state.time === "night" ? "day" : "night", { only: true }), ed.does("zoom-out", "less", { only: true }), press("fit", word("fit"), null, () => run("fit"), { only: true, key: ed.key("fit"), className: "see" }), ed.does("zoom-in", "more", { only: true })));
       const see = low.querySelector(".see");
       if (!see.firstChild) see.append(Buttons.sign("fit"), make("span", { className: "much" }));
       see.querySelector(".much").textContent = say("zoom_now", { n: Math.round(ed.view.k * 100) });
-      const twins = ed.twins(), line = ed.told?.words || (twins.length ? say("edit_shared", { x: full(ed.up.parts[twins[0]]).name || twins[0] }) : !ed.seen ? say(ed.finger ? "edit_hint_empty_touch" : "edit_hint_empty") : !ed.finger && !ed.kind && ed.tool === "select" ? say("edit_hint_start") : "");
+      const twins = ed.twins(), line = ed.told?.words || (twins.length ? say("edit_shared", { x: full(ed.up.parts[twins[0]]).name || twins[0] }) : !ed.seen ? say(ed.finger ? "edit_hint_empty_touch" : "edit_hint_empty") : "");
       told.hidden = !line;
       ed.put(told, make("span", { textContent: line }), ed.told?.undo ? press("told-undo", say("edit_undo"), null, () => ed.undo(), {}) : !ed.told && twins.length ? press("own", word("own"), null, () => run("own"), {}) : null);
       menus();
@@ -177,10 +186,25 @@ const Keys = (() => {
       dig(ed.data, [], []);
       return out;
     }
+    /** An arrow in words, drawn. Boxes that aren't there yet come with it. */
+    ed.drawLine = ({ from, to, name }) => {
+      const { past } = ed, before = past.length, idOf = (words) => Object.keys(ed.source.parts || {}).find((id) => (ed.part(id).name || id).toLowerCase() === words.toLowerCase());
+      const middle = () => { const { left, right, top: up, bottom } = ed.room(false), { x, y } = ed.paper((left + right) / 2, (up + bottom) / 2); return [x, y]; };
+      const beside = (id) => { const one = ed.seen.sheet.boxes.get(id); return [one.right + 200, one.y + one.h / 2]; };
+      ed.tool = "select"; ed.pick();
+      let a = idOf(from), b = idOf(to);
+      if (!a) { if (!ed.do("add", { name: from, at: middle() })) return; [a] = ed.sel.parts; }
+      if (!b) { if (!ed.do("add", { name: to, at: beside(a) })) return; [b] = ed.sel.parts; }
+      if (a !== b) ed.do("link", { from: a, to: b, name });
+      if (past.length > before + 1) past.splice(before + 1);  // one line, so one Undo
+      ed.draw(); ed.reveal();
+    };
     function fill(say1 = "") {
       const text = seek.value.trim().toLowerCase(), fits = (words) => text.split(/\s+/).every((one) => words.toLowerCase().includes(one)), found = text ? everyPart().filter((one) => fits(one.name)) : [], nodes = [];
       rows = [];
       const row = (node, go, on = true) => { const n = rows.length; rows.push({ go, on }); node.dataset.row = n; node.classList.toggle("now", n === at); node.classList.toggle("off", !on); return node; };
+      const line = inWords(seek.value);
+      if (line) nodes.push(row(make("div", { className: "ask-row draws" }, make("button", { type: "button", className: "go" }, make("span", { textContent: say("edit_draw_line", { a: line.from, b: line.to, x: line.name }) }))), () => ed.drawLine(line)));
       if (found.length) nodes.push(make("h3", { textContent: say("parts") }), ...found.map((one) => row(make("div", { className: "ask-row" }, make("button", { type: "button", className: "go" }, make("span", { textContent: say.whole(one.name) }), one.where && make("small", { textContent: say("in_there", { x: one.where }) }))), one.go)));
       for (const [part, own] of Object.entries(TABLE)) {
         const mine = Object.keys(own).filter((id) => !text || fits(`${word(id)} ${say(`edit_in_${part}`)}`));
@@ -258,6 +282,6 @@ const Keys = (() => {
     addEventListener("keyup", (event) => { if (event.key !== " " || !ed.hand) return; ed.hand = false; canvas.classList.remove("hand"); if (!ed.panned) ed.enter(event); });
   }
 
-  return { TABLE, FIRST, ALSO, named, taker, give, start };
+  return { TABLE, FIRST, ALSO, named, taker, give, inWords, start };
 })();
 if (typeof module === "object") module.exports = Keys;

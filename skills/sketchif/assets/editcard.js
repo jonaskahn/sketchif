@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 jonaskahn
  *
- * One card for everything that people pick in the editor: a box, an arrow, a group, several things or a step.
- * The name comes first, then one row with what people do most, and then the rest. On a phone the card is a
- * sheet: low with that row, and people pull it up. The looks of the whole drawing have their own card. */
+ * What people do with the thing that they picked. A small bar stands next to it with what they do most, and the
+ * rest waits in a card at the side, which opens when they ask for it. On a phone there is one sheet for both:
+ * low with the first row, and people pull it up. The looks of the whole drawing have their own card. */
 const EditCard = (() => {
   "use strict";
   /** Calm colours for single boxes, for a look that has none: ink in paper. */
@@ -12,8 +12,8 @@ const EditCard = (() => {
   const dyes = (look) => DYES.map((one) => Skin.mix(look.day.box, one, DYED));
 
   function start(ed) {
-    const { app, make, press, does, box } = ed, { say } = app, card = make("aside", { id: "edit-card", attributes: { "aria-label": say("edit_card") } });
-    box.append(card);
+    const { app, make, press, does, box } = ed, { say } = app, card = make("aside", { id: "edit-card", attributes: { "aria-label": say("edit_card") } }), quick = make("div", { id: "edit-quick", hidden: true, attributes: { role: "toolbar", "aria-label": say("edit_card") } });
+    box.append(quick, card);
     const line = (icon, words) => make("span", { className: "tip-line" }, icon && Buttons.sign(icon), words);
     const row = (className, ...children) => make("div", { className }, ...children);
     const label = (words, tail) => make("h3", {}, make("span", { textContent: words }), tail ? make("small", { textContent: tail }) : null);
@@ -26,8 +26,8 @@ const EditCard = (() => {
     ed.field = field;
     /** Some choices side by side. */
     const choose = (called, list) => make("div", { className: "choose-one", attributes: { role: "group", "aria-label": called } }, ...list.map(([id, words, on, action, icon]) => press(id, words, icon, action, { pressed: on, only: Boolean(icon), hint: icon ? words : undefined })));
-    /** The first row: what people do most, always in the same order, with the red Delete last. */
-    const acts = (...list) => row("acts", ...list.filter(Boolean), does("delete", "bin", { words: say("act_delete"), className: "bad", hint: say("act_delete") }));
+    /** The first row of the sheet on a phone. A larger screen has the bar next to the thing. */
+    const acts = (...list) => !ed.mode.thin ? null : row("acts", ...list.filter(Boolean), does("delete", "bin", { words: say("act_delete"), className: "bad", hint: say("act_delete") }));
     const more = (...ids) => (ed.mode.big ? row("more-acts", ...ids.filter((id) => id && ed.can(id)).map((id) => does(id, null))) : null);
 
     /** Which group it belongs to, with the way in and the way out. */
@@ -81,23 +81,28 @@ const EditCard = (() => {
     }
 
     /* ---------- how one box looks ---------- */
-    function clothes(id, one, role) {
-      const icons = ed.data.look?.icons || {}, names = Object.keys(icons).filter((name) => name !== ed.data.look?.sign?.icon), { look } = app, own = (ed.data.look?.fills || []).length ? ed.data.look.fills : dyes(look);
-      const sign = (name) => { const svg = Wear.make("svg", { viewBox: "4 4 40 40", "aria-hidden": "true" }); svg.innerHTML = Shapes.mark({ ...Wear.whole(ed.source, id), mark: role, icon: name, icons: [] }, 24, 24, { ...look, icons, logos: "real" }, "var(--ink)"); return svg; };
+    /** The colours that a box can have. */
+    function swatches(one) {
+      const own = (ed.data.look?.fills || []).length ? ed.data.look.fills : dyes(app.look);
       const swatch = (n) => { const node = press(`colour-${n ?? "none"}`, n === null ? say("edit_no_colour") : say("i_fill", { n: n + 1 }), null, () => dye(n, own), { only: true, pressed: (one.colour ?? null) === n, className: n === null ? "swatch none" : "swatch" }); if (n !== null) node.style.background = own[n]; return node; };
+      return row("swatches", swatch(null), ...own.map((_, n) => swatch(n)), custom(one, own));
+    }
+    function clothes(id, one, role) {
+      const icons = ed.data.look?.icons || {}, names = Object.keys(icons).filter((name) => name !== ed.data.look?.sign?.icon), { look } = app;
+      const sign = (name) => { const svg = Wear.make("svg", { viewBox: "4 4 40 40", "aria-hidden": "true" }); svg.innerHTML = Shapes.mark({ ...Wear.whole(ed.source, id), mark: role, icon: name, icons: [] }, 24, 24, { ...look, icons, logos: "real" }, "var(--ink)"); return svg; };
       return [
         Credits.packs(ed),
         row("icons", label(say("its_icon"), one.icon ? "" : say("i_role")), look.side === "none" ? make("p", { className: "why", textContent: say("no_icons") }) : null,
           row("icon-grid", ...[null, ...names].map((name) => { const node = press(`icon-${name ?? "role"}`, name ? name.split("/").at(-1).replace(/-/g, " ") : say("i_role"), null, () => ed.do("set", { icon: name }, { keep: true }), { only: true, pressed: (one.icon in icons ? one.icon : null) === name }); node.append(sign(name ?? undefined)); return node; })),
           pasted(id)),
-        row("colour", label(say("edit_colour"), one.colour === undefined ? say("edit_of_look") : say("edit_its_own")), row("swatches", swatch(null), ...own.map((_, n) => swatch(n)), custom(one, own))),
+        row("colour", label(say("edit_colour"), one.colour === undefined ? say("edit_of_look") : say("edit_its_own")), swatches(one)),
         row("size", label(say("edit_size")), choose(say("edit_size"), [[undefined, "edit_fits"], ["wide", "edit_wide"], ["large", "edit_large"]].map(([size, word]) => [`size-${size || "fits"}`, say(word), one.size === size, () => ed.do("set", { size: size ?? null }, { keep: true })]))),
       ];
     }
     /** Any colour, from the whole palette. The box keeps it as "#RRGGBB". */
     function custom(one, own) {
       const mine = typeof one.colour === "string", start = mine ? one.colour : own[one.colour ?? 0];
-      const node = press("colour-any", say("edit_any_colour"), null, () => Controls.colour(box.querySelector(".swatch.any"), start, (hex) => dye(hex, own), say("edit_any_colour")), { only: true, pressed: mine, className: "swatch any", attributes: { "aria-haspopup": "dialog" } });
+      const node = press("colour-any", say("edit_any_colour"), null, (event) => Controls.colour(event.target.closest(".swatch.any"), start, (hex) => dye(hex, own), say("edit_any_colour")), { only: true, pressed: mine, className: "swatch any", attributes: { "aria-haspopup": "dialog" } });
       node.style.setProperty("--mine", mine ? one.colour : "transparent");
       return node;
     }
@@ -168,6 +173,53 @@ const EditCard = (() => {
       ];
     }
 
+    /* ---------- the bar next to what is picked ---------- */
+    let unfolded = null, near = "";
+    const sign = (id, icon, more = {}) => does(id, icon, { only: true, ...more });
+    /** One thing of the bar that opens a second row. */
+    const folds = (name, words, icon) => press(`quick-${name}`, words, icon, () => { unfolded = unfolded === name ? null : name; ed.draw(); }, { only: true, pressed: unfolded === name, attributes: { "aria-expanded": String(unfolded === name) } });
+    const BAR = {
+      part() {
+        const [id] = ed.sel.parts, one = ed.part(id), deep = ed.path.length > 1;
+        return [press("arrow-from", say("edit_arrow_from"), "arrow", () => { ed.tool = "arrow"; ed.from = id; ed.pick(); ed.tell(say("edit_hint_to")); ed.draw(); }, { only: true }), !deep && sign("in", "inside", { hint: one.inside ? say("act_in") : say("edit_make_inside") }),
+          folds("colour", say("edit_colour"), "drop"), folds("role", say("edit_role"), `role-${one.is || "work"}`), sign("twice", "twice"), sign("delete", "bin")];
+      },
+      many: () => [sign("group", "group"), ed.path.length < 2 && sign("nest", "inside"), folds("line", say("edit_in_line"), "left"), sign("twice", "twice"), sign("delete", "bin")],
+      group: () => [sign("rename", "pencil"), sign("parts", "pick"), units() > 1 && folds("line", say("edit_in_line"), "left"), sign("ungroup", "ungroup"), sign("twice", "twice"), sign("delete", "bin")],
+      link: () => [sign("rename", "pencil"), sign("turn", "turn"), sign("waits", "clock", { pressed: ed.arrow().waits !== false }), sign("delete", "bin")],
+      door: () => [press("go-out", say("act_out"), "up", () => ed.go(ed.path.slice(0, -1), { links: [ed.sel.door] }), { only: true }), sign("waits", "clock", { pressed: ed.arrow().waits !== false }), sign("delete", "bin")],
+    };
+    const ROWS = {
+      colour: () => swatches(ed.part(ed.sel.parts[0])),
+      role: () => { const role = ed.part(ed.sel.parts[0]).is || "work"; return row("signs", ...Rules.roles.map((name) => press(`is-${name}`, say(`role_${name}`), `role-${name}`, () => ed.do("set", { is: name }, { keep: true }), { pressed: name === role, only: true }))); },
+      line: () => row("signs", ...["left", "middle", "right", "top", "centre", "bottom", "across", "down", "tidy"].map((id) => sign(id, id))),
+    };
+    /** The bar stands over the thing, or under it when there is no room, and never under the other bars. */
+    ed.placeQuick = () => {
+      const off = ed.busy || !ed.seen || quick.dataset.off === "1", one = off ? null : spot();
+      quick.hidden = !one;
+      if (!one) return;
+      const { left, right, top, bottom } = ed.room(), a = ed.screen(one.x, one.y), z = ed.screen(one.right ?? one.x + one.w, one.bottom ?? one.y + one.h), w = quick.offsetWidth || 260, h = quick.offsetHeight || 44, air = ed.kind === "part" ? 34 * Math.max(1, ed.view.k) : 14;
+      const x = Math.max(left, Math.min((a.x + z.x) / 2 - w / 2, right - w)), over = a.y - air - h, under = z.y + air;
+      Object.assign(quick.style, { left: `${Math.round(x)}px`, top: `${Math.round(over >= top ? over : under + h <= bottom ? under : top)}px` });
+    };
+    function spot() {
+      const { sheet } = ed.seen, key = ed.sel.links[0];
+      if (key) { const line = sheet.lines.get(key), put = sheet.labels.get(key); if (put || !line) return put || null; const [[ax, ay], [bx, by]] = line.slice(Math.floor((line.length - 1) / 2)); return Place.box((ax + bx) / 2, (ay + by) / 2, 0, 0); }
+      if (ed.sel.door) return null;
+      const all = ed.chosen();
+      return all.length ? Place.around(all) : null;
+    }
+    ed.panes.push(() => {
+      const { thin } = ed.mode, now = ed.kind && `${ed.kind} ${[...ed.sel.parts, ...ed.sel.groups, ...ed.sel.links, ed.sel.door].join()}`, on = !thin && ed.tool === "select" && ed.kind && !ed.menu;
+      if (now !== near) { near = now; unfolded = null; }
+      quick.dataset.off = on ? "" : "1";
+      if (!on) { quick.hidden = true; return; }
+      const second = unfolded && ROWS[unfolded]?.();
+      quick.hidden = false;
+      ed.put(quick, row("quick-row", ...BAR[ed.kind](), sign("details", null, { only: false, words: say("edit_details"), pressed: ed.details })), second && row("quick-more", second));
+    });
+
     const KINDS = { part, group, many, link: arrow, door: arrow };
     ed.panes.push(() => {
       const open = ed.carded, { thin } = ed.mode;
@@ -175,7 +227,7 @@ const EditCard = (() => {
       if (!open) return;
       if (!thin) card.style.height = "";
       const what = ed.opened && ed.step !== null ? step() : KINDS[ed.kind](), key = ed.opened ? `step ${ed.step}` : `${ed.kind} ${ed.sel.parts[0] || ed.sel.groups[0] || ed.sel.links[0] || ed.sel.door}`;
-      ed.put(card, thin ? row("grip", make("i"), press("sheet", say(ed.sheet === "high" ? "edit_show_less" : "edit_show_all"), ed.sheet === "high" ? "down-way" : "up-way", () => { ed.sheet = ed.sheet === "high" ? "low" : "high"; ed.draw(); }, { only: true }), press("sheet-close", say("close"), "close", shut, { only: true })) : null, ...what);
+      ed.put(card, thin ? row("grip", make("i"), press("sheet", say(ed.sheet === "high" ? "edit_show_less" : "edit_show_all"), ed.sheet === "high" ? "down-way" : "up-way", () => { ed.sheet = ed.sheet === "high" ? "low" : "high"; ed.draw(); }, { only: true }), press("sheet-close", say("close"), "close", shut, { only: true })) : press("card-close", say("close"), "close", () => { if (ed.opened) ed.opened = false; else ed.details = false; ed.draw(); }, { only: true, className: "x" }), ...what.filter(Boolean));
       if (card.dataset.for !== key) { card.dataset.for = key; card.scrollTop = 0; pasting = false; }
       for (const one of card.querySelectorAll("textarea")) { one.style.height = "auto"; if (one.scrollHeight) one.style.height = `${one.scrollHeight + 2}px`; }
       for (const one of card.querySelectorAll("input[type=checkbox]")) one.checked = one.dataset.on === "1";

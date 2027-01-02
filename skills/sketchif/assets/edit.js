@@ -145,16 +145,19 @@ const Edit = (() => {
       const W = innerWidth || 1440, H = innerHeight || 900, thin = W < 820 && !(H < 500 && W > H * 1.2), short = H < 500, { finger } = ed;
       return { W, H, thin, short, finger, big: thin || finger, edge: finger && !thin && !short };
     } });
+    /** People open the details once, and this browser remembers it. On a phone the sheet is always there. */
+    const SHELF = "sketchif details";
+    let details = false;
+    try { details = localStorage.getItem(SHELF) === "1"; } catch { /* then they begin closed */ }
+    Object.defineProperty(ed, "details", { get: () => details, set(yes) { details = yes; try { localStorage.setItem(SHELF, yes ? "1" : "0"); } catch { /* until the page closes */ } } });
     /** The card shows something: what is picked, or the step that people opened. */
-    Object.defineProperty(ed, "carded", { get: () => (ed.tool === "select" && Boolean(ed.kind)) || (ed.opened && ed.step !== null) });
+    Object.defineProperty(ed, "carded", { get: () => (ed.tool === "select" && Boolean(ed.kind) && (details || ed.mode.thin)) || (ed.opened && ed.step !== null) });
     /** What of the screen nothing covers. */
     ed.room = (card = ed.carded) => {
-      const { W, H, thin, short, big, edge } = ed.mode, low = (name, otherwise) => box.querySelector(name)?.offsetHeight || otherwise, rail = ed.tool === "steps";
-      const right = !thin && card ? (big ? 368 : 312) : 12, dock = thin || edge ? 0 : low(".edit-low", 0), bottom = thin ? (card ? low("#edit-card", 200) : rail ? low("#edit-rail", 150) : 78) : rail ? low("#edit-rail", 96) + 24 + dock : short ? 60 : Math.max(72, dock + 12);
-      // A frame can put the card at the start of the line, with `--card-at: start`.
-      const first = !thin && getComputedStyle(box).getPropertyValue("--card-at").trim() === "start";
-      const far = { [say.rtl ? "right" : "left"]: first && card ? right : edge ? 100 : 12, [say.rtl ? "left" : "right"]: first ? 12 : right };
-      return { left: far.left, top: thin ? 64 : short ? 70 : 88, right: W - far.right, bottom: H - bottom - 8 };
+      const { W, H, thin, short, big } = ed.mode, high = (name, otherwise) => box.querySelector(name)?.offsetHeight || otherwise, rail = ed.tool === "steps";
+      const far = !thin && card ? (big ? 372 : 336) : 16, near = !thin && app.listed?.() ? 288 : 16;
+      const bottom = thin ? (card ? high("#edit-card", 200) : rail ? high("#edit-rail", 150) : 78) : (rail ? high("#edit-rail", 88) : 0) + (short ? 8 : 56);
+      return { left: say.rtl ? far : near, top: thin ? 64 : high(".edit-top", 53) + 16, right: W - (say.rtl ? near : far), bottom: H - bottom - 8 };
     };
     const around = (boxes) => Place.around(boxes);
     const everything = () => { const { boxes, borders, labels } = ed.seen?.sheet || {}; return boxes?.size ? around([...boxes.values(), ...borders.values(), ...labels.values()]) : null; };
@@ -213,6 +216,7 @@ const Edit = (() => {
       const much = box.querySelector("[data-a=fit] .much");
       if (much) much.textContent = say("zoom_now", { n: Math.round(k * 100) });
       if (ed.mode.big && ed.seen) ed.mark();  // the handles of a finger keep their size
+      ed.placeQuick?.();
     }
     /** Draw the open drawing again, as it will be on the page. While people build, the run stays quiet. */
     function paint() {
@@ -282,7 +286,7 @@ const Edit = (() => {
       if (ed.kind === "part" && ed.tool === "select" && !ed.busy && (!big || k >= 0.8)) out += handles(sheet.boxes.get(sel.parts[0]), k, big);
       svg.querySelector(".over").replaceChildren(...nodes(out + ed.over));
       for (const g of svg.querySelectorAll("[data-door]")) g.classList.toggle("lit", g.dataset.door === sel.door);
-      steps();
+      steps(); ed.placeQuick?.();
     };
     /** The open step is clear, and the rest goes back a little. */
     function steps() {
@@ -348,11 +352,11 @@ const Edit = (() => {
       // On a phone, other things stand above the sheet or the line of steps.
       if (thin) box.style.setProperty("--under", `${(ed.carded ? box.querySelector("#edit-card") : ed.tool === "steps" ? box.querySelector("#edit-rail") : null)?.offsetHeight || (ed.carded ? 200 : ed.tool === "steps" ? 130 : 78)}px`);
       box.dataset.tool = ed.tool;
-      // The cards end above the line of steps.
       document.body.classList.toggle("stepping", ed.tool === "steps");
-      document.body.style.setProperty("--rail", `${(ed.tool === "steps" && box.querySelector("#edit-rail")?.offsetHeight) || 110}px`);
+      // The cards end above the line of steps.
+      document.body.style.setProperty("--line-high", `${ed.tool === "steps" ? box.querySelector("#edit-rail")?.offsetHeight || 88 : 0}px`);
       box.classList.toggle("beside", Boolean(app.cardOpen?.()));
-      ed.mark();
+      ed.mark(); app.drawList?.();
     };
     /** The look is new: the same picture in other clothes. */
     ed.wear = () => { if (ed.on) { dirty = true; ed.draw(); } };
@@ -381,9 +385,10 @@ const Edit = (() => {
     /** Back to reading. The page draws the views again that are not as before. */
     ed.close = () => {
       ed.shut?.();
-      ed.on = false; box.hidden = true; document.body.classList.remove("editing", "stepping"); ed.still();
+      ed.on = false; box.hidden = true; document.body.classList.remove("editing", "stepping"); document.body.style.removeProperty("--line-high"); ed.still();
       app.closeCard?.();
       const path = ed.path.filter((_, n) => at(ed.path.slice(0, n + 1))).join("/");
+      app.drawList?.();
       if (ed.changed && $("unsaved")) $("unsaved").hidden = false;
       if (ed.changed) app.take(ed.data, path); else if (path !== app.at) app.visit(path);
       $("edit")?.focus();
