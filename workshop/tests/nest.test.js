@@ -88,6 +88,31 @@ test("the box that leads down to a place, over any number of drawings", () => {
   assert.deepEqual(["", "a", "a/b"].map((at) => Nest.below(at, "a/b/c")), ["a", "b", "c"]);
 });
 
+/** A shop: its payment holds a check, and the check holds a score. */
+const PAID = {
+  parts: { app: "App", pay: { name: "Payment", inside: "pay" }, mail: "Mail" },
+  links: { "app > pay": { name: "order", answer: "paid", enters: "desk" }, "pay > mail": { name: "receipt", leaves: "check" } },
+  inner: {
+    pay: { parts: { desk: "Desk", check: { name: "Check", inside: "check" } }, links: { "desk > check": { name: "look", enters: "gate" } }, runs: { r: { steps: [{ on: "desk > check", say: "One." }] } } },
+    check: { parts: { gate: "Gate", score: "Score" }, links: { "gate > score": "file" }, runs: { r: { steps: [{ on: "gate > score", say: "Two." }] } } },
+  },
+};
+
+test("a tag names the part beside the box, and the one that reaches it from further out", () => {
+  const places = Nest.open(PAID), tags = (path) => Nest.doors(places, path);
+  assert.deepEqual(tags(""), []);
+  assert.deepEqual(tags("pay").map(({ door, other, beyond }) => [door, other, beyond]), [["desk", "App", null], ["check", "Mail", null]]);
+  assert.deepEqual([tags("pay")[0].in, tags("pay")[0].out, tags("pay")[1].in], [true, true, false]);   // the app waits for its answer
+  // Mail is two levels out. Its arrow begins at the very box that holds this drawing, so it goes on inside.
+  assert.deepEqual(tags("pay/check"), [{ door: "gate", other: "Desk", beyond: "App", in: true, out: false }, { door: "score", other: "Mail", beyond: null, in: false, out: true }]);
+});
+
+test("two senders from further out are too many for one tag", () => {
+  const data = structuredClone(PAID);
+  data.parts.web = "Web"; data.links["web > pay"] = { name: "order", enters: "desk" };
+  assert.equal(Nest.doors(Nest.open(data), "pay/check")[0].beyond, null);
+});
+
 /* ---------- the same system, once nested and once flat, has to give the same answer ---------- */
 
 /** Small numbers that look random and are the same every time. */

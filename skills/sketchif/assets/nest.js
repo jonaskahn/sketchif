@@ -77,6 +77,28 @@ const Nest = (() => {
     return way;
   }
 
-  return { open, trail, asleep, walk, bottom, under, shared, below };
+  /** Where the drawings around this one come in and go out: [{ door, other, beyond, in, out }]. `other` is the part
+   *  next to this box. When the drawing around that one reaches it, `beyond` is the name from there. An arrow from
+   *  further out that ends at this very box goes on into it. */
+  function doors(places, path) {
+    const place = places.get(path), found = new Map();
+    if (!path) return [];
+    const up = places.get(place.up), outer = doors(places, up.path), run = place.runs.values().next().value, first = run?.steps[0].needs[0], last = run?.steps.at(-1).needs.at(-1);
+    const add = (door, other, beyond, into, out) => {
+      if (!place.parts.has(door)) return;
+      const key = `${door} ${other}`, old = found.get(key);
+      found.set(key, { door, other, beyond: old && old.beyond !== beyond ? null : beyond, in: into || Boolean(old?.in), out: out || Boolean(old?.out) });
+    };
+    for (const link of up.links.values()) {
+      const into = link.end === place.part;
+      if (!into && link.start !== place.part) continue;
+      const id = into ? link.start : link.end, far = new Set(outer.filter((one) => one.door === id && (into ? one.in : one.out)).map((one) => one.other));
+      add((into ? link.enters : link.leaves) || (into ? first : last), up.parts.get(id).name, far.size === 1 ? [...far][0] : null, into || Boolean(link.answer), !into || Boolean(link.answer));
+    }
+    for (const one of outer) if (one.door === place.part) add(one.in ? first : last, one.other, one.beyond, one.in, one.out);
+    return [...found.values()];
+  }
+
+  return { open, trail, asleep, walk, bottom, doors, under, shared, below };
 })();
 if (typeof module === "object") module.exports = Nest;

@@ -128,15 +128,8 @@ const Inside = (() => {
       svg.querySelectorAll(".doors").forEach((node) => node.remove());
       const place = here();
       if (!place.path) return;
-      const up = app.places.get(place.up), run = place.runs.values().next().value, first = run?.steps[0].needs[0], last = run?.steps.at(-1).needs.at(-1), found = new Map();
-      for (const link of up.links.values()) {
-        const into = link.end === place.part;
-        if (!into && link.start !== place.part) continue;
-        const door = (into ? link.enters : link.leaves) || (into ? first : last), other = up.parts.get(into ? link.start : link.end).name;
-        if (place.parts.has(door)) found.set(`${door} ${other}`, { door, other, in: found.get(`${door} ${other}`)?.in || into || Boolean(link.answer), out: found.get(`${door} ${other}`)?.out || !into || Boolean(link.answer) });
-      }
-      const layer = Wear.make("g", { class: "doors" }), tags = [...found.values()], boxOf = new Map([...svg.querySelectorAll(".part")].map((g) => [g.dataset.part, Wear.frame(g.querySelector(".box"))]));
-      for (const one of tags) { one.words = say(one.in && one.out ? "door_both" : one.in ? "from" : "door_out", { x: one.other }); one.w = 26 + one.words.length * 6.4; one.box = boxOf.get(one.door); }
+      const layer = Wear.make("g", { class: "doors" }), tags = Nest.doors(app.places, place.path), boxOf = new Map([...svg.querySelectorAll(".part")].map((g) => [g.dataset.part, Wear.frame(g.querySelector(".box"))]));
+      for (const one of tags) { one.words = say(one.in && one.out ? "door_both" : one.in ? "from" : "door_out", { x: (one.in ? [one.beyond, one.other] : [one.other, one.beyond]).filter(Boolean).join(" › ") }); one.w = 26 + one.words.length * 6.4; one.box = boxOf.get(one.door); }
       const spots = Doors.place(tags, room(svg, [...boxOf.values()]));
       tags.forEach((one, n) => {
         const { x, y, w, h } = spots[n];
