@@ -58,7 +58,7 @@ const Inside = (() => {
   }
 
   function start(app) {
-    const { $, say, hooks, camera } = app, main = $("stage").parentNode, trail = $("trail"), box = $("into");
+    const { $, say, hooks, camera } = app, main = $("stage").parentNode, box = $("into");
     const saved = new Map(), trips = [];
     let flying = false, asked = false, asking = null;
     // What a run does at a box: one choice for all of them, and a box can have a setting of its own,
@@ -111,13 +111,12 @@ const Inside = (() => {
     app.retimed = (id, runs) => { if (id === null) app.data.runs = runs; else app.data.inner[id].runs = runs; app.places = Nest.open(app.data); };
 
     /* ---------- where you are ---------- */
+    const around = Around.create({ $, say, make, go: (path) => { stopTrips(); app.visit(path); } });
     function crumbs() {
-      const way = Nest.trail(app.places, app.at);
-      trail.hidden = way.length < 2;
-      trail.replaceChildren(make("ol", {}, ...way.map((place, n) => {
-        const last = n === way.length - 1, off = place.path && app.off.has(place.path), words = say.list([place.path ? nameOf(place) : place.name, off && say("off")].filter(Boolean));
-        return make("li", {}, last ? make("span", { textContent: words, ariaCurrent: "location" }) : press(words, place.path ? "inside" : "map", () => { stopTrips(); app.visit(place.path); }, { ariaLabel: say("up_to", { x: place.name }) }));
-      })));
+      around.draw(Nest.trail(app.places, app.at).map((place) => {
+        const off = place.path && app.off.has(place.path), { step } = saved.get(place.path) || {}, waits = trips.some((trip) => trip.at === place.path);
+        return { path: place.path, name: place.name, words: say.list([place.path ? nameOf(place) : place.name, off && say("off")].filter(Boolean)), step: step && say(waits ? "waits_at" : "step_of", step), waits, svg: app.levels.get(place.id).svgs[0] };
+      }));
       const ask = document.querySelector("#head p");
       if (ask) ask.textContent = here().source.question || "";
     }
@@ -150,7 +149,12 @@ const Inside = (() => {
     }
 
     /* ---------- in and out ---------- */
-    const keep = () => { const all = app.whole(); saved.set(app.at, { ...app.drawing.about(), off: [], view: app.drawing.about().view, camera: camera.now, all }); };
+    const keep = () => { const all = app.whole(); saved.set(app.at, { ...app.drawing.about(), off: [], view: app.drawing.about().view, camera: camera.now, all, step: nth() }); };
+    /** The step that is open now, and how many there are. Steps at the same time share a number. */
+    function nth() {
+      const { run } = app.drawing, { index } = app.drawing.about(), number = (one) => parseInt(one.number, 10);
+      return run && index >= 0 ? { n: number(run.steps.find((_, i) => app.drawing.momentOf(i) === index)), m: Math.max(...run.steps.map(number)) } : null;
+    }
     /** Where the box of a part is in the view that people see: its box on the map, or its step. */
     function spotOf(part) {
       const view = app.view.parentNode.dataset.view, row = view !== "map" && [...app.view.querySelectorAll(".holds")].find((node) => node.dataset.into === part)?.closest(".row");
@@ -229,7 +233,7 @@ const Inside = (() => {
       else if (sheet !== live.parentNode) sheet.hidden = true;
       view(); flying = false;
     }
-    /** Go to any place, over the drawing that holds both. */
+    /** Go to any place, over the drawing that holds both: at most once out and once in. */
     app.visit = async (path) => {
       if (flying || !app.places.has(path)) return;
       const both = Nest.shared(app.at, path);
@@ -247,7 +251,7 @@ const Inside = (() => {
       return [make("p", { className: "asks", textContent: say("in_a_run") }), row, make("p", { className: "global", textContent: say("global_now", { x: say(`g_${dive}`) }) })];
     }
 
-    const stopTrips = () => { trips.length = 0; close(); };
+    const stopTrips = () => { const waited = trips.splice(0).length; close(); if (waited) crumbs(); };
     app.byHand = stopTrips;
     /** The run of this drawing comes to parts that hold one. True: it waits here. */
     hooks.arrive = (m, steps) => {

@@ -50,6 +50,7 @@ SCRIPTS = (
     "doors",
     "motion",
     "viewer",
+    "around",
     "inside",
     "list",
     "timing",
@@ -210,7 +211,7 @@ def _head(drawing):
 <div class="first">
 <button type="button" id="list" data-icon="list" data-opens="parts" data-hint="{say("find")} (/)" aria-expanded="false" aria-controls="parts">{say("parts")}</button>
 <svg id="sign" viewBox="0 0 48 48" aria-hidden="true"></svg>
-<nav id="trail" aria-label="{say("where_now")}" hidden></nav>
+<button type="button" id="way" data-icon="route" aria-expanded="false" aria-controls="trail" hidden></button>
 <div class="name"><h1 data-clip>{escape(drawing.title)}</h1>{question}</div>
 </div>
 <div class="mid">{views}</div>
@@ -231,6 +232,7 @@ def _present(hidden):
 def _stage(sheets):
     return f"""<main>
 <div id="stage" tabindex="0" aria-label="{say("stage")}">{sheets}</div>
+<nav id="trail" aria-label="{say("where_now")}" hidden></nav>
 <aside id="panel" aria-live="polite" aria-label="{say("facts")}"{_unread()}></aside>
 <svg id="small" aria-hidden="true"></svg>
 <details id="signs" open><summary data-icon="info">{say("signs")}</summary><ul></ul></details>

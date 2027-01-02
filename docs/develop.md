@@ -93,6 +93,7 @@ And in `formats/`:
 | `runs.js`, `motion.js` | What a run is, without a picture, and where its points move |
 | `flow.js` | A process: the look on its symbols, and which of its runs stop |
 | `nest.js`, `inside.js` | Smaller drawings: which part holds which one, and the way in and out |
+| `around.js` | The small maps of the drawings around an inner one, and the way back to each |
 | `plan.js` | The same as `plan.py` and `paint_plan.py`, because a look and a late task draw a plan again. And the panel of a row |
 | `doors.js` | Where the tags stand that say where the big drawing comes in and goes out |
 | `causes.js` | What the causes that people switch on lead to, and the numbers and shares of a part. The twin of `causes.py` |

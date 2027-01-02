@@ -137,10 +137,12 @@
   /** How much of the stage the cards cover: the parts stand where a line begins, and the facts where it ends. */
   const [START, END] = say.rtl ? ["right", "left"] : ["left", "right"];
   function covered() {
-    if (body.classList.contains("present")) return {};
+    // The way in stands on the paper, above the drawing. On a phone it opens over it.
+    const top = narrow.matches || $("trail").hidden ? 0 : $("trail").offsetHeight + 12;
+    if (body.classList.contains("present")) return { top };
     const open = body.classList.contains("open"), signs = app.view?.parentNode.dataset.view === "map" ? 52 : 0;
     if (narrow.matches) return { bottom: open ? Math.max(0, stage.getBoundingClientRect().bottom - $("panel").getBoundingClientRect().top) : $("timing").open ? $("timing").querySelector(".menu").offsetHeight : signs };
-    return { bottom: signs, [START]: body.classList.contains("listing") ? 284 : 0, [END]: open ? 336 : app.side };
+    return { top, bottom: signs, [START]: body.classList.contains("listing") ? 284 : 0, [END]: open ? 336 : app.side };
   }
   const camera = app.camera = Camera.create(stage, {
     inset: covered, rtl: say.rtl,

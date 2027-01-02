@@ -99,16 +99,7 @@ h1 { font-size: 16px; line-height: 1.25; font-weight: 650; }
 #head .tools > button:not(#edit) { min-width: var(--press); padding: 0; }
 #head .tools > button:not(#edit) .word, #zoom #light .word, #stop .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #head #edit { margin-inline-start: 8px; border-color: var(--rim); font-weight: 600; }
-#trail { min-width: 0; }
-#trail ol { display: flex; margin: 0; padding: 0; list-style: none; min-width: 0; }
-#trail li { display: flex; align-items: center; min-width: 0; }
-#trail li + li::before { content: ""; flex: none; width: 6px; height: 6px; margin-inline: 2px 4px; border: solid var(--quiet); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
-#trail :is(button, li > span) { min-width: 0; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#trail button { color: var(--quiet); }
-#trail button:hover { color: var(--ink); }
-#trail .word { overflow: hidden; text-overflow: ellipsis; }
-#trail li > span { font-weight: 600; }
-#trail:not([hidden]) ~ .name { display: none; }
+#way { display: none; }
 
 /* ---------- the drawing ---------- */
 main { position: relative; min-width: 0; overflow: hidden; }
@@ -120,7 +111,7 @@ main { position: relative; min-width: 0; overflow: hidden; }
 #stage :is(.legend, .credit) { display: none; }
 #stage .part:focus { outline: none; }
 /* What floats on the paper: the same card everywhere. */
-:is(#zoom, #small, #signs ul, #panel, #parts, #into, #pen, .menu, .options, .colour-board, .side, #unsaved) { background: var(--board); border: 1px solid var(--hair); border-radius: var(--corner); box-shadow: var(--float); }
+:is(#zoom, #small, #trail, #signs ul, #panel, #parts, #into, #pen, .menu, .options, .colour-board, .side, #unsaved) { background: var(--board); border: 1px solid var(--hair); border-radius: var(--corner); box-shadow: var(--float); }
 #zoom, .edit-zoom, .edit-past { display: flex; align-items: center; padding: 2px; }
 #zoom { position: absolute; inset-inline-end: 12px; bottom: 12px; }
 :is(#zoom, .edit-zoom, .edit-past) button { min-width: 34px; min-height: 34px; padding: 0 6px; border-color: transparent; background: transparent; }
@@ -139,6 +130,30 @@ main { position: relative; min-width: 0; overflow: hidden; }
 .tight#signs ul { position: absolute; inset-inline-start: 0; bottom: calc(100% + 8px); display: grid; width: 290px; white-space: normal; }
 #again-follow { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); box-shadow: var(--float); }
 #unsaved { position: absolute; bottom: 12px; left: 50%; z-index: 2; max-width: min(400px, calc(100% - 24px)); margin: 0; transform: translateX(-50%); }
+
+/* ---------- the way in: a small map of each drawing around this one ---------- */
+#trail { position: absolute; z-index: 2; top: 12px; inset-inline-start: 12px; max-width: calc(100% - 24px); padding: 4px; overflow-x: auto; overscroll-behavior: contain; }
+#trail ol { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; }
+#trail li { display: flex; align-items: center; }
+#trail li + li::before { content: ""; flex: none; width: 6px; height: 6px; margin-inline: 0 5px; border: solid var(--quiet); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+#trail :is(button, .here) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; max-width: 166px; padding: 5px 7px; text-align: start; font-size: 13px; line-height: 1.35; }
+#trail button { border-color: transparent; background: none; }
+#trail button:hover { background: var(--zone); }
+#trail .here { align-content: center; max-width: 190px; }
+#trail :is(b, .step) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#trail b { font-weight: 500; }
+#trail .here b { font-weight: 650; }
+#trail .step { display: flex; align-items: center; gap: 4px; min-height: 17px; font-size: 12px; color: var(--quiet); }
+#trail .step .sym { width: 12px; height: 12px; }
+#trail button > svg { display: block; overflow: visible; width: var(--wide); min-width: 100%; height: 56px; margin-bottom: 4px; }
+#trail svg .zone { fill: var(--zone); stroke: none; }
+#trail button > svg path { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .6; }
+#trail button > svg rect:not(.zone) { fill: var(--board); stroke: var(--quiet); stroke-width: 1; vector-effect: non-scaling-stroke; }
+#trail button > svg rect.entered:not(.zone) { fill: var(--signal); stroke: var(--signal); stroke-width: 3; }
+.listing #trail { inset-inline-start: 284px; max-width: calc(100% - 296px); }
+:is(.open, .beside) #trail { max-width: calc(100% - 348px); }
+.listing:is(.open, .beside) #trail { max-width: calc(100% - 620px); }
+@media (max-height: 620px) { #trail button > svg { height: 34px; } }
 
 /* ---------- every part in a list, each with its switch ---------- */
 #parts { position: fixed; z-index: 6; top: calc(var(--bar-high) + 13px + env(safe-area-inset-top, 0px)); inset-inline-start: 12px; width: 260px; max-height: calc(100dvh - var(--bar-high) - 25px - var(--line-high, 100px)); display: flex; flex-direction: column; overflow: hidden; }
@@ -560,6 +575,21 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
   #head .tools > button:not(#edit) { min-width: 40px; }
   #head #edit { margin-inline-start: 4px; }
   #sign, #show, #small, #light { display: none; }
+  /* The way in waits behind a button, and opens as a list from below. */
+  #way:not([hidden]) { display: inline-flex; justify-content: flex-start; min-width: 0; padding-inline: 8px; font-weight: 600; }
+  #way .word { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #way:not([hidden]) ~ .name { display: none; }
+  #trail:not(.shown) { display: none; }
+  #trail, :is(.listing, .open, .beside) #trail { position: fixed; z-index: 7; inset: auto 0 0; max-width: none; max-height: 72dvh; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); overflow: auto; border-radius: 14px 14px 0 0; }
+  #trail ol { display: grid; gap: 2px; }
+  #trail li + li::before { display: none; }
+  #trail :is(button, .here) { flex: 1; grid-template-columns: 120px minmax(0, 1fr); column-gap: 14px; align-content: center; max-width: none; font-size: 15px; }
+  #trail button > svg { grid-row: 1 / 3; width: 120px; min-width: 0; height: 46px; margin: 0; }
+  #trail button > b { align-self: end; }
+  #trail button > b:last-child { grid-row: 1 / 3; align-self: center; }
+  #trail .here { padding-block: 12px; }
+  #trail .here > * { grid-column: 2; }
+  #trail .step { font-size: 13px; }
   #parts { inset: auto 0 0; top: auto; width: auto; max-height: 64dvh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
   :is(#panel, #into) { position: fixed; inset: auto 0 0 !important; top: auto; z-index: 6; width: auto; max-width: none; max-height: 56dvh; border-radius: 14px 14px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
   #into { max-height: 72dvh; }
@@ -604,7 +634,7 @@ html:is([data-where=room], [data-where=call], [data-where=wall]) h1 { font-size:
 @media (max-height: 480px) { #head p, #real { display: none; } }
 @media (forced-colors: active) { [aria-pressed=true], .switch[aria-checked=true] i { outline: 2px solid; outline-offset: -2px; } }
 @media print {
-  #head .tools, #head .mid, #list, #run, #panel, #parts, #zoom, #signs, #small, dialog, noscript { display: none !important; }
+  #head .tools, #head .mid, #list, #way, #trail, #run, #panel, #parts, #zoom, #signs, #small, dialog, noscript { display: none !important; }
   body { display: block; height: auto; }
   main { height: 85vh; }
 }
