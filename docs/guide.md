@@ -20,6 +20,9 @@ what if the card company is down?
 The page says which runs still work, which ones stop and where. A gap in the answer is a question for the
 owner of that part.
 
+On the page, **Parts** lists every part, also those inside other parts. Each has a switch, and a sign says whether the run stops
+without it or goes on. Press `/` to find one by its name.
+
 ## Ask if it's right
 
 ```text
@@ -163,9 +166,12 @@ Press **Edit** on any page. The drawing stays as it is, and a few quiet tools co
   you pull into a group belongs to it.
 - **Go inside:** double-click a box. Draw there, and the box holds a drawing of its own. Delete the last part inside, and the
   box is a plain one again. "Put it inside a new box" turns several boxes into one that holds them.
+- **Change it:** a small bar stands next to what you picked: an arrow from here, go inside, its colour, what it does, duplicate
+  and delete. Press `F2` to write its name on the paper, also for an arrow or a group.
 - **Steps:** open them, press the plus, and press the arrows in the order of what happens.
-- **Everything else** is in the card of what you picked: what it is, its facts, its icon, its colour and its size. The
-  sliders on top change the look of the whole drawing.
+- **Everything else** waits behind **Details**: its facts, its icon, its size and its group. It stays open until you close it.
+  **Theme** on top changes the look of the whole drawing.
+- **Write an arrow:** press **?** and type `Shop > Database: saves`. Boxes that aren't there yet come with it.
 - **Keys:** press **?** for all actions. Type to find one, and press its key there to take another one. `V`, `P`, `A`, `G` and `S` choose
   the tools, and `Ctrl+Z` takes anything back.
 - **On a phone or a tablet:** press a box to pick it, then pull it. Hold it to pick several. Two fingers move and zoom the
