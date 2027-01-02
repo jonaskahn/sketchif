@@ -15,7 +15,7 @@ const List = (() => {
     const part = ([id, one], level) => {
       out.push({ kind: "part", id, name: one.name || id, more: one.kind || "", is: one.is || "work", deep: level, path: [...path, id].join("/"), holds: Boolean(one.inside) });
       const inner = one.inside && data.inner?.[one.inside];
-      if (inner && path.length < 3) out.push(...rows(data, inner, [...path, id], level + 1));
+      if (inner) out.push(...rows(data, inner, [...path, id], level + 1));
     };
     const group = (id, level) => {
       out.push({ kind: "group", id, name: full(groups[id]).name || id, deep: level, path: [...path, id].join("/") });

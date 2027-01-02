@@ -19,6 +19,12 @@ test("the list has every part, in its group and also inside other parts", () => 
   assert.ok(rows.find((one) => one.id === "db").holds);
 });
 
+test("the list goes down to the last drawing, however deep it is", () => {
+  const inner = Object.fromEntries(Array.from({ length: 12 }, (_, n) => [`d${n + 1}`, { parts: { [`p${n + 1}`]: n < 11 ? { name: "Box", inside: `d${n + 2}` } : "Last" } }]));
+  const last = List.rows({ parts: { p0: { name: "Top", inside: "d1" } }, inner }).at(-1);
+  assert.equal(last.name, "Last"); assert.equal(last.path.split("/").length, 13);
+});
+
 test("a search keeps the groups around what it finds, and no others", () => {
   const find = (text) => List.fits(List.rows(DATA), text).map((one) => one.path);
   assert.deepEqual(find("order lines"), ["shop", "back", "db/lines"]);
