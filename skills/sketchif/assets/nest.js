@@ -35,6 +35,15 @@ const Nest = (() => {
     return places;
   }
 
+  /** How far two places go the same way down: "a/b" for "a/b/c" and "a/b/d/e". */
+  function shared(one, other) {
+    const a = one.split("/"), b = other.split("/"), out = [];
+    while (out.length < Math.min(a.length, b.length) && a[out.length] === b[out.length]) out.push(a[out.length]);
+    return out.join("/");
+  }
+  /** The box of the drawing at `from` that leads down to the place `to`. */
+  const below = (from, to) => to.slice(from ? from.length + 1 : 0).split("/")[0];
+
   /** The way down to a place, the big drawing first. */
   const trail = (places, path) => { const out = []; for (let at = places.get(path); at; at = places.get(at.up)) out.unshift(at); return out; };
   /** The nearest box around this place that is off. Then nothing in here works. */
@@ -68,6 +77,6 @@ const Nest = (() => {
     return way;
   }
 
-  return { open, trail, asleep, walk, bottom, under };
+  return { open, trail, asleep, walk, bottom, under, shared, below };
 })();
 if (typeof module === "object") module.exports = Nest;

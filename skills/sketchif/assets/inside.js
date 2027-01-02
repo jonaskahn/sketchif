@@ -189,29 +189,31 @@ const Inside = (() => {
     const still = (view, before) => { const now = camera.part(view); return { ...view, x: view.x + before.x - now.x, y: view.y + before.y - now.y }; };
     const drop = (ghost) => { ghost.parentNode.style.opacity = ""; ghost.parentNode.classList.remove("ghost"); };
 
-    /** Go into the drawing of this place. `run` is the run that the big one wants to see there. */
+    /** Go into the drawing of this place, also over several drawings at once. `run` is the run that the big one wants
+     *  to see there. */
     app.enter = async (path, { run = null } = {}) => {
       if (flying || !app.places.has(path)) return;
       flying = true; close();
-      const place = app.places.get(path), box = spotOf(place.part), from = camera.now, seen = camera.part(from), ghost = app.view, { view } = app.drawing.about();
+      const part = Nest.below(app.at, path), { id } = here(), box = spotOf(part), from = camera.now, seen = camera.part(from), ghost = app.view, { view } = app.drawing.about();
       keep(); ghost.querySelector("#dots")?.remove();
       await move(path, ghost, { ...(run ? {} : saved.get(path)), view, off: [], ...(run ? { run, index: -1 } : {}) });
       const pair = lens(box, camera.home), goal = camera.now;
-      await fly(ghost, false, still(from, seen), pair.outer(goal), pair, place.part);
-      settle(ghost, place, () => camera.go(goal, true));
+      await fly(ghost, false, still(from, seen), pair.outer(goal), pair, part);
+      settle(ghost, id, () => camera.go(goal, true));
     };
-    /** Come out to the drawing around this one, to the same place and the same step as before. */
-    app.leave = async () => {
+    /** Come out to the drawing around this one, or to one further out. It is at the same place and the same step as
+     *  before. */
+    app.leave = async (to = here().up) => {
       if (flying || !app.at) return;
       flying = true; close();
-      const place = here(), ghost = app.view, from = camera.now, seen = camera.part(from), home = camera.home, old = { ...saved.get(place.up), off: [] }, { view } = app.drawing.about();
+      const place = here(), part = Nest.below(to, app.at), ghost = app.view, from = camera.now, seen = camera.part(from), home = camera.home, old = { ...saved.get(to), off: [] }, { view } = app.drawing.about();
       const had = app.levels.get(place.id).divs.some((sheet) => sheet.dataset.view === old.view);
       if (old.view !== view && had) { old.view = view; old.camera = null; }   // the view stays, and an old place in another view says nothing
       keep(); ghost.querySelector("#dots")?.remove();
-      await move(place.up, ghost, old);
-      const goal = old.camera && !old.all ? old.camera : camera.now, pair = lens(spotOf(place.part), home);
-      await fly(ghost, true, pair.outer(still(from, seen)), goal, pair, place.part);
-      settle(ghost, place, () => { if (old.camera && !old.all) camera.go(goal, true); else camera.fit(true); });
+      await move(to, ghost, old);
+      const goal = old.camera && !old.all ? old.camera : camera.now, pair = lens(spotOf(part), home);
+      await fly(ghost, true, pair.outer(still(from, seen)), goal, pair, part);
+      settle(ghost, place.id, () => { if (old.camera && !old.all) camera.go(goal, true); else camera.fit(true); });
     };
     async function move(path, ghost, old) {
       const sheet = ghost.parentNode;
@@ -226,8 +228,9 @@ const Inside = (() => {
       app.view.parentNode.style.opacity = calm.matches ? "" : 0;
       await soon();
     }
-    function settle(ghost, place, view) {
-      const live = app.view, sheet = ghost.parentNode, { id } = place.path === app.at ? app.places.get(place.up) : place;
+    /** `id` is the drawing that people left. Its sheet goes back to where it waits. */
+    function settle(ghost, id, view) {
+      const live = app.view, sheet = ghost.parentNode;
       drop(ghost); live.parentNode.style.opacity = "";
       if (sheet.parentNode === $("stage") && !app.levels.get(here().id).divs.includes(sheet)) (id === null ? $("levels") : app.levels.get(id).box).append(sheet);
       else if (sheet !== live.parentNode) sheet.hidden = true;
@@ -236,8 +239,9 @@ const Inside = (() => {
     /** Go to any place, over the drawing that holds both. */
     app.visit = async (path) => {
       if (flying || !app.places.has(path)) return;
-      while (app.at !== path && !path.startsWith(app.at ? `${app.at}/` : "")) await app.leave();
-      while (app.at !== path) await app.enter(path.split("/").slice(0, app.at ? app.at.split("/").length + 1 : 1).join("/"));
+      const both = Nest.shared(app.at, path);
+      if (app.at !== both) await app.leave(both);
+      if (app.at !== path) await app.enter(path);
     };
 
     /* ---------- during a run ---------- */

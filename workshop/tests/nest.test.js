@@ -77,6 +77,17 @@ test("the page and the script agree on every part, at every place", () => {
   }
 });
 
+test("a flight goes over the drawing that holds both places", () => {
+  assert.equal(Nest.shared("a/b/c", "a/b/d/e"), "a/b");
+  assert.equal(Nest.shared("a/b/c", ""), "");
+  assert.equal(Nest.shared("a", "a/b/c"), "a");
+  assert.equal(Nest.shared("ab/c", "a/c"), "");   // a part of an id is no place
+});
+
+test("the box that leads down to a place, over any number of drawings", () => {
+  assert.deepEqual(["", "a", "a/b"].map((at) => Nest.below(at, "a/b/c")), ["a", "b", "c"]);
+});
+
 /* ---------- the same system, once nested and once flat, has to give the same answer ---------- */
 
 /** Small numbers that look random and are the same every time. */
