@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- The drawing fills a whiteboard, with one calm bar and a list of its parts.
+- Controls have a refreshed look, and the dock can be resized.
+- Editing actions appear beside the part that is picked.
+- The guide explains the new page and editor.
+
 ## 1.0.0
 
 - **Edit the drawing on its page.** Every page has an **Edit** button now. Add boxes and arrows, move a group with everything
