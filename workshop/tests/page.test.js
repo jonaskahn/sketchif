@@ -85,7 +85,16 @@ test("the view stays when people can already read the part", () => {
   assert.equal(Camera.aim({ x: Infinity, y: 0, w: 1, h: 1 }, {}, now, free), null);
 });
 
-test("a long list begins at its top, in a size that people can read", () => {
+test("every view opens as a whole, in the middle", () => {
+  const free = { w: 1000, h: 600 };
+  for (const home of [{ x: 0, y: -14, w: 900, h: 9000 }, { x: 40, y: 0, w: 5000, h: 300 }, { x: -20, y: -20, w: 100, h: 80 }]) {
+    const { x, y, k } = Camera.all(home, free);
+    assert.deepEqual([x, y], [home.x + home.w / 2, home.y + home.h / 2]);
+    assert.ok(home.w * k <= free.w + 1e-6 && home.h * k <= free.h + 1e-6 && k <= 1.5);
+  }
+});
+
+test("a film of a long list begins at its top, in a size that people can read", () => {
   const home = { x: 0, y: 0, w: 900, h: 9000 }, free = { w: 1000, h: 600 };
   const { k, y } = Camera.first(home, free, "steps");
   assert.ok(k >= 0.75);

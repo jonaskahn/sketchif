@@ -118,7 +118,7 @@ const Film = (() => {
     const near = (scene, more) => { const key = `${scene.id} ${Object.values(more).join(" ")}`; snap(key, scene, more); return key; };
 
     function play(scene, into) {
-      const { home, kind, run } = scene, low = { x: home.x + home.w / 2, y: home.y + home.h / 2, k: Math.min(Camera.whole(home, free), 1.5) };
+      const { home, kind, run } = scene, low = Camera.all(home, free);
       let now = follow ? Camera.first(home, free, kind) : low, flight = null, picture = null, before = null, since = -1;
       const fly = (to, at) => { flight = to && { at, ...Camera.fly(now, to, free.w, pace) }; };
       const see = (state, more = {}) => {

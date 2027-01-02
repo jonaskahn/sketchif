@@ -31,13 +31,15 @@ const Camera = (() => {
   const whole = (box, free, air = 0) => Math.min(free.w / (box.w + 2 * air), free.h / (box.h + 2 * air));
   const middle = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 
-  /** Everything, or for a long list its start in a size that people can read. */
-  function first(home, free, kind, rtl = false) {
-    const k = whole(home, free);
+  /** Everything, in the middle. */
+  const all = (home, free) => ({ ...middle(home), k: Math.min(whole(home, free), 1.5) });
+
+  /** Where a film begins: everything, or for a long list its start in a size that people can read. */
+  function first(home, free, kind) {
     const { clear } = Views.of(kind);
-    if (!clear || k >= clear) return { ...middle(home), k: Math.min(k, 1.5) };
+    if (!clear || whole(home, free) >= clear) return all(home, free);
     const read = clamp(free.w / home.w, clear, 1.1), x = Math.min(home.x + free.w / read / 2, home.x + home.w / 2 + Math.max(0, home.w - free.w / read) / 2);
-    return { k: read, x: rtl ? 2 * home.x + home.w - x : x, y: home.y + free.h / read / 2 };
+    return { k: read, x, y: home.y + free.h / read / 2 };
   }
 
   /** Where to go for this box, or null when people can already read it where it is. */
@@ -63,7 +65,7 @@ const Camera = (() => {
 
   const levelOf = (k, kind, names) => (kind !== "map" ? "" : k < FAR ? "far" : k < names ? "mid" : k < NEAR ? "" : "near");
 
-  function create(stage, { inset, changed, twice, names = () => MIDDLE, resized = () => false, rtl = false }) {
+  function create(stage, { inset, changed, twice, names = () => MIDDLE, resized = () => false }) {
     let svg = null, home = null, now = { x: 0, y: 0, k: 1 }, pace = 700, moving = 0, level = "", taken = false;
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const size = () => ({ w: stage.clientWidth || 1, h: stage.clientHeight || 1 });
@@ -92,8 +94,11 @@ const Camera = (() => {
 
     function stop() { cancelAnimationFrame(moving); moving = 0; }
 
+    /** People can always get far enough away to see everything. */
+    const near = (k) => clamp(k, Math.min(LEAST, whole(home, open())), MOST);
+
     function set(next) {
-      now = { ...now, ...next, k: clamp(next.k ?? now.k, LEAST, MOST) };
+      now = { ...now, ...next, k: near(next.k ?? now.k) };
       now.x = clamp(now.x, home.x, home.x + home.w);
       now.y = clamp(now.y, home.y, home.y + home.h);
       draw();
@@ -101,7 +106,7 @@ const Camera = (() => {
 
     function go(next, quick) {
       stop();
-      next = { x: next.x, y: next.y, k: clamp(next.k, LEAST, MOST) };
+      next = { x: next.x, y: next.y, k: near(next.k) };
       if (quick || calm.matches) return set(next);
       const way = fly(now, next, open().w, pace), start = performance.now();
       if (!way.long) return set(next);
@@ -114,7 +119,7 @@ const Camera = (() => {
       moving = requestAnimationFrame(tick);
     }
 
-    const fit = (quick) => go(first(home, open(), svg.parentNode.dataset.view, rtl), quick);
+    const fit = (quick) => go(all(home, open()), quick);
 
     /** Show this box. When people can already read it where it is, nothing moves. */
     function see(box, how = {}) {
@@ -123,7 +128,7 @@ const Camera = (() => {
     }
 
     function zoom(times, at, quick) {
-      const free = open(), { w, h } = size(), k = clamp(now.k * times, LEAST, MOST);
+      const free = open(), { w, h } = size(), k = near(now.k * times);
       const px = at ? at.x - w / 2 - free.x : 0, py = at ? at.y - h / 2 - free.y : 0;
       const next = { x: now.x + px / now.k - px / k, y: now.y + py / now.k - py / k, k };
       if (quick) { stop(); set(next); } else go(next);
@@ -198,6 +203,6 @@ const Camera = (() => {
     };
   }
 
-  return { create, flight, whole, first, aim, fly, level: levelOf };
+  return { create, flight, whole, all, first, aim, fly, level: levelOf };
 })();
 if (typeof module === "object") module.exports = Camera;

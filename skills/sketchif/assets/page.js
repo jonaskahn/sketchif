@@ -145,7 +145,7 @@
     return { top, bottom: signs, [START]: body.classList.contains("listing") ? 284 : 0, [END]: open ? 336 : app.side };
   }
   const camera = app.camera = Camera.create(stage, {
-    inset: covered, rtl: say.rtl,
+    inset: covered,
     twice,
     names: () => app.names,
     resized() { if (!app.goal || !mayFollow()) return false; go(); return true; },

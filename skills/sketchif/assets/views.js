@@ -4,8 +4,8 @@
  * What the page has to know about each view. The map is the first one, and `views.py` names the
  * others. A view adds itself with `Views.add`, and nothing else on the page asks for its name.
  *
- *   clear      how small the view may be when it opens, so that people can read it. Without it, the
- *              view opens as a whole, like the map
+ *   clear      how small the view may be when a film begins, so that people can read it. Without it,
+ *              the film begins with the whole view, as the page always does
  *   top        the top of the view, given the frame of everything in it
  *   heads      heads that stay in sight: (svg) => { nodes, top, high }. The first node is the ground.
  *              With `left`, they also stay when people move to the side
