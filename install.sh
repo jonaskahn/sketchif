@@ -1,11 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 jonaskahn
-# Keep the documented curl | sh entry point while using Bash for the installer.
-if [ -z "${BASH_VERSION:-}" ]; then
-    if [ -f "$0" ]; then exec bash "$0" "$@"; fi
-    exec bash -s -- "$@"
-fi
+# Read the whole installer before switching shells: sh can buffer piped input
+# that would otherwise be lost when Bash inherits the stream.
+exec bash -s -- "$0" "$@" <<'SKETCHIF_INSTALLER'
+installer_path=$1
+shift
 # Install Sketchif without Node, Python, or Git. Requires Bash and tar,
 # plus curl or wget when downloading instead of using a local checkout.
 set -euo pipefail
@@ -389,8 +389,8 @@ if [[ $uninstall == 1 ]]; then
 fi
 
 root=''
-if [[ $source_set == 0 && -n ${BASH_SOURCE[0]:-} && -f ${BASH_SOURCE[0]} ]]; then
-    root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+if [[ $source_set == 0 && -f $installer_path ]]; then
+    root=$(cd "$(dirname "$installer_path")" && pwd -P)
     if [[ ! -f $root/skills/sketchif/SKILL.md ]]; then root=''; fi
 fi
 if [[ -n $root ]]; then label='local checkout'; else label=${ref:-newest release}; fi
@@ -570,3 +570,4 @@ python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null ||
     row '  The skill needs Python 3.10 or newer, and this computer has none in its path.'
 row '  Ready. Ask your agent: draw how our system works.'
 close_screen
+SKETCHIF_INSTALLER

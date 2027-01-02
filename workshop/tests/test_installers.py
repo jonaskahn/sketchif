@@ -129,8 +129,15 @@ class Installer(unittest.TestCase):
         archive = self.home / "repo.tar.gz"
         with tarfile.open(archive, "w:gz") as out:
             out.add(ROOT / "skills", "sketchif-main/skills")
+        for shell in ("sh", "bash", "dash"):
+            if not shutil.which(shell):
+                continue
+            with self.subTest(shell=shell):
+                self.check_piped_script(shell, archive)
+
+    def check_piped_script(self, shell, archive):
         ran = subprocess.run(
-            ["sh", "-s", "--", "--agent", "codex", "--yes"],
+            [shell, "-s", "--", "--agent", "codex", "--yes"],
             input=(ROOT / "install.sh").read_text(),
             text=True,
             capture_output=True,

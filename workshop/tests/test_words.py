@@ -56,7 +56,7 @@ class Names(unittest.TestCase):
                     elif "install" in piece or name == "docs/install.md":
                         self.assertIn(option, shell, f"{name}: {option}")
                 for option in re.findall(r"^-([A-Z]\w+)", piece):
-                    self.assertRegex(power, rf"\]\${option}\b", f"{name}: -{option}")
+                    self.assertRegex(power, rf"\]\s*\${option}\b", f"{name}: -{option}")
         self.assertGreater(seen, 30)
 
     def test_every_section_that_a_text_names_is_there(self):
